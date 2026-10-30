@@ -20,19 +20,15 @@ def annotation_to_string(node: bte.MATNode) -> str:
     return ''
 
 
-def count_descendants_store_lineages(node: bte.MATNode, counts: dict[str, int], node_lineages: dict[str, str]) -> int:
+def count_descendants(node: bte.MATNode, counts: dict[str, int]) -> int:
     """
     Recursively decend from node to count its leaf descendants and build up dict of counts as we go.
-    Also build up a dict mapping node IDs to lineage annotations (only annotated nodes, not all nodes).
     """
     count = 0 if node.children else 1
     for child in node.children:
-        count += count_descendants_store_lineages(child, counts, node_lineages)
+        count += count_descendants(child, counts)
     if node.children:
         counts[node.id] = count
-    annotation = annotation_to_string(node)
-    if annotation:
-        node_lineages[node.id] = annotation
     return count
 
 
@@ -79,8 +75,7 @@ def seqs_to_prune(node, exclude_node):
 
 
 def report_splits(split_lineages: list[tuple[str, bte.MATNode, bte.MATNode]], min_descendants: int,
-                  min_child_proportion: float, counts: dict[str, int], node_lineages: dict[str, str],
-                  exempt: set[str], prune_file: str):
+                  min_child_proportion: float, counts: dict[str, int], exempt: set[str], prune_file: str):
     """
     List potential split-lineage nodes and their properties.
     """
@@ -127,13 +122,12 @@ def find_split_lineages(input_tree_file: str, min_descendants: int, min_child_pr
     """
     tree = bte.MATree(input_tree_file)
     counts = {}
-    node_lineages = {}
-    total_leaf_count = count_descendants_store_lineages(tree.root, counts, node_lineages)
+    total_leaf_count = count_descendants(tree.root, counts)
     split_lineages = find_split_lineages_r(tree.root)
     print(f"Found {len(split_lineages)} split lineages in tree of {total_leaf_count} sequences:")
     # Sort by proportion of split_lineage number of descendants to its parent's, descending.
     split_lineages.sort(key=lambda sl: -counts[sl[2].id] / counts[sl[2].parent.id])
-    report_splits(split_lineages, min_descendants, min_child_proportion, counts, node_lineages, exempt, prune_file)
+    report_splits(split_lineages, min_descendants, min_child_proportion, counts, exempt, prune_file)
 
 
 def main():
@@ -144,7 +138,7 @@ def main():
                         help="Minimum number of leaf descendants in order to report a split-off branch " +
                         f"(default: {default_min_descendants})")
     parser.add_argument('-c', '--min-child-proportion', type=float, default=default_min_child_proportion,
-                        help="Minimum proportion of split-off branch leaf descendants to its parent's in order to prune" +
+                        help="Minimum proportion of split-off branch leaf descendants to its parent's in order to prune " +
                         f"(default: {default_min_child_proportion})")
     parser.add_argument('-e', '--exempt',
                         help="Comma-separated list of mutations to exempt from pruning unless tied in by one sequence")
