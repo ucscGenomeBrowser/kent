@@ -426,6 +426,8 @@ function formSidebar(fd) {
         '<div>The graph is built by the <a target="_blank" ' +
         'href="https://humanpangenome.org/">Human Pangenome Reference ' +
         'Consortium</a>.</div>' +
+        '<div><a target="_blank" href="../goldenPath/help/pangenome.html">PanAlign ' +
+        'documentation</a></div>' +
         '</div></div>';
 }
 

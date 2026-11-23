@@ -1739,8 +1739,9 @@ if(scriptName)
     menuStr = replaceChars(menuStr, "<!-- SHARE_LINK -->", shareLi);
     }
 
-// PanAlign's Tools menu item is commented out in globalNavBar.inc, so a static page or a server
-// that has not turned the pangenome tools on (hg.conf pangenomeTools=on) does not offer it.
+// PanAlign's Tools menu item is commented out in globalNavBar.inc, so a server that has not
+// turned the pangenome tools on (hg.conf pangenomeTools=on) does not offer it.  hgMenubar does
+// the same for the menu bar of the static pages.
 // PanConvert is in hgTracks' View menu, next to the other conversion (hgTracks/menu.c).
 if (cfgOptionBooleanDefault("pangenomeTools", FALSE))
     {

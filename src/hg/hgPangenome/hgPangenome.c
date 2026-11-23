@@ -462,7 +462,9 @@ char *position = cartUsualString(cart, "position", "");
 
 printf("<form id='pgcForm' onsubmit='return false;'>\n");
 printf("<h2>PanConvert</h2>\n");
-printf("<p>Convert a region to other assemblies through the pangenome graph.</p>\n");
+printf("<p>Convert a region to other assemblies through the pangenome graph. "
+       "<a href='../goldenPath/help/pangenome.html#panConvert' target='_blank'>PanConvert "
+       "documentation</a></p>\n");
 
 printf("<table class='hgPangenomeTable pgcTable' border=0>\n");
 

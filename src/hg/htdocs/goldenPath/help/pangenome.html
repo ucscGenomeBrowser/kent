@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<!--#set var="TITLE" value="Pangenome Tools Help" -->
+<!--#set var="ROOT" value="../.." -->
+
+<!-- Relative paths to support mirror sites with non-standard GB docs install -->
+<!--#include virtual="$ROOT/inc/gbPageStart.html" -->
+
+<h1>Pangenome Tools</h1>
+
+<h2 id="overview">Overview</h2>
+<p>
+A reference genome such as hg38 is the genome of very few people. Every other person carries
+sequence that the reference does not have, and lacks sequence that the reference does have. A
+<b>pangenome</b> is a set of many genomes of one species that have been compared with each other,
+so that a place in one genome can be found in all the others.
+</p>
+<p>
+These tools of the Genome Browser use the human pangenome:
+</p>
+<ul>
+  <li><a href="#panAlign">PanAlign</a> finds a DNA sequence in every assembly of the pangenome at
+    once.</li>
+  <li><a href="#panConvert">PanConvert</a> converts a position on one assembly to the matching
+    position on any of the others.</li>
+</ul>
+<p>
+Both tools show their results on assemblies that open in the Genome Browser.
+</p>
+
+<h2 id="assemblies">The pangenome assemblies</h2>
+<p>
+The human pangenome is made by the
+<a href="https://humanpangenome.org/" target="_blank">Human Pangenome Reference Consortium</a>
+(HPRC), a project funded by the US National Human Genome Research Institute. The HPRC sequences
+the genomes of people from many populations and makes the data public. The pangenome used by
+these tools is from the
+<a href="https://www.humanpangenome.org/hprc-data-release-2" target="_blank">second HPRC data
+release</a>, with the genomes of 232 people.
+</p>
+<p>
+A person has two copies of the genome, one from each parent. Each copy is called a
+<b>haplotype</b>. The HPRC assembled the two copies separately, so every person has two genome
+<b>assemblies</b>, 464 in all. The pangenome also holds the two reference assemblies, GRCh38
+(hg38) and T2T-CHM13 (hs1).
+</p>
+<p>
+The tools name an assembly by its sample and its haplotype, for example <b>HG00097 hap1</b>. In
+tables these are two columns, <b>Sample</b> (HG00097) and <b>Haplotype</b> (1 or 2; 0 for a
+reference). Where the parents of the person were also sequenced, the name says <b>paternal</b>
+or <b>maternal</b>. The <b>Population</b> column is the population of the sample as the HPRC
+describes it.
+</p>
+<p>
+Every one of these assemblies is in the Genome Browser, with its own gene annotations and other
+tracks. The <a href="https://hgdownload.soe.ucsc.edu/hubs/HPRC/index.html" target="_blank">HPRC
+assembly list</a> shows them all.
+</p>
+
+<h2 id="why">Why use the pangenome</h2>
+<table>
+  <tr>
+    <th>Question</th>
+    <th>With one assembly</th>
+    <th>With the pangenome</th>
+  </tr>
+  <tr>
+    <td>Where is my sequence?</td>
+    <td>BLAT searches one assembly. Sequence that this assembly does not have is not found.</td>
+    <td>PanAlign searches all the assemblies at once and lists the ones that carry the
+      sequence.</td>
+  </tr>
+  <tr>
+    <td>Where is this region in another genome?</td>
+    <td><b>View &gt; In Other Genomes (Convert)</b> needs an alignment file for the two
+      assemblies. Most pairs of HPRC assemblies have none.</td>
+    <td>PanConvert converts between any two assemblies in the pangenome.</td>
+  </tr>
+  <tr>
+    <td>How does a region differ among people?</td>
+    <td>Each assembly has to be looked at in turn.</td>
+    <td>PanConvert shows the region on every assembly in one table: whether it is there, and
+      how many bases are inserted or deleted, by population.</td>
+  </tr>
+</table>
+
+<h2 id="panAlign">PanAlign</h2>
+<p>
+PanAlign aligns DNA sequences to the pangenome and lists the assemblies that carry them.
+</p>
+<ol>
+  <li>Open <a href="../../cgi-bin/hgPangenome">PanAlign</a> from <b>Tools &gt; PanAlign</b> in
+    the top menu bar.</li>
+  <li>Paste one or more DNA sequences, or use <b>Upload file</b>. Start each sequence with a
+    <code>&gt;name</code> line when there is more than one. The page says how many sequences it
+    takes and how long they may be. <b>Load example</b> fills the box with an example.</li>
+  <li>Click <b>Submit</b>.</li>
+</ol>
+
+<h3 id="panAlignResults">Results</h3>
+<p>
+The results table has one row for each assembly that carries the sequence. Click a row to see
+the alignment figures for that assembly.
+</p>
+<table>
+  <tr>
+    <th>Column</th>
+    <th>Meaning</th>
+  </tr>
+  <tr>
+    <td>Sample, Haplotype, Population</td>
+    <td>Which assembly the row is about. See
+      <a href="#assemblies">the pangenome assemblies</a>.</td>
+  </tr>
+  <tr>
+    <td>Hit</td>
+    <td>Shown when a sequence aligns to more than one place in the pangenome. The places are
+      numbered, best first.</td>
+  </tr>
+  <tr>
+    <td>Open in Genome Browser</td>
+    <td>The position of the sequence on this assembly. Click it to open the assembly in the
+      Genome Browser with your sequence drawn as a track.</td>
+  </tr>
+  <tr>
+    <td>Show</td>
+    <td><b>Alignment</b> shows the alignment of your sequence to this assembly, base by
+      base.</td>
+  </tr>
+  <tr>
+    <td>Assembly</td>
+    <td>The name of the assembly in the Genome Browser.</td>
+  </tr>
+  <tr>
+    <td>Query coverage</td>
+    <td>The share of the bases of your sequence that aligned to this assembly.</td>
+  </tr>
+  <tr>
+    <td>Locus</td>
+    <td>The gene the hit falls in, or the genes it lies between, from the gene annotation of
+      the assembly.</td>
+  </tr>
+  <tr>
+    <td>Identity</td>
+    <td>The percent of the aligned bases that match.</td>
+  </tr>
+  <tr>
+    <td>MAPQ</td>
+    <td>Mapping quality: how sure the aligner is that it chose the right copy of a repeated
+      region. 60 is certain; under 10 is doubtful.</td>
+  </tr>
+  <tr>
+    <td>Strand, Span</td>
+    <td>The strand of the assembly that the sequence matched, and the length of the match on
+      the assembly.</td>
+  </tr>
+</table>
+<p>
+Above the table:
+</p>
+<ul>
+  <li><b>Min. coverage</b> hides an assembly at a hit when less than this share of your
+    sequence aligned to it. This keeps short fragments, such as pieces of pseudogenes, out of
+    the table.</li>
+  <li><b>Annotations from</b> chooses a reference assembly. When you open an assembly in the
+    Genome Browser, the tracks that you have turned on in the reference come with it, carried
+    across through the pangenome.</li>
+  <li><b>Show ancestry plot</b>, on servers that have it, shows where the assemblies that carry
+    your sequence sit in a map of genetic ancestry at the place of the hit. The map is from
+    PCLAI (Geleta <em>et al.</em>, 2026).</li>
+</ul>
+
+<h2 id="panConvert">PanConvert</h2>
+<p>
+PanConvert converts a region of one assembly to the matching region of other assemblies. The
+source has to be an assembly that is in the pangenome: hg38, hs1 or one of the HPRC
+assemblies. A region can be up to 1,000,000 bp long.
+</p>
+<ol>
+  <li>Go to the region in the Genome Browser.</li>
+  <li>Choose <b>View &gt; In Pangenome (PanConvert)</b> in the top menu bar. The page opens with
+    your assembly and region as the <b>Source</b>.</li>
+  <li>Choose where to convert to:
+    <ul>
+      <li><b>I know which assemblies I want</b>: tick up to 50 <b>Target assemblies</b>, then
+        click <b>Convert</b>. The search box finds assemblies by sample or by population.
+        <b>Only assemblies with this region</b> narrows the list to the assemblies that have
+        the region.</li>
+      <li><b>I want to compare assemblies</b>: click <b>View all assemblies</b> to see the
+        region on every assembly in the pangenome.</li>
+    </ul>
+  </li>
+</ol>
+<p>
+PanConvert is also on the page of <b>View &gt; In Other Genomes (Convert)</b>, as <b>Use
+PanConvert</b>.
+</p>
+
+<h3 id="panConvertResults">Results</h3>
+<p>
+The results table has one row for each piece of the region on an assembly. A region usually
+lands in one piece. It lands in more than one where the assembly is rearranged there, or where
+one of its sequences ends inside the region.
+</p>
+<table>
+  <tr>
+    <th>Column</th>
+    <th>Meaning</th>
+  </tr>
+  <tr>
+    <td>Sample, Haplotype, Population</td>
+    <td>Which assembly the row is about. See
+      <a href="#assemblies">the pangenome assemblies</a>.</td>
+  </tr>
+  <tr>
+    <td>Piece</td>
+    <td>Which piece of the region this is, numbered largest first.</td>
+  </tr>
+  <tr>
+    <td>Open in Genome Browser</td>
+    <td>The position of the piece on this assembly. Click it to open the assembly there.</td>
+  </tr>
+  <tr>
+    <td>Coverage</td>
+    <td>The share of the bases of the region that have a place on this assembly, all pieces
+      together.</td>
+  </tr>
+  <tr>
+    <td>Span</td>
+    <td>The share of the region that this piece covers, from its first base to its last.</td>
+  </tr>
+  <tr>
+    <td>Inserted</td>
+    <td>Bases on this assembly, inside the parts that carried over, that no base of the region
+      is placed on.</td>
+  </tr>
+  <tr>
+    <td>Deleted</td>
+    <td>Bases of the region, inside the parts that carried over, that have no place on this
+      assembly.</td>
+  </tr>
+  <tr>
+    <td>Size change</td>
+    <td>The length of this piece on the assembly, less the length of the source that it
+      covers.</td>
+  </tr>
+  <tr>
+    <td>Strand</td>
+    <td>The strand of the assembly that the piece is on.</td>
+  </tr>
+</table>
+<p>
+With <b>PanConvert tracks</b> ticked, the tracks of the source assembly are shown on the
+assembly that you open, mapped through the pangenome. <b>Hide default tracks</b> hides the tracks
+of that assembly itself, so that only the mapped tracks show.
+</p>
+<p>
+<b>View all assemblies</b> adds a summary above the table: how many assemblies have the region,
+how the inserted and deleted bases are spread, and the same figures for each population. Click a
+number or a bar to list those assemblies in the table.
+</p>
+<p>
+<b>Download Table</b> saves the results as a file.
+</p>
+
+<h2 id="resources">Resources &amp; Support</h2>
+<ul>
+  <li><a href="../../goldenPath/help/hgTracksHelp.html#BLATAlign" target="_blank">BLAT</a>
+    &mdash; find a sequence in one assembly</li>
+  <li><a href="../../goldenPath/help/quickLift.html" target="_blank">QuickLift</a> &mdash;
+    show the tracks of one assembly on another</li>
+  <li><a href="../../contacts.html" target="_blank">Contact us</a> &mdash; ask a question or
+    report a problem on the genome mailing list</li>
+</ul>
+
+<h2 id="references">References</h2>
+<p>
+Geleta M, Mas Montserrat D, Ioannidis NM, Ioannidis AG.
+<a href="https://doi.org/10.64898/2026.03.23.713813" target="_blank">
+Point cloud local ancestry inference (PCLAI): continuous coordinate-based ancestry along the
+genome</a>.
+<em>bioRxiv</em>. 2026 Mar 25.
+</p>
+
+<p>
+Liao WW, Asri M, Ebler J, Doerr D, Haukness M, Hickey G, Lu S, Lucas JK, Monlong J, Abel HJ <em>et
+al</em>.
+<a href="https://www.nature.com/articles/s41586-023-05896-x" target="_blank">
+A draft human pangenome reference</a>.
+<em>Nature</em>. 2023 May;617(7960):312-324.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/37165242" target="_blank">37165242</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10172123/" target="_blank">PMC10172123</a>
+</p>
+
+<!--#include virtual="$ROOT/inc/gbPageEnd.html" -->

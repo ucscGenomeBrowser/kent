@@ -8,6 +8,7 @@
 #include "cheapcgi.h"
 #include "dystring.h"
 #include "filePath.h"
+#include "hgConfig.h"
 #include "linefile.h"
 #include "jsHelper.h"
 #include "wikiLink.h"
@@ -118,6 +119,9 @@ char *cgiContainerPath = replaceChars(cgiPath, CGI_NAME, "");
 char *newPath = makeRelativePath(pagePath, cgiContainerPath);
 
 char *newHref = catTwoStrings("href=\"", newPath);
+/* PanAlign's Tools menu item is commented out in the file.  It is uncovered where the pangenome
+ * tools are on (hg.conf pangenomeTools=on), as web.c does for the menu bar of the CGIs. */
+boolean pangenomeTools = cfgOptionBooleanDefault("pangenomeTools", FALSE);
 
 cgiPrintContentType("text/html");
 
@@ -135,6 +139,13 @@ while (lineFileNext(menuFile, &oldLine, &lineSize))
         line = replaceChars(line, "<!-- LOGIN_LINK -->", loginLinkHtml(pagePath));
     if (stringIn("<!-- SHARE_LINK -->", line))
         line = replaceChars(line, "<!-- SHARE_LINK -->", "");
+    if (pangenomeTools)
+        {
+        if (stringIn("<!-- OPTIONAL_PANGENOME_MENU_START", line))
+            line = replaceChars(line, "<!-- OPTIONAL_PANGENOME_MENU_START", "");
+        if (stringIn("OPTIONAL_PANGENOME_MENU_END -->", line))
+            line = replaceChars(line, "OPTIONAL_PANGENOME_MENU_END -->", "");
+        }
     char *newLine = replaceChars(line, OLD_HREF, newHref);
     printf("%s\n", newLine);
     }
