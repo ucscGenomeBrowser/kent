@@ -1577,3 +1577,30 @@ cd ..
 #   OCE      13,738    3,088,832     51,056,747
 #   SAS  10,676,746    7,768,028     35,714,543
 # The /gbdb/hg38/varFreqs/_allofus symlinks point at the same file name, unchanged.
+
+# Combined Disease cohorts / Background tracks rebuilt with the new All of Us file,
+# refs #38821. databases.tsv: AllOfUs ac_field/af_field changed from "." to
+# AC_all/AF_all, so All of Us now feeds the pooled background AC/AN/AF (before, it
+# only had per-population columns and added nothing to the pool). Per-population
+# AllOfUs AC columns are empty where the lab set them to "." (rule of 20).
+cd /hive/data/genomes/hg38/bed/varFreqs/all
+for f in merged.vcf.gz merged.vcf.gz.tbi merged.annotated.vcf.gz merged.annotated.vcf.gz.tbi; do
+    mv $f $f.preAou; done
+rm -f normalized_files.txt normalized/allOfUs.locAncFreq.norm.vcf.gz* stripped/allOfUs.locAncFreq*
+bash ~/kent/src/hg/makeDb/scripts/varFreqs/mergeAndAnnotate.sh > mergeAou.log 2>&1
+python3 ~/kent/src/hg/makeDb/scripts/varFreqs/vcfToBigBed.py \
+    --annotated-vcf merged.annotated.vcf.gz --output-prefix varFreqsNew \
+    --split-affected --threads 8 --work-dir /hive/data/genomes/hg38/bed/varFreqs/all \
+    > rebuildAou.log 2>&1
+# Merged variants: 1,516,519,591 (was 1,522,629,640; the new AoU file has 13 M fewer
+# records). varFreqsAffected 435,598,670 items (was 435,598,696), varFreqsBackground
+# 1,395,391,841 items (was 1,394,990,279; variants seen only in All of Us now have
+# a pooled background AF). 217 fields, schema and trackDb fragment unchanged.
+mv varFreqsAffected.bb varFreqsAffected.bb.preAou.bak
+mv varFreqsNewAffected.bb varFreqsAffected.bb
+mv varFreqsBackground.bb varFreqsBackground.bb.preAou.bak
+mv varFreqsNewBackground.bb varFreqsBackground.bb
+mv -f varFreqsNewAffected.as varFreqsAffected.as
+mv -f varFreqsNewBackground.as varFreqsBackground.as
+mv varFreqs.trackDb.ra varFreqs.trackDb.ra.preAou
+mv varFreqsNew.trackDb.ra varFreqs.trackDb.ra

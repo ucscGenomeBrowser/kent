@@ -57,8 +57,7 @@ pooled by assigning them an assumed allele number, set as a <code>default_an</co
 build configuration; their per-arm AC is then derived as <code>round(AF &times; default_an)</code>.
 Cohorts that publish
 only AC with no <code>default_an</code> set (currently MGRB and the GREGoR unaffected and
-unknown arms), and cohorts that contribute only through per-population AC/AF (currently
-AllOfUs), are listed in <b>backgroundSources</b> but do not contribute to the pool
+unknown arms) are listed in <b>backgroundSources</b> but do not contribute to the pool
 numerator or denominator; their data remain visible in the per-database and per-population
 AC/AF columns. The pooled rate is preferred over a max-across-cohorts statistic so a small
 cohort with a high local AF (for example AllOfUs Oceanian) cannot dominate the displayed
@@ -118,7 +117,8 @@ and still contribute their (small) AC and AN to the pooled
   <li><b>Background source</b>: restrict to variants seen in specific cohorts.</li>
   <li><b>Per-database AF/AC</b> and ancestry-specific allele frequencies (AllOfUs, GenomeAsia,
       gnomAD HGDP+1kG, NPM Singapore, WBBC) let you filter to a single cohort or ancestry
-      group.</li>
+      group. For AllOfUs, an ancestry group's AC is left empty when its count is below 20,
+      as the All of Us data use policy requires; its AF is still shown.</li>
   <li><b>Reference/Alternate Length</b> and <b>Length Change</b>: filter by allele length.</li>
 </ul>
 
