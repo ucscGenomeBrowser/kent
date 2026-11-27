@@ -36186,3 +36186,11 @@ cd ~/kent/src/hg/makeDb/trackDb && make DBS=hg19 FIND=find
 # build steps for both assemblies are in:
 #   ~/kent/src/hg/makeDb/doc/hg38/cancerMutations.txt
 # File: /gbdb/hg19/cancerMutations/intogen.bb
+
+##############################################################################
+# MRC Holland MLPA, digitalMLPA and SALSA Melt probes (mrcHollandMlpa,
+# mrcHollandDigitalMlpa, mrcHollandMelt), 2026-11-27 Claude/max, refs #28211
+# Subtracks of genotypeArrays. The stanzas live in trackDb/human/mrcHolland.ra
+# (shared via $D), all build steps for hg18, hg19 and hg38 are in:
+#   ~/kent/src/hg/makeDb/doc/hg38/mrcHolland.txt
+# Files: /gbdb/hg19/mrcHolland/{mrcHollandMlpa,mrcHollandDigitalMlpa,mrcHollandMelt}.bb

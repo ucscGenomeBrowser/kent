@@ -1,0 +1,96 @@
+<h2>Description</h2>
+<p>
+These tracks are part of the <a href="hgTrackUi?g=genotypeArrays">Array Probesets</a>
+collection. They show the probes of the targeted copy number assays sold by MRC Holland.
+MLPA (Multiplex Ligation-dependent Probe Amplification) uses pairs of probes that are ligated
+only when both hybridize next to each other on the target DNA. The ligated probes are then
+amplified with one primer pair and quantified, so the amount of product reflects the copy
+number of each target. Besides copy number, some probes detect point mutations or
+methylation.
+</p>
+<ul>
+<li><b>MRC Holland MLPA</b>: the probes of more than 350 SALSA MLPA Probemixes. Each
+Probemix contains up to 60 targets. The amplified fragments are separated and quantified by
+capillary electrophoresis. Product codes start with P or ME (methylation-specific MLPA).</li>
+<li><b>MRC Holland digitalMLPA</b>: the probes of the digitalMLPA Assays, which combine MLPA
+with next-generation sequencing and quantify up to 1600 targets in one reaction by read
+count. Product codes start with D or DM.</li>
+<li><b>MRC Holland SALSA Melt</b>: the probes of the SALSA Melt Assays, which use melt curve
+analysis with fluorescently labeled probes on a thermocycler, for screening a small number of
+targets. Product codes start with MC.</li>
+</ul>
+<p>
+The probe locations are an approximation. The actual hybridizing sequences or locations may
+differ slightly. The product pages on the
+<a href="https://www.mrcholland.com/products" target="_blank">MRC Holland website</a> have
+the most up-to-date information for each product.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each item is one probe. The item name is the product code, followed by the probe identifier,
+e.g. <tt>P147_23084-L32581</tt> is a probe of the SALSA MLPA Probemix P147. A probe that is part
+of several products is shown once for each product. A few probes target two locations, for
+example on a gene and its pseudogene (<em>PMS2</em> and <em>PMS2CL</em>) or in the
+pseudoautosomal regions of chrX and chrY, and are shown at both locations. Clicking an item
+shows the full product name and a link to its product page. Probe identifiers can be typed
+into the position box to find a probe.
+</p>
+<p>
+Items are colored by product, with a different shade for every product:
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#0083C7;width:2em">&nbsp;</th>
+      <td>Shades of blue: SALSA MLPA Probemixes</td></tr>
+  <tr><th style="background-color:#F89A2E;width:2em">&nbsp;</th>
+      <td>Shades of orange: digitalMLPA Assays</td></tr>
+  <tr><th style="background-color:#199E7E;width:2em">&nbsp;</th>
+      <td>Green: SALSA Melt Assays</td></tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+MRC Holland provided the probe locations for hg18, hg19 and hg38 as bigBed files, one per
+product line and assembly, with the product name and product page of each probe.
+</p>
+<p>
+The files were received by email from MRC Holland in November 2026. We converted them to BED
+format and rebuilt them as bigBed files with a name index, without changing the probe
+locations or colors. The commands are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/mrcHolland.txt"
+target="_blank">makeDoc file</a> and the script in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mrcHolland"
+target="_blank">scripts directory</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-sep tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu" target="_blank">API</a>, with
+track=<i>mrcHollandMlpa</i>, <i>mrcHollandDigitalMlpa</i> or <i>mrcHollandMelt</i>.
+</p>
+<p>
+For automated download and analysis, the probes are stored in bigBed files that can be
+downloaded from <a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/mrcHolland/"
+target="_blank">our download server</a> (replace hg38 with hg19 or hg18 for the other
+assemblies). The files are called <tt>mrcHollandMlpa.bb</tt>, <tt>mrcHollandDigitalMlpa.bb</tt>
+and <tt>mrcHollandMelt.bb</tt>. Individual regions or the whole genome annotation can be
+obtained using our tool <tt>bigBedToBed</tt>, which can be compiled from the source code or
+downloaded as a precompiled binary for your system. Instructions for downloading source code
+and binaries can be found
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">here</a>. The tool can also be used to obtain features within a given range,
+e.g. <tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/hg38/mrcHolland/mrcHollandMlpa.bb
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Bas Lamers and Cansu Yanginlar-Jacobs at
+<a href="https://www.mrcholland.com" target="_blank">MRC Holland</a> for providing the data.
+For questions about the products, please contact MRC Holland Technical Support at
+<a href="mailto:info@mrcholland.com">info@mrcholland.com</a>.
+</p>

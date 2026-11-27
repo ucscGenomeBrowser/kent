@@ -32471,3 +32471,11 @@ TMPDIR=/dev/shm
     # real    114m47.574s
 
 #########################################################################
+
+##############################################################################
+# MRC Holland MLPA, digitalMLPA and SALSA Melt probes (mrcHollandMlpa,
+# mrcHollandDigitalMlpa, mrcHollandMelt), 2026-11-27 Claude/max, refs #28211
+# Subtracks of genotypeArrays. The stanzas live in trackDb/human/mrcHolland.ra
+# (shared via $D), all build steps for hg18, hg19 and hg38 are in:
+#   ~/kent/src/hg/makeDb/doc/hg38/mrcHolland.txt
+# Files: /gbdb/hg18/mrcHolland/{mrcHollandMlpa,mrcHollandDigitalMlpa,mrcHollandMelt}.bb

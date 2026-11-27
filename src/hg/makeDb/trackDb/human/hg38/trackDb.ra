@@ -826,6 +826,8 @@ termRegex cg[0-9]+
 semiShortCircuit 1
 searchPriority 55
 
+include ../mrcHolland.ra alpha
+
 include trackDb.470way.ra
 
 track michaelMaf

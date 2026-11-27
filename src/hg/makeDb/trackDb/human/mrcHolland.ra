@@ -1,0 +1,59 @@
+    track mrcHollandMlpa
+    parent genotypeArrays on
+    shortLabel MRC Holland MLPA
+    longLabel MRC Holland SALSA MLPA Probemix probes
+    type bigBed 9 +
+    bigDataUrl /gbdb/$D/mrcHolland/mrcHollandMlpa.bb
+    visibility pack
+    itemRgb on
+    html mrcHolland
+    noScoreFilter on
+    searchIndex name
+    mouseOver ${name}<br>${product}
+    urls productUrl="$$"
+    priority 30
+
+    track mrcHollandDigitalMlpa
+    parent genotypeArrays on
+    shortLabel MRC Holland digitalMLPA
+    longLabel MRC Holland digitalMLPA Assay probes
+    type bigBed 9 +
+    bigDataUrl /gbdb/$D/mrcHolland/mrcHollandDigitalMlpa.bb
+    visibility pack
+    itemRgb on
+    html mrcHolland
+    noScoreFilter on
+    searchIndex name
+    mouseOver ${name}<br>${product}
+    urls productUrl="$$"
+    priority 31
+
+    track mrcHollandMelt
+    parent genotypeArrays on
+    shortLabel MRC Holland SALSA Melt
+    longLabel MRC Holland SALSA Melt Assay probes
+    type bigBed 9 +
+    bigDataUrl /gbdb/$D/mrcHolland/mrcHollandMelt.bb
+    visibility pack
+    itemRgb on
+    html mrcHolland
+    noScoreFilter on
+    searchIndex name
+    mouseOver ${name}<br>${product}
+    urls productUrl="$$"
+    priority 32
+
+searchTable mrcHollandMlpa
+searchType bigBed
+searchDescription MRC Holland MLPA probes
+searchPriority 60
+
+searchTable mrcHollandDigitalMlpa
+searchType bigBed
+searchDescription MRC Holland digitalMLPA probes
+searchPriority 60
+
+searchTable mrcHollandMelt
+searchType bigBed
+searchDescription MRC Holland SALSA Melt Assay probes
+searchPriority 60
