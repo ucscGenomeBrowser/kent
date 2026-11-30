@@ -19,7 +19,7 @@ subGroup2 hap Haplotype h0=0 h1=1 h2=2
 sortOrder sample=+ hap=+
 dimensions dimensionY=sample dimensionX=hap
 dragAndDrop subTracks
-dataVersion HPRC Release 2, PCLAI v1.1 (CHM13 coordinates)
+dataVersion PCLAI v1.1
 
     track hprcPclaiCHM13H0
     parent hprcPclai on

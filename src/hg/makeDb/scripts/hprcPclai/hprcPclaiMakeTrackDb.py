@@ -22,13 +22,12 @@ import csv
 
 TRACK = "hprcPclai"
 GBDB = "/gbdb/$D/hprcPclai"
-DATA_VERSION = "HPRC Release 2, PCLAI v1.1 (%s coordinates)"
+DATA_VERSION = "PCLAI v1.1"
 
-# per assembly: coordinate system of the index CSV, and trackDb group. hs1 has
-# no "hprc" group in /gbdb/hs1/hubs/groups.txt.
-DB_INFO = {
-    "hg38": ("GRCh38", "hprc"),
-    "hs1": ("CHM13", "varRep"),
+# trackDb group per assembly. hs1 has no "hprc" group in /gbdb/hs1/hubs/groups.txt.
+DB_GROUP = {
+    "hg38": "hprc",
+    "hs1": "varRep",
 }
 
 # Only four coordinates ever appear in the centroid field across all haplotypes:
@@ -69,9 +68,9 @@ def main():
         sys.exit(__doc__)
     idxFname, onFname, outFname = sys.argv[1:4]
     db = sys.argv[4] if len(sys.argv) == 5 else "hg38"
-    if db not in DB_INFO:
-        sys.exit("db must be one of: %s" % ", ".join(sorted(DB_INFO)))
-    coords, group = DB_INFO[db]
+    if db not in DB_GROUP:
+        sys.exit("db must be one of: %s" % ", ".join(sorted(DB_GROUP)))
+    group = DB_GROUP[db]
     haps = readIndex(idxFname)
     wanted = readDefaultOn(onFname)
 
@@ -115,7 +114,7 @@ def main():
     w("sortOrder sample=+ hap=+\n")
     w("dimensions dimensionY=sample dimensionX=hap\n")
     w("dragAndDrop subTracks\n")
-    w("dataVersion %s\n" % (DATA_VERSION % coords))
+    w("dataVersion %s\n" % DATA_VERSION)
     w("\n")
 
     # Explicit priorities: without them the subtracks come out in an arbitrary
