@@ -157,7 +157,7 @@ then grant you access to a MySQL/MariaDB data dump that contains all UCSC
 Genome Browser OMIM tables.</p>
 <p>
 UCSC offers queries within chromosomes from 
-<a href="hgTables" target=_blank>Table Browser</a> that include a variety
+<a href="hgTables?hgta_track=$track" target=_blank>Table Browser</a> that include a variety
 of filtering options and cross-referencing other datasets using our
 <a href="hgIntegrator" target=_blank>Data Integrator</a> tool. 
 UCSC also has an <a href="../goldenPath/help/api.html" target=_blank>API</a>
@@ -172,7 +172,7 @@ for more information.</p>
 
 <h4>Example: Retrieve phenotype, Mode of Inheritance, and other OMIM data within a range</h4>
 <ol>
-<li>Go to <a href="hgTables">Table Browser</a>, make sure the right dataset is selected:
+<li>Go to <a href="hgTables?hgta_track=$track">Table Browser</a>, make sure the right dataset is selected:
 group: Phenotype and Literature, track: OMIM Genes, table: <tt>omimGene2</tt>.</li>
 <li>Define region of interest by entering coordinates or a gene symbol into the &quot;Position&quot; textbox, such as
 chr1:11,166,591-11,322,608 or MTOR, or upload a list.</li>
