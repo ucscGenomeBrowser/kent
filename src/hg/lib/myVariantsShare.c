@@ -272,16 +272,25 @@ sqlSafef(query, sizeof(query),
 return myVariantsShareLoadByQuery(conn, query);
 }
 
+struct myVariantsShare *myVariantsGetShareById(struct sqlConnection *conn, unsigned id)
+/* Look up a single share by id.  Returns NULL if not found.  The id grants
+ * nothing: callers must still check that the cart holds the share's token. */
+{
+char query[256];
+sqlSafef(query, sizeof(query), "SELECT * FROM " MYVARIANTS_SHARE_TABLE " WHERE id=%u", id);
+return myVariantsShareLoadByQuery(conn, query);
+}
+
 struct myVariantsShare *myVariantsGetSharesForOwner(struct sqlConnection *conn,
     char *ownerUser)
 /* Get every share this user has created, newest first.  A share covers its
  * project on every assembly the project has annotations on, so there is
- * nothing to filter by assembly.  A share the owner cannot see is a share the
- * owner cannot revoke, so this lists all of them. */
+ * nothing to filter by assembly. */
 {
 char query[512];
+/* BINARY, because the column's collation ignores case and a login must not. */
 sqlSafef(query, sizeof(query),
-    "SELECT * FROM " MYVARIANTS_SHARE_TABLE " WHERE ownerUser='%s'"
+    "SELECT * FROM " MYVARIANTS_SHARE_TABLE " WHERE ownerUser=BINARY '%s'"
     " ORDER BY createdAt DESC", ownerUser);
 return myVariantsShareLoadByQuery(conn, query);
 }
@@ -294,20 +303,17 @@ boolean myVariantsRevokeShare(struct sqlConnection *conn,
 char query[512];
 sqlSafef(query, sizeof(query),
     "DELETE FROM " MYVARIANTS_SHARE_TABLE
-    " WHERE shareToken=BINARY '%s' AND ownerUser='%s'", shareToken, ownerUser);
+    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", shareToken, ownerUser);
 sqlUpdate(conn, query);
 return sqlAffectedRows(conn) > 0;
 }
 
-boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn,
-    unsigned projectId, char *ownerUser)
-/* Delete the share on a project, if it has one.  ownerUser must match.
- * Returns TRUE if a row was deleted.  Called when a project is deleted, so
- * the link stops working with the project it pointed at. */
+boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn, unsigned projectId)
+/* Delete the share on a project, if it has one, whoever the share row names as
+ * owner.  The caller checks that the project is the user's.  Returns TRUE if a
+ * row was deleted.  Called when a project is deleted, so the link stops working
+ * with the project it pointed at. */
 {
-/* Deleted by projectId alone: an id is only meaningful with its owner, so once
- * the project is going, a row naming it must not survive whatever the owner
- * column says. */
 char query[512];
 sqlSafef(query, sizeof(query),
     "DELETE FROM " MYVARIANTS_SHARE_TABLE " WHERE projectId=%u", projectId);
@@ -327,7 +333,8 @@ if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
 char query[512];
 sqlSafef(query, sizeof(query),
     "UPDATE " MYVARIANTS_SHARE_TABLE " SET permission=%d"
-    " WHERE shareToken=BINARY '%s' AND ownerUser='%s'", permission, shareToken, ownerUser);
+    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", permission, shareToken,
+    ownerUser);
 sqlUpdate(conn, query);
 if (sqlAffectedRows(conn) > 0)
     return TRUE;
@@ -335,7 +342,7 @@ if (sqlAffectedRows(conn) > 0)
  * that before calling it a failure. */
 sqlSafef(query, sizeof(query),
     "SELECT count(*) FROM " MYVARIANTS_SHARE_TABLE
-    " WHERE shareToken=BINARY '%s' AND ownerUser='%s' AND permission=%d",
+    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s' AND permission=%d",
     shareToken, ownerUser, permission);
 return sqlQuickNum(conn, query) != 0;
 }

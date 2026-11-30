@@ -66,6 +66,15 @@
 
 #define MULTI_REGION_CFG_BUTTON_TOP     "multiRegionButtonTop"
 
+#define MULTI_REGION_BIG_GENE_TRACK     "mrBigGeneTrack"
+/* cart variable:  the bigGenePred track maneExons and maneGenes read, refs #38830 */
+#define MULTI_REGION_TRACK              "mrTrack"
+/* cart variable:  the track whose items trackItems lays out, refs #38830 */
+#define MULTI_REGION_TRACK_PADDING      "mrTrackPadding"
+/* cart variable:  bases of padding around each item in trackItems */
+#define MULTI_REGION_EXON_NUMBERS       "mrExonNumbers"
+/* cart variable:  number the exons above the ruler in exon view, default on */
+
 /* for botDelay call, 10 second for warning, 20 second for immediate exit */
 #define delayFraction   0.25
 extern long enteredMainTime;
@@ -546,6 +555,8 @@ extern boolean virtChromChanged;     /* Has the virtChrom changed? */
 extern boolean emAltHighlight;      /* Highlight alternativing regions in virt view? */
 extern int emPadding;               /* # bases padding for exon-mostly regions */
 extern int gmPadding;               /* # bases padding for gene-mostly regions */
+extern int manePadding;             /* # bases padding for MANE exon regions */
+extern int trackItemsPadding;       /* # bases padding for the trackItems regions */
 extern char *emGeneTable;           /* Gene table to use for exon mostly */
 extern struct track *emGeneTrack;   /* Track for gene table for exon mostly */
 extern struct rgbColor vertWindowSeparatorColor; /* color for vertical windows separator */
@@ -1375,9 +1386,8 @@ void myVariantsMethods(struct track *track);
 void myVariantsJsCommand(char *command, struct track *trackList, struct hash *trackHash);
 /* Execute some command sent to us from the javaScript.  All we know for sure is that
  * the first word of the command is "myVariants."  We expect it to be of format:
- *    myVariants <trackName> <chrom> <chromStart> <chromEnd>
- * If it is indeed of this form then we'll create a new myVariants that references this
- * location and stick it in the named track. */
+ *    myVariants <trackName> <jsonData>
+ * where jsonData is a JSON string containing the item details */
 
 boolean myVariantsTrackEnabled();
 /* Return TRUE if the "My Variants" feature is enabled in hg.conf
@@ -1936,6 +1946,16 @@ void bigBaseViewMethods(struct track *track, struct trackDb *tdb,
 
 struct baseRange;
 
+typedef void sourceRangeFunc(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                             void *context);
+/* Called by forEachSourceRange() for each source range of a window. */
+
+void forEachSourceRange(char *chainFile, char *chrom, int start, int end, int insideX,
+                        int width, sourceRangeFunc *func, void *context);
+/* Call func for each source range of the window:  its source sequence, its whole source
+ * span, and the pixels of its part on screen.  For labels above the ruler, e.g. exon
+ * numbers.  refs #38830 */
+
 struct baseRange *loadBaseRangesFromChain(char *chainFile, char *chrom, int start, int end);
 /* Return the source-coordinate ranges overlapping [start,end), read off the chain that
  * maps this assembly back to its source.  Used to drive the main base position ruler in
@@ -1959,7 +1979,8 @@ char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end);
  * maps back to more than one source sequence.  The counterpart of
  * windowsSpanPosition() for a synthetic assembly. */
 
-char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end);
+char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
+	char *retStrand);
 /* The source-coordinate span of this window on the first source sequence it shows, or
  * NULL when it shows none.  The counterpart of nonVirtPositionFromWindows(). */
 
@@ -2059,6 +2080,42 @@ void setEMGeneTrack();
 
 void findBestEMGeneTable(struct track *trackList);
 /* Find the best gene table to use for exonMostly */
+
+struct trackDb *maneExonsTdb();
+/* The bigGenePred track that the maneExons and maneGenes multi-region modes read (MANE,
+ * or with multiRegionNewUi the one picked in the dialog), or NULL if this assembly has
+ * none or the modes are switched off in hg.conf. */
+
+boolean multiRegionNewUi();
+/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
+
+boolean isBigGeneMultiRegionMode(char *mode);
+/* Is mode one of the two that read a bigGenePred track, maneExons or maneGenes? */
+
+boolean multiRegionTrackUsable(struct trackDb *tdb);
+/* Can the trackItems mode lay out the items of tdb?  bigBed family tracks, native or from
+ * a hub, and native tracks of a table with one item per row. */
+
+struct trackDb *multiRegionTrackTdb();
+/* The track whose items the trackItems mode lays out, or NULL.  Kept. */
+
+void multiRegionTrackSearch();
+/* Answer the multi-region dialog's track search, hgt.mrTrackSearch=<words>, with JSON. */
+
+void multiRegionGeneTrackList();
+/* Answer the multi-region dialog's gene track menu, hgt.mrGeneTracks=1, with JSON. */
+
+void multiRegionTranscriptList();
+/* Answer the multi-region dialog's transcript menu, hgt.mrTranscripts=<gene track> and
+ * hgt.mrPos=<chrom:start-end>, with JSON. */
+
+int bigGenePredSymbolIx(struct bbiFile *bbi);
+/* The column of a bigGenePred file that holds the gene symbol, or -1.  The files differ:
+ * MANE has it in geneName2, GENCODE in geneName.  refs #38830 */
+
+void printMultiRegionBanner();
+/* With multiRegionNewUi, in a multi-region mode, print the bar above the image that says
+ * what is shown, with links to change the settings and to leave the mode. */
 
 struct window *makeWindowListFromVirtChrom(long virtWinStart, long virtWinEnd);
 /* make list of windows from virtual position on virtualChrom */

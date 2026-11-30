@@ -17,6 +17,7 @@
 
 /* Static globals */
 static boolean useAC = FALSE;
+static boolean showDenied = FALSE;  // keep denied tracks and tables in the lists
 static struct slRef *accessControlTrackRefList = NULL;
 
 /* Caches used for searching */
@@ -59,7 +60,7 @@ for (tdb = list;  tdb != NULL;  tdb = nextTdb)
         (startsWithWord("off", tbOff) || startsWithWord("noGenome", tbOff) || startsWithWord("tbNoGenome", tbOff)))
         {
         slAddHead(&accessControlTrackRefList, slRefNew(tdb));
-        if (! startsWithWord("off", tbOff))
+        if (showDenied || ! startsWithWord("off", tbOff))
             slAddHead(&newList, tdb);
         }
     else
@@ -201,6 +202,15 @@ if (allTablesOk)
 hashFree(&groupsInTrackList);
 hashFree(&groupsInDatabase);
 return groupList;
+}
+
+void cartTrackDbShowDenied(boolean show)
+/* If show, cartTrackDbInit keeps tracks with 'tableBrowser off' in the track list and
+ * cartTrackDbTablesForTrack keeps related tables that are denied, so that a menu can list
+ * them.  cartTrackDbIsAccessDenied still says they are denied: the caller must check it
+ * before it reads any data. */
+{
+showDenied = show;
 }
 
 void cartTrackDbInit(struct cart *cart, struct trackDb **retFullTrackList,
@@ -462,13 +472,29 @@ if (trackDupe != NULL && trackDupe[0] != 0)
             {
 	    struct trackDb *subTdb = tdbRef->val;
 	    name = slNameNew(subTdb->table);
-	    slAddTail(&subList, name);
+	    slAddHead(&subList, name);
 	    hashAdd(uniqHash, subTdb->table, NULL);
             }
+        slReverse(&subList);
         pList = slCat(pList, subList);
         }
     }
 freez(&trackDupe);
+}
+
+static struct hash *joinerTableHash(struct joiner *joiner)
+/* Return a hash of every table named in a field of joiner.  joinerRelate() finds nothing
+ * for a table that is not in it. */
+{
+struct hash *hash = hashNew(0);
+struct joinerSet *js;
+for (js = joiner->jsList; js != NULL; js = js->next)
+    {
+    struct joinerField *jf;
+    for (jf = js->fieldList; jf != NULL; jf = jf->next)
+        hashStore(hash, jf->table);
+    }
+return hash;
 }
 
 struct slName *cartTrackDbTablesForTrack(char *db, struct trackDb *track, boolean useJoiner)
@@ -476,6 +502,7 @@ struct slName *cartTrackDbTablesForTrack(char *db, struct trackDb *track, boolea
  * non-positional tables that are related to track by all.joiner. */
 {
 static struct joiner *allJoiner = NULL;
+static struct hash *allJoinerTables = NULL;
 struct hash *uniqHash = newHash(8);
 struct slName *name, *nameList = NULL;
 char *trackTable = track->table;
@@ -491,10 +518,16 @@ addTablesAccordingToTrackType(db, &nameList, uniqHash, track);
 if (useJoiner)
     {
     if (allJoiner == NULL)
+        {
         allJoiner = joinerRead("all.joiner");
+        allJoinerTables = joinerTableHash(allJoiner);
+        }
     struct slName *joinedList = NULL, *t;
     for (t = nameList;  t != NULL;  t = t->next)
         {
+        // joinerRelate() reads every joiner set, too slow for a collection of thousands of tracks
+        if (!hashLookup(allJoinerTables, t->name))
+            continue;
         struct joinerPair *jpList, *jp;
         jpList = joinerRelate(allJoiner, db, t->name, db);
         for (jp = jpList; jp != NULL; jp = jp->next)
@@ -504,7 +537,8 @@ if (useJoiner)
             // we can't have a valid tableBrowser setting to deny the table
             // anyways (because we have no tracks for that database), so don't
             // bother checking unless the joined tables have the same database
-            if (sameString(dtf->database, db) && cartTrackDbIsAccessDenied(dtf->database, dtf->table))
+            if (!showDenied && sameString(dtf->database, db) &&
+                cartTrackDbIsAccessDenied(dtf->database, dtf->table))
                 continue;
             char buf[256];
             char *s;

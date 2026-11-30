@@ -1,0 +1,19 @@
+# PCLAI local ancestry of CHM13 itself, the hs1 counterpart of the per-assembly
+# pclai.bb in the GenArk HPRC collection (trackDb/contrib/hprc2annot). See
+# hg/makeDb/doc/hs1/hprcPclai.txt.
+
+track hprcPclai
+shortLabel PCLAI Ancestry
+longLabel Point cloud local ancestry inference (PCLAI)
+type bigBed 9 +
+bigDataUrl /gbdb/hs1/hprcPclai/pclai.bb
+group compGeno
+priority 30
+visibility hide
+onlyVisibility dense
+denseClick on
+itemRgb on
+mouseOver Window ${window}<br>Window PC1,PC2: ${pca}<br>Ancestry centroid: ${centroid}<br>Confidence: ${score}
+dataVersion PCLAI v1.1
+detailsScript.scatterPlot.pca {"dataUrl":"pclaiRefPanel.json","exportFields":["pca","centroid"],"title":"Position in ancestry space","xLabel":"PC1","yLabel":"PC2"}
+metaDataUrl /gbdb/hs1/hprcPclai/pclaiRefPanel.json

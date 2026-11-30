@@ -188,7 +188,6 @@ hgSeq.padding5                     # hg/cgilib/hgSeq.c
 hgSeq.promoter                     # hg/cgilib/hgSeq.c
 hgSeq.promoterSize                 # hg/cgilib/hgSeq.c
 hgSeq.repMasking                   # hg/cgilib/hgSeq.c
-hgSeq.revComp                      # hg/cgilib/hgSeq.c
 hgSeq.splitCDSUTR                  # hg/cgilib/hgSeq.c
 hgSeq.utrExon3                     # hg/cgilib/hgSeq.c
 hgSeq.utrExon5                     # hg/cgilib/hgSeq.c
@@ -323,6 +322,8 @@ month                              # hg/qaPushQ/qaPushQ.c
 mrnaFilter                         # hg/altSplice/altSplice/spliceStats.c
 mrnaFilterOff                      # hg/altSplice/spliceWalk/spliceWalk.c
 mrnaWeight                         # hg/altSplice/spliceWalk/spliceWalk.c
+multiRegionSpaceChain              # hg/hgTracks/hgTracks.c
+multiRegionSpaceKey                # hg/hgTracks/hgTracks.c
 muscle                             # hg/altSplice/affySplice/spliceProbeVis.c
 namesOrIds                         # hg/hgPhyloPlace/hgPhyloPlace.c
 near.customFile                    # hg/near/hgNear/customColumn.c

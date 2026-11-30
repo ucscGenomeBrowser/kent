@@ -4,6 +4,7 @@ shortLabel Non-canonical ORFs
 longLabel Non-canonical Open Reading Frames
 group genes
 itemTypeLabel ORF
+pennantIcon Updated red ../goldenPath/newsarch.html#111826 "Updated Nov. 18, 2026"
 
     track utrAnnotUorfs
     parent ncOrfs
@@ -30,12 +31,12 @@ itemTypeLabel ORF
     parent ncOrfs
     bigDataUrl /gbdb/hg38/ncOrfs/gencNcOrf/Ribo-seq_ORFs.kozak.peptides.bb
     shortLabel GENCODE Phase I ncORFs
-    longLabel ncORFs: GENCODE Phase I non-canonical ORFs with Ribo-seq, peptide evidence
+    longLabel ncORFs: GENCODE Phase I non-canonical ORFs with Ribo-seq and peptide evidence
     type bigGenePred
     itemRgb on
     baseColorUseCds given
     baseColorDefault genomicCodons
-    mouseOver <b>$name</b> in <b>${geneName2}</b> ($geneType)<br><b>Kozak</b>: $kozakStrength (TE $kozakTE)<br><b>Replicated</b>: $replicated<br><b>Peptidein</b>: $isPeptidein<br><b>HLA tier</b>: $hlaFinalTier<br><b>HLA peptides</b>: $hlaNPeptides
+    mouseOver <b>$name</b> in <b>${geneName2}</b> ($geneType)<br><b>Kozak</b>: $kozakStrength (TE $kozakTE)<br><b>Replicated</b>: $replicated<br><b>Peptidein</b>: $isPeptidein<br><b>HLA tier</b>: $hlaFinalTier<br><b>HLA peptides</b>: $hlaNPeptides<br><b>Non-HLA tier</b>: $nonHlaFinalTier<br><b>Non-HLA peptides</b>: $nonHlaNPeptides
     filterValues.startCodon ATG,other
     filterType.startCodon multipleListOr
     filterLabel.startCodon Start codon read from genome
@@ -63,6 +64,7 @@ itemTypeLabel ORF
     colorFields default="Kozak strength" colorByEvidence="Evidence type" colorByHlaClass="HLA class"
     skipFields colorByEvidence,colorByHlaClass
     html gencNcOrfs
+    pennantIcon New red ../goldenPath/newsarch.html#111826 "Released Nov. 18, 2026"
     visibility pack
 
     track gencNcOrfsPrimary
@@ -117,6 +119,7 @@ itemTypeLabel ORF
     filterType.uorfType multipleListOr
     filterValues.kozak Strong,Moderate,Weak,NA
     filterType.kozak multipleListOr
+    pennantIcon New red ../goldenPath/newsarch.html#111826 "Released Nov. 18, 2026"
     visibility pack
 
     track metamorf

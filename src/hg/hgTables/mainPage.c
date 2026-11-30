@@ -26,6 +26,7 @@
 #include "trackHub.h"
 #include "hgConfig.h"
 #include "myVariants.h"
+#include "jsonWrite.h"
 #include "jsHelper.h"
 
 
@@ -58,6 +59,50 @@ jsDropDownCarryOver(dy, hgtaTable);
 return jsOnChangeEnd(&dy);
 }
 
+boolean searchableDropdowns()
+/* Return TRUE if hg.conf turns on the searchable group/track/table dropdowns. */
+{
+return cfgOptionBooleanDefault("hgta.searchableDropdowns", FALSE);
+}
+
+static void includeSearchableDropdownLibs()
+/* Load the Selectize library (jQuery-based), our setup code and the CSS that fits it into
+ * the page, once per page. */
+{
+static boolean done = FALSE;
+if (done)
+    return;
+done = TRUE;
+webIncludeResourceFile("selectize-0.15.2.default.min.css");
+jsIncludeFile("jquery.js", NULL);
+jsIncludeFile("selectize-0.15.2.min.js", NULL);
+jsIncludeFile("hgTablesDropdowns.js", NULL);
+// Selectize copies the select's class onto its wrapper: keep it inline with the labels and
+// buttons around it, and make it look like the page's buttons (solid grey, no gradient)
+hPrintf("<style>\n"
+        ".selectize-control.tbSearchable { display: inline-block; min-width: 12em; "
+        "vertical-align: baseline; }\n"
+        ".selectize-control.tbSearchable .selectize-input { padding: 2px 28px 2px 6px; "
+        "min-height: 0; background: #eee; border: 1px solid rgba(100,100,100,0.5); "
+        "border-radius: 3px; box-shadow: none; font: 13.3333px Arial, sans-serif; "
+        "line-height: 17px; }\n"
+        ".selectize-control.tbSearchable .selectize-input > input { "
+        "font: 13.3333px Arial, sans-serif; }\n"
+        ".selectize-control.tbSearchable .selectize-input.dropdown-active { "
+        "border-radius: 3px 3px 0 0; }\n"
+        ".selectize-dropdown { font: 13.3333px Arial, sans-serif; }\n"
+        "</style>\n");
+}
+
+static char *searchableClass()
+/* Return the class attribute that marks a select as searchable, or "" if the feature is off. */
+{
+if (!searchableDropdowns())
+    return "";
+includeSearchableDropdownLibs();
+return " class='tbSearchable'";
+}
+
 void makeRegionButtonExtraHtml(char *val, char *selVal, char *extraHtml)
 /* Make region radio button including a little Javascript to save selection state
  * and optional extra html attributes. */
@@ -86,7 +131,7 @@ if (selGroup != NULL && startsWith("QuickLift", selGroup->label))
     selGroup = findSelectedGroup(groupList, groupVar);
     }
 hPrintf("<label for='%s'><B>Group:</B></label>\n", groupVar);
-hPrintf("<SELECT NAME=%s id='%s'>\n", groupVar, groupVar);
+hPrintf("<SELECT NAME=%s id='%s'%s>\n", groupVar, groupVar, searchableClass());
 jsOnEventById(event,groupVar,groupScript);
 for (group = groupList; group != NULL; group = group->next)
     {
@@ -161,7 +206,7 @@ else
     {
     boolean allTracks = sameString(selGroup->name, "allTracks");
     hPrintf("<label for='%s'><B>Track:</B></label>\n", trackVar);
-    hPrintf("<SELECT NAME=\"%s\" id='%s'>\n", trackVar, trackVar);
+    hPrintf("<SELECT NAME=\"%s\" id='%s'%s>\n", trackVar, trackVar, searchableClass());
     jsOnEventById(event, trackVar, trackScript);
     if (allTracks)
         {
@@ -229,13 +274,15 @@ struct hash *uniqHash = newHash(0);
 hFreeConn(&conn);
 for (raw = rawList; raw != NULL; raw = raw->next)
     {
-    if (cartTrackDbIsAccessDenied(db, raw->name))
+    // with searchable dropdowns, restricted tables are listed and get a note when selected
+    boolean showDenied = searchableDropdowns();
+    if (!showDenied && cartTrackDbIsAccessDenied(db, raw->name))
         continue;
     if (isGenomeDb)
 	{
 	/* Deal with tables split across chromosomes. */
 	char *root = unsplitTableName(raw->name);
-	if (cartTrackDbIsAccessDenied(db, root))
+	if (!showDenied && cartTrackDbIsAccessDenied(db, root))
 	    continue;
 	if (!hashLookup(uniqHash, root))
 	    {
@@ -258,16 +305,194 @@ slSort(&cookedList, slNameCmp);
 return cookedList;
 }
 
+static struct hash *descendantHash(struct trackDb *parent)
+/* Return a hash of all descendants of parent, keyed by track name.  If two have the
+ * same name, the first in subTdbFind() order is kept. */
+{
+struct hash *hash = hashNew(0);
+struct slRef *ref, *refList = trackDbListGetRefsToDescendants(parent->subtracks);
+for (ref = refList; ref != NULL; ref = ref->next)
+    {
+    struct trackDb *tdb = ref->val;
+    if (!hashLookup(hash, tdb->track))
+        hashAdd(hash, tdb->track, tdb);
+    }
+slFreeList(&refList);
+return hash;
+}
+
+static struct trackDb *tdbForTableChoice(struct trackDb *track, char *table,
+                                         struct hash **pSubHash)
+/* Return the trackDb for a table in the table dropdown, or NULL.  *pSubHash caches
+ * the subtracks of curTrack (hub) or track (native) between calls, so free it after the
+ * last call. */
+{
+struct trackDb *tdb = NULL;
+if (curTrack != NULL && isHubTrack(curTrack->track))
+    {
+    if (sameString(curTrack->track, table))
+        tdb = curTrack;
+    else if (curTrack->subtracks != NULL)
+        {
+        // maybe a subtrack is what we're looking for
+        if (*pSubHash == NULL)
+            *pSubHash = descendantHash(curTrack);
+        tdb = hashFindVal(*pSubHash, table);
+        }
+    }
+else if (track != NULL)
+    {
+    // A subtrack whose table is its own name is what findTdbForTable would find, but
+    // that searches the whole container for each table: slow for 20,000 subtracks.
+    if (track->subtracks != NULL)
+        {
+        if (*pSubHash == NULL)
+            *pSubHash = descendantHash(track);
+        tdb = hashFindVal(*pSubHash, table);
+        if (tdb != NULL && differentString(tdb->table, table))
+            tdb = NULL;
+        }
+    if (tdb == NULL)
+        tdb = findTdbForTable(database,track,table, ctLookupName);
+    }
+return tdb;
+}
+
+static char *tableChoiceLabel(struct trackDb *tdb, char *table)
+/* Return the text shown for a table in the dropdown, not HTML-encoded.  Free it after use. */
+{
+if (tdb != NULL && ((curTrack == NULL) || differentWord(tdb->shortLabel, curTrack->shortLabel)))
+    {
+    struct dyString *dy = dyStringCreate("%s (%s)", tdb->shortLabel, table);
+    return dyStringCannibalize(&dy);
+    }
+return cloneString(table);
+}
+
+static boolean tableChoiceNoGenome(struct trackDb *track, char *table)
+/* Return TRUE if table is a related table that can only be queried with a position range:
+ * if a non-positional table is selected then we output its entire contents.  A table that
+ * cannot be queried at all stays selectable, the main page then says why. */
+{
+return cartTrackDbIsNoGenome(database, table) && !cartTrackDbIsAccessDenied(database, table) &&
+       (track == NULL || differentString(track->table, table));
+}
+
+static struct slName *tableNameList(struct trackDb *track, boolean useJoiner)
+/* Return the names of the tables in the table dropdown for track. */
+{
+if (track == NULL)
+    return tablesForDb(findSelDb());
+else
+    return cartTrackDbTablesForTrack(database, track, useJoiner);
+}
+
+static int tableAjaxMin()
+/* Return the number of tables above which a searchable table dropdown gets its
+ * options from the server, or 0 if it never does. */
+{
+if (!searchableDropdowns())
+    return 0;
+return sqlSigned(cfgOptionDefault("hgta.tableAjaxMin", "1000"));
+}
+
+static struct trackDb *tableListTrack(char *varName, boolean *pUseJoiner)
+/* Return the track whose tables the table dropdown varName lists, NULL for allTables,
+ * the same way the main and intersect pages pick it. */
+{
+struct grp *selGroup;
+char *trackVar;
+if (sameString(varName, hgtaNextIntersectTable))
+    {
+    *pUseJoiner = FALSE;
+    selGroup = findSelectedGroup(fullGroupList, hgtaNextIntersectGroup);
+    trackVar = hgtaNextIntersectTrack;
+    }
+else if (sameString(varName, hgtaTable))
+    {
+    *pUseJoiner = TRUE;
+    selGroup = findSelectedGroup(fullGroupList, hgtaGroup);
+    if (selGroup != NULL && startsWith("QuickLift", selGroup->label))
+        {
+        // showGroupField() drops a QuickLift group the same way
+        cartRemove(cart, hgtaGroup);
+        selGroup = findSelectedGroup(fullGroupList, hgtaGroup);
+        }
+    trackVar = hgtaTrack;
+    }
+else
+    errAbort("Unknown table variable");
+if (selGroup == NULL || sameString(selGroup->name, "allTables"))
+    return NULL;
+if (sameString(selGroup->name, "allTracks"))
+    return findSelectedTrack(fullTrackList, NULL, trackVar);
+return findSelectedTrack(fullTrackList, selGroup, trackVar);
+}
+
+static boolean allWordsInString(struct slName *wordList, char *s)
+/* Return TRUE if every word is in s, ignoring case. */
+{
+struct slName *word;
+for (word = wordList; word != NULL; word = word->next)
+    if (!containsStringNoCase(s, word->name))
+        return FALSE;
+return TRUE;
+}
+
+void doTableListJson()
+/* Answer a searchable table dropdown: print a JSON list of the tables that
+ * match the words in hgtaDoTableListQuery, for the table var named by hgtaDoTableList. */
+{
+char *varName = cartString(cart, hgtaDoTableList);
+char *query = cartUsualString(cart, hgtaDoTableListQuery, "");
+int maxItems = 200;
+boolean useJoiner = TRUE;
+struct trackDb *track = tableListTrack(varName, &useJoiner);
+if (sameString(varName, hgtaTable))
+    curTrack = track;  // the main page labels its table dropdown against its own track
+struct slName *wordList = slNameListFromString(query, ' ');
+struct slName *name, *nameList = tableNameList(track, useJoiner);
+struct hash *subHash = NULL;
+struct jsonWrite *jw = jsonWriteNew();
+int matchCount = 0;
+jsonWriteObjectStart(jw, NULL);
+jsonWriteListStart(jw, "items");
+for (name = nameList; name != NULL; name = name->next)
+    {
+    struct trackDb *tdb = tdbForTableChoice(track, name->name, &subHash);
+    char *label = tableChoiceLabel(tdb, name->name);
+    if (allWordsInString(wordList, label))
+        {
+        if (matchCount < maxItems)
+            {
+            jsonWriteObjectStart(jw, NULL);
+            jsonWriteString(jw, "value", name->name);
+            jsonWriteString(jw, "text", label);
+            if (tableChoiceNoGenome(track, name->name))
+                jsonWriteBoolean(jw, "noGenome", TRUE);
+            jsonWriteObjectEnd(jw);
+            }
+        matchCount++;
+        }
+    freeMem(label);
+    }
+jsonWriteListEnd(jw);
+jsonWriteNumber(jw, "total", matchCount);
+jsonWriteNumber(jw, "max", maxItems);
+jsonWriteObjectEnd(jw);
+cgiPrintContentType("application/json");
+puts(jw->dy->string);
+jsonWriteFree(&jw);
+hashFree(&subHash);
+slFreeList(&nameList);
+slFreeList(&wordList);
+}
+
 char *showTableField(struct trackDb *track, char *varName, boolean useJoiner)
 /* Show table control and label. */
 {
-struct slName *name, *nameList = NULL;
+struct slName *name, *nameList = tableNameList(track, useJoiner);
 char *selTable;
-
-if (track == NULL)
-    nameList = tablesForDb(findSelDb());
-else
-    nameList = cartTrackDbTablesForTrack(database, track, useJoiner);
 
 /* Get currently selected table.  If it isn't in our list
  * then revert to first in list. */
@@ -275,52 +500,47 @@ selTable = cartUsualString(cart, varName, nameList->name);
 if (!slNameInListUseCase(nameList, selTable))
     selTable = nameList->name;
 
-/* Print out label and drop-down list. */
-hPrintf("<label for='%s'><B>Table: </B></label>", varName);
-hPrintf("<SELECT NAME=\"%s\" id='%s'>\n", varName, varName);
-jsOnEventById("change", varName, onChangeTable());
+/* Print out label and drop-down list.  A very long list is searched on the
+ * server: only the selected table goes into the page. */
+int ajaxMin = tableAjaxMin();
+int tableCount = slCount(nameList);
+boolean useAjax = (ajaxMin > 0 && tableCount > ajaxMin);
+struct hash *subHash = NULL;
 struct trackDb *selTdb = NULL;
-for (name = nameList; name != NULL; name = name->next)
+hPrintf("<label for='%s'><B>Table: </B></label>", varName);
+hPrintf("<SELECT NAME=\"%s\" id='%s'%s", varName, varName, searchableClass());
+if (useAjax)
+    hPrintf(" data-ajax='1' data-count='%d'", tableCount);
+hPrintf(">\n");
+jsOnEventById("change", varName, onChangeTable());
+if (useAjax)
     {
-    struct trackDb *tdb = NULL;
-    if (curTrack != NULL && isHubTrack(curTrack->track))
-        {
-        if (sameString(curTrack->track, name->name))
-            tdb = curTrack;
-        else if (curTrack->subtracks != NULL)
-            {
-            // maybe a subtrack is what we're looking for
-            struct trackDb *sub = subTdbFind(curTrack, name->name);
-            if (sub)
-                tdb = sub;
-            }
-        }
-    else
-        {
-        if (track != NULL)
-            tdb = findTdbForTable(database,track,name->name, ctLookupName);
-        }
+    selTdb = tdbForTableChoice(track, selTable, &subHash);
+    char *label = tableChoiceLabel(selTdb, selTable);
+    hPrintf("<OPTION VALUE=\"%s\" SELECTED>%s</OPTION>\n",
+            htmlEncode(selTable), htmlEncode(label));
+    freeMem(label);
+    }
+else for (name = nameList; name != NULL; name = name->next)
+    {
+    struct trackDb *tdb = tdbForTableChoice(track, name->name, &subHash);
     hPrintf("<OPTION VALUE=\"%s\"", name->name);
     // Disable options for related tables that are noGenome -- if a non-positional table
     // is selected then we output its entire contents.
-    if (cartTrackDbIsNoGenome(database, name->name) && fullGenomeRegion() &&
-        (track == NULL || differentString(track->table, name->name)))
+    if (tableChoiceNoGenome(track, name->name) && fullGenomeRegion())
         hPrintf(" DISABLED"NO_GENOME_CLASS);
     else if (sameString(selTable, name->name))
         {
         hPrintf(" SELECTED");
         selTdb = tdb;
         }
-    if (tdb != NULL)
-	if ((curTrack == NULL) || differentWord(tdb->shortLabel, curTrack->shortLabel))
-	    hPrintf(">%s (%s)", htmlEncode(tdb->shortLabel), htmlEncode(name->name));
-	else
-	    hPrintf(">%s", htmlEncode(name->name));
-    else
-	hPrintf(">%s", htmlEncode(name->name));
+    char *label = tableChoiceLabel(tdb, name->name);
+    hPrintf(">%s", htmlEncode(label));
+    freeMem(label);
     hPrintf("</OPTION>\n");
     }
 hPrintf("</SELECT>\n");
+hashFree(&subHash);
 if (!trackHubDatabase(database))
     {
     char *restrictDate = encodeRestrictionDateDisplay(database,selTdb);
@@ -428,26 +648,19 @@ jsInlineF("function checkForCsv(event) {\n"
     , hgtaOutSep, hgtaOutSep);
 jsAddEventForId("change", "outputTypeDropdown", "checkForCsv");
 
-/*
- * Code to add in the interactive tutorial*/
-if (cfgOptionBooleanDefault("showTutorial", TRUE))
+jsIncludeFile("shepherd.min.js", NULL);
+webIncludeResourceFile("shepherd.css");
+jsIncludeFile("jquery.js", NULL);
+jsIncludeFile("jquery-ui.js", NULL);
+webIncludeResourceFile("jquery-ui.css");
+
+jsIncludeFile("tutorialPopup.js", NULL);
+jsIncludeFile("tableBrowserTutorial.js",NULL);
+if (sameOk(cgiOptionalString("startTutorial"), "true"))
     {
-    jsIncludeFile("shepherd.min.js", NULL);
-    webIncludeResourceFile("shepherd.css");
-    jsIncludeFile("jquery.js", NULL);
-    jsIncludeFile("jquery-ui.js", NULL);
-    webIncludeResourceFile("jquery-ui.css");
-
-    jsIncludeFile("tutorialPopup.js", NULL);
-    jsIncludeFile("tableBrowserTutorial.js",NULL);
-    if (sameOk(cgiOptionalString("startTutorial"), "true"))
-        {
-        jsInline("var startTableBrowserOnLoad = true;");
-        jsInline("tableBrowserTour.start();");
-        }
+    jsInline("var startTableBrowserOnLoad = true;");
+    jsInline("tableBrowserTour.start();");
     }
-
-
 
 if (!cfgOptionBooleanDefault("hgta.disableSendOutput", FALSE))
     {
@@ -625,7 +838,7 @@ hPrintf("<span class='tbTooltipLabel'><b>%s</b>",
             stepLabels[num-1]);
 
 hPrintf("&nbsp;");
-printInfoIconSvg();
+printInfoIconSvg("#1C274C");
 hPrintf("</span>");
 
 hPrintf("<span class='tbTooltiptext'>%s <a target='_blank' href='%s'>%s</a></span>\n",
@@ -635,16 +848,65 @@ hPrintf("</td></tr>");
 hPrintf("<tr height='6px'><td></td></tr>");
 }
 
-void printNoGenomeWarning(struct trackDb *curTrack) {
-    /* print a message box that explains why a track is not downloadable */
-    hPrintf("<DIV style='background-color: #faf2bb; opacity:0.9; border: 1px solid #EEE; margin: 2px; padding: 4px'>");
-    char *noGenomeNote = trackDbSettingClosestToHome(curTrack, "noGenomeReason");
-    hPrintf("<b>Note:</b> This track is unavailable for genome-wide download. ");
-    if (noGenomeNote)
-        hPrintf("Reason: %s", noGenomeNote);
+static void printRestrictionNote(struct trackDb *tdb, char *what)
+/* Print a message box that starts with what and explains with the trackDb setting
+ * noGenomeReason of tdb (may be NULL) why the data cannot be downloaded. */
+{
+hPrintf("<DIV style='background-color: #faf2bb; opacity:0.9; border: 1px solid #EEE; margin: 2px; padding: 4px'>");
+char *reason = tdb ? trackDbSettingClosestToHome(tdb, "noGenomeReason") : NULL;
+// link to the track's description page; the link text is what the sentence calls it
+char docLink[4096] = "the track documentation";
+if (tdb != NULL)
+    safef(docLink, sizeof docLink,
+          "the <a href='hgTrackUi?%s&db=%s&g=%s' target='_blank'>track documentation</a>",
+          cartSidUrlString(cart), cgiEncode(database), cgiEncode(tdb->track));
+char *dataAccess = "Most restricted tracks have a \"Data Access\" section in their documentation "
+                   "that explains how the data can be obtained.";
+hPrintf("<b>Note:</b> %s ", what);
+if (reason == NULL)
+    hPrintf("Usually, this is due to distribution restrictions of the source database or the size of the track. Please see %s for more details. %s Contact us if you are still unable to access the data. ", docLink, dataAccess);
+else
+    {
+    if (isHubTrack(tdb->track))
+        hPrintf("Reason: %s", htmlEncode(reason));
     else
-        hPrintf("Usually, this is due to distribution restrictions of the source database or the size of the track. Please see the track documentation for more details. Contact us if you are still unable to access the data. ");
-    hPrintf("</DIV>");
+        hPrintf("Reason: %s", reason);
+    hPrintf(" See %s for more details. %s", docLink, dataAccess);
+    }
+hPrintf("</DIV>");
+}
+
+void printNoGenomeWarning(struct trackDb *curTrack)
+/* print a message box that explains why a track is not downloadable */
+{
+printRestrictionNote(curTrack, "This track is unavailable for genome-wide download.");
+}
+
+static struct trackDb *findRestrictingTrack(struct trackDb *tdbList, char *table)
+/* Return the track whose 'tableBrowser off' setting covers table, or NULL. */
+{
+struct trackDb *tdb;
+for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
+    {
+    char *setting = trackDbSetting(tdb, "tableBrowser");
+    if (setting != NULL && startsWithWord("off", setting))
+        {
+        if (sameOk(tdb->table, table))
+            return tdb;
+        char *dupe = cloneString(setting), *s = dupe, *word;
+        nextWord(&s);
+        boolean found = FALSE;
+        while (!found && (word = nextWord(&s)) != NULL)
+            found = sameString(word, table);
+        freeMem(dupe);
+        if (found)
+            return tdb;
+        }
+    struct trackDb *sub = findRestrictingTrack(tdb->subtracks, table);
+    if (sub != NULL)
+        return sub;
+    }
+return NULL;
 }
 
 void showMainControlTable(struct sqlConnection *conn)
@@ -654,6 +916,7 @@ struct grp *selGroup;
 boolean isWig = FALSE, isPositional = FALSE, isMaf = FALSE, isBedGr = FALSE,
         isChromGraphCt = FALSE, isPal = FALSE, isArray = FALSE, isBam = FALSE, isVcf = FALSE, isHalSnake = FALSE,
         isLongTabix = FALSE, isHic = FALSE;
+boolean tableDenied = FALSE;
 //boolean gotClade = hGotClade();
 struct hTableInfo *hti = NULL;
 
@@ -739,8 +1002,22 @@ printStep(stepNumber++);
         {
         isChromGraphCt = isChromGraph(tdb);
         }
-    cgiMakeButton(hgtaDoSchema, "Data format description");
+    tableDenied = tableIsDenied(database, curTable);
+    if (!tableDenied)
+        cgiMakeButton(hgtaDoSchema, "Data format description");
     hPrintf("</DIV></TD></TR>\n");
+    }
+
+/* A restricted table: say why, and keep the rest of the form out of sight.  It is still
+ * printed, so the page's scripts find their elements, but nothing can be queried. */
+if (tableDenied)
+    {
+    struct trackDb *restrictTdb = findRestrictingTrack(fullTrackList, unsplitTableName(curTable));
+    hPrintf("<TR><TD>");
+    printRestrictionNote(restrictTdb ? restrictTdb : curTrack,
+                         "This table cannot be downloaded from the Table Browser.");
+    hPrintf("</TD></TR>\n");
+    hPrintf("<TBODY style='display:none'>\n");
     }
 
 if (curTrack == NULL)
@@ -1031,7 +1308,7 @@ hPrintf("</TABLE>\n");
 
 /* Submit buttons. */
     {
-    hPrintf("<BR><DIV ID=\"submit-select\">\n");
+    hPrintf("<BR><DIV ID=\"submit-select\"%s>\n", tableDenied ? " style='display:none'" : "");
     if (isWig || isBam || isVcf || isLongTabix || isHic)
 	{
 	char *name;
@@ -1166,6 +1443,8 @@ jsInline(
     "   var $noGenomeOptions = $('select[name=\"hgta_track\"] option.hgtaNoGenome,select[name=\"hgta_table\"] option.hgtaNoGenome');\n"
     "   $noGenomeOptions.attr('disabled', regionIsGenome)\n"
     "                   .css('color', regionIsGenome ? '' : 'black');\n"
+    "   if (typeof tbDropdownsSync === 'function')\n"
+    "       tbDropdownsSync(regionIsGenome);\n"
     "}\n"
     "$(document).ready(function() {\n"
     // once when the page loads, and every time the user changes the region type:

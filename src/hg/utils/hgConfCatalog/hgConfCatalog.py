@@ -21,9 +21,7 @@ needed a mechanism the others do not have:
   master through QA without blocking the release train, then have its default
   flipped to TRUE once it is released, then have the flag deleted.  That last
   step is the one nobody does.  Nothing in the tree records that a flag was
-  meant to be temporary, so shipped gates accumulate: showTutorial has been
-  defaulting TRUE since v466, greyBarIcons since v492, and both are still
-  branch points in hgTracks today.
+  meant to be temporary, so shipped gates accumulate.
 
 So the registry separates two populations that look identical in the source:
 
@@ -51,7 +49,13 @@ Sunset policy, all in versions (releases are about three weeks apart):
                         it along with every branch that reads it.
   QA_GRACE        = 6   a gate still defaulting FALSE this long after it landed
                         is not being gated, it is being forgotten.  Either turn
-                        it on or delete the feature.
+                        it on or delete the feature.  The exception is a gate
+                        the RR, genome-euro, genome-asia or hgwbeta already
+                        turns on in its own hg.conf: that feature shipped by
+                        configuration, so the action is to flip the default,
+                        and it is reported as liveByConf rather than stalled.
+                        The production confs are read from the weekly copies
+                        in kent/confs.
 
 Verification status.  Rows carry verified=True only where the classification
 was confirmed by reading the code at the cited source file.  --check counts what
@@ -90,7 +94,9 @@ on, on every machine somebody had appended the flag to by hand.  What the flip
 does is make those lines pointless, and a pointless line is not harmless, since
 while it is there the flag reads on locally whatever the tree says.  So this
 mode reads the hg.conf files it can see from hgwdev, joins them against the
-catalog, and names the lines to delete.  Like --reconcile it is silent and exits
+catalog, and names the lines to delete.  That includes the weekly copies of the
+RR, genome-euro, genome-asia and hgwbeta confs in kent/confs; a line found in
+one of those is QA's to delete on the real machine, not in the copy.  Like --reconcile it is silent and exits
 0 when there is nothing to do, which is what lets the nightly cron run it and
 mail only the news.
 """
@@ -106,7 +112,16 @@ import sys
 KEEP_AFTER_FLIP = 4
 QA_GRACE = 6
 
-# The gates already known to be overdue or stalled, so --sunset-new can report
+# The weekly copies of the production hg.conf files, harvested by a cron into
+# kent/confs ("Installing updated hg.conf files from UCSC servers").  They are
+# how a run on hgwdev can tell that a gate whose code default is still FALSE is
+# on for real users anyway.  HGCONF_CONFS_DIR points a test at a fixture.
+CONFS_DIR = os.environ.get("HGCONF_CONFS_DIR") or os.path.normpath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "confs"))
+PROD_CONFS = [("rr", "the RR"), ("euro", "genome-euro"),
+              ("asia", "genome-asia"), ("hgwbeta", "hgwbeta")]
+
+# The gates already known to be overdue, stalled or liveByConf, so --sunset-new can report
 # what changed rather than the whole standing list.  Regenerate with
 # --update-baseline and commit it; the diff is then the release-to-release
 # history of the backlog, in the git log rather than in somebody's memory.
@@ -249,6 +264,45 @@ RELEASE_GATES = {
             "Temporary by intent: each should be deleted once the feature it "
             "guards is public and mirrors have had a cycle to object.",
     "vars": [
+        h("sessionLoad.keepUserPrefs", "flag", "hg/lib/cart.c", default="FALSE",
+          role="gate", verified=True, ticket="38616",
+          note="A session load keeps the user's own display preferences and tool forms "
+               "(font, image width, browser options, track and hub search, BLAT, PCR, "
+               "LiftOver, VAI, Data Integrator and Table Browser forms) instead of taking "
+               "the session's.  Nothing that changes what the session shows is kept.  The "
+               "lists are userPrefVars and userPrefPrefixes in cart.c, read in "
+               "cartSaveUserPrefs()."),
+        h("multiRegionMane", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          role="gate", verified=True, ticket="38825",
+          note="Multi-region mode 'Show exons of MANE transcripts' (virtModeType=maneExons), "
+               "offered first in the Multi-region dialog when the assembly has a MANE "
+               "bigGenePred track.  With it off the option is not offered and the mode is "
+               "never entered."),
+        h("multiRegionNewUi", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          role="gate", verified=True, ticket="38830",
+          note="New multi-region dialog, built in hgTracks.js (Exons, Genes, Single "
+               "transcript, Track features, My regions, Alt haplotype; any genePred or "
+               "bigGenePred track, also from hubs, as the gene source; any bigBed or item "
+               "track, also custom, for Track features), a 'Single region | Multi-region...' "
+               "switch in place of the Multi-region button, and a banner above the image in "
+               "a multi-region view with 'Change settings' and 'Exit multi-region view'.  "
+               "New modes maneGenes and trackItems; also turns on maneExons without "
+               "multiRegionMane.  Off: the old dialog and button, no banner."),
+        h("igvDesktopButton", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="38823",
+          note="'Open in IGV Desktop' button on the track settings and details pages of "
+               "bigBed, bigWig, BAM/CRAM and VCF tracks with a bigDataUrl.  It sends the "
+               "file URL, the assembly and the position to IGV Desktop's batch port 60151 "
+               "on the user's own computer.  Tracks with restricted data show a note "
+               "instead.  /gbdb files are linked via igvDesktop.gbdbUrl."),
+        h("hgta.searchableDropdowns", "flag", "hg/hgTables/mainPage.c", default="FALSE",
+          role="gate", verified=True, ticket="38856",
+          note="Searchable group, track and table dropdowns on the Table Browser main and "
+               "intersect pages, using the Selectize library.  A table list longer than "
+               "hgta.tableAjaxMin is not written into the page; the dropdown asks "
+               "hgTables?hgta_doTableList for the tables that match what the user types.  "
+               "Read in searchableDropdowns() (mainPage.c); hgTables.c only answers "
+               "hgta_doTableList when it is on."),
         h("showTxCodonNumbers", "flag", "hg/hgTracks/cds.c", default="FALSE",
           role="gate", verified=True, ticket="38298",
           note="A second codon number in the gene-track codon mouseover, counted in the "
@@ -302,24 +356,21 @@ RELEASE_GATES = {
                "a link sets the track's visibility but the track stays hidden "
                "inside its supertrack.  On for genome-test and hgwdev since "
                "2026-11-13; flip to TRUE once released."),
-        h("showMouseovers", "flag", "hg/hgTracks/config.c", default="FALSE",
-          role="gate", verified=True,
-          note="Mouseover text on track items instead of the browser's own "
-               "title tooltips.  Added v446 and still defaulting FALSE, which "
-               "makes it the oldest gate in the tree that never shipped.  Four "
-               "call sites across config.c and imageV2.c.  Either the feature "
-               "is wanted, in which case flip it, or it is not, in which case "
-               "the flag and the code behind it should go."),
         h("storeUserFiles", "flag", "hg/hgHubConnect/hgHubConnect.c",
-          default="FALSE", role="gate", verified=True,
+          default="FALSE", role="knob", verified=True,
           note="Hub space, the user file store behind hgHubConnect's upload "
                "wizard.  Added v447 and briefly defaulted TRUE around v454 "
                "before going back to FALSE, so the history shows a flip that "
-               "was reverted.  Four call sites."),
+               "was reverted.  Four call sites.  A knob, not a gate: the "
+               "feature's owner said in the v506 wrap-up reply that a mirror "
+               "cannot necessarily support the upload store, so the default "
+               "stays FALSE and mirrors opt in."),
         h("hgSession.shortLink", "flag", "hg/hgSession/hgSession.c",
-          default="FALSE", role="gate", verified=True,
-          note="Short session links.  Added v374 and never flipped, which is "
-               "the longest-running dark feature here."),
+          default="FALSE", role="knob", verified=True,
+          note="Short session links.  Added v374 and never flipped.  A knob, "
+               "not a gate: the feature's owner said in the v506 wrap-up reply "
+               "that a mirror cannot necessarily support it, so the default "
+               "stays FALSE and mirrors opt in."),
         h("showHubApiKey", "flag", "hg/hgHubConnect/hgHubConnect.c",
           default="FALSE", role="gate", verified=True,
           note="Expose the hub API key UI.  Shares its call site with "
@@ -435,10 +486,10 @@ RELEASE_GATES = {
           role="gate", verified=True,
           note="The track colour picker in track UI.  On by default; the "
                "flag stays so a mirror can switch it back off."),
-        h("doMyVariants", "flag", "hg/hgCustom/hgCustom.c",
+        h("doMyVariants", "flag", "hg/hgTracks/hgTracks.c",
           default="FALSE", role="gate", verified=True,
-          note="The My Variants track and its upload path.  Thirteen call "
-               "sites across seven files, the widest gate in the tree, which "
+          note="The My Variants track and its upload path.  Twenty-one call "
+               "sites across ten files, the widest gate in the tree, which "
                "is a fair measure of what deleting a stale one costs."),
         h("hguidIpTracking.enabled", "flag", "hg/lib/botDelay.c",
           default="FALSE", role="gate", verified=True,
@@ -590,29 +641,13 @@ RELEASE_GATES = {
                "the dialog rework that came with the same ticket -- output "
                "format first, page-sized font and buttons, the position on "
                "its own line -- which is not GenBank-specific and lands for "
-               "everyone.  Sits behind showDownloadUi, the gate on the dialog "
-               "itself, which has defaulted TRUE since v467.  Added in the "
+               "everyone. Added in the "
                "current release, so it is doing exactly what a gate is "
                "supposed to do and has not earned a deadline yet.  On in "
                "cgi-bin-max's hg.conf for testing; not yet turned on anywhere "
                "shared."),
         # Gates whose default has flipped TRUE.  These are the deletable ones:
         # the feature is public and the flag is now only an off switch.
-        h("showTutorial", "flag", "hg/hgCustom/hgCustom.c", default="TRUE",
-          role="gate", verified=True,
-          note="The interactive tutorials.  Public since v466, five call "
-               "sites across four CGIs.  Nothing is gating any more."),
-        h("showDownloadUi", "flag", "hg/hgTracks/hgTracks.c",
-          default="TRUE", role="gate", verified=True,
-          note="The download-current-track UI.  Public since v467."),
-        h("canDoHgcInPopUp", "flag", "hg/hgTracks/config.c", default="TRUE",
-          role="gate", verified=True,
-          note="Details pages in a popup instead of a page load.  Public "
-               "since v492.  Three call sites."),
-        h("greyBarIcons", "flag", "hg/hgTracks/hgTracks.c",
-          default="TRUE", role="gate", verified=True,
-          note="The grey side-bar icons on track images.  Public since v492.  "
-               "Four call sites in hgTracks.c and imageV2.c."),
         h("newBotDelay", "flag", "hg/lib/botDelay.c", default="TRUE",
           role="gate", verified=True,
           note="The reworked bot-delay logic.  Public since v492."),
@@ -632,14 +667,17 @@ RELEASE_GATES = {
                "last test in bedItemRgb is the only thing it controls, so "
                "deleting it is a two-line change."),
         h("hgHubConnect.validateHub", "flag",
-          "hg/hgHubConnect/hgHubConnect.c", default="TRUE", role="gate",
-          verified=True,
+          "hg/hgHubConnect/hgHubConnect.c", default="TRUE", role="knob",
+          public=True, verified=True,
           note="The Hub Development tab on hgHubConnect, which is where a hub "
                "author runs hubCheck from the browser.  Two call sites, the "
                "tab itself and hgHubConnectDeveloperMode below it.  Public "
                "since v427.  Described here as \"run hubCheck when a hub is "
                "attached\" until the call site was read: it gates the tab, "
-               "not attachment, so a hub is validated on attach either way."),
+               "not attachment, so a hub is validated on attach either way.  "
+               "A knob, not a gate: the feature's owner said in the v506 "
+               "wrap-up reply that a mirror cannot necessarily support it, "
+               "and product/ex.hg.conf already documents turning it off."),
         h("blatNewForm", "flag", "hg/hgBlat/hgBlat.c", default="FALSE",
           role="gate", verified=True, ticket="37893",
           note="Replaces hgBlat's classic C-generated search form with the "
@@ -810,6 +848,26 @@ RELEASE_GATES = {
                "never enters a saved session.  Off, nothing is recorded and "
                "no dialog is offered.  Commented out of hgwdev's hg.conf "
                "as of 2026-10-17."),
+        h("browser.mafFastCodons", "flag", "hg/hgTracks/wigMafTrack.c",
+          default="FALSE", role="gate", verified=True, ticket="38756",
+          note="A faster codon display on a multiz track zoomed in to the "
+               "bases.  Read once per draw in wigMafDrawBases(), which then "
+               "keeps a cache for the draw: the bases of a codon split "
+               "across alignment blocks and the frames bigBed are loaded "
+               "once instead of once per block, and a species with no frames "
+               "of its own uses the default species' frames.  Off, every "
+               "block loads its range again, as before.  hgwdev's hg.conf "
+               "turns it on."),
+        h("browser.quickLiftMuteTriangles", "flag", "hg/lib/quickLift.c",
+          default="FALSE", role="gate", verified=True, ticket="38693",
+          note="Fade the difference triangles on a quickLift chain track "
+               "when there are more of them than fit side by side, so they do "
+               "not merge into one solid band of color.  Read in "
+               "quickLiftMuteTrianglesEnabled() and asked by the chain "
+               "track's draw in hg/hgTracks/quickLift.c.  Off, the triangles "
+               "keep their full color, as before.  A cart variable of the "
+               "same name overrides it, like browser.quickLiftBarChart.  "
+               "hgwdev's hg.conf turns it on."),
     ],
 }
 
@@ -1318,6 +1376,11 @@ PATHS = {
           note="Track search index.  The $db is substituted at runtime."),
         h("downloads.server", "url", "hg/lib/hui.c",
           default='"hgdownload.soe.ucsc.edu"', public=True, verified=True),
+        h("igvDesktop.gbdbUrl", "url", "hg/lib/hui.c",
+          default='"https://hgdownload.soe.ucsc.edu/gbdb/"', verified=True, ticket="38823",
+          note="Where the IGV Desktop button (igvDesktopButton) points IGV for a /gbdb "
+               "file: the part after /gbdb/ is appended to it.  A mirror whose /gbdb is not "
+               "on hgdownload sets this to its own server."),
         h("cramRef", "path", "hg/hgTables/bam.c", public=True,
           verified=True, note="Reference sequence cache for CRAM."),
         h("grepIndex.default", "path", "hg/lib/hgFind.c", public=True,
@@ -1337,6 +1400,12 @@ LIMITS = {
             "that decide whether a heavy request is answered slowly or "
             "refused.",
     "vars": [
+        h("hgta.tableAjaxMin", "limit", "hg/hgTables/mainPage.c", default="1000",
+          verified=True, ticket="38856",
+          note="With hgta.searchableDropdowns on, a Table Browser table dropdown with more "
+               "tables than this holds only the selected table, and gets the rest from the "
+               "server as the user types.  A big hub collection can have tens of thousands, "
+               "which made the page megabytes long.  Read in tableAjaxMin() (mainPage.c)."),
         h("maxMem", "limit", "hg/lib/hgConfig.c", public=True,
           verified=True,
           note="Address-space cap applied by cfgSetMaxMem() at CGI startup.  "
@@ -1619,9 +1688,8 @@ BRANDING = {
           public=True, verified=True),
         h("mouseOverEnabled", "internal", "hg/hgTracks/hgTracks.c",
           default='"on"', verified=True,
-          note="Not the same thing as the showMouseovers gate: this one is on "
-               "by default and controls the existing tooltip behaviour.  The "
-               "near-identical names are a trap worth fixing."),
+          note="This one is on "
+               "by default and controls the wiggle tooltip behaviour."),
         h("bigWarn", "internal", "hg/hgTracks/bigWarn.c", default='"on"',
           public=True, verified=True),
         h("defaultGenome", "internal", "hg/lib/hdb.c",
@@ -1630,7 +1698,7 @@ BRANDING = {
           "hg/hgIntegrator/hgIntegrator.c",
           default='"hg38,hg19,mm39,mm10..."', verified=True),
         h("geneTracks", "internal", "hg/lib/hgFind.c", verified=True),
-        h("browser.recTrackSets", "internal", "hg/hgTracks/recTrackSets.c",
+        h("browser.recTrackSets", "internal", "hg/lib/recTrackSets.c",
           verified=True, family="recTrackSets",
           note="Recommended track sets.  Loading one merges it into the "
                "current cart."),
@@ -1978,14 +2046,15 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
-        h("browser.mafFastCodons", "flag", "hg/hgTracks/wigMafTrack.c",
-          default="FALSE", ticket="38756",
+        h("trackFinder", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          ticket="33217",
           note="Written down by --auto-register, not yet reviewed by a "
                "person.  Read with cfgOptionBooleanDefault in "
-               "hg/hgTracks/wigMafTrack.c.  Came in at dc4f089aa32, hgTracks: "
-               "put the faster MAF codon display behind hg.conf "
-               "browser.mafFastCodons, refs #38756, #38763.  Needs a "
-               "description and a gate or knob call."),
+               "hg/hgTracks/hgTracks.c.  Came in at b41624f97e8, Track "
+               "finder: Find Tracks dialog in hgTracks behind the trackFinder "
+               "hg.conf setting, with the old track search as an Advanced "
+               "Search tab, recommended track set loading moved to hg/lib, "
+               "refs #33217.  Needs a description and a gate or knob call."),
         h("hubGenomeNotFoundError", "flag", "hg/lib/cart.c", default="FALSE",
           ticket="30832",
           note="Written down by --auto-register, not yet reviewed by a "
@@ -1995,21 +2064,6 @@ AWAITING_REVIEW = {
                "off by default and turned on with hubGenomeNotFoundError=on "
                "in hg.conf, refs #30832.  Needs a description and a gate or "
                "knob call."),
-        h("browser.quickLiftMuteTriangles", "flag", "hg/lib/quickLift.c",
-          default="FALSE", ticket="38693",
-          note="Written down by --auto-register, not yet reviewed by a "
-               "person.  Read with cfgOptionBooleanDefault in "
-               "hg/lib/quickLift.c.  Came in at a789fe5ac91, quickLift: fade "
-               "the difference triangles on a chain track when they overlap. "
-               "When there are more triangles than fit side by side, they "
-               "merge into one solid band of color.  The color now moves "
-               "toward white as the overlap grows: no fade while they fit, "
-               "then 90% x (1 - 1/fill), where fill is the total triangle "
-               "width over the window width.  The faded color is opaque, so "
-               "overlapping triangles do not stack back up to full color. "
-               "Gated by browser.quickLiftMuteTriangles, cart first and then "
-               "hg.conf, off by default.  refs #38693.  Needs a description "
-               "and a gate or knob call."),
     ],
 }
 
@@ -2119,6 +2173,7 @@ def gate_lifecycle(cat, ages):
     first_true = ages.get("firstTrue", {})
     cur = ages.get("current")
     hh = load_harvester()
+    live = production_on()
     out = []
     for v in gates(cat):
         name = v["name"]
@@ -2144,14 +2199,18 @@ def gate_lifecycle(cat, ages):
             "current": cur,
             "age": (cur - added) if (cur and added) else None,
             "tickets": tickets, "ticketFrom": ticket_from,
+            "liveOn": live.get(name, []),
         })
     return out
 
 
 def gate_states(life, cur):
-    """name -> "overdue" or "stalled", for the gates a release can act on.
+    """name -> "overdue", "stalled" or "liveByConf", for the gates a release
+    can act on.
 
-    The two states the backlog file tracks.  A gate in neither is scheduled,
+    The states the backlog file tracks.  liveByConf is a gate that would be
+    stalled by its code default but is turned on in a production hg.conf, so
+    users already have the feature and the fix is to flip the default.  A gate in neither is scheduled,
     inside its QA grace period, or undatable, and none of those is news.  The
     precedence matches sunset_report: an overdue gate is reported as overdue
     even if it would also qualify as stalled.
@@ -2162,7 +2221,7 @@ def gate_states(life, cur):
             states[g["name"]] = "overdue"
         elif (not g["shipped"] and g["age"] is not None
               and g["age"] > QA_GRACE):
-            states[g["name"]] = "stalled"
+            states[g["name"]] = "liveByConf" if g["liveOn"] else "stalled"
     return states
 
 
@@ -2209,7 +2268,8 @@ def write_backlog(states, cur, life=None, path=None):
     with open(path, "w") as f:
         f.write("""\
 # hgConfGateBacklog.txt - the hg.conf release gates already known to be overdue
-# for deletion or stalled in QA.  Refs #37925.
+# for deletion, stalled in QA, or on in production hg.conf with the code default
+# still FALSE (liveByConf).  Refs #37925.
 #
 # hgConfCatalog.py --sunset-new reports only the gates that are not in here, so
 # this is what lets the weekly build's wrap-up say "two gates went overdue this
@@ -2223,7 +2283,7 @@ def write_backlog(states, cur, life=None, path=None):
 # being in here is not evidence that anybody reviewed it; only the ones added
 # since, which arrive a few at a time in a reviewable diff, carry that weight.
 #
-# Fields: name, state (overdue or stalled), and the release it was first
+# Fields: name, state (overdue, stalled or liveByConf), and the release it was first
 # reported at.  hgConfCatalog.py --sunset prints the full list with dates.
 """)
         for name in sorted(states):
@@ -2266,7 +2326,8 @@ def sunset_delta(cat, ages, sites=None, out=sys.stdout):
     moved = sorted(n for n in now if n in was and was[n][0] != now[n])
     gone = sorted(n for n in was if n not in now)
 
-    print("hg.conf release gates at v%s: %d newly overdue or stalled, "
+    print("hg.conf release gates at v%s: %d newly overdue, stalled or "
+          "liveByConf, "
           "%d resolved, %d in the standing backlog (%s)"
           % (cur, len(fresh) + len(moved), len(gone), len(now),
              os.path.basename(BACKLOG_FILE)), file=out)
@@ -2408,9 +2469,19 @@ def sunset_report(cat, ages, sites=None, out=sys.stdout):
     for g in due:
         print(line(g), file=out)
 
-    stalled = sorted([g for g in life
-                      if not g["shipped"] and g["age"] is not None
-                      and g["age"] > QA_GRACE], key=lambda g: -g["age"])
+    old = [g for g in life if not g["shipped"] and g["age"] is not None
+           and g["age"] > QA_GRACE]
+    live = sorted([g for g in old if g["liveOn"]], key=lambda g: -g["age"])
+    stalled = sorted([g for g in old if not g["liveOn"]],
+                     key=lambda g: -g["age"])
+    print("\nON IN PRODUCTION HG.CONF (default still FALSE %d+ releases after "
+          "it landed): %d" % (QA_GRACE, len(live)), file=out)
+    print("  Users already have these.  Flip the code default to TRUE, or mark "
+          "the row\n  as a knob if mirrors should leave it off.  Read from the "
+          "copies in kent/confs.", file=out)
+    for g in live:
+        print(line(g) + "  on in %s" % "/".join(g["liveOn"]), file=out)
+
     print("\nSTALLED IN QA (default still FALSE %d+ releases after it landed): "
           "%d" % (QA_GRACE, len(stalled)), file=out)
     print("  Either turn these on or delete the feature.  A flag nobody "
@@ -2448,13 +2519,16 @@ def sunset_report(cat, ages, sites=None, out=sys.stdout):
 # tree says.  That is the mechanism by which a wrong default survives: the
 # people most likely to notice are on the one machine that cannot see it.
 #
-# These are the conf files readable from hgwdev.  hgwbeta, the RR and every
-# mirror keep their own, none of which can be read from here, so the report
-# covers what it can see and says what it cannot.  Those are QA's to clean up.
+# These are the conf files readable from hgwdev, then the weekly copies of the
+# production confs in kent/confs.  A line found in a copy is QA's to delete on
+# the real machine; deleting it from the copy does nothing, and the next weekly
+# harvest puts it back.  Mirrors keep their own and none of them can be read.
 MACHINE_CONFS = [
     ("/usr/local/apache/cgi-bin/hg.conf", "shared dev conf, genome-test reads it"),
     ("/usr/local/apache/cgi-bin-beta/hg.conf", "the beta CGI install on this host"),
-]
+] + [(os.path.join(CONFS_DIR, "%s.hg.conf" % c),
+      "copy of %s's conf; QA edits the real one" % label)
+     for c, label in PROD_CONFS]
 
 # The six words cfgOptionBooleanDefault accepts, lowercase only, from
 # hg/lib/hgConfig.c.  Anything else there is not a falsy value, it is an
@@ -2512,6 +2586,26 @@ def parse_conf(path):
                 out.append((n, name.strip(), val.strip()))
     except (IOError, OSError):
         return []
+    return out
+
+
+def production_on():
+    """{name: [conf, ...]}: the settings each production conf copy turns on.
+
+    Read from the kent/confs copies named in PROD_CONFS.  When a name is set
+    twice in one file the last line wins, as it does in hgConfig.c.  A missing
+    copy is skipped, so a checkout without kent/confs reads as "on nowhere"
+    and the report falls back to the code default alone.
+    """
+    out = {}
+    for conf, _ in PROD_CONFS:
+        last = {}
+        for _, name, val in parse_conf(os.path.join(CONFS_DIR,
+                                                    "%s.hg.conf" % conf)):
+            last[name] = val
+        for name, val in last.items():
+            if val in TRUE_WORDS:
+                out.setdefault(name, []).append(conf)
     return out
 
 
@@ -2605,9 +2699,10 @@ def redundant_report(cat, ages=None, verbose=False, out=sys.stdout):
               "default is installed\n  on the machine that reads the file.  "
               "Until then the line is what is turning\n  the feature on there, "
               "and removing it turns the feature off.\n"
-              "\n  hgwbeta, the RR and the mirrors keep their own hg.conf and "
-              "none of them can\n  be read from hgwdev, so a line may be "
-              "waiting there too.  Those are QA's.", file=out)
+              "\n  A line in kent/confs is a copy of a production conf.  QA "
+              "deletes it on the\n  real machine; the copy follows at the "
+              "next weekly harvest.  Mirrors keep\n  their own hg.conf and "
+              "cannot be read from here.", file=out)
 
     if found["unparsable"]:
         print("\nNOT A BOOLEAN (%d): hg.conf takes yes, no, on, off, true or "
@@ -3262,6 +3357,7 @@ span.gate { background: #fde9c8; color: #7a4a00; }
 span.knob { background: #d9ead9; color: #24541f; }
 span.overdue { background: #f8d3d3; color: #8a1f1f; font-weight: 600; }
 span.stalled { background: #fdf0c0; color: #6b5300; font-weight: 600; }
+span.liveByConf { background: #d6ecf3; color: #1d4f60; font-weight: 600; }
 span.dep { background: #eee; color: #777; }
 span.req { background: #dce6f8; color: #1a3a6b; }
 div.note { color: #555; margin-top: 3px; font-size: 0.95em; }
@@ -3329,8 +3425,12 @@ def var_rows(vs, life_by_name=None, tickets=None, sites=None):
                             % life["sunset"])
             if (not life.get("shipped") and life.get("age") is not None
                     and life["age"] > QA_GRACE):
-                tags.append('<span class="kind stalled">stalled %d</span>'
-                            % life["age"])
+                if life.get("liveOn"):
+                    tags.append('<span class="kind liveByConf">on in %s</span>'
+                                % esc("/".join(life["liveOn"])))
+                else:
+                    tags.append('<span class="kind stalled">stalled %d</span>'
+                                % life["age"])
         extra = ""
         if life and life.get("added"):
             extra = "added v%d" % life["added"]
@@ -3377,7 +3477,7 @@ def render_html(cat, ages=None, sites=None):
         cur = ages.get("current")
         overdue = [g for g in life if g["sunset"] and cur
                    and g["sunset"] <= cur]
-        stalled = [g for g in life if not g["shipped"]
+        stalled = [g for g in life if not g["shipped"] and not g["liveOn"]
                    and g["age"] is not None and g["age"] > QA_GRACE]
         sunset_html = (
             '<div class="policy"><b>Sunset status at v%s.</b> '

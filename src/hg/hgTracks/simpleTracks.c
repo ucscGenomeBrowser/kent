@@ -59,6 +59,7 @@
 #include "bactigPos.h"
 #include "genePred.h"
 #include "genePredReader.h"
+#include "myVariants.h"
 #include "gencodeTracks.h"
 #include "isochores.h"
 #include "spDb.h"
@@ -218,6 +219,8 @@ boolean virtChromChanged = FALSE;    /* Has the virtChrom changed? */
 boolean emAltHighlight = FALSE;     /* Highlight alternativing regions in virt view? */
 int emPadding = 6;                  /* # bases padding for exon-mostly regions */
 int gmPadding = 6;                  /* # bases padding for gene-mostly regions */
+int manePadding = 6;                /* # bases padding for MANE exon regions */
+int trackItemsPadding = 0;          /* # bases padding for the trackItems regions */
 char *emGeneTable = NULL;           /* Gene table to use for exon mostly */
 struct track *emGeneTrack = NULL;   /* Track for gene table for exon mostly */
 struct rgbColor vertWindowSeparatorColor = { 255, 220, 220, 255};  // light red
@@ -3473,7 +3476,11 @@ else
 // hgTracks.js:mouseOverToLabel() has a regex that tries to extract the item name from a label,
 // which will not work correctly if the track is trying to link to hgGene and itemTypeLabel is
 // not "Transcript"
-char *itemTypeLabel = htmlEncode(trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
+// A hub can set any label, and the mouseover buffers below are fixed size, so keep it short.
+char itemTypeLabelBuf[65];
+safef(itemTypeLabelBuf, sizeof itemTypeLabelBuf, "%.64s",
+    trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
+char *itemTypeLabel = htmlEncode(itemTypeLabelBuf);
 
 while (exon != NULL)
 /* Make a stupid list of exons separate from what's given. */
@@ -5053,7 +5060,8 @@ if (vis == tvSquish)
     }
 
 struct genePred *gp = NULL;
-if (startsWith("genePred", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type))
+if (startsWith("genePred", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)
+    || isMyVariantsType(tg->tdb->type))
     gp = (struct genePred *)(lf->original);
 
 boolean baseColorNeedsCodons = (drawOpt == baseColorDrawItemCodons ||

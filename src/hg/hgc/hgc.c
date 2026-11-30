@@ -28535,7 +28535,7 @@ extraForMismatch = catTwoStrings(extraForMismatch, pslTag);
 struct dyString *trackLine = dyStringNew(4096);
 dyStringPrintf(trackLine, customTextTemplate, groupTag, bigBedTn.forCgi, host, extraForMismatch, bigBedTn.forCgi, trackName, trackDescription);
 
-*retBigBedFile = bigBedFile;
+*retBigBedFile = cloneString(bigBedFile);    /* bigBedTn is on this function's stack */
 return customFactoryParse(database, trackLine->string, FALSE, NULL, NULL);
 }
 
@@ -28549,6 +28549,9 @@ char *trackName = cartString(cart, "trackName");
 char *trackDescription = cartString(cart, "trackDescription");
 char *pslName, *faName, *qName;
 parseSs(fileNames, &pslName, &faName, &qName);
+/* hgBlat writes both files into trash, and a saved session can have moved them to session data. */
+if (!isTrashOrSessionDataPath(pslName) || !isTrashOrSessionDataPath(faName))
+    errAbort("These BLAT results are no longer available.");
 
 /* getCtList has already dropped a track the request removes (CT_DO_REMOVE_VAR): a rename sends
  * the old name, so a rename always builds a new track. */

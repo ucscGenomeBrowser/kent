@@ -504,10 +504,7 @@ return hgp;
 boolean isRegionWholeGenome()
 /* Return TRUE if the current region is the whole genome. */
 {
-char *regionType = cartString(cart, hgtaRegionType);
-
-if (regionType == NULL)
-    return TRUE;
+char *regionType = cartUsualString(cart, hgtaRegionType, hgtaRegionTypeGenome);
 
 if (sameString(regionType, hgtaRegionTypeGenome))
     return TRUE;
@@ -566,6 +563,34 @@ if (sameString(region, "range"))
 return region;
 }
 
+static char *qualifyFields(char *fields, char *table)
+/* Return a copy of the comma-separated field list with each plain column name
+ * written as table.column.  A column named after a reserved word (offset, in
+ * every maf and wiggle table since MariaDB 10.6) is a syntax error on its own,
+ * but is accepted after a dot.  Leaves alone a field that already has a dot or
+ * is not a name, such as *, or the '.' and 0 placeholders bedList.c asks for.
+ * Returns NULL for a NULL list. */
+{
+if (fields == NULL)
+    return NULL;
+struct dyString *dy = dyStringNew(0);
+struct slName *el, *list = slNameListFromComma(fields);
+for (el = list; el != NULL; el = el->next)
+    {
+    char *f = trimSpaces(el->name);
+    if (isEmpty(f))
+        continue;
+    if (dy->stringSize > 0)
+        dyStringAppendC(dy, ',');
+    if ((isalpha(f[0]) || f[0] == '_') && strchr(f, '.') == NULL)
+        dyStringPrintf(dy, "%s.%s", table, f);
+    else
+        dyStringAppend(dy, f);
+    }
+slFreeList(&list);
+return dyStringCannibalize(&dy);
+}
+
 struct sqlResult *regionQuery(struct sqlConnection *conn, char *table,
 	char *fields, struct region *region, boolean isPositional,
 	char *extraWhere)
@@ -578,31 +603,38 @@ if (isPositional)
     /* Check for missing split tables before querying: */
     char *db = sqlGetDatabase(conn);
     struct hTableInfo *hti = hFindTableInfo(db, region->chrom, table);
+    char fullTableName[256];
     if (hti == NULL)
 	return NULL;
     else if (hti->isSplit)
 	{
-	char fullTableName[256];
 	safef(fullTableName, sizeof(fullTableName),
 	      "%s_%s", region->chrom, table);
 	if (!sqlTableExists(conn, fullTableName))
 	    return NULL;
 	}
+    else
+        safecpy(fullTableName, sizeof(fullTableName), hti->rootName);
+    // name the table exactly as hExtendedRangeQuery() puts it in the FROM clause
+    char *qualified = qualifyFields(fields, fullTableName);
     if (region->fullChrom) /* Full chromosome. */
 	{
 	sr = hExtendedChromQuery(conn, table, region->chrom,
-		extraWhere, FALSE, fields, NULL);
+		extraWhere, FALSE, qualified, NULL);
 	}
     else
 	{
 	sr = hExtendedRangeQuery(conn, table, region->chrom, region->start, region->end,
-		extraWhere, TRUE, fields, NULL);
+		extraWhere, TRUE, qualified, NULL);
 	}
+    freeMem(qualified);
     }
 else
     {
     struct dyString *query = dyStringNew(0);
-    sqlCkIl(fieldsSafe,fields)
+    char *qualified = qualifyFields(fields, table);
+    sqlCkIl(fieldsSafe,qualified)
+    freeMem(qualified);
     sqlDyStringPrintf(query, "select %-s from %s", fieldsSafe, table);
     if (extraWhere)
          {
@@ -1683,10 +1715,119 @@ else
     errAbort("Don't know how to handle %s output yet", output);
 }
 
+static boolean myVariantsTableIsMine(char *table)
+/* TRUE if table, a My Annotations track or table name, bare or as db.table, is
+ * one of the custom tracks this user has: their own project, or a project
+ * shared with them. */
+{
+char *bare = strrchr(table, '.');
+bare = (bare != NULL) ? bare + 1 : table;
+struct customTrack *ct;
+for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
+    {
+    if (ct->tdb == NULL || !isMyVariantsType(ct->tdb->type))
+        continue;
+    char *ctBare = (ct->dbTableName != NULL) ? strrchr(ct->dbTableName, '.') : NULL;
+    ctBare = (ctBare != NULL) ? ctBare + 1 : ct->dbTableName;
+    if (sameOk(ct->tdb->track, table) || sameOk(ct->dbTableName, table) || sameOk(ctBare, bare))
+        return TRUE;
+    }
+return FALSE;
+}
+
+boolean tableIsDenied(char *db, char *table)
+/* Return TRUE if table in db, or in the database named by a "db." prefix of table,
+ * may not be used in the Table Browser. */
+{
+if (isEmpty(table) || isEmpty(db) || isCustomTrack(table))
+    return FALSE;
+/* A My Annotations table holds one user's own data, and its name can reach other
+ * people, so it is readable only through the custom tracks the user has. */
+char *bareTable = strrchr(table, '.');
+if (isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
+    return !myVariantsTableIsMine(table);
+char *dot = strchr(table, '.');
+if (dot != NULL && !trackHubDatabase(db) && !isHubTrack(table))
+    {
+    char *prefix = cloneStringZ(table, dot - table);
+    if (hDbExists(prefix))
+        {
+        db = prefix;
+        table = dot + 1;
+        }
+    }
+return cartTrackDbIsAccessDenied(db, table) ||
+       cartTrackDbIsAccessDenied(db, unsplitTableName(table));
+}
+
+static boolean prefixedTableIsDenied(char *varName, int prefixSize)
+/* Return TRUE if a variable named <prefix><db>.<table>.<rest> names a table that may not be
+ * used in the Table Browser. */
+{
+char *dbTable = cloneString(varName + prefixSize);
+char *table = strchr(dbTable, '.');
+if (table == NULL)
+    return FALSE;
+*table++ = 0;
+char *end = strchr(table, '.');
+if (end != NULL)
+    *end = 0;
+return hDbExists(dbTable) && tableIsDenied(dbTable, table);
+}
+
+static void checkTableAccess()
+/* errAbort if any table that this request reads may not be used in the Table Browser. */
+{
+char *tableVars[] = {hgtaTable, hgtaHistoTable, hgtaIdentifierTable, hgtaFilterTable,
+                     hgtaFieldSelectTable, hgtaMafTable, hgtaIntersectTable,
+                     hgtaNextIntersectTable, hgtaInvertTable, hgtaNextInvertTable,
+                     hgtaInvertTable2, hgtaNextInvertTable2, hgtaCorrelateTable,
+                     hgtaNextCorrelateTable};
+char *selDb = cartUsualString(cart, hgtaDatabase, database);
+int i;
+for (i = 0; i < ArraySize(tableVars); i++)
+    {
+    char *table = cartOptionalString(cart, tableVars[i]);
+    if (tableIsDenied(database, table) || tableIsDenied(selDb, table))
+        errAbort("Sorry, the table %s is not available in the Table Browser.", table);
+    }
+if (curTable != NULL && tableIsDenied(database, curTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", curTable);
+char *schemaTable = cartOptionalString(cart, hgtaDoSchemaTable);
+if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", schemaTable);
+// selected fields and filters name their tables in the variable name: <prefix><db>.<table>.
+char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked.",
+                    hgtaFilterVarPrefix};
+for (i = 0; i < ArraySize(prefixes); i++)
+    {
+    struct hashEl *var, *varList = cartFindPrefix(cart, prefixes[i]);
+    for (var = varList; var != NULL; var = var->next)
+        if (prefixedTableIsDenied(var->name, strlen(prefixes[i])))
+            errAbort("Sorry, a table in %s is not available in the Table Browser.", var->name);
+    hashElFreeList(&varList);
+    }
+}
+
+static boolean isTableAccessFree()
+/* Return TRUE if this request only shows the main page, which may name a restricted table
+ * but does not read from it. */
+{
+struct hashEl *var, *varList = cartFindPrefix(cart, "hgta_do");
+boolean onlyMainPage = TRUE;
+for (var = varList; var != NULL; var = var->next)
+    if (differentString(var->name, hgtaDoMainPage))
+        onlyMainPage = FALSE;
+hashElFreeList(&varList);
+return onlyMainPage;
+}
+
 void dispatch()
 /* Scan for 'do' variables and dispatch to appropriate page-generator.
  * By default head to the main page. */
 {
+if (!isTableAccessFree())
+    checkTableAccess();
 struct hashEl *varList;
 struct sqlConnection *conn = NULL;
 if (!trackHubDatabase(database))
@@ -1825,15 +1966,58 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
     }
 }
 
+static boolean isTrackNamed(struct trackDb *tdb, char *name)
+/* Is tdb the track called name?  On a curated hub assembly such as hs1 the description pages
+ * name the track without the hub_<id>_ prefix the CGIs use, so accept that too. */
+{
+return sameString(tdb->track, name) || sameString(trackHubSkipHubName(tdb->track), name);
+}
+
+static struct trackDb *findLinkedTrack(char *name)
+/* Find the Table Browser track a link's hgta_track names, or NULL.  A container that is not
+ * listed itself (a superTrack) gives its first listed child. */
+{
+struct trackDb *tdb, *anc;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    if (isTrackNamed(tdb, name))
+        return tdb;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    for (anc = tdb->parent; anc != NULL; anc = anc->parent)
+        if (isTrackNamed(anc, name))
+            return tdb;
+return NULL;
+}
+
 void initGroupsTracksTables()
 /* Get list of groups that actually have something in them, prepare hashes
  * containing all tracks and all tables. Set global variables that correspond
  * to the group, track, and table specified in the cart. */
 {
+// with searchable dropdowns, restricted tracks are listed and get a note when selected
+cartTrackDbShowDenied(searchableDropdowns());
 cartTrackDbInit(cart, &fullTrackList, &fullGroupList, TRUE);
 fullTableToTdbHash = hashNew(0);
 rAddTablesToHash(fullTrackList, fullTableToTdbHash);
 curTrack = findSelectedTrack(fullTrackList, NULL, hgtaTrack);
+
+// A link that names a track but no group (e.g. hgta_track=$track on a track description page)
+// opens the track's own group, so the link does not need to know which group that is.
+if (cgiVarExists(hgtaTrack) && !cgiVarExists(hgtaGroup))
+    {
+    char *linkName = undupedTrackName(cart, hgtaTrack);
+    struct trackDb *linkTrack = findTrack(linkName, fullTrackList);
+    if (linkTrack == NULL)
+        {
+        linkTrack = findLinkedTrack(linkName);
+        if (linkTrack != NULL)
+            {
+            cartSetString(cart, hgtaTrack, linkTrack->track);
+            curTrack = linkTrack;
+            }
+        }
+    if (linkTrack != NULL && linkTrack->grp != NULL && findGroup(fullGroupList, linkTrack->grp))
+        cartSetString(cart, hgtaGroup, linkTrack->grp);
+    }
 
 // if there isn't a current track, then use the default group
 if (curTrack != NULL)
@@ -1913,6 +2097,15 @@ if (sameOk(backgroundExec,"gsSendToDM"))
 
 /* Init track and group lists and figure out what page to put up. */
 initGroupsTracksTables();
+
+/* A searchable table dropdown asks for the tables matching what the user typed.
+ * Answer with JSON and do not save the cart: nothing in it changed. */
+if (searchableDropdowns() && cartVarExists(cart, hgtaDoTableList))
+    {
+    doTableListJson();
+    return;
+    }
+
 struct dyString *dyWarn = dyStringNew(0);
 boolean noShort = (cartOptionalString(cart, "noShort") != NULL); // is this the second page of results
 char *range = windowsToAscii(cloneString(cartUsualString(cart, hgtaRange, "")));

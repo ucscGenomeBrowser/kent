@@ -34,6 +34,7 @@
 #include "dystring.h"
 #include "autoUpgrade.h"
 #include "hCommon.h"
+#include "jsHelper.h"
 #include "botDelay.h"
 #include "errCatch.h"
 
@@ -2165,10 +2166,12 @@ return;
 }
 
 boolean usingNewPassword(struct sqlConnection *conn, char *userName, char *password)
-/* The user is using  requested new password */
+/* The user is using  requested new password, and it has not expired yet. The forgot-password
+ * mail says it is valid for 7 days. */
 {
 char query[256];
-sqlSafef(query,sizeof(query), "SELECT passwordChangeRequired FROM gbMembers WHERE userName='%s'", userName);
+sqlSafef(query,sizeof(query), "SELECT passwordChangeRequired FROM gbMembers WHERE userName='%s' "
+    "AND newPasswordExpire > NOW()", userName);
 char *change = sqlQuickString(conn, query);
 sqlSafef(query,sizeof(query), "SELECT newPassword FROM gbMembers WHERE userName='%s'", userName);
 char *newPassword = sqlQuickString(conn, query);
@@ -2302,6 +2305,40 @@ returnToURL(150);
 
 /* ---- Social login (OAuth) and passwordless email-link login ---- */
 
+static char *socialIconFile(char *provider)
+/* Return the htdocs/images file holding the logo for a well-known provider, or NULL for a
+ * provider configured in hg.conf that we have no logo for (its button stays text-only). */
+{
+if (sameWord(provider, "google"))
+    return "signInGoogle.png";
+else if (sameWord(provider, "github"))
+    return "signInGithub.svg";
+else if (sameWord(provider, "orcid"))
+    return "signInOrcid.svg";
+else if (sameWord(provider, "cilogon"))
+    return "signInCilogon.svg";
+return NULL;
+}
+
+static char *socialHint(char *provider)
+/* Return the mouseover text for an info icon on a provider's button, saying which accounts
+ * it accepts, or NULL if the provider needs none. */
+{
+if (sameWord(provider, "google"))
+    return "Works with personal Gmail and with university or work Google accounts.";
+else if (sameWord(provider, "cilogon"))
+    return "Use your university or research institution login. "
+           "If your university email runs on Google, the Google button works too.";
+return NULL;
+}
+
+static void printSocialIcon(char *file)
+/* Print a small logo image at the start of a socialButton, if file is not NULL. */
+{
+if (file != NULL)
+    hPrintf("<img class=\"socialIcon\" src=\"../images/%s\" alt=\"\">", file);
+}
+
 static void printSocialButtons(boolean dividerAbove, boolean dividerBelow, char *action)
 /* Print social login buttons for any enabled providers, optionally bracketed by "or"
  * dividers.  action is the button verb ("Sign in" on the login page, "Sign up" on the signup
@@ -2310,14 +2347,24 @@ static void printSocialButtons(boolean dividerAbove, boolean dividerBelow, char 
 {
 if (!oauthAnyProviderEnabled())
     return;
+// the info icons' mouseovers (printInfoIcon) need these, which hgLogin does not load otherwise
+jsIncludeFile("jquery.js", "");
+jsIncludeFile("utils.js", "");
 hPrintf("<div class=\"socialLogin\">");
 if (dividerAbove)
     hPrintf("<div class=\"orDivider\"><span>or</span></div>");
 struct slName *prov, *providers = oauthProviderNames();
 for (prov = providers;  prov != NULL;  prov = prov->next)
-    hPrintf("<a class=\"socialButton\" href=\"%s?hgLogin.do.oauthStart=1&provider=%s\">"
-            "%s with %s</a>",
-            hgLoginUrl, cgiEncode(prov->name), action, oauthProviderLabel(prov->name));
+    {
+    hPrintf("<a class=\"socialButton\" href=\"%s?hgLogin.do.oauthStart=1&provider=%s\">",
+            hgLoginUrl, cgiEncode(prov->name));
+    printSocialIcon(socialIconFile(prov->name));
+    hPrintf("%s with %s", action, oauthProviderLabel(prov->name));
+    char *hint = socialHint(prov->name);
+    if (hint != NULL)
+        printInfoIcon(hint);
+    hPrintf("</a>");
+    }
 if (dividerBelow)
     hPrintf("<div class=\"orDivider\"><span>or</span></div>");
 hPrintf("</div>");
@@ -2351,8 +2398,9 @@ if (!emailLinkEnabled())
     return;
 if (dividerAbove)
     hPrintf("<div class=\"orDivider\"><span>or</span></div>");
-hPrintf("<a class=\"socialButton\" href=\"%s?hgLogin.do.emailLinkPage=1\">"
-    "Email me a sign-in link</a>", hgLoginUrl);
+hPrintf("<a class=\"socialButton\" href=\"%s?hgLogin.do.emailLinkPage=1\">", hgLoginUrl);
+printSocialIcon("signInEmail.svg");
+hPrintf("Email me a sign-in link</a>");
 }
 
 static void printUsernameNote()

@@ -976,6 +976,114 @@ static struct cartDb *cartReusableCopy(struct sqlConnection *conn, struct cart *
 static void cartEncodeStateExt(struct cart *cart, struct dyString *dy, boolean encodeNames,
                                char *skipPrefix);
 
+/* Settings that belong to the person using the browser, not to a session they load: display
+ * preferences, the browser options, and the forms of the tools.  With hg.conf
+ * sessionLoad.keepUserPrefs=on a session load keeps the user's own values, so a link from someone
+ * with a bigger screen or font, or a different BLAT query, does not change them for good.
+ * Never list anything that changes what a session shows: track settings, custom tracks, the BLAT
+ * and PCR result tracks (blatLastBigBed, hgPcrResult_*), the BLAT result page that goes with
+ * that track (blatPslFile, blatFaFile, blatDb), db or position.  refs #38616 */
+static char *userPrefVars[] = {
+    // display: font and image width
+    "textSize", "textFont", "textStyle", "fontType", "pix",
+    // hgTracks configure page
+    "ideogram", "guidelines", "showDinkButtons", "enableHighlightingDialog", "doHgcInPopUp",
+    "theme", "parallelFetch.timeout", "trackControlsOnMain", "nextItemArrows", "nextExonArrows",
+    // track search
+    "hgt_tSearch", "tsSimple", "tsName", "tsType", "tsGroup", "tsDescr", "tsSort", "tsCurTab",
+    "tsIncludePublicHubs",
+    // public hub search
+    "hubSearchTerms", "hubDbFilter",
+    // debugging and caching
+    "udcTimeout", "measureTiming",
+    // BLAT form and the last query; sort and autoRearr are also read by hgc
+    "userSeq", "seqFile", "type", "sort", "output", "allResults", "autoRearr",
+    "blatOrganism", "blatKeepResults", "blatOnlyLatest",
+    };
+static char *userPrefPrefixes[] = {
+    "hgt_ts", "hgt_mdbVar", "hgt_mdbVal",       // track search pages and metadata search
+    "wp_",                                       // hgPcr form
+    "hglft_",                                    // hgLiftOver form
+    "hgva_",                                     // hgVai form
+    "hgi_",                                      // hgIntegrator form
+    "hgta_",                                     // Table Browser form, filters, regions, pal.c
+    "position.",                                 // last position on each assembly, not "position"
+    };
+static boolean keepUserPrefsOnLoad = TRUE;
+
+void cartSetKeepUserPrefsOnLoad(boolean keep)
+/* FALSE makes later session loads take the display preferences from the session, for code that
+ * loads a session only to save it again. */
+{
+keepUserPrefsOnLoad = keep;
+}
+
+static struct slPair *cartSaveUserPrefs(struct cart *cart)
+/* Before a session load: return the user's current display preferences, with a NULL value for
+ * each one the user has not set.  Return NULL if the session's values are to be used. */
+{
+if (!keepUserPrefsOnLoad || !cfgOptionBooleanDefault("sessionLoad.keepUserPrefs", FALSE))
+    return NULL;
+// A session's thumbnail image is drawn the way the session was saved.
+char *script = cgiScriptName();
+if (script != NULL && endsWith(script, "hgRenderTracks"))
+    return NULL;
+struct slPair *prefs = NULL;
+int i;
+// Each variable together with its multi-select shadow (multishad.<name>), which is how a
+// multi-select the user has emptied is told apart from one they never touched.
+char shadow[1024];
+for (i = 0; i < ArraySize(userPrefVars); i++)
+    {
+    slPairAdd(&prefs, userPrefVars[i], cloneString(cartOptionalString(cart, userPrefVars[i])));
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefVars[i]);
+    slPairAdd(&prefs, shadow, cloneString(cartOptionalString(cart, shadow)));
+    }
+for (i = 0; i < ArraySize(userPrefPrefixes); i++)
+    {
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefPrefixes[i]);
+    char *prefixes[] = {userPrefPrefixes[i], shadow};
+    int j;
+    for (j = 0; j < ArraySize(prefixes); j++)
+        {
+        struct hashEl *hel, *helList = cartFindPrefix(cart, prefixes[j]);
+        for (hel = helList; hel != NULL; hel = hel->next)
+            slPairAdd(&prefs, hel->name, cloneString(hel->val));
+        hashElFreeList(&helList);
+        }
+    }
+return prefs;
+}
+
+static void cartRestoreUserPrefs(struct cart *cart, struct slPair **pPrefs)
+/* After a session load: put back the preferences from cartSaveUserPrefs, and remove the ones the
+ * user had not set, so they get the defaults and not the session's values.  Frees the list. */
+{
+int i;
+char shadow[1024];
+for (i = 0; i < ArraySize(userPrefVars); i++)
+    {
+    cartRemove(cart, userPrefVars[i]);
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefVars[i]);
+    cartRemove(cart, shadow);
+    }
+for (i = 0; i < ArraySize(userPrefPrefixes); i++)
+    {
+    cartRemovePrefix(cart, userPrefPrefixes[i]);
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefPrefixes[i]);
+    cartRemovePrefix(cart, shadow);
+    }
+// Add, not set: a form variable can have several values.
+slReverse(pPrefs);
+struct slPair *pref;
+for (pref = *pPrefs; pref != NULL; pref = pref->next)
+    {
+    if (pref->val != NULL)
+        cartAddString(cart, pref->name, pref->val);
+    }
+slPairFreeValsAndList(pPrefs);
+}
+
 /* The cart as it was stored, before the variables of this request were applied to it.  cartNew
  * sets it only for a request with hgSession variables, as only those can load a session. */
 static char *cartStateBeforeRequest = NULL;
@@ -1200,6 +1308,7 @@ if (row != NULL)
         boolean copyKept = TRUE;
         if (!merge)
             copyKept = cartKeepCopyBeforeLoad(cart, sessionName, row[1]);
+        struct slPair *userPrefs = cartSaveUserPrefs(cart);
         char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
         struct sqlConnection *conn2 = hConnectCentral();
         sessionTouchLastUse(conn2, encSessionOwner, encSessionName);
@@ -1215,6 +1324,8 @@ if (row != NULL)
             cartSetString(cart, hgSessionTableState, sessionTableString);
         if (pubSessionsTableString != NULL)
             cartSetString(cart, hgPublicSessionsTableState, pubSessionsTableString);
+        if (userPrefs != NULL)
+            cartRestoreUserPrefs(cart, &userPrefs);
         if (oldVars)
             hashEmpty(oldVars);
         /* Overload settings explicitly passed in via CGI (except for the
@@ -1248,6 +1359,7 @@ if (row != NULL)
             && (userName == NULL || !sameString(sessionOwner, userName)))
             {
             cartRemoveLike(cart, MYVAR_SHARED_CART_PREFIX "*");
+            cartRemove(cart, MYVARIANTS_TOKEN_VAR);
             }
         }
     else
@@ -1817,6 +1929,7 @@ sessionTableString = cloneString(sessionTableString);
 char *pubSessionsTableString = cartOptionalString(cart, hgPublicSessionsTableState);
 pubSessionsTableString = cloneString(pubSessionsTableString);
 cartKeepCopyBeforeLoad(cart, "", NULL);
+struct slPair *userPrefs = cartSaveUserPrefs(cart);
 char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
 cartRemoveLike(cart, "*");
 cartSetString(cart, sessionVar, hgsid);
@@ -1858,6 +1971,8 @@ if (stats.validCount == 0 && vsErrorCount(&stats) > 0)
     isValidEnough = FALSE;
 if (isValidEnough)
     {
+    if (userPrefs != NULL)
+        cartRestoreUserPrefs(cart, &userPrefs);
     if (oldVars)
         hashEmpty(oldVars);
     /* Overload settings explicitly passed in via CGI (except for the
@@ -1873,6 +1988,8 @@ if (isValidEnough)
         cartRemove(cart, hgsOtherUserName);
         }
     }
+else if (userPrefs != NULL)
+    cartRestoreUserPrefs(cart, &userPrefs);
 if (isNotEmpty(actionVar))
     cartRemove(cart, actionVar);
 if (recentSessions)
@@ -2328,6 +2445,13 @@ boolean cartRecentSessionsEnabled()
 return cfgOptionBooleanDefault("recentSessions.enable", FALSE);
 }
 
+static boolean recentSessionTooOld(struct slPair *el, time_t now)
+/* Return TRUE if the recent sessions list entry el is older than RECENT_SESSION_MAX_AGE.  The list
+ * is pruned only when a new copy is made, so it can hold such entries. */
+{
+return now - sqlLongLong(el->val) > RECENT_SESSION_MAX_AGE;
+}
+
 char *cartContentsVal(char *contents, char *var)
 /* Return the CGI-decoded value of var from a CGI-encoded cart contents string,
  * or NULL if not present.  Free the result when done. */
@@ -2365,10 +2489,11 @@ char *currentId = cartSessionId(cart);
 struct sqlConnection *conn = cartDefaultConnector();
 struct jsonWrite *jw = jsonWriteNew();
 int count = 0;
+time_t now = time(NULL);
 jsonWriteListStart(jw, NULL);
 for (struct slPair *el = recent; el != NULL; el = el->next)
     {
-    if (sameString(el->name, currentId))
+    if (sameString(el->name, currentId) || recentSessionTooOld(el, now))
         continue;
     struct cartDb *cdb = cartDbLoadFromId(conn, sessionDbTable(), el->name);
     if (cdb == NULL)
@@ -2474,7 +2599,8 @@ char *copyId = cloneString(cartString(cart, hgsOpenCopy));
 cartRemove(cart, hgsOpenCopy);
 boolean opened = FALSE;
 struct slPair *list = slPairListFromString(cartOptionalString(cart, RECENT_SESSIONS_VAR), FALSE);
-if (cartRecentSessionsEnabled() && slPairFind(list, copyId) != NULL
+struct slPair *el = slPairFind(list, copyId);
+if (cartRecentSessionsEnabled() && el != NULL && !recentSessionTooOld(el, time(NULL))
         && differentString(copyId, cartSessionId(cart)))
     {
     struct sqlConnection *conn = cartDefaultConnector();

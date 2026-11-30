@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 164 159">
+<!-- CILogon logo mark from https://cilogon.org/images/cilogon-logo.svg (wordmark and frame removed) -->
+<style type="text/css">
+	.st1{fill:none;stroke:#274E13;stroke-width:2;stroke-linejoin:round;stroke-miterlimit:10;}
+	.st2{fill-rule:evenodd;clip-rule:evenodd;fill:#B6D7A8;}
+	.st3{fill-rule:evenodd;clip-rule:evenodd;fill:#91AB86;}
+</style>
+<path class="st2" d="M10.7,104.3L10.7,104.3c0-26.2,29-49.1,70.6-55.7v10.1l23.5-27.2L81.2,7.8v10.1l0,0
+	c-41.5,6.6-70.6,29.5-70.6,55.7L10.7,104.3z"/>
+<path class="st3" d="M104.8,131.2L104.8,131.2c-42.3,0-79.4-17.3-90.7-42.2l0,0c-7.8,17.3-2,35.9,15.8,50.2s45.5,22.7,74.9,22.7
+	L104.8,131.2z"/>
+<path class="st1" d="M10.7,104.3L10.7,104.3c0-26.2,29-49.1,70.6-55.7v10.1l23.5-27.2L81.2,7.8v10.1l0,0
+	c-41.5,6.6-70.6,29.5-70.6,55.7L10.7,104.3L10.7,104.3c0,31.8,42.1,57.5,94.1,57.5v-30.6l0,0c-42.3,0-79.4-17.3-90.7-42.2"/>
+<path class="st2" d="M107.8,36.6l28.5-24.5l28.5,24.5h-14.3v125.2h-28.5V36.6H107.8z"/>
+<path class="st1" d="M107.8,36.6l28.5-24.5l28.5,24.5h-14.3v125.2h-28.5V36.6H107.8z"/>
+</svg>

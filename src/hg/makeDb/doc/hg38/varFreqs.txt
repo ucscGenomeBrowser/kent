@@ -1440,3 +1440,167 @@ rm -rf pieces
 # (443 GB) + .tbi; concat --naive took minutes, tabix ~37 h. 436,319,161 records,
 # same as the pVCFs and the per-chrom counts of SFARI's AF table; 45,178 samples.
 # APOE rs429358: 965 1/1 + 11,222 0/1 -> AC 13,152, as in sfariSparkWgs45kAsd.
+
+##########
+# 2026-11-19 Claude max
+# AGB Autism Gene Browser (agb.broadinstitute.org), Satterstrom, Auwerx, Fu et al.,
+# medRxiv 2026, doi 10.64898/2026.08.24.26360398. Rare (max AF <= 0.1%) coding
+# variants from exomes of 62,429 autistic and 33,316 non-autistic individuals.
+# Allele counts only (de novo/transmitted/untransmitted in families, case/control),
+# no AN/AF. Already GRCh38, chr names, biallelic.
+mkdir -p /hive/data/genomes/hg38/bed/varFreqs/agb/download
+cd /hive/data/genomes/hg38/bed/varFreqs/agb/download
+B=https://storage.googleapis.com/exome-results-browsers-public/downloads/2026-10-12/AGB
+for f in gene_results.tsv.bgz variant_results.tsv.bgz variant_results.vcf.bgz; do
+    curl -sS -o AGB_$f $B/AGB_$f
+done
+# The TSV has the same 7,045,150 variants as the VCF, the VCF is used.
+cd ..
+# adds INFO descriptions (all empty in the source), "stop gained" -> stop_gained,
+# AC_AUT (de novo + transmitted in probands + cases), AC_NONAUT (de novo in siblings
+# + controls), AC = AC_AUT + AC_NONAUT, AC_UNTRANS (untransmitted parental alleles),
+# and merges 20 records that occur twice (PTV copy with the de novo count, Mis0
+# copy with the inherited counts) by summing the counts.
+python3 -I ~/kent/src/hg/makeDb/scripts/varFreqs/agbToVcf.py \
+    download/AGB_variant_results.vcf.bgz agb.vcf
+# input records: 7045150, output records: 7045130, duplicates merged: 20
+bgzip -@8 agb.vcf
+tabix -p vcf agb.vcf.gz
+# 40 records have a REF that does not match hg38 (e.g. chr1:12794381 C>G), left in;
+# the varFreqs merge drops them (norm --check-ref x).
+bcftools norm -c w -f /hive/data/genomes/hg38/bed/varFreqs/all/hg38.fa agb.vcf.gz -Ou > /dev/null
+
+##############################################################################
+# 2026-11-19 Claude max
+# BipEx (bipolar disorder), Epi25 (epilepsy) and IBDseq (inflammatory bowel disease):
+# three more Broad "exome results browsers", same code and file layout as AGB and
+# SCHEMA. Unlike AGB, these have per-group case and control AC and AN, so real
+# frequencies. A record lists its analysis groups in INFO/groups and all per-group
+# fields have one value per group, in that order.
+#   BipEx 2.0: Liao et al., medRxiv 2026, PMID 42926592. 64,435 cases, 168,101
+#     controls. One group, "meta". Paper: bipex/paper.txt
+#   Epi25: Epi25 Collaborative, Nat Neurosci 2024, PMID 39363051. Groups EPI (all
+#     20,979 cases), DEE, GGE, NAFE; 33,444 controls. Paper: epi25/paper.txt (PMC)
+#   IBDseq phase 1: unpublished, about page saved as ibdseq/about.html. Groups IBD
+#     (all cases), CD, UC; 28,718 CD, 17,991 UC, 3,417 IBD-U, >97k controls.
+#     Earlier CD analysis: Sazonovs et al., Nat Genet 2022, PMID 36038634.
+# The download URLs are in the JS bundle of the browser websites (the pages are a
+# JS app), base https://storage.googleapis.com/exome-results-browsers-public/downloads
+cd /hive/data/genomes/hg38/bed/varFreqs
+B=https://storage.googleapis.com/exome-results-browsers-public/downloads
+for x in bipex:2026-08-07/BipEx/BipEx_v2 epi25:2022-12-01/Epi25/Epi25 ibdseq:2026-10-19/IBD/IBD; do
+    d=${x%%:*}; u=${x#*:}; p=$(basename $u)
+    mkdir -p $d/download
+    for f in gene_results.tsv.bgz variant_results.tsv.bgz variant_results.vcf.bgz; do
+        curl -sS -o $d/download/${p}_$f $B/${u}_$f
+    done
+done
+# erbToVcf.py fills in the empty INFO descriptions, re-declares the per-group fields
+# as Number=. (the header says 3 or 4 but the length is the number of groups), adds
+# AC/AN/AF, AC_CASE/AN_CASE/AF_CASE and AC_CTRL/AN_CTRL/AF_CTRL from the main group,
+# AC_<G>/AN_<G>/AF_<G> for each subtype group, and drops records without counts.
+S=~/kent/src/hg/makeDb/scripts/varFreqs/erbToVcf.py
+cd epi25; python3 -I $S download/Epi25_variant_results.vcf.bgz epi25.vcf EPI DEE,GGE,NAFE
+# input records: 5181905, output records: 5132401, dropped without counts: 49504, kept without group EPI: 0
+cd ../bipex; python3 -I $S download/BipEx_v2_variant_results.vcf.bgz bipex.vcf meta
+# input records: 48720030, output records: 32128470, dropped without counts: 16591560, kept without group meta: 0
+cd ../ibdseq; python3 -I $S download/IBD_variant_results.vcf.bgz ibdseq.vcf IBD CD,UC
+# input records: 30882403, output records: 20875158, dropped without counts: 10007245, kept without group IBD: 164
+# (the 164 have only a UC group, so no AC/AN/AF and no CASE/CTRL fields)
+cd ..
+for d in epi25 bipex ibdseq; do
+    bgzip -@8 $d/$d.vcf; tabix -p vcf $d/$d.vcf.gz
+    bcftools norm -c w -f all/hg38.fa $d/$d.vcf.gz -Ou > /dev/null
+done
+# REF mismatches with hg38: 0 in all three
+
+##########
+# 2026-11-20 Claude max
+# Combined Disease cohorts / Background tracks rebuilt with AGB, BipEx, Epi25 and
+# IBDseq. databases.tsv: four new disease cohorts; populations.tsv: AGB AUT (affected),
+# NON_AUT (unaffected), UNTRANS (unknown), and CASE (affected) / CTRL (unaffected)
+# for BipEx, Epi25 and IBDseq (their disease subtypes are subsets of the cases and
+# are not listed). AGB has no AN, so it is listed in the cohort menus but adds
+# nothing to the pooled AF.
+cd /hive/data/genomes/hg38/bed/varFreqs/all
+rm -f merged.vcf.gz merged.vcf.gz.tbi merged.annotated.vcf.gz \
+      merged.annotated.vcf.gz.tbi normalized_files.txt
+bash ~/kent/src/hg/makeDb/scripts/varFreqs/mergeAndAnnotate.sh > mergeAll.log 2>&1
+python3 ~/kent/src/hg/makeDb/scripts/varFreqs/vcfToBigBed.py \
+    --annotated-vcf merged.annotated.vcf.gz --output-prefix varFreqsNew \
+    --split-affected --threads 8 --work-dir /hive/data/genomes/hg38/bed/varFreqs/all \
+    > rebuildAll.log 2>&1
+# Merged variants: 1,522,629,640 (was 1,505,737,716). varFreqsAffected 435,598,696
+# items / 43.3 GB (was 425,183,826), varFreqsBackground 1,394,990,279 items / 79.1 GB
+# (was 1,381,032,442); 217 fields (was 191).
+mv varFreqsAffected.bb varFreqsAffected.bb.preErb.bak
+mv varFreqsNewAffected.bb varFreqsAffected.bb
+mv varFreqsBackground.bb varFreqsBackground.bb.preErb.bak
+mv varFreqsNewBackground.bb varFreqsBackground.bb
+mv -f varFreqsNewAffected.as varFreqsAffected.as
+mv -f varFreqsNewBackground.as varFreqsBackground.as
+mv varFreqs.trackDb.ra varFreqs.trackDb.ra.preErb
+mv varFreqsNew.trackDb.ra varFreqs.trackDb.ra
+# varFreqs.ra: the four cohorts in the affectedCohorts/backgroundSources menus and the
+# commented per-cohort filter blocks, taken from varFreqs.trackDb.ra; longLabels now
+# say ~350,000 affected and ~1.8 million background individuals.
+
+##########
+# 2026-11-26 Claude max
+# All of Us (allofus subtrack): new release of the local-ancestry frequencies from
+# the Ioannidis lab (Qudsi Aljabiri), uploaded to Google Drive 2026-11-14,
+# refs #38821. Still the AoU v7 ACAF callset (max AN_all 490,788 = 245,394 people).
+# Changes from the Dec 2025 files:
+#  - new overall fields AF_all/AC_all/AN_all (PLINK2 --freq on the whole callset);
+#    only variants with AC_all >= 20 and AN_all >= 20 are kept
+#  - All of Us "rule of 20": when AC_<pop> or AN_<pop> was below 20, both are now
+#    "." and R20_<pop>=0; AF_<pop> is kept. A population with no AC/AN/AF fields
+#    and R20_<pop>="." was not observed at that variant. The old files showed
+#    these small counts (chr21: 569k of 841k records had an AC_ or AN_ below 20).
+#  - the NW flag is replaced by W=0/1 (variant inside an MSP ancestry window)
+cd /hive/data/genomes/hg38/bed/varFreqs/allofus
+mkdir old-2025-12
+mv allOfUs.locAncFreq.vcf.gz allOfUs.locAncFreq.vcf.gz.tbi clean test.vcf log.txt contigs.txt old-2025-12/
+# download the 22 allele_freq_chrN.joined.vcf.gz (+ .tbi) from the shared Drive folder
+mkdir joined-2026-11 && cd joined-2026-11
+rclone copy --drive-root-folder-id 1ap_eRQ4glFFdCIwW3We5jLC2seE-E_y0 mhaeussldrive: .
+cd ..
+# concat, add the chr prefix to the data lines (header already has chr contigs), tabix
+~/kent/src/hg/makeDb/scripts/varFreqs/allOfUsToVcf.sh joined-2026-11 allOfUs.locAncFreq.vcf.gz > build.log 2>&1
+# 54,159,317 records (old file: 67,559,758; the drop is the new AC_all/AN_all >= 20
+# filter). No records were dropped by the script. Per-population states, from build.log:
+#   pop  AC/AN shown  rule of 20 (.)  not observed
+#   AFR  36,906,141    6,504,793     10,748,383
+#   AMR  10,641,825   10,326,669     33,190,823
+#   EAS  12,844,353    8,089,803     33,225,161
+#   EUR  31,224,386   12,394,098     10,540,833
+#   OCE      13,738    3,088,832     51,056,747
+#   SAS  10,676,746    7,768,028     35,714,543
+# The /gbdb/hg38/varFreqs/_allofus symlinks point at the same file name, unchanged.
+
+# Combined Disease cohorts / Background tracks rebuilt with the new All of Us file,
+# refs #38821. databases.tsv: AllOfUs ac_field/af_field changed from "." to
+# AC_all/AF_all, so All of Us now feeds the pooled background AC/AN/AF (before, it
+# only had per-population columns and added nothing to the pool). Per-population
+# AllOfUs AC columns are empty where the lab set them to "." (rule of 20).
+cd /hive/data/genomes/hg38/bed/varFreqs/all
+for f in merged.vcf.gz merged.vcf.gz.tbi merged.annotated.vcf.gz merged.annotated.vcf.gz.tbi; do
+    mv $f $f.preAou; done
+rm -f normalized_files.txt normalized/allOfUs.locAncFreq.norm.vcf.gz* stripped/allOfUs.locAncFreq*
+bash ~/kent/src/hg/makeDb/scripts/varFreqs/mergeAndAnnotate.sh > mergeAou.log 2>&1
+python3 ~/kent/src/hg/makeDb/scripts/varFreqs/vcfToBigBed.py \
+    --annotated-vcf merged.annotated.vcf.gz --output-prefix varFreqsNew \
+    --split-affected --threads 8 --work-dir /hive/data/genomes/hg38/bed/varFreqs/all \
+    > rebuildAou.log 2>&1
+# Merged variants: 1,516,519,591 (was 1,522,629,640; the new AoU file has 13 M fewer
+# records). varFreqsAffected 435,598,670 items (was 435,598,696), varFreqsBackground
+# 1,395,391,841 items (was 1,394,990,279; variants seen only in All of Us now have
+# a pooled background AF). 217 fields, schema and trackDb fragment unchanged.
+mv varFreqsAffected.bb varFreqsAffected.bb.preAou.bak
+mv varFreqsNewAffected.bb varFreqsAffected.bb
+mv varFreqsBackground.bb varFreqsBackground.bb.preAou.bak
+mv varFreqsNewBackground.bb varFreqsBackground.bb
+mv -f varFreqsNewAffected.as varFreqsAffected.as
+mv -f varFreqsNewBackground.as varFreqsBackground.as
+mv varFreqs.trackDb.ra varFreqs.trackDb.ra.preAou
+mv varFreqsNew.trackDb.ra varFreqs.trackDb.ra

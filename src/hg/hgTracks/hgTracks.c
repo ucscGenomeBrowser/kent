@@ -43,6 +43,7 @@
 #include "ctgPos.h"
 #include "bed.h"
 #include "bigBed.h"
+#include "genePredReader.h"
 #include "bigWig.h"
 #include "bedCart.h"
 #include "udc.h"
@@ -111,11 +112,12 @@ char *excludeVars[] = { "submit", "Submit", "dirty", "hgt.reset",
             "hgt.trackImgOnly", "hgt.ideogramToo", "hgt.trackNameFilter", "hgt.imageV1", "hgt.suggestTrack", "hgt.setWidth",
              TRACK_SEARCH,         TRACK_SEARCH_ADD_ROW,     TRACK_SEARCH_DEL_ROW, TRACK_SEARCH_PAGER,
              TRACK_SEARCH_EMBED,
-            "hgt.findTracks",
+            "hgt.findTracks", "hgt.mrTrackSearch", "hgt.mrGeneTracks", "hgt.mrTranscripts",
+            "hgt.mrPos",
             "hgt.contentType", "hgt.positionInput", "hgt.internal",
             "sortExp", "sortSim", "hideTracks", "ignoreCookie","dumpTracks",hgsMergeCart,"ctTest",
             "myVarShare", MYVARIANTS_ADD_CGI_VAR, MYVARIANTS_MANAGE_CGI_VAR,
-            MYVARIANTS_SEARCH_TERM_VAR,
+            MYVARIANTS_SEARCH_TERM_VAR, MYVARIANTS_TOKEN_VAR,
             NULL };
 
 boolean genomeIsRna = FALSE;    // is genome RNA instead of DNA
@@ -134,6 +136,7 @@ char *spaceUserVirtModeType = NULL;
                                 * user's own choice is kept here and written back to the
                                 * cart, so the next request enters the space again.
                                 * refs #37788 */
+static char spaceNonVirtStrand = '+';  /* Strand of nonVirtPosition in a space. */
 char *coordRulerUrl = NULL;    /* If set (by installMultiRegionSpace()), url of the
                                 * quickLift chain that maps this synthetic assembly back to
                                 * its source.  Makes the main ruler number in source
@@ -2113,6 +2116,10 @@ if(cartUsualBoolean(cart, BASE_SHOWASM_SCALEBAR, TRUE))
     }
 }
 
+/* Exon numbers above the ruler in exon view, defined further down.  refs #38830 */
+static boolean exonNumbersShown();
+static void drawExonNumbers(struct hvGfx *hvg, int y, int height, MgFont *font);
+
 static int doDrawRuler(struct hvGfx *hvg, int *rulerClickHeight,
                        int rulerHeight, int yAfterRuler, int yAfterBases, MgFont *font,
                        int fontHeight, boolean rulerCds, int scaleBarTotalHeight, struct window *window)
@@ -2184,6 +2191,12 @@ if (baseShowScaleBar)
 	}
     y += scaleBarTotalHeight;
     *rulerClickHeight += scaleBarTotalHeight;
+    }
+if (exonNumbersShown())
+    {
+    drawExonNumbers(hvg, y, fontHeight, font);
+    y += fontHeight;
+    *rulerClickHeight += fontHeight;
     }
 if (baseShowRuler && (insideWidth >=36))
     {
@@ -3017,7 +3030,8 @@ return FALSE;
 boolean virtualSingleChrom()
 /* Return TRUE if using virtual single chromosome mode */
 {
-return (sameString(virtModeType,"exonMostly") || sameString(virtModeType,"geneMostly"));
+return (sameString(virtModeType,"exonMostly") || sameString(virtModeType,"geneMostly") ||
+        isBigGeneMultiRegionMode(virtModeType) || sameString(virtModeType, "trackItems"));
 }
 
 void parseVPosition(char *position, char **pChrom, long *pStart, long *pEnd)
@@ -4510,6 +4524,873 @@ hashFree(&ktHash);
 hFreeConn(&conn);
 }
 
+boolean multiRegionNewUi()
+/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
+{
+return cfgOptionBooleanDefault("multiRegionNewUi", FALSE);
+}
+
+boolean isBigGeneMultiRegionMode(char *mode)
+/* Is mode one of the two that read a bigGenePred track, maneExons or maneGenes? */
+{
+return sameString(mode, "maneExons") || sameString(mode, "maneGenes");
+}
+
+static struct trackDb *bigGenePredTdb(char *track)
+/* The trackDb entry of track if it is a bigGenePred, else NULL.  A native track is one
+ * row of trackDb, not the whole of it;  a hub track, also on a hub assembly such as hs1,
+ * is read from its hub. */
+{
+if (isEmpty(track))
+    return NULL;
+struct trackDb *found = NULL;
+if (isHubTrack(track))
+    {
+    /* the hub may have been detached, or the track removed from it */
+    struct errCatch *errCatch = errCatchNew();
+    if (errCatchStart(errCatch))
+        found = hubConnectAddHubForTrackAndFindTdb(database, track, NULL, hashNew(0));
+    errCatchEnd(errCatch);
+    errCatchFree(&errCatch);
+    }
+else if (!trackHubDatabase(database))
+    {
+    struct sqlConnection *conn = hAllocConn(database);
+    found = hMaybeTrackInfo(conn, track);
+    hFreeConn(&conn);
+    }
+if (found != NULL && startsWith("bigGenePred", found->type))
+    return found;
+return NULL;
+}
+
+struct trackDb *maneExonsTdb()
+/* The bigGenePred track that the maneExons and maneGenes multi-region modes read, or NULL
+ * if this assembly has none or the modes are switched off in hg.conf.  This is the MANE
+ * track, or with multiRegionNewUi, the bigGenePred track named by the cart variable
+ * MULTI_REGION_BIG_GENE_TRACK if there is one.  Kept;  the caller does not own it. */
+{
+static struct trackDb *tdb = NULL;
+static boolean asked = FALSE;
+if (asked)
+    return tdb;
+asked = TRUE;
+boolean newUi = multiRegionNewUi();
+if (!cfgOptionBooleanDefault("multiRegionMane", FALSE) && !newUi)
+    return NULL;
+/* With multiRegionNewUi any bigGenePred track, native or from a hub, also on a hub
+ * assembly;  before it, and as the fallback, the native MANE track. */
+if (newUi)
+    tdb = bigGenePredTdb(cartOptionalString(cart, MULTI_REGION_BIG_GENE_TRACK));
+if (tdb == NULL && !trackHubDatabase(database))
+    tdb = bigGenePredTdb("mane");
+return tdb;
+}
+
+static char *maneExonsFile()
+/* The bigGenePred file behind maneExonsTdb(), or NULL.  Kept. */
+{
+static char *fileName = NULL;
+static boolean asked = FALSE;
+if (asked)
+    return fileName;
+asked = TRUE;
+struct trackDb *tdb = maneExonsTdb();
+if (tdb == NULL)
+    return NULL;
+/* a hub track names its file in bigDataUrl, and a hub assembly has no database */
+struct sqlConnection *conn = trackHubDatabase(database) ? NULL : hAllocConn(database);
+fileName = bbiNameFromSettingOrTable(tdb, conn, tdb->table);
+hFreeConn(&conn);
+if (fileName != NULL)
+    fileName = hReplaceGbdb(fileName);
+return fileName;
+}
+
+static int maneExonsPadding()
+/* manePadding as the region list uses it:  none below zero, never more than the chrom. */
+{
+return max(0, min(manePadding, hChromSize(database, chromName)));
+}
+
+static int virtRegionCmpStart(const void *va, const void *vb)
+/* Compare two regions on one chrom by start, then end. */
+{
+const struct virtRegion *a = *((struct virtRegion **)va);
+const struct virtRegion *b = *((struct virtRegion **)vb);
+if (a->start != b->start)
+    return (a->start < b->start) ? -1 : 1;
+if (a->end != b->end)
+    return (a->end < b->end) ? -1 : 1;
+return 0;
+}
+
+static void mergeIntoVirtRegionList(struct virtRegion *list)
+/* Sort list, a list of regions on one chrom, merge the overlapping and touching ones,
+ * and make the result virtRegionList.  list is used up. */
+{
+slSort(&list, virtRegionCmpStart);
+struct virtRegion *v, *last = NULL;
+while ((v = slPopHead(&list)) != NULL)
+    {
+    if (last != NULL && v->start <= last->end)
+        {
+        last->end = max(last->end, v->end);
+        freeMem(v);
+        }
+    else
+        {
+        slAddHead(&virtRegionList, v);
+        last = v;
+        }
+    }
+slReverse(&virtRegionList);
+}
+
+static boolean initVirtRegionsFromManeExons(boolean wholeGenes)
+/* Make the region list from the exons of the transcripts of maneExonsTdb() on chromName,
+ * or with wholeGenes from the whole transcripts, each padded by manePadding, with
+ * overlapping and touching ones merged.  Returns FALSE if there are none. */
+{
+virtRegionList = NULL;
+char *fileName = maneExonsFile();
+if (fileName == NULL || !udcExists(fileName))
+    return FALSE;
+struct bbiFile *bbi = bigBedFileOpenAlias(fileName, chromAliasFindAliases);
+if (bbi->fieldCount < 20)
+    errAbort("%s does not have the columns of a bigGenePred", fileName);
+int chromSize = hChromSize(database, chromName);
+int padding = maneExonsPadding();
+char *chrom = cloneString(chromName);
+struct lm *lm = lmInit(0);
+struct bigBedInterval *bb, *bbList = bigBedIntervalQuery(bbi, chromName, 0, chromSize, 0, lm);
+struct virtRegion *exonList = NULL;
+for (bb = bbList; bb != NULL; bb = bb->next)
+    {
+    struct genePred *gp = (struct genePred *)genePredFromBigGenePred(cloneString(chromName), bb);
+    if (wholeGenes)
+        convertGenePredGeneToExon(gp);
+    int i;
+    for (i = 0;  i < gp->exonCount;  ++i)
+        {
+        struct virtRegion *v;
+        AllocVar(v);
+        v->chrom = chrom;
+        v->start = max(0, (int)gp->exonStarts[i] - padding);
+        v->end = min(chromSize, (int)gp->exonEnds[i] + padding);
+        v->strand[0] = '.';
+        slAddHead(&exonList, v);
+        }
+    genePredFree(&gp);
+    }
+lmCleanup(&lm);
+bigBedFileClose(&bbi);
+mergeIntoVirtRegionList(exonList);
+return (virtRegionList != NULL);
+}
+
+/* ---- trackItems:  the items of any track as regions, refs #38830 ---- */
+
+static boolean mrTrackIsBigBed(struct trackDb *tdb)
+/* Is tdb a track of the bigBed family, whose items trackItems reads from the file? */
+{
+return tdbIsBigBed(tdb);
+}
+
+static boolean mrTrackIsSqlItems(struct trackDb *tdb)
+/* Is tdb a track of a table with one item per row and a chrom, start and end column? */
+{
+static char *types[] = {"bed", "bed5FloatScore", "bedDetail", "narrowPeak", "broadPeak",
+                        "psl", "genePred", "rmsk", "factorSource", "bed6FloatScore",
+                        "peptideMapping", "gvf", "expRatio", "bedRnaElements",
+                        /* types of custom tracks loaded into customTrash */
+                        "encodePeak", "pgSnp", "barChart", "interact", "bedMethyl"};
+char *type = tdb->type;
+int i;
+for (i = 0; i < ArraySize(types); i++)
+    if (startsWithWord(types[i], type))
+        return TRUE;
+return FALSE;
+}
+
+boolean multiRegionTrackUsable(struct trackDb *tdb)
+/* Can the trackItems mode lay out the items of tdb?  bigBed family tracks, native, from a
+ * hub or custom, native tracks of a table with one item per row, and custom tracks of
+ * those types (BED, bedDetail, narrowPeak, PSL, ...), which live in customTrash. */
+{
+if (tdb == NULL || tdb->type == NULL || tdb->subtracks != NULL)
+    return FALSE;
+if (mrTrackIsBigBed(tdb))
+    return TRUE;
+if (isCustomTrack(tdb->track))
+    return mrTrackIsSqlItems(tdb);
+return !isHubTrack(tdb->track) && !trackHubDatabase(database) && mrTrackIsSqlItems(tdb);
+}
+
+static struct customTrack *mrCustomTrack = NULL;
+/* The custom track behind multiRegionTrackTdb(), if it is one */
+
+static struct customTrack *findCustomTrack(char *track)
+/* The custom track named track in this cart, or NULL. */
+{
+/* Its own list:  the global ctList is filled later, with the browser lines. */
+static struct customTrack *myCtList = NULL;
+if (myCtList == NULL)
+    myCtList = customTracksParseCart(database, cart, NULL, NULL);
+struct customTrack *ct;
+for (ct = myCtList; ct != NULL; ct = ct->next)
+    if (sameString(ct->tdb->track, track))
+        return ct;
+return NULL;
+}
+
+struct trackDb *multiRegionTrackTdb()
+/* The track whose items the trackItems mode lays out, named by the cart variable
+ * MULTI_REGION_TRACK, or NULL if there is none it can use.  Kept. */
+{
+static struct trackDb *tdb = NULL;
+static boolean asked = FALSE;
+if (asked)
+    return tdb;
+asked = TRUE;
+if (!multiRegionNewUi())
+    return NULL;
+char *track = cartOptionalString(cart, MULTI_REGION_TRACK);
+if (isEmpty(track))
+    return NULL;
+struct trackDb *found = NULL;
+if (isCustomTrack(track))
+    {
+    mrCustomTrack = findCustomTrack(track);
+    if (mrCustomTrack != NULL)
+        found = mrCustomTrack->tdb;
+    }
+else if (isHubTrack(track))
+    {
+    /* the hub may have been detached, or the track removed from it */
+    struct errCatch *errCatch = errCatchNew();
+    if (errCatchStart(errCatch))
+        found = hubConnectAddHubForTrackAndFindTdb(database, track, NULL, hashNew(0));
+    errCatchEnd(errCatch);
+    errCatchFree(&errCatch);
+    }
+else if (!trackHubDatabase(database))
+    {
+    struct sqlConnection *conn = hAllocConn(database);
+    found = hMaybeTrackInfo(conn, track);
+    hFreeConn(&conn);
+    }
+if (multiRegionTrackUsable(found))
+    tdb = found;
+return tdb;
+}
+
+static char *mrTrackSource()
+/* The file of a bigBed multiRegionTrackTdb(), or the table of a SQL one, or NULL.  Kept. */
+{
+static char *source = NULL;
+static boolean asked = FALSE;
+if (asked)
+    return source;
+asked = TRUE;
+struct trackDb *tdb = multiRegionTrackTdb();
+if (tdb == NULL)
+    return NULL;
+if (mrTrackIsBigBed(tdb))
+    {
+    struct sqlConnection *conn = trackHubDatabase(database) ? NULL : hAllocConn(database);
+    source = bbiNameFromSettingOrTable(tdb, conn, tdb->table);
+    hFreeConn(&conn);
+    if (source != NULL)
+        source = hReplaceGbdb(source);
+    }
+else if (mrCustomTrack != NULL)
+    /* its table in customTrash, or for one kept in memory, its name */
+    source = mrCustomTrack->dbTrack ? mrCustomTrack->dbTableName : tdb->track;
+else
+    source = tdb->table;
+return source;
+}
+
+static int mrTrackPadding()
+/* mrTrackPadding as the region list uses it:  none below zero, never more than the chrom. */
+{
+return max(0, min(trackItemsPadding, hChromSize(database, chromName)));
+}
+
+static void addPaddedRegion(struct virtRegion **pList, char *chrom, int chromSize, int start,
+                            int end, int padding)
+/* Add start-end on chrom, padded and clipped to the chrom, to *pList. */
+{
+struct virtRegion *v;
+AllocVar(v);
+v->chrom = chrom;
+v->start = max(0, start - padding);
+v->end = min(chromSize, end + padding);
+v->strand[0] = '.';
+slAddHead(pList, v);
+}
+
+static boolean initVirtRegionsFromTrackItems()
+/* Make the region list from the items of multiRegionTrackTdb() on chromName, each padded
+ * by mrTrackPadding, with overlapping and touching ones merged.  Returns FALSE, after a
+ * warning, if there are none or too many. */
+{
+virtRegionList = NULL;
+struct trackDb *tdb = multiRegionTrackTdb();
+char *source = mrTrackSource();
+if (tdb == NULL || source == NULL)
+    return FALSE;
+int chromSize = hChromSize(database, chromName);
+int padding = mrTrackPadding();
+int maxItems = multiRegionSpaceMaxRegions();
+int count = 0;
+char *chrom = cloneString(chromName);
+struct virtRegion *list = NULL;
+if (mrTrackIsBigBed(tdb))
+    {
+    if (!udcExists(source))
+        {
+        warn("Cannot open the data file of %s, returning to default view", tdb->shortLabel);
+        return FALSE;
+        }
+    struct bbiFile *bbi = bigBedFileOpenAlias(source, chromAliasFindAliases);
+    struct lm *lm = lmInit(0);
+    struct bigBedInterval *bb, *bbList = bigBedIntervalQuery(bbi, chromName, 0, chromSize,
+                                                             maxItems + 1, lm);
+    for (bb = bbList; bb != NULL; bb = bb->next)
+        {
+        addPaddedRegion(&list, chrom, chromSize, bb->start, bb->end, padding);
+        count++;
+        }
+    lmCleanup(&lm);
+    bigBedFileClose(&bbi);
+    }
+else if (mrCustomTrack != NULL && !mrCustomTrack->dbTrack)
+    {
+    /* a custom track kept in memory, not in customTrash */
+    struct bed *bed;
+    for (bed = mrCustomTrack->bedList; bed != NULL && count <= maxItems; bed = bed->next)
+        if (sameString(bed->chrom, chromName))
+            {
+            addPaddedRegion(&list, chrom, chromSize, bed->chromStart, bed->chromEnd, padding);
+            count++;
+            }
+    }
+else
+    {
+    /* a native table, or a custom track's table in customTrash */
+    char *db = (mrCustomTrack != NULL) ? CUSTOM_TRASH : database;
+    char table[HDB_MAX_TABLE_STRING];
+    boolean hasBin = FALSE;
+    char chromField[HDB_MAX_FIELD_STRING], startField[HDB_MAX_FIELD_STRING];
+    char endField[HDB_MAX_FIELD_STRING];
+    if (!hFindSplitTable(db, chromName, source, table, sizeof table, &hasBin) ||
+        !hFindChromStartEndFields(db, table, chromField, startField, endField))
+        {
+        warn("Cannot read the items of %s, returning to default view", tdb->shortLabel);
+        return FALSE;
+        }
+    struct sqlConnection *conn = hAllocConn(db);
+    char query[1024];
+    sqlSafef(query, sizeof query, "select %s,%s from %s where %s='%s' limit %d",
+             startField, endField, table, chromField, chromName, maxItems + 1);
+    struct sqlResult *sr = sqlGetResult(conn, query);
+    char **row;
+    while ((row = sqlNextRow(sr)) != NULL)
+        {
+        addPaddedRegion(&list, chrom, chromSize, sqlSigned(row[0]), sqlSigned(row[1]), padding);
+        count++;
+        }
+    sqlFreeResult(&sr);
+    hFreeConn(&conn);
+    }
+if (count > maxItems)
+    {
+    slFreeList(&list);
+    warn("%s has more than %d items on %s, too many to show side by side. "
+         "Returning to default view.", tdb->shortLabel, maxItems, chromName);
+    return FALSE;
+    }
+if (count == 0)
+    {
+    warn("%s has no items on %s, returning to default view", tdb->shortLabel, chromName);
+    return FALSE;
+    }
+mergeIntoVirtRegionList(list);
+return (virtRegionList != NULL);
+}
+
+/* ---- exon numbers above the ruler in exon view, refs #38830 ---- */
+
+int bigGenePredSymbolIx(struct bbiFile *bbi)
+/* The column of a bigGenePred file that holds the gene symbol, or -1.  The files differ:
+ * MANE has it in geneName2 ("Gene symbol"), GENCODE in geneName ("Gene Symbol"), hs1's
+ * CAT/Liftoff in name2 ("Gene name", its geneName is "Gene ID").  So take the name column
+ * whose autoSql description says symbol, else one that says gene name, else geneName. */
+{
+struct asObject *as = bigBedAsOrDefault(bbi);
+int ix = 0, nameIx = -1;
+struct asColumn *col;
+for (col = as->columnList; col != NULL; col = col->next, ix++)
+    {
+    if (!(sameString(col->name, "geneName") || sameString(col->name, "geneName2") ||
+          sameString(col->name, "name2")) || col->comment == NULL)
+        continue;
+    if (containsStringNoCase(col->comment, "symbol"))
+        return ix;
+    if (nameIx < 0 && containsStringNoCase(col->comment, "gene name"))
+        nameIx = ix;
+    }
+return (nameIx >= 0) ? nameIx : asColumnFindIx(as->columnList, "geneName");
+}
+
+struct exonNumGene
+/* A transcript of the gene track of an exon view, which may number the exons. */
+    {
+    struct exonNumGene *next;
+    struct genePred *gp;
+    char *gene;         /* gene symbol, or "" */
+    char *key;          /* what makes two transcripts the same gene */
+    };
+
+static char *exonViewMode()
+/* The multi-region mode the user asked for:  in a multi-region space virtModeType is
+ * "default", and spaceUserVirtModeType is the mode. */
+{
+return (spaceUserVirtModeType != NULL) ? spaceUserVirtModeType : virtModeType;
+}
+
+static boolean exonNumbersShown()
+/* Is there a row of exon numbers above the ruler?  With multiRegionNewUi, in the exon modes
+ * (exons of a gene track, or of one transcript), unless the user switched it off. */
+{
+static int shown = -1;
+if (shown < 0)
+    {
+    char *mode = exonViewMode();
+    shown = multiRegionNewUi() && cartUsualBoolean(cart, MULTI_REGION_EXON_NUMBERS, TRUE) &&
+            (sameString(mode, "maneExons") || sameString(mode, "exonMostly") ||
+             sameString(mode, "singleTrans"));
+    }
+return shown;
+}
+
+static void exonNumGeneAdd(struct exonNumGene **pList, struct genePred *gp, char *gene)
+/* Add gp, of gene (a symbol, or NULL or "" if the track has none), to *pList. */
+{
+struct exonNumGene *eg;
+AllocVar(eg);
+eg->gp = gp;
+eg->gene = (gene != NULL && differentString(gene, gp->name)) ? cloneString(gene) : "";
+slAddHead(pList, eg);
+}
+
+static struct exonNumGene *exonNumLoadBigGenePred(char *fileName, char *chrom, int start,
+                                                  int end, boolean maneSelectOnly)
+/* The transcripts of a bigGenePred file that overlap chrom:start-end.  With
+ * maneSelectOnly, of a file with a maneStat column, only the MANE Select ones. */
+{
+struct exonNumGene *list = NULL;
+if (fileName == NULL || !udcExists(fileName))
+    return NULL;
+struct bbiFile *bbi = bigBedFileOpenAlias(fileName, chromAliasFindAliases);
+int symIx = bigGenePredSymbolIx(bbi);
+int statIx = maneSelectOnly ?
+             asColumnFindIx(bigBedAsOrDefault(bbi)->columnList, "maneStat") : -1;
+struct lm *lm = lmInit(0);
+struct bigBedInterval *bb, *bbList = bigBedIntervalQuery(bbi, chrom, start, end, 0, lm);
+for (bb = bbList; bb != NULL; bb = bb->next)
+    {
+    char startBuf[16], endBuf[16];
+    char *row[bbi->fieldCount];
+    bigBedIntervalToRow(bb, chrom, startBuf, endBuf, row, bbi->fieldCount);
+    if (statIx >= 0 && statIx < bbi->fieldCount && differentString(row[statIx], "MANE Select"))
+        continue;
+    struct genePred *gp = (struct genePred *)genePredFromBigGenePredRow(row);
+    exonNumGeneAdd(&list, gp, (symIx >= 0 && symIx < bbi->fieldCount) ? row[symIx] : NULL);
+    }
+lmCleanup(&lm);
+bigBedFileClose(&bbi);
+return list;
+}
+
+static struct exonNumGene *exonNumGenesLoad(char *chrom, int start, int end)
+/* The transcripts of the exon view's gene track that overlap chrom:start-end. */
+{
+char *mode = exonViewMode();
+struct exonNumGene *list = NULL;
+if (sameString(mode, "maneExons"))
+    list = exonNumLoadBigGenePred(maneExonsFile(), chrom, start, end, FALSE);
+else if (sameString(mode, "exonMostly"))
+    {
+    char *table = isNotEmpty(emGeneTable) ? emGeneTable : cartOptionalString(cart, "emGeneTable");
+    if (isEmpty(table) || trackHubDatabase(database) || !hTableExists(database, table))
+        return NULL;
+    struct sqlConnection *conn = hAllocConn(database);
+    struct genePredReader *gpr = genePredReaderRangeQuery(conn, table, chrom, start, end, NULL);
+    struct genePred *gp;
+    while ((gp = genePredReaderNext(gpr)) != NULL)
+        exonNumGeneAdd(&list, gp, gp->name2);
+    genePredReaderFree(&gpr);
+    hFreeConn(&conn);
+    }
+else if (sameString(mode, "singleTrans"))
+    {
+    char *track = cartOptionalString(cart, SINGLE_TRANS_TABLE_VAR);
+    struct trackDb *tdb = isNotEmpty(track) ? singleTransTdb(track) : NULL;
+    if (tdb == NULL)
+        return NULL;
+    struct genePred *gp = genePredForTrackItem(database, tdb,
+                              cartUsualString(cart, "singleTransId", singleTransId),
+                              singleTransChrom());
+    if (gp != NULL)
+        exonNumGeneAdd(&list, gp, NULL);   // one transcript:  the number says it all
+    }
+return list;
+}
+
+static int exonNumGeneCmp(const void *va, const void *vb)
+/* By chrom, strand and start. */
+{
+const struct exonNumGene *a = *((struct exonNumGene **)va);
+const struct exonNumGene *b = *((struct exonNumGene **)vb);
+int diff = strcmp(a->gp->chrom, b->gp->chrom);
+if (diff == 0)
+    diff = a->gp->strand[0] - b->gp->strand[0];
+if (diff == 0)
+    diff = (int)a->gp->txStart - (int)b->gp->txStart;
+return diff;
+}
+
+static struct exonNumGene *exonNumChoose(struct exonNumGene *list)
+/* The transcripts that number the exons:  one per gene, the one with the most exons, so
+ * that each exon has one number however many transcripts the track has.  A gene is the
+ * transcripts with one symbol;  without symbols, the overlapping transcripts on a strand. */
+{
+slSort(&list, exonNumGeneCmp);
+struct exonNumGene *eg, *last = NULL;
+int cluster = 0, clusterEnd = 0;
+for (eg = list; eg != NULL; eg = eg->next)
+    {
+    if (last == NULL || differentString(eg->gp->chrom, last->gp->chrom) ||
+        eg->gp->strand[0] != last->gp->strand[0] || (int)eg->gp->txStart >= clusterEnd)
+        {
+        cluster++;
+        clusterEnd = eg->gp->txEnd;
+        }
+    clusterEnd = max(clusterEnd, (int)eg->gp->txEnd);
+    char key[256];
+    if (isNotEmpty(eg->gene))
+        safef(key, sizeof key, "%s", eg->gene);
+    else
+        safef(key, sizeof key, "%d", cluster);
+    eg->key = cloneString(key);
+    last = eg;
+    }
+struct hash *best = hashNew(0);
+for (eg = list; eg != NULL; eg = eg->next)
+    {
+    struct exonNumGene *cur = hashFindVal(best, eg->key);
+    if (cur == NULL || eg->gp->exonCount > cur->gp->exonCount)
+        hashReplace(best, eg->key, eg);
+    }
+struct exonNumGene *chosen = NULL, *next;
+for (eg = list; eg != NULL; eg = next)
+    {
+    next = eg->next;
+    if (hashFindVal(best, eg->key) == eg)
+        slAddHead(&chosen, eg);
+    }
+hashFree(&best);
+slReverse(&chosen);
+return chosen;
+}
+
+static char *maneSelectFile()
+/* The bigGenePred file of this assembly's native MANE track, or NULL.  Kept. */
+{
+static char *fileName = NULL;
+static boolean asked = FALSE;
+if (asked)
+    return fileName;
+asked = TRUE;
+if (trackHubDatabase(database))
+    return NULL;
+struct trackDb *tdb = bigGenePredTdb("mane");
+if (tdb == NULL)
+    return NULL;
+struct sqlConnection *conn = hAllocConn(database);
+fileName = bbiNameFromSettingOrTable(tdb, conn, tdb->table);
+hFreeConn(&conn);
+if (fileName != NULL)
+    fileName = hReplaceGbdb(fileName);
+return fileName;
+}
+
+static boolean exonNumSameGene(struct exonNumGene *a, struct exonNumGene *b)
+/* Are a and b transcripts of one gene?  The same symbol, or without symbols, overlapping
+ * on one strand. */
+{
+if (isNotEmpty(a->gene) && isNotEmpty(b->gene))
+    return sameString(a->gene, b->gene);
+return sameString(a->gp->chrom, b->gp->chrom) && a->gp->strand[0] == b->gp->strand[0] &&
+       a->gp->txStart < b->gp->txEnd && b->gp->txStart < a->gp->txEnd;
+}
+
+static struct exonNumGene *exonNumNumbering(char *chrom, int start, int end)
+/* The transcripts that number the exons over chrom:start-end:  the MANE Select transcript
+ * of each gene that has one, when the assembly has MANE, because that is the numbering
+ * clinicians use;  for other genes, the gene track's transcript with the most exons.  A
+ * single transcript is numbered by itself. */
+{
+struct exonNumGene *chosen = exonNumChoose(exonNumGenesLoad(chrom, start, end));
+char *maneFile = maneSelectFile();
+if (maneFile == NULL || sameString(exonViewMode(), "singleTrans"))
+    return chosen;
+/* MANE over the whole of the genes in view:  a gene's MANE transcript can start or end
+ * outside the view while another of its transcripts reaches in */
+struct exonNumGene *eg, *next, *others = NULL;
+int maneStart = start, maneEnd = end;
+for (eg = chosen; eg != NULL; eg = eg->next)
+    if (sameString(eg->gp->chrom, chrom))
+        {
+        maneStart = min(maneStart, (int)eg->gp->txStart);
+        maneEnd = max(maneEnd, (int)eg->gp->txEnd);
+        }
+struct exonNumGene *mane = exonNumChoose(exonNumLoadBigGenePred(maneFile, chrom, maneStart,
+                                                                maneEnd, TRUE));
+for (eg = chosen; eg != NULL; eg = next)
+    {
+    next = eg->next;
+    struct exonNumGene *m;
+    for (m = mane; m != NULL; m = m->next)
+        if (exonNumSameGene(m, eg))
+            break;
+    if (m == NULL)
+        slAddHead(&others, eg);
+    }
+slReverse(&others);
+return slCat(mane, others);
+}
+
+static char *exonNumLabel(struct exonNumGene *chosen, char *chrom, int start, int end,
+                          int level, struct hash *named)
+/* The label of the region chrom:start-end, e.g. "TP53 ex4".  level 0 with the gene symbol
+ * and "ex", 1 without the symbol, 2 only the numbers.  A gene in the hash named already has
+ * its symbol on a label further left, so it gets none.  NULL if no exon is in the region. */
+{
+struct dyString *dy = dyStringNew(64);
+struct exonNumGene *eg;
+for (eg = chosen; eg != NULL; eg = eg->next)
+    {
+    struct genePred *gp = eg->gp;
+    if (differentString(gp->chrom, chrom) || (int)gp->txEnd <= start || (int)gp->txStart >= end)
+        continue;
+    int lo = 0, hi = 0, i;
+    for (i = 0; i < gp->exonCount; i++)
+        {
+        if ((int)gp->exonStarts[i] >= end || (int)gp->exonEnds[i] <= start)
+            continue;
+        int num = (gp->strand[0] == '-') ? gp->exonCount - i : i + 1;
+        if (lo == 0 || num < lo)
+            lo = num;
+        if (num > hi)
+            hi = num;
+        }
+    if (lo == 0)
+        continue;
+    if (dy->stringSize > 0)
+        dyStringAppend(dy, ", ");
+    if (level == 0 && isNotEmpty(eg->gene) && !hashLookup(named, eg->gene))
+        dyStringPrintf(dy, "%s ", eg->gene);
+    dyStringPrintf(dy, "%s%d", level < 2 ? "ex" : "", lo);
+    if (hi != lo)
+        dyStringPrintf(dy, "-%d", hi);
+    }
+if (dy->stringSize == 0)
+    {
+    dyStringFree(&dy);
+    return NULL;
+    }
+return dyStringCannibalize(&dy);
+}
+
+static char *exonNumTitle(struct exonNumGene *chosen, char *chrom, int start, int end)
+/* The mouseover of the region chrom:start-end, e.g. "TP53 exon 4 of 11 (NM_000546.6)",
+ * or NULL if no exon is in the region. */
+{
+struct dyString *dy = dyStringNew(64);
+struct exonNumGene *eg;
+for (eg = chosen; eg != NULL; eg = eg->next)
+    {
+    struct genePred *gp = eg->gp;
+    if (differentString(gp->chrom, chrom) || (int)gp->txEnd <= start || (int)gp->txStart >= end)
+        continue;
+    int i;
+    for (i = 0; i < gp->exonCount; i++)
+        {
+        if ((int)gp->exonStarts[i] >= end || (int)gp->exonEnds[i] <= start)
+            continue;
+        int num = (gp->strand[0] == '-') ? gp->exonCount - i : i + 1;
+        if (dy->stringSize > 0)
+            dyStringAppend(dy, "; ");
+        if (isNotEmpty(eg->gene))
+            dyStringPrintf(dy, "%s ", eg->gene);
+        dyStringPrintf(dy, "exon %d of %d (%s)", num, gp->exonCount, gp->name);
+        }
+    }
+if (dy->stringSize == 0)
+    {
+    dyStringFree(&dy);
+    return NULL;
+    }
+return dyStringCannibalize(&dy);
+}
+
+static void exonNumBoxAndMouseover(struct hvGfx *hvg, struct exonNumGene *chosen, char *chrom,
+                                   int start, int end, int x, int width, int y, int height)
+/* Draw the light grey box of an exon region, and put its mouseover on the ruler's map. */
+{
+char *title = exonNumTitle(chosen, chrom, start, end);
+if (title == NULL)
+    return;
+static struct rgbColor lightGrey = {225, 225, 225, 255};
+/* a pixel of white between neighbors, so each region is a box of its own */
+int boxX = x + 1, boxW = max(1, width - 2);
+hvGfxBox(hvg, boxX, y, boxW, height, hvGfxFindRgb(hvg, &lightGrey));
+if (theImgBox != NULL)
+    {
+    struct imgTrack *rulerImg = imgBoxTrackFind(theImgBox, NULL, RULER_TRACK_NAME);
+    if (rulerImg != NULL)
+        {
+        /* like the ruler's own map items:  the map is not mirrored with the image */
+        int mapX = revCmplDisp ? tl.picWidth - (boxX + boxW) : boxX;
+        imgTrackAddMapItem(rulerImg, "#", title, mapX, y, mapX + boxW, y + height,
+                           RULER_TRACK_NAME, NULL);
+        }
+    }
+freeMem(title);
+}
+
+static void drawExonNumberLabel(struct hvGfx *hvg, struct exonNumGene *chosen, char *chrom,
+                                int start, int end, int x, int width, int y, int height,
+                                MgFont *font)
+/* Draw the label of region chrom:start-end centered in x..x+width on a light grey box, as
+ * long as it fits, with a mouseover that names the gene, exon and transcript.  The gene
+ * symbol goes on the first label of a gene that has room for it, and only there. */
+{
+static struct hash *named = NULL;
+if (named == NULL)
+    named = hashNew(0);
+exonNumBoxAndMouseover(hvg, chosen, chrom, start, end, x, width, y, height);
+int level;
+for (level = 0; level < 3; level++)
+    {
+    char *label = exonNumLabel(chosen, chrom, start, end, level, named);
+    if (label == NULL)
+        return;
+    if (mgFontStringWidth(font, label) <= width - 2)
+        {
+        hvGfxTextCentered(hvg, x, y, width, height, MG_BLACK, font, label);
+        freeMem(label);
+        if (level == 0)
+            {
+            /* these genes have their symbol on screen now */
+            struct exonNumGene *eg;
+            for (eg = chosen; eg != NULL; eg = eg->next)
+                if (isNotEmpty(eg->gene) && sameString(eg->gp->chrom, chrom) &&
+                    (int)eg->gp->txStart < end && (int)eg->gp->txEnd > start)
+                    hashStore(named, eg->gene);
+            }
+        return;
+        }
+    freeMem(label);
+    }
+}
+
+struct exonNumDraw
+/* What the callbacks of drawExonNumbers() need. */
+    {
+    struct hvGfx *hvg;
+    int y, height;
+    MgFont *font;
+    struct exonNumGene *chosen;
+    char *chrom;            /* the source sequence on screen */
+    int start, end;         /* the source span on screen */
+    };
+
+static void exonNumSpan(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                        void *context)
+/* forEachSourceRange() callback:  widen the span to this range on the first sequence. */
+{
+struct exonNumDraw *d = context;
+if (d->chrom == NULL)
+    {
+    d->chrom = srcChrom;
+    d->start = srcStart;
+    d->end = srcEnd;
+    }
+else if (sameString(d->chrom, srcChrom))
+    {
+    d->start = min(d->start, srcStart);
+    d->end = max(d->end, srcEnd);
+    }
+}
+
+static void exonNumDrawRange(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                             void *context)
+/* forEachSourceRange() callback:  label this range. */
+{
+struct exonNumDraw *d = context;
+drawExonNumberLabel(d->hvg, d->chosen, srcChrom, srcStart, srcEnd, x, width, d->y,
+                    d->height, d->font);
+}
+
+static void drawExonNumbers(struct hvGfx *hvg, int y, int height, MgFont *font)
+/* Draw the row of exon numbers:  above each region, the numbers of the exons in it.  In a
+ * multi-region space the regions are the ranges of the chain;  in the older virtual
+ * chromosome this is called once per window, and the window is the region. */
+{
+static struct exonNumGene *chosen = NULL;
+static boolean loaded = FALSE;
+if (coordRulerUrl != NULL)
+    {
+    struct exonNumDraw d = {hvg, y, height, font, NULL, NULL, 0, 0};
+    if (!loaded)
+        {
+        /* the transcripts over the part of the source that is on screen */
+        forEachSourceRange(coordRulerUrl, chromName, winStart, winEnd, insideX, insideWidth,
+                           exonNumSpan, &d);
+        if (d.chrom != NULL)
+            chosen = exonNumNumbering(d.chrom, d.start, d.end);
+        loaded = TRUE;
+        }
+    d.chosen = chosen;
+    forEachSourceRange(coordRulerUrl, chromName, winStart, winEnd, insideX, insideWidth,
+                       exonNumDrawRange, &d);
+    }
+else if (virtMode)
+    {
+    if (!loaded)
+        {
+        /* the transcripts over all windows on this window's chrom */
+        int start = winStart, end = winEnd;
+        struct window *w;
+        for (w = windows; w != NULL; w = w->next)
+            if (sameString(w->chromName, chromName))
+                {
+                start = min(start, w->winStart);
+                end = max(end, w->winEnd);
+                }
+        chosen = exonNumNumbering(chromName, start, end);
+        loaded = TRUE;
+        }
+    drawExonNumberLabel(hvg, chosen, chromName, winStart, winEnd, insideX, insideWidth,
+                        y, height, font);
+    }
+}
+
 
 void testRegionList()
 /* check if it is ascending non-overlapping regions.
@@ -5259,6 +6140,49 @@ if (sameString(virtModeType, "singleTrans") && isNotEmpty(itemTrack))
     return conditions;
     }
 
+if (isBigGeneMultiRegionMode(virtModeType))
+    {
+    /* Every transcript of the bigGenePred track on the chrom, padded:  nothing else
+     * decides the regions. */
+    char *fileName = maneExonsFile();
+    if (fileName == NULL)
+        return NULL;
+    struct dyString *dy = dyStringCreate(MULTI_REGION_CONDITIONS_VERSION);
+    addCondition(dy, "db", database);
+    addCondition(dy, "chrom", chromName);
+    addCondition(dy, "mode", virtModeType);
+    addCondition(dy, "file", fileName);
+    dyStringPrintf(dy, "|pad=%d", maneExonsPadding());
+    long loaded = fileExists(fileName) ? (long)fileModTime(fileName) : 0;
+    dyStringPrintf(dy, "|loaded=%ld", loaded);
+    conditions = conditionsOrNull(&dy);
+    return conditions;
+    }
+
+if (sameString(virtModeType, "trackItems"))
+    {
+    /* Every item of the track on the chrom, padded.  Track filters are not applied. */
+    char *source = mrTrackSource();
+    if (source == NULL)
+        return NULL;
+    struct dyString *dy = dyStringCreate(MULTI_REGION_CONDITIONS_VERSION);
+    addCondition(dy, "db", database);
+    addCondition(dy, "chrom", chromName);
+    addCondition(dy, "mode", virtModeType);
+    addCondition(dy, "track", multiRegionTrackTdb()->track);
+    addCondition(dy, "source", source);
+    dyStringPrintf(dy, "|pad=%d", mrTrackPadding());
+    /* A new custom track gets a new table, so its name is enough */
+    long loaded = 0;
+    if (startsWith("/", source) && fileExists(source))
+        loaded = (long)fileModTime(source);
+    else if (!strstr(source, "://") && mrCustomTrack == NULL)
+        loaded = geneTableLoadTime(source);
+    dyStringPrintf(dy, "|loaded=%ld", loaded);
+    conditions = conditionsOrNull(&dy);
+    return conditions;
+    }
+
 if (!sameString(virtModeType, "exonMostly") && !sameString(virtModeType, "geneMostly"))
     return NULL;
 if (isEmpty(emGeneTable) || emGeneTrack == NULL)
@@ -5302,7 +6226,8 @@ static boolean entersOnWholeView(char *mode)
  * of its own.  refs #37788 */
 {
 if (sameString(mode, "exonMostly") || sameString(mode, "geneMostly") ||
-    sameString(mode, "kcGenes") || sameString(mode, "singleAltHaplo") ||
+    isBigGeneMultiRegionMode(mode) || sameString(mode, "trackItems") || sameString(mode, "kcGenes") ||
+    sameString(mode, "singleAltHaplo") ||
     sameString(mode, "default"))
     return FALSE;
 if (sameString(mode, "customUrl"))
@@ -5619,6 +6544,10 @@ lastDbPosSaveCartSetting("emGeneTable");
 if (sameString(virtModeType, "singleTrans"))
     virtModeShortDescr = cartUsualBoolean(cart, SINGLE_TRANS_CDS_VAR, FALSE) ?
                          "coding exons" : "transcript";
+else if (isBigGeneMultiRegionMode(virtModeType))
+    virtModeShortDescr = sameString(virtModeType, "maneGenes") ? "genes" : "exons";
+else if (sameString(virtModeType, "trackItems"))
+    virtModeShortDescr = "track items";
 else
     virtModeShortDescr = sameString(virtModeType, "geneMostly") ? "genes" : "exons";
 virtModeExtraState = "";
@@ -5742,6 +6671,24 @@ else if (sameString(virtModeType, "exonMostly")
     else
 	virtModeShortDescr = "exons";
     // DISGUISE makes obsolete dyStringPrintf(dy," %s %s", dy->string, knownCanonical, knownToTag);
+    }
+else if (isBigGeneMultiRegionMode(virtModeType))
+    {
+    boolean wholeGenes = sameString(virtModeType, "maneGenes");
+    if (!initVirtRegionsFromManeExons(wholeGenes))
+        {
+        struct trackDb *geneTdb = maneExonsTdb();
+        warn("No transcripts of %s found on chrom %s, returning to default view",
+             geneTdb ? geneTdb->shortLabel : "the gene track", chromName);
+        return FALSE;   // regionList is empty, nothing found.
+        }
+    virtModeShortDescr = wholeGenes ? "genes" : "exons";
+    }
+else if (sameString(virtModeType, "trackItems"))
+    {
+    if (!initVirtRegionsFromTrackItems())
+        return FALSE;   // it has warned why
+    virtModeShortDescr = "track items";
     }
 else if (sameString(virtModeType, "kcGenes")) // TODO obsolete
     {
@@ -6302,6 +7249,9 @@ if (rulerMode != tvHide)
     if (baseShowScaleBar)
         basePositionHeight += scaleBarTotalHeight;
 
+    if (exonNumbersShown())
+        basePositionHeight += fontHeight;
+
     if (!baseShowRuler)
         {
         basePositionHeight -= rulerHeight;
@@ -6802,6 +7752,12 @@ if (withLeftLabels)
                            MG_BLACK, font, SCALE_BAR_LABEL);
             y += scaleBarHeight + scaleBarPad;
             }
+        if (exonNumbersShown())
+            {
+            hvGfxTextRight(hvgSide, leftLabelX, y, leftLabelWidth-1, fontHeight,
+                           MG_BLACK, font, "Exons");
+            y += fontHeight;
+            }
         if (baseShowRuler)
             {
             char rulerLabel[SMALLBUF];
@@ -7029,6 +7985,17 @@ if (rulerMode != tvHide)
 
 	if (theImgBox)
 	    {
+	    /* The row of exon numbers has mouseovers of its own (drawExonNumbers()), and
+	     * the first area of a map wins, so the position mouseovers leave that row out:
+	     * one area above it and one below.  refs #38830 */
+	    int rowY = sliceOffsetY + sliceHeight, rowEnd = rowY;
+	    if (exonNumbersShown())
+		{
+		rowY = sliceOffsetY + (baseTitle ? titleHeight : 0) +
+		       ((baseShowPos||baseShowAsm) ? showPosHeight : 0) +
+		       (baseShowScaleBar ? scaleBarTotalHeight : 0);
+		rowEnd = rowY + fontHeight;
+		}
 	    // Show window positions as mouseover
 	    if (virtMode)
 		{
@@ -7038,11 +8005,19 @@ if (rulerMode != tvHide)
 		if (revCmplDisp)
 		    x = tl.picWidth - (x + window->insideWidth);
 		imgTrackAddMapItem(curImgTrack, "#", position,
-		    x, sliceOffsetY, x+window->insideWidth, sliceOffsetY+sliceHeight, RULER_TRACK_NAME, NULL);
+		    x, sliceOffsetY, x+window->insideWidth, rowY, RULER_TRACK_NAME, NULL);
+		if (rowEnd < sliceOffsetY + sliceHeight)
+		    imgTrackAddMapItem(curImgTrack, "#", position,
+			x, rowEnd, x+window->insideWidth, sliceOffsetY+sliceHeight, RULER_TRACK_NAME, NULL);
 		}
 	    else if (coordRulerUrl != NULL)
+		{
 		mapSourceRangePositions(curImgTrack, coordRulerUrl, chromName, winStart, winEnd,
-		    window->insideX, window->insideWidth, sliceOffsetY, sliceOffsetY+sliceHeight);
+		    window->insideX, window->insideWidth, sliceOffsetY, rowY);
+		if (rowEnd < sliceOffsetY + sliceHeight)
+		    mapSourceRangePositions(curImgTrack, coordRulerUrl, chromName, winStart, winEnd,
+			window->insideX, window->insideWidth, rowEnd, sliceOffsetY+sliceHeight);
+		}
 
 	    }
 
@@ -8915,6 +9890,34 @@ for (ancestor = tdb->parent; ancestor != NULL; ancestor = ancestor->parent)
 return FALSE;
 }
 
+static boolean requestHasTrackSettings(char *trackName)
+/* Return TRUE if a CGI variable on this request is a setting of trackName, <track>.<setting>,
+ * also as a checkbox's boolshad. variable, as the track's configuration page submits them. */
+{
+char prefix[1024], booPrefix[1024];
+safef(prefix, sizeof prefix, "%s.", trackName);
+safef(booPrefix, sizeof booPrefix, "%s%s.", cgiBooleanShadowPrefix(), trackName);
+struct cgiVar *var;
+for (var = cgiVarList(); var != NULL; var = var->next)
+    if (startsWith(prefix, var->name) || startsWith(booPrefix, var->name))
+        return TRUE;
+return FALSE;
+}
+
+static boolean isSettingsSubmit(struct track *track, char *varName, char *vis)
+/* Return TRUE if this request is the track's configuration page submitted with the visibility
+ * the track already had: the page always sends the visibility with the settings, so a Submit
+ * that only changed a setting names the track too.  Its previous visibility is the cart's, else
+ * the trackDb default, which is what that page's menu shows. */
+{
+if (!requestHasTrackSettings(varName))
+    return FALSE;
+char *oldVis = (oldVars != NULL) ? hashFindVal(oldVars, varName) : NULL;
+if (oldVis == NULL || sameString(oldVis, CART_VAR_EMPTY))
+    oldVis = hStringFromTv(track->tdb->visibility);
+return sameString(oldVis, vis);
+}
+
 static void requestOpensSuperTrack(struct track *track)
 /* A link, a search result or the track search page turns on a member of a supertrack by
  * naming it on the request.  If its supertrack is hidden, the member would stay hidden, so
@@ -8925,15 +9928,19 @@ static void requestOpensSuperTrack(struct track *track)
  * configuration page submits its own setting together with that of every member.
  * refs #38762 */
 {
-char *vis = cgiOptionalString(track->track);
+char *varName = track->track;
+char *vis = cgiOptionalString(varName);
 if (vis == NULL && startsWith("hub_", track->track))
     {
     // the bare name is the native track's if the assembly has one by that name
-    vis = cgiOptionalString(trackHubSkipHubName(track->track));
+    varName = trackHubSkipHubName(track->track);
+    vis = cgiOptionalString(varName);
     if (vis != NULL && !hubTrackOwnsBareName(database, track->track))
         vis = NULL;
     }
 if (vis == NULL || sameString(vis, "hide"))
+    return;
+if (isSettingsSubmit(track, varName, vis))
     return;
 // what the request asked for may have been overruled, e.g. by a _hideKids
 char *cartVis = cartOptionalString(cart, track->track);
@@ -10614,11 +11621,338 @@ if (differentString(userVirtModeType(), "default"))
     isPressed = TRUE;
 if (differentString(virtModeType, "default"))
     isPressed = TRUE;
+if (multiRegionNewUi())
+    {
+    /* Two halves of one switch:  the browser shows either one region or several.  The
+     * styles are printed by printMultiRegionBanner().  refs #38830 */
+    hPrintf("<span class='mrToggle' role='group' aria-label='Single region or multi-region view'>"
+            "<button type='button' id='mrSingleBtn' class='gbButton%s' aria-pressed='%s' "
+            "title='%s'>Single region</button>"
+            "<button type='button' id='hgTracksConfigMultiRegionPage' class='gbButton%s' "
+            "aria-pressed='%s' title='%s'>Multi-region...</button></span>",
+            isPressed ? "" : " gbButtonOn", isPressed ? "false" : "true",
+            isPressed ? "Leave multi-region view and show one region of the genome"
+                      : "The normal view: one region of the genome",
+            isPressed ? " gbButtonOn pressed" : "", isPressed ? "true" : "false",
+            isPressed ? "Change the multi-region settings"
+                      : "Show several parts of the genome side by side, e.g. only the exons");
+    if (isPressed)
+        jsOnEventByIdF("click", "mrSingleBtn", "window.location.href='%s?%s=%s&virtModeType=default';",
+                       hgTracksName(), cartSessionVarName(), cartSessionId(cart));
+    jsOnEventById("click", "hgTracksConfigMultiRegionPage",
+                  "popUpHgt.hgTracks('multi-region config'); return false;");
+    return;
+    }
 char buf[256];
-safef(buf, sizeof buf, "Configure %s multi-region display mode", 
+safef(buf, sizeof buf, "Configure %s multi-region display mode",
                         isPressed ? "or exit" : "");
 hButtonNoSubmitMaybePressed("hgTracksConfigMultiRegionPage", "Multi-region", buf,
             "popUpHgt.hgTracks('multi-region config'); return false;", isPressed);
+}
+
+static char *emGeneLabel()
+/* shortLabel of the gene track of exonMostly and geneMostly, or the table name if the
+ * track was not looked up on this request. */
+{
+if (emGeneTrack != NULL)
+    return emGeneTrack->shortLabel;
+char *table = cartOptionalString(cart, "emGeneTable");
+return isNotEmpty(table) ? table : "the gene track";
+}
+
+static void printNoteBarStyle()
+/* Once per page, the styles of the note bars above the image:  the multi-region banner
+ * and the hub refresh (udcTimeout) note. */
+{
+static boolean done = FALSE;
+if (done)
+    return;
+done = TRUE;
+hPrintf("<style>\n"
+    ".noteBar {display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; "
+        "background:#f7f0dd; border:1px solid #d9bd82; padding:8px 14px; margin:6px auto; "
+        "max-width:1100px; text-align:left;}\n"
+    ".noteBarIcon {flex:none; width:20px; height:20px; border-radius:50%%; background:#003a72; "
+        "color:#fff; font:italic bold 14px Georgia, serif; text-align:center; line-height:20px;}\n"
+    ".noteBarText {flex:1 1 300px;}\n"
+    ".noteBarLink {white-space:nowrap;}\n"
+    ".noteBarButtons {display:flex; flex-wrap:wrap; gap:8px;}\n"
+    /* All buttons look like the browser's own (#goButton, HGStyle.css), also links styled
+     * as buttons.  A picked one looks like the pressed Multi-region button. */
+    ".gbButton, a.gbButton:link, a.gbButton:visited {display:inline-block; white-space:nowrap; "
+        "border:1px solid rgba(100,100,100,.5); border-radius:3px; background:#EEE; color:#000; "
+        "font:13.3333px Arial, Helvetica, sans-serif; padding:3px 8px; margin:0; "
+        "text-decoration:none; cursor:pointer; line-height:normal;}\n"
+    ".gbButton:hover {background:#E8E8E8;}\n"
+    ".gbButton.gbButtonOn {background:#d0dcff; box-shadow:inset 0 1px 4px rgba(0,0,0,0.6);}\n"
+    "</style>\n");
+}
+
+static void printUdcTimeoutBanner()
+/* If the cart has a hub refresh (udcTimeout) setting, print a note bar above the image that
+ * says so, with buttons to clear it, to keep it and not be told again, and to close the
+ * note.  "Do not ask again" is kept in the web browser's localStorage, under the key the
+ * older notify() box used, so a browser that said "Don't show again" there stays quiet. */
+{
+if (cartOptionalString(cart, "udcTimeout") == NULL)
+    return;
+printNoteBarStyle();
+hPrintf("<div id='udcTimeoutBanner' class='noteBar' style='display:none'>"
+        "<span class='noteBarIcon'>i</span>"
+        "<div class='noteBarText'>A hub refresh (udcTimeout) setting is active. This switches "
+        "off the track hub cache. This is useful when developing hubs, but it reduces "
+        "performance.</div>"
+        "<span class='noteBarButtons'>"
+        "<a href='%s?%s=%s&amp;udcTimeout=[]' id='udcTimeoutClear' class='gbButton' "
+        "title='Remove the hub refresh setting, so that hub files are cached again'>"
+        "Clear setting, reactivate cache</a>"
+        "<button type='button' id='udcTimeoutKeep' class='gbButton' "
+        "title='Leave the hub cache switched off and do not show this note again in this "
+        "web browser'>Keep cache off and do not ask again</button>"
+        "<button type='button' id='udcTimeoutClose' class='gbButton'>"
+        "Close</button>"
+        "</span></div>\n", hgTracksName(), cartSessionVarName(), cartSessionId(cart));
+jsInline("(function() {\n"
+    "var key = 'hgTracks_udcTimeout', box = document.getElementById('udcTimeoutBanner');\n"
+    "var hidden = false;\n"
+    "try { hidden = (localStorage.getItem(key) !== null); } catch (e) {}\n"
+    "if (!hidden) box.style.display = 'flex';\n"
+    "document.getElementById('udcTimeoutClose').addEventListener('click', function() {\n"
+    "    box.remove(); });\n"
+    "document.getElementById('udcTimeoutKeep').addEventListener('click', function() {\n"
+    "    try { localStorage.setItem(key, '1'); } catch (e) {}\n"
+    "    box.remove(); });\n"
+    "})();\n");
+}
+
+static void jsonAddStr(struct jsonElement *obj, char *name, char *val)
+/* Add name:val to the JSON object obj if val is not NULL. */
+{
+if (val != NULL)
+    jsonObjectAdd(obj, name, newJsonString(val));
+}
+
+static void multiRegionDialogState()
+/* Add hgTracks.mrState for the multi-region dialog, which the page builds itself, so
+ * that it opens without asking the server:  the mode, its settings, and what this
+ * assembly offers.  The gene track menu, the track search and the transcript menu are
+ * asked when they are needed (hgt.mrGeneTracks, hgt.mrTrackSearch, hgt.mrTranscripts).
+ * refs #38830 */
+{
+struct jsonElement *st = newJsonObject(newHash(5));
+char *mode = userVirtModeType();
+jsonAddStr(st, "mode", mode);
+boolean nativeDb = !trackHubDatabase(database);
+jsonObjectAdd(st, "transcript", newJsonBoolean(multiRegionSpacesEnabled()));
+jsonObjectAdd(st, "showAll", newJsonBoolean(cfgOptionBooleanDefault(MULTI_REGION_CFG_BUTTON_TOP,
+                                                                    TRUE)));
+
+/* the gene track picked now:  B| a bigGenePred track, T| a genePred table, no prefix
+ * either kind */
+char current[1024] = "";
+if (isBigGeneMultiRegionMode(mode) && maneExonsTdb() != NULL)
+    safef(current, sizeof current, "B|%s", maneExonsTdb()->track);
+else if ((sameString(mode, "exonMostly") || sameString(mode, "geneMostly")) &&
+         isNotEmpty(cartOptionalString(cart, "emGeneTable")))
+    safef(current, sizeof current, "T|%s", cartString(cart, "emGeneTable"));
+else if (sameString(mode, "singleTrans") &&
+         isNotEmpty(cartOptionalString(cart, SINGLE_TRANS_TABLE_VAR)))
+    safef(current, sizeof current, "%s", cartString(cart, SINGLE_TRANS_TABLE_VAR));
+jsonAddStr(st, "gene", current);
+
+jsonObjectAdd(st, "emPadding", newJsonNumber(emPadding));
+jsonObjectAdd(st, "gmPadding", newJsonNumber(gmPadding));
+jsonObjectAdd(st, "manePadding", newJsonNumber(manePadding));
+jsonObjectAdd(st, "trackPadding", newJsonNumber(trackItemsPadding));
+jsonObjectAdd(st, "altHighlight", newJsonBoolean(emAltHighlight));
+jsonObjectAdd(st, "exonNumbers", newJsonBoolean(cartUsualBoolean(cart, MULTI_REGION_EXON_NUMBERS,
+                                                                 TRUE)));
+
+if (sameString(mode, "trackItems") && multiRegionTrackTdb() != NULL)
+    {
+    jsonAddStr(st, "track", multiRegionTrackTdb()->track);
+    jsonAddStr(st, "trackLabel", multiRegionTrackTdb()->shortLabel);
+    }
+if (sameString(mode, "singleTrans"))
+    {
+    jsonAddStr(st, "transId", cartOptionalString(cart, "singleTransId"));
+    jsonAddStr(st, "transChrom", cartOptionalString(cart, SINGLE_TRANS_CHROM_VAR));
+    }
+jsonObjectAdd(st, "transCds", newJsonBoolean(cartUsualBoolean(cart, SINGLE_TRANS_CDS_VAR,
+                                                              FALSE)));
+
+/* own regions:  a URL, or the trash file the pasted BED went to, read back if small */
+jsonObjectAdd(st, "showAllRegions", newJsonBoolean(cartUsualBoolean(cart,
+                                                    MULTI_REGION_BED_WIN_FULL, FALSE)));
+char *bedUrl = cartUsualString(cart, "multiRegionsBedUrl", multiRegionsBedUrl);
+if (strstr(bedUrl, "://"))
+    jsonAddStr(st, "bedText", bedUrl);
+else if (isServerUserFilePath(bedUrl) && fileExists(bedUrl) && fileSize(bedUrl) < 1000000)
+    {
+    char *text = NULL;
+    readInGulp(bedUrl, &text, NULL);
+    jsonAddStr(st, "bedText", text);
+    }
+
+/* alternate haplotypes and fix patches, if the assembly has them */
+if (nativeDb)
+    {
+    struct sqlConnection *conn = hAllocConn(database);
+    boolean altLoc = sqlTableExists(conn, "altLocations");
+    boolean fixLoc = sqlTableExists(conn, "fixLocations");
+    if (altLoc || fixLoc)
+        {
+        jsonObjectAdd(st, "altLoc", newJsonBoolean(altLoc));
+        jsonObjectAdd(st, "fixLoc", newJsonBoolean(fixLoc));
+        char *haplo = NULL;
+        if (sameString(mode, "singleAltHaplo"))
+            haplo = cartOptionalString(cart, "singleAltHaploId");
+        if (isEmpty(haplo))
+            {
+            char query[256];
+            sqlSafef(query, sizeof query, "select name from %s limit 1",
+                     altLoc ? "altLocations" : "fixLocations");
+            haplo = sqlQuickString(conn, query);
+            if (haplo != NULL)
+                chopSuffixAt(haplo, ':');
+            }
+        jsonAddStr(st, "haplo", haplo);
+        }
+    hFreeConn(&conn);
+    }
+jsonObjectAdd(jsonForClient, "mrState", st);
+}
+
+void printMultiRegionBanner()
+/* With multiRegionNewUi, in a multi-region mode, print the bar above the image that says
+ * what is shown, with links to change the settings and to leave the mode.  refs #38830 */
+{
+if (!multiRegionNewUi())
+    return;
+multiRegionDialogState();
+printNoteBarStyle();
+/* the styles of the toggle and of the dialog, which is loaded into this page */
+hPrintf("<style>\n"
+    ".mrToggle {display:inline-flex; vertical-align:middle;}\n"
+    ".mrToggle .gbButton:first-child {border-radius:3px 0 0 3px; border-right:none;}\n"
+    ".mrToggle .gbButton:last-child {border-radius:0 3px 3px 0;}\n"
+    ".mrToggle .gbButton.gbButtonOn {background:#0a2b6b; border-color:#0a2b6b; color:#fff; "
+        "box-shadow:none;}\n"
+    "#mrSingleBtn.gbButtonOn {cursor:default;}\n"
+    ".mrDialog {font-size:14px; background:#fff;}\n"
+    ".ui-dialog-content:has(#mrDialog), #pop:has(#mrDialog) {background:#fff;}\n"
+    ".mrDialog .mrIntro {margin:4px 0 10px 0;}\n"
+    ".mrDialog .mrSection {background:#4c759c; color:#fff; font-weight:bold; padding:4px 8px; "
+        "margin-top:10px;}\n"
+    ".mrDialog .mrBody {padding:8px 4px;}\n"
+    /* the choices top to bottom, one row each:  button, name, what it shows */
+    ".mrDialog .mrCards {display:flex; flex-direction:column; gap:2px; padding:8px 0;}\n"
+    ".mrDialog .mrCard {padding:4px 8px; cursor:pointer; display:grid; "
+        "grid-template-columns:auto 11em 1fr; column-gap:8px; align-items:baseline;}\n"
+    ".mrDialog .mrCardLabel {font-weight:bold;}\n"
+    /* the picked row only a light background, no border */
+    ".mrDialog .mrCardOn {background:#f7f0dd;}\n"
+    ".mrDialog .mrSelect, .mrDialog .mrPadding, .mrDialog .mrTextarea {border:1px solid #99a7b5; "
+        "border-radius:0; padding:4px; font-size:14px;}\n"
+    ".mrDialog .mrSelect {max-width:100%%;}\n"
+    ".mrDialog .mrPadding {width:6em;}\n"
+    ".mrDialog .selectize-control.mrSelect {display:inline-block; width:40em; max-width:100%%; "
+        "vertical-align:middle; border:none; padding:0;}\n"
+    ".mrDialog .selectize-control.mrSelect .selectize-input {border-radius:0; font-size:14px;}\n"
+    /* While it loads, Selectize gives the box the class loading, which HGStyle.css's
+     * div.loading (the image's loading overlay) makes an absolute block:  the line under
+     * it shrank and everything below jumped up and back. */
+    ".mrDialog div.selectize-control.loading {position:relative; display:inline-block; "
+        "opacity:1; z-index:auto; background:none;}\n"
+    /* one height whether an entry or the search box is showing, so nothing jumps */
+    ".mrDialog .selectize-control.single .selectize-input {height:32px; box-sizing:border-box; "
+        "padding:5px 28px 5px 8px; line-height:20px; overflow:hidden; white-space:nowrap;}\n"
+    ".mrDialog .selectize-control.single .selectize-input > .item, "
+    ".mrDialog .selectize-control.single .selectize-input > input "
+        "{line-height:20px; height:20px; margin:0; padding:0; vertical-align:top;}\n"
+    /* the highlighted entry in the open list, navy as elsewhere */
+    "body > .selectize-dropdown .option.active {background:#0a2b6b; color:#fff;}\n"
+    "body > .selectize-dropdown .option.active .mrOptDescr {color:#fff;}\n"
+    /* above the jQuery UI dialog;  Selectize's own z-index:10 would win over a plain class */
+    "body > .selectize-dropdown {z-index:20000; font-size:14px;}\n"
+    "body > .selectize-dropdown .selectize-dropdown-content {max-height:50vh;}\n"
+    ".mrDialog .mrQuickPicks {margin-top:6px; font-size:13px;}\n"
+    ".mrDialog .mrQuickPick.mrQuickOn {font-weight:bold; text-decoration:none; color:#000;}\n"
+    ".selectize-dropdown .mrOptDescr {font-size:13px;}\n"
+    ".mrDialog .mrError {color:#b1301f; font-weight:bold; margin:4px 0;}\n"
+    ".mrDialog .mrTextarea {width:98%%; font-family:'Roboto Mono','Courier New',monospace;}\n"
+    ".mrDialog .mrHint {margin-top:4px;}\n"
+    ".mrDialog .mrFooter {display:flex; align-items:center; border-top:1px solid #ccc; "
+        "margin-top:12px; padding-top:10px;}\n"
+    ".mrDialog .mrFooterButtons {margin-left:auto;}\n"
+
+    "</style>\n");
+char *mode = userVirtModeType();
+if (sameString(mode, "default"))
+    return;
+struct dyString *dy = dyStringNew(256);
+if (sameString(mode, "exonMostly") || sameString(mode, "maneExons"))
+    {
+    boolean isBig = sameString(mode, "maneExons");
+    struct trackDb *tdb = isBig ? maneExonsTdb() : NULL;
+    char *label = isBig ? (tdb ? tdb->shortLabel : "MANE") : emGeneLabel();
+    int pad = isBig ? manePadding : emPadding;
+    htmlDyStringPrintf(dy, "Showing the exons of the <b>%s</b> transcripts", label);
+    if (pad > 0)
+        htmlDyStringPrintf(dy, ", with %d bp of intron on each side", pad);
+    htmlDyStringPrintf(dy, ". Introns are hidden.");
+    }
+else if (sameString(mode, "geneMostly") || sameString(mode, "maneGenes"))
+    {
+    boolean isBig = sameString(mode, "maneGenes");
+    struct trackDb *tdb = isBig ? maneExonsTdb() : NULL;
+    char *label = isBig ? (tdb ? tdb->shortLabel : "MANE") : emGeneLabel();
+    int pad = isBig ? manePadding : gmPadding;
+    htmlDyStringPrintf(dy, "Showing the <b>%s</b> genes", label);
+    if (pad > 0)
+        htmlDyStringPrintf(dy, ", with %d bp on each side", pad);
+    htmlDyStringPrintf(dy, ". The space between genes is hidden.");
+    }
+else if (sameString(mode, "trackItems"))
+    {
+    struct trackDb *tdb = multiRegionTrackTdb();
+    htmlDyStringPrintf(dy, "Showing the items of <b>%s</b>", tdb ? tdb->shortLabel : "a track");
+    if (trackItemsPadding > 0)
+        htmlDyStringPrintf(dy, ", with %d bp on each side", trackItemsPadding);
+    htmlDyStringPrintf(dy, ". The space between them is hidden.");
+    }
+else if (sameString(mode, "customUrl"))
+    htmlDyStringPrintf(dy, "Showing the regions from your list side by side. "
+                       "Everything between them is hidden.");
+else if (sameString(mode, "singleAltHaplo"))
+    htmlDyStringPrintf(dy, "Showing the alternate haplotype <b>%s</b> in place on its "
+                       "chromosome.", cartUsualString(cart, "singleAltHaploId", singleAltHaploId));
+else if (sameString(mode, "singleTrans"))
+    {
+    boolean codingOnly = cartUsualBoolean(cart, SINGLE_TRANS_CDS_VAR, FALSE);
+    htmlDyStringPrintf(dy, "Showing the %s of one transcript, <b>%s</b>",
+                       codingOnly ? "coding exons" : "exons",
+                       cartUsualString(cart, "singleTransId", singleTransId));
+    char *track = cartOptionalString(cart, SINGLE_TRANS_TABLE_VAR);
+    struct trackDb *tdb = isNotEmpty(track) ? singleTransTdb(track) : NULL;
+    if (tdb != NULL)
+        htmlDyStringPrintf(dy, " of %s", tdb->shortLabel);
+    htmlDyStringPrintf(dy, ". The introns are hidden.");
+    }
+else
+    htmlDyStringPrintf(dy, "Showing several parts of the genome side by side.");
+
+hPrintf("<div id='mrBanner' class='noteBar'>"
+        "<span class='noteBarIcon'>i</span>"
+        "<div class='noteBarText'><b>Multi-region view.</b> %s</div>"
+        "<a href='#' id='mrBannerChange' class='noteBarLink'>Change settings</a>"
+        "<a href='%s?%s=%s&amp;virtModeType=default' id='mrBannerExit' class='gbButton'>"
+        "Exit multi-region view</a>"
+        "</div>\n", dyStringContents(dy), hgTracksName(), cartSessionVarName(),
+        cartSessionId(cart));
+jsOnEventById("click", "mrBannerChange",
+              "popUpHgt.hgTracks('multi-region config'); return false;");
+dyStringFree(&dy);
 }
 
 static void printTrashIcon(char *title, char *cssClass, char *dataAttrs)
@@ -10773,7 +12107,11 @@ if (getUserName() == NULL)
  * search. */
 char *term = cgiOptionalString("search");
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL)
+    {
     term = cgiOptionalString(MYVARIANTS_SEARCH_TERM_VAR);
+    if (isNotEmpty(term) && termIsOnlyCoordinates(term))
+        term = NULL;
+    }
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL &&
     !termIsOnlyCoordinates(hgp->query))
     term = hgp->query;
@@ -10809,6 +12147,11 @@ static void myVariantsAddClientJson()
 char *userName = getUserName();
 if (userName == NULL)
     return;
+/* Every request that changes the user's annotations sends this back. */
+char *writeToken = myVariantsWriteToken(userName);
+if (writeToken != NULL)
+    jsonObjectAdd(jsonForClient, "myVariantsToken", newJsonString(writeToken));
+freeMem(writeToken);
 char *defaultProjectId = "";
 struct myVariantsProject *projects = myVariantsListProjects(userName), *proj;
 if (projects != NULL)
@@ -10874,6 +12217,29 @@ jsonObjectAdd(jsonForClient, "myVariantsDefaultProject",
  * a second time. */
 jsonObjectAdd(jsonForClient, "myVariantsDefaultLabel",
     newJsonString(MYVARIANTS_DEFAULT_PROJECT));
+/* The annotation types and their subtypes, so the dialog lists the same ones
+ * the server accepts. */
+struct jsonElement *typeList = newJsonList(NULL);
+int ti;
+for (ti = 0; ti < myVariantsNumItemTypes; ti++)
+    {
+    struct jsonElement *typeObj = newJsonObject(newHash(0));
+    jsonObjectAdd(typeObj, "value", newJsonString(myVariantsItemTypes[ti]));
+    jsonObjectAdd(typeObj, "label", newJsonString(myVariantsItemTypeLabels[ti]));
+    struct jsonElement *subList = newJsonList(NULL);
+    int subCount, si;
+    char **subTypes = myVariantsSubTypes(myVariantsItemTypes[ti], &subCount);
+    for (si = 0; si < subCount; si++)
+        jsonListAdd(subList, newJsonString(subTypes[si]));
+    slReverse(&subList->val.jeList);
+    jsonObjectAdd(typeObj, "subTypes", subList);
+    char *subTypeLabel = myVariantsSubTypeLabel(myVariantsItemTypes[ti]);
+    if (subTypeLabel != NULL)
+        jsonObjectAdd(typeObj, "subTypeLabel", newJsonString(subTypeLabel));
+    jsonListAdd(typeList, typeObj);
+    }
+slReverse(&typeList->val.jeList);
+jsonObjectAdd(jsonForClient, "myVariantsTypes", typeList);
 }
 
 boolean trackFinderEnabled()
@@ -10957,10 +12323,6 @@ if (cfgOptionBooleanDefault("doMyVariants", FALSE))
         freez(&loginUrl);
         }
     }
-
-// put the track download interface behind hg.conf control
-if (cfgOptionBooleanDefault("showDownloadUi", TRUE))
-    jsInline("var showDownloadButton = true;\n");
 
 // remove the hg.conf option once this feature is released
 if (cfgOptionBooleanDefault("showGenbankDownload", FALSE))
@@ -11648,7 +13010,12 @@ else if (spaceUserVirtModeType != NULL)
     jsonObjectAdd(jsonForClient, "inMultiRegionSpace", newJsonBoolean(TRUE));
     char *spaceNonVirtPos = cartOptionalString(cart, "nonVirtPosition");
     if (spaceNonVirtPos != NULL)
+        {
         jsonObjectAdd(jsonForClient, "nonVirtPosition", newJsonString(spaceNonVirtPos));
+        /* A reversed region is drawn reverse-complemented, so View DNA asks for that. */
+        jsonObjectAdd(jsonForClient, "nonVirtReversed",
+            newJsonBoolean(spaceNonVirtStrand == '-'));
+        }
     }
 
 /* Offer "Make this my coordinate system" on gene items.  refs #37788 */
@@ -11960,6 +13327,9 @@ if (!hideControls)
 	char *hgTracksNoteHtml = cfgOption("hgTracksNoteHtml");
 	if (hgTracksNoteHtml)
             puts(hgTracksNoteHtml);
+
+        printMultiRegionBanner();
+        printUdcTimeoutBanner();
 
 	hPutc('\n');
 	}
@@ -12514,16 +13884,9 @@ cgiMakeHiddenVar(hgHubConnectRemakeTrackHub, "on");
 cartSaveSession(cart);
 puts("</FORM>");
 
-// put the track download interface behind hg.conf control
-if (cfgOptionBooleanDefault("showMouseovers", FALSE))
-    jsInline("var showMouseovers = true;\n");
-
 // if the configure page allows hgc popups tell the javascript about it
-if (cfgOptionBooleanDefault("canDoHgcInPopUp", TRUE) && cartUsualBoolean(cart, "doHgcInPopUp", TRUE))
+if (cartUsualBoolean(cart, "doHgcInPopUp", TRUE))
     jsInline("var doHgcInPopUp = true;\n");
-
-if (cfgOptionBooleanDefault("greyBarIcons", TRUE))
-    jsInline("var greyBarIcons = true;\n");
 
 // measure how long the track image takes to reach the reader, on one page load
 // in pngTimingSampleRate.  Zero, or the setting left out, turns it off.
@@ -12764,6 +14127,8 @@ emAltHighlight = cartUsualBoolean(cart, "emAltHighlight", FALSE);
 revCmplDisp = cartUsualBooleanDb(cart, database, REV_CMPL_DISP, FALSE);
 emPadding = cartUsualInt(cart, "emPadding", emPadding);
 gmPadding = cartUsualInt(cart, "gmPadding", gmPadding);
+manePadding = cartUsualInt(cart, "manePadding", manePadding);
+trackItemsPadding = cartUsualInt(cart, MULTI_REGION_TRACK_PADDING, trackItemsPadding);
 withPriorityOverride = cartUsualBoolean(cart, configPriorityOverride, FALSE);
 fullInsideX = trackOffsetX();
 fullInsideWidth = tl.picWidth-gfxBorder-fullInsideX;
@@ -13021,6 +14386,18 @@ if (sameString(virtModeType, "exonMostly") || sameString(virtModeType, "geneMost
 	cartSetString(cart, "virtModeType", virtModeType);
 	}
     }
+/* No MANE track here, or the mode is switched off:  undo maneExons and maneGenes. */
+if (isBigGeneMultiRegionMode(virtModeType) && maneExonsTdb() == NULL)
+    {
+    virtModeType = "default";
+    cartSetString(cart, "virtModeType", virtModeType);
+    }
+/* The track of trackItems is gone, or the mode is switched off. */
+if (sameString(virtModeType, "trackItems") && multiRegionTrackTdb() == NULL)
+    {
+    virtModeType = "default";
+    cartSetString(cart, "virtModeType", virtModeType);
+    }
 
 lastVirtModeType = cartUsualString(cart, "lastVirtModeType", lastVirtModeType);
 
@@ -13255,6 +14632,8 @@ else
 	// sets window to full genome size, which for these demos should be small except for allChroms
 	if (sameString(virtModeType, "exonMostly") || 
             sameString(virtModeType, "geneMostly") || 
+            isBigGeneMultiRegionMode(virtModeType) || sameString(virtModeType, "trackItems") ||
+            
             sameString(virtModeType, "kcGenes") ||
             (sameString(virtModeType, "customUrl") && 
                     !cartUsualBoolean(cart, MULTI_REGION_BED_WIN_FULL, FALSE)))
@@ -13517,7 +14896,8 @@ lastVirtModeExtraState = cartString(cart, "lastVirtModeExtraState"); // refresh
  * both paths ask hChromSize() about a NULL chromosome.  refs #37788 */
 char *spaceNonVirtPos = NULL;
 if (!virtMode && (spaceUserVirtModeType != NULL) && (coordRulerUrl != NULL))
-    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd);
+    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd,
+	&spaceNonVirtStrand);
 if (virtMode)
     cartSetString(cart, "nonVirtPosition", nonVirtPositionFromWindows());
 else if (spaceNonVirtPos != NULL)
@@ -14533,6 +15913,13 @@ if(!trackImgOnly)
     jsIncludeFile("es5-sham.4.0.3.min.js", NULL);
     jsIncludeFile("lodash.3.10.0.compat.min.js", NULL);
     jsIncludeFile("autocompleteCat.js", NULL);
+    if (multiRegionNewUi())
+        {
+        // searchable track menus of the multi-region dialog, refs #38830
+        webIncludeResourceFile("selectize-0.15.2.default.min.css");
+        jsIncludeFile("selectize-0.15.2.min.js", NULL);
+        jsIncludeFile("hgTablesDropdowns.js", NULL);
+        }
     jsIncludeFile("hgTracks.js", NULL);
     if (trackFinderEnabled())
         {
@@ -14570,31 +15957,28 @@ if(!trackImgOnly)
         webIncludeResourceFile("ui.dropdownchecklist.css");
         jsIncludeFile("ui.dropdownchecklist.js", NULL);
         jsIncludeFile("ddcl.js", NULL);
-        if (cfgOptionBooleanDefault("showTutorial", TRUE))
+        jsIncludeFile("shepherd.min.js", NULL);
+        webIncludeResourceFile("shepherd.css");
+        jsIncludeFile("tutorialPopup.js", NULL);
+        jsIncludeFile("basicTutorial.js",NULL);
+        jsIncludeFile("clinicalTutorial.js",NULL);
+        // if the user is logged in, we won't show the notification
+        // that a tutorial is available, just leave the link in the
+        // blue bar under "Help"
+        if (wikiLinkUserName())
+            jsInline("var userLoggedIn = true;");
+        // if the CGI variable startTutorial=true is present (in that exact
+        // spelling/case), immediately start the tutorial, for example
+        // when the user clicks a link from a help page. Note that this
+        // means it is a one time link that won't work on refresh because
+        // the variable isn't saved onto the URL
+        if (sameOk(cgiOptionalString("startTutorial"), "true"))
             {
-            jsIncludeFile("shepherd.min.js", NULL);
-            webIncludeResourceFile("shepherd.css");
-            jsIncludeFile("tutorialPopup.js", NULL);
-            jsIncludeFile("basicTutorial.js",NULL);
-            jsIncludeFile("clinicalTutorial.js",NULL);
-            // if the user is logged in, we won't show the notification
-            // that a tutorial is available, just leave the link in the
-            // blue bar under "Help"
-            if (wikiLinkUserName())
-                jsInline("var userLoggedIn = true;");
-            // if the CGI variable startTutorial=true is present (in that exact
-            // spelling/case), immediately start the tutorial, for example
-            // when the user clicks a link from a help page. Note that this
-            // means it is a one time link that won't work on refresh because
-            // the variable isn't saved onto the URL
-            if (sameOk(cgiOptionalString("startTutorial"), "true"))
-                {
-                jsInline("var startTutorialOnLoad = true;");
-                }
-            if (sameOk(cgiOptionalString("startClinical"), "true"))
-                {
-                jsInline("var startClinicalOnLoad = true;");
-                }
+            jsInline("var startTutorialOnLoad = true;");
+            }
+        if (sameOk(cgiOptionalString("startClinical"), "true"))
+            {
+            jsInline("var startClinicalOnLoad = true;");
             }
         }
 
@@ -14620,12 +16004,9 @@ if(!trackImgOnly)
             hPrintf("<div id='discoveryAdvancedTab'></div>");
         hPrintf("</div></div>\n");
         }
-    if (cfgOptionBooleanDefault("canDoHgcInPopUp", TRUE))
-        {
-        jsIncludeFile("hgc.js", NULL);
-        jsIncludeFile("alleles.js", NULL);
-        hPrintf("<div id='hgcDialog' style='display: none'></div>\n");
-        }
+    jsIncludeFile("hgc.js", NULL);
+    jsIncludeFile("alleles.js", NULL);
+    hPrintf("<div id='hgcDialog' style='display: none'></div>\n");
 
     cartFlushHubWarnings();
     }
@@ -14787,16 +16168,6 @@ if (measureTiming && multiRegionSpacesEnabled())
     multiRegionSpaceReportTiming();
 if (measureTiming)
     measureTime("Time at end of doMiddle, next up cart write");
-
-if (cartOptionalString(cart, "udcTimeout"))
-    {
-    char buf[5000];
-    safef(buf, sizeof(buf), "A hub refresh (udcTimeout) setting is active. "
-	"This is useful when developing hubs, but it reduces "
-	"performance. To clear the setting, click "
-	"<A HREF='hgTracks?hgsid=%s|url|&udcTimeout=[]'>here</A>.",cartSessionId(cart));
-    notify(buf, "udcTimeout");
-    }
 
 showSessionLoadNotice(recentViewCount);
 

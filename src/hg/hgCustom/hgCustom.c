@@ -91,7 +91,8 @@ static boolean measureTiming = FALSE;
 /* Global variables */
 struct cart *cart;
 struct hash *oldVars = NULL;
-char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn", NULL};
+char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn",
+    MYVARIANTS_TOKEN_VAR, NULL};
 char *database = NULL;
 char *organism = NULL;
 struct customTrack *ctList = NULL;
@@ -179,18 +180,15 @@ jsIncludeFile("jquery.js", NULL);
 jsIncludeFile("hgCustom.js", NULL);
 jsIncludeFile("utils.js", NULL);
 jsIncludeFile("ajax.js", NULL);
-if (cfgOptionBooleanDefault("showTutorial", TRUE))
+jsIncludeFile("shepherd.min.js", NULL);
+webIncludeResourceFile("shepherd.css");
+jsIncludeFile("jquery-ui.js", NULL);
+webIncludeResourceFile("jquery-ui.css");
+jsIncludeFile("tutorialPopup.js", NULL);
+jsIncludeFile("customTrackTutorial.js", NULL);
+if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
     {
-    jsIncludeFile("shepherd.min.js", NULL);
-    webIncludeResourceFile("shepherd.css");
-    jsIncludeFile("jquery-ui.js", NULL);
-    webIncludeResourceFile("jquery-ui.css");
-    jsIncludeFile("tutorialPopup.js", NULL);
-    jsIncludeFile("customTrackTutorial.js", NULL);
-    if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
-        {
-        jsInline("var startCustomTutorialOnLoad = true;");
-        }
+    jsInline("var startCustomTutorialOnLoad = true;");
     }
 
 /* main form */
@@ -739,19 +737,17 @@ struct slPair *valsAndLabels = makeOtherCgiValsAndLabels();
 // Default to the first CGI in the menu.
 char *defaultCgi = valsAndLabels->name;
 char *selected = cartUsualString(cart, hgCtNavDest, defaultCgi);
-if (cfgOptionBooleanDefault("showTutorial", TRUE))
+jsIncludeFile("shepherd.min.js", NULL);
+webIncludeResourceFile("shepherd.css");
+jsIncludeFile("jquery-ui.js", NULL);
+webIncludeResourceFile("jquery-ui.css");
+jsIncludeFile("tutorialPopup.js", NULL);
+jsIncludeFile("customTrackTutorial.js", NULL);
+if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
     {
-    jsIncludeFile("shepherd.min.js", NULL);
-    webIncludeResourceFile("shepherd.css");
-    jsIncludeFile("jquery-ui.js", NULL);
-    webIncludeResourceFile("jquery-ui.css");
-    jsIncludeFile("tutorialPopup.js", NULL);
-    jsIncludeFile("customTrackTutorial.js", NULL);
-    if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
-        {
-        jsInline("var startCustomTutorialOnLoad = true;");
-        }
+    jsInline("var startCustomTutorialOnLoad = true;");
     }
+
 printf("<FORM STYLE=\"margin-bottom:0;\" METHOD=\"GET\" NAME=\"navForm\" ID=\"navForm\""
        " ACTION=\"%s\">\n", selected);
 cartSaveSession(cart);
@@ -800,6 +796,11 @@ if (assemblyMenu)
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" NAME=\"mainForm\">\n",
            hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
 cartSaveSession(cart);
+/* Deleting a My Annotations track drops its table, which needs the write token. */
+char *writeToken = myVariantsWriteToken(getUserName());
+if (writeToken != NULL)
+    cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+freeMem(writeToken);
 
 if (assemblyMenu)
     {
@@ -1103,17 +1104,7 @@ for (ct = ctList; ct != NULL; ct = ct->next)
     /* myVariants tracks are backed by a per-user SQL table, not the CT
      * file, so dropping them from ctList alone isn't enough -- the next
      * page load regenerates the CT entry from the database.  Delegate
-     * the type-specific cleanup. */
-    if (isMyVariantsType(ct->tdb->type)
-        && !sameOk(cgiOptionalString("hgsid"), cartSessionId(cart)))
-        {
-        /* Dropping a project's table cannot be undone, so this one needs the
-         * session id in the request and not just the cookie. */
-        warn("Ignoring a request to remove %s that did not come from this "
-             "session.  Use the Remove button on the track's page.",
-             ct->tdb->shortLabel);
-        continue;
-        }
+     * the type-specific cleanup, which also checks the write token. */
     myVariantsHandleCtRemoval(ct, cart, database);
     slRemoveEl(&ctList, ct);
     }

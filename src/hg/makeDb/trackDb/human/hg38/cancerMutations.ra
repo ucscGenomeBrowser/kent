@@ -1,8 +1,4 @@
-track cancerMutations
-shortLabel Cancer Mutations
-longLabel Somatic mutations in cancer
-superTrack on
-group phenDis
+# hg38-only children of the Cancer Mutations container, which is in ../cancerMutations.ra
 
 track mutAtlas
 parent cancerMutations pack
@@ -67,3 +63,23 @@ filterLabel.tissues Cancer tissue (OncoTree)
 filterValues.studies TCGA,AACR_genie,CPTAC_open,REBC,ALCHEMIST,FM,pan_origimed_2020,prad_p1000,cll_broad_2022,mds_iwg_2022,brca_metabric,dlbcl_duke_2017
 filterType.studies multipleListOr
 filterLabel.studies Study
+
+track pancan33
+parent cancerMutations hide
+shortLabel TCGA PanCan33
+longLabel TCGA somatic mutations from 33 cancer projects (GDC data release 10), one item per variant
+type bigBed 12 +
+bigDataUrl /gbdb/hg38/cancerMutations/pancan33.bb
+html cancerMutations
+priority 4
+urls case_id=https://portal.gdc.cancer.gov/cases/$$
+
+track tcgaBrca
+parent cancerMutations hide
+shortLabel TCGA Breast
+longLabel TCGA somatic mutations from the breast cancer project (TCGA-BRCA, GDC data release 10)
+type bigBed 12 +
+bigDataUrl /gbdb/hg38/cancerMutations/tcgaBrca.bb
+html cancerMutations
+priority 5
+urls case_id=https://portal.gdc.cancer.gov/cases/$$

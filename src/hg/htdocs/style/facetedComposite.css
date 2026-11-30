@@ -23,10 +23,21 @@
 /* The data type checkboxes control what every selected sample contributes to
    the image, which is a different kind of choice from the track settings above
    them, so box them off. */
+/* A tinted band rather than a black frame, so the data type checkboxes stand
+   out from the page.  Same blue family as the table header (lightblue), only
+   paler, and enough space below to stay clear of the sidebar Submit.  The
+   border: none also overrides the blue left bar from HGStyle.css. */
 #dataTypeSelector {
-    border: 1px solid black;
-    padding: 0.4em 0.6em;
-    margin-bottom: 0.6em;
+    border: none;
+    background-color: #dcebf7;
+    padding: 0.5em 0.8em;
+    margin-bottom: 1.2em;
+}
+/* A little more room between the band and the Submit / Cancel buttons above.
+   Padding on the wrapper, not a margin on the band: that margin would merge
+   with the larger one above it and add nothing. */
+#myTag {
+    padding-top: 3px;
 }
 
 #container {
@@ -265,10 +276,130 @@ a.facet-only:focus {
     font-size: 0.85em;
     white-space: nowrap;
 }
-/* "Show N more" link under a track finder facet's top values */
+/* "Show N more" link under a track finder facet's top values, and the
+   "More... (N)" link under a faceted composite facet's */
 a.facet-more {
     font-size: 0.85em;
     align-self: flex-start;
+}
+
+/* "More..." dialog: every value of one faceted composite facet, in a
+   scrolling grid.
+   Anchored near the top rather than centered, so that as the filter box
+   narrows the list the dialog shrinks from the bottom and the box stays put
+   under the pointer.  Padding is on the inner div, so the only click that
+   lands on the dialog element itself is one on the backdrop. */
+#facet-more-dialog {
+    width: min(90vw, 1000px);
+    margin: 8vh auto auto;
+    padding: 0;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+#facet-more-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+#facet-more-dialog .fmd-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    padding: 0.8em 1em;
+}
+#facet-more-dialog .fmd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.1em;
+}
+#facet-more-dialog .fmd-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.4em;
+    line-height: 1;
+    color: #666;
+}
+#facet-more-dialog .fmd-close:hover {
+    color: #c00;
+}
+#facet-more-dialog .fmd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em;
+}
+#facet-more-dialog .fmd-filter {
+    flex: 0 1 20em;
+    min-width: 10em;
+    padding: 0.2em 0.4em;
+}
+#facet-more-dialog .fmd-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 0.9em;
+}
+#facet-more-dialog .fmd-sort-tabs {
+    display: inline-flex;
+}
+/* The column count is set from facetedComposite.js; filled across each row,
+   then down, and scrolls once the list outgrows the box. */
+#facet-more-dialog .fmd-grid {
+    min-width: 0;
+    max-height: 60vh;
+    overflow-y: auto;
+    display: grid;
+    column-gap: 1em;
+    row-gap: 0.2em;
+    align-content: start;
+    padding-right: 0.3em;   /* keep the last column clear of the scrollbar */
+}
+#facet-more-dialog .fmd-item {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
+}
+#facet-more-dialog .fmd-item:hover {
+    background-color: #d3eaff;   /* same light blue as a hovered table row */
+}
+#facet-more-dialog .fmd-item input,
+#facet-more-dialog .fmd-item .color-box {
+    flex-shrink: 0;
+}
+#facet-more-dialog .fmd-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#facet-more-dialog .fmd-count {
+    flex-shrink: 0;
+    color: #555;
+}
+#facet-more-dialog .fmd-empty {
+    grid-column: 1 / -1;
+    color: #555;
+    font-style: italic;
+    padding: 1em 0;
+}
+#facet-more-dialog .fmd-footer {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    font-size: 0.9em;
+    color: #333;
+    border-top: 1px solid #ddd;
+    padding-top: 0.6em;
+}
+#facet-more-dialog .fmd-buttons {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5em;
 }
 
 /* Tag pills after a track's description in the track finder */
@@ -336,6 +467,10 @@ a.facet-more {
 #group-by > span {
     color: #333;
     font-size: 0.9em;
+}
+/* Second Submit, after the grouping tabs (see makeExtraSubmit()) */
+#toolbar-submit {
+    margin-left: 0.8em;
 }
 
 /* Drag handle column for manual row ordering, shown only on the "shown in the

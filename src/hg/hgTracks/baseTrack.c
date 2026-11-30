@@ -167,6 +167,26 @@ for (range = ranges; range != NULL; range = range->next)
     }
 }
 
+void forEachSourceRange(char *chainFile, char *chrom, int start, int end, int insideX,
+                        int width, sourceRangeFunc *func, void *context)
+/* Call func for each source range of the window:  its source sequence, its whole source
+ * span, and the pixels of its part on screen.  For labels above the ruler, e.g. exon
+ * numbers.  refs #38830 */
+{
+struct baseRange *range, *ranges = loadBaseRangesFromChain(chainFile, chrom, start, end);
+double scale = scaleForWindow(width, start, end);
+for (range = ranges; range != NULL; range = range->next)
+    {
+    int s = max((int)range->start, start);
+    int e = min((int)range->end, end);
+    if (s >= e)
+        continue;
+    int x1 = insideX + round((double)(s - start) * scale);
+    int x2 = insideX + round((double)(e - start) * scale);
+    func(range->chrom, range->qStart, range->qEnd, x1, x2 - x1, context);
+    }
+}
+
 void mapSourceRangePositions(struct imgTrack *imgTrack, char *chainFile, char *chrom,
                              int start, int end, int insideX, int width, int y1, int y2)
 /* Put a map box over the ruler for each source range in the window, whose mouseover is
@@ -530,11 +550,14 @@ else
 return TRUE;
 }
 
-static char *sourceSpan(char *chainFile, char *chrom, int start, int end, boolean firstSeqOnly)
+static char *sourceSpan(char *chainFile, char *chrom, int start, int end, boolean firstSeqOnly,
+	char *retStrand)
 /* The source-coordinate span of this window, "chrom:start+1-end".  A window that maps
  * back to more than one source sequence gives NULL, or with firstSeqOnly the span on
- * the first of them.  NULL when it maps back to none. */
+ * the first of them.  NULL when it maps back to none.  If retStrand is not NULL it is
+ * set to '-' when every piece of the span is laid down reversed, else '+'. */
 {
+boolean allReversed = TRUE;
 struct baseRange *range, *ranges = loadBaseRangesFromChain(chainFile, chrom, start, end);
 if (ranges == NULL)
     return NULL;
@@ -558,6 +581,8 @@ for (range = ranges; range != NULL; range = range->next)
         continue;
     unsigned lo, hi;
     rangeSynToSrc(range, s, e, &lo, &hi);
+    if (range->strand != '-')
+        allReversed = FALSE;
     if (!gotOne)
         {
         qStart = lo;
@@ -574,6 +599,8 @@ for (range = ranges; range != NULL; range = range->next)
     }
 if (!gotOne)
     return NULL;
+if (retStrand != NULL)
+    *retStrand = (allReversed ? '-' : '+');
 char buf[HDB_MAX_CHROM_STRING + 32];   /* a hub's sequence names can be this long */
 safef(buf, sizeof buf, "%s:%u-%u", name, qStart + 1, qEnd);
 return cloneString(buf);
@@ -589,16 +616,18 @@ char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end)
  * coordinates.  The base count printed beside it stays the number of bases actually
  * drawn, exactly as multi-region view prints virtWinEnd - virtWinStart. */
 {
-return sourceSpan(chainFile, chrom, start, end, FALSE);
+return sourceSpan(chainFile, chrom, start, end, FALSE, NULL);
 }
 
-char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end)
+char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
+	char *retStrand)
 /* The source-coordinate span of this window on the first source sequence it shows,
  * or NULL when it shows none.  The synthetic-assembly counterpart of
  * nonVirtPositionFromWindows(), which is where the virtual-chromosome path goes back
- * to when the user leaves multi-region view. */
+ * to when the user leaves multi-region view.  If retStrand is not NULL it is set to
+ * '-' when that span is drawn reverse-complemented, else '+'. */
 {
-return sourceSpan(chainFile, chrom, start, end, TRUE);
+return sourceSpan(chainFile, chrom, start, end, TRUE, retStrand);
 }
 
 void drawSourceCoordRuler(struct hvGfx *hvg, struct baseRange *rangeList,

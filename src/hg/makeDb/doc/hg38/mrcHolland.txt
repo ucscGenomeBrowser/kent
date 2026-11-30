@@ -1,0 +1,35 @@
+# 2026-11-27 Claude/max
+# Redmine: refs #28211
+# MRC Holland MLPA, digitalMLPA and SALSA Melt Assay probes, hg18, hg19 and hg38
+# Three subtracks of the Array Probesets composite (genotypeArrays):
+# mrcHollandMlpa, mrcHollandDigitalMlpa, mrcHollandMelt
+# trackDb: human/mrcHolland.ra, included from hg18, hg19 and hg38 trackDb.ra
+
+# MRC Holland (Bas Lamers) sent the probe locations by email on 2026-11-26 as bigBeds,
+# one per product line and assembly, plus a description: bidBed.zip and
+# "MRC Holland MLPA description.html". Product lines in the file names:
+# SALSA_MLPA = MLPA, NXtec = digitalMLPA, MC = SALSA Melt Assays.
+# They called this a first draft; final files will follow after their internal checks.
+mkdir -p /hive/data/genomes/hg38/bed/mrcHolland/fromMrcHolland.2026-11-26
+cd /hive/data/genomes/hg38/bed/mrcHolland/fromMrcHolland.2026-11-26
+# copied bidBed.zip and the description here (renamed to mrcHollandDescription.html)
+unzip bidBed.zip
+
+# rebuild the bigBeds with our autoSql and a name index for the position box,
+# rows and colors are unchanged. Writes /hive/data/genomes/{hg18,hg19,hg38}/bed/mrcHolland/*.bb
+~/kent/src/hg/makeDb/scripts/mrcHolland/mrcHollandBuild.sh \
+    /hive/data/genomes/hg38/bed/mrcHolland/fromMrcHolland.2026-11-26
+# hg18 mrcHollandMlpa 15,172 in, 15,172 out
+# hg18 mrcHollandDigitalMlpa 4,503 in, 4,503 out
+# hg18 mrcHollandMelt 2 in, 2 out
+# hg19 mrcHollandMlpa 15,170 in, 15,170 out
+# hg19 mrcHollandDigitalMlpa 4,503 in, 4,503 out
+# hg19 mrcHollandMelt 2 in, 2 out
+# hg38 mrcHollandMlpa 15,170 in, 15,170 out
+# hg38 mrcHollandDigitalMlpa 4,505 in, 4,505 out
+# hg38 mrcHollandMelt 2 in, 2 out
+# No rows dropped, all within chrom.sizes. Probe names are not unique: a probe that targets
+# two loci (PMS2/PMS2CL, chrX/chrY PAR) or is split in two pieces (P497_21613-L30201)
+# has one row per locus. Oddities in the source data, asked MRC Holland about them:
+# two 1bp probes (P018/P329 13597-L15055 in the PAR) and a single minus-strand probe
+# (P438_23049-SP0849-L32517), all others are on +.

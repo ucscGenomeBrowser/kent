@@ -790,6 +790,41 @@ SETTINGS_ON_URL = {
         c("virtModeType", "setting", "hg/hgTracks/hgTracks.c",
           value="<mode>", persists=True, verified=True,
           note="Multi-region display mode."),
+        c("mrBigGeneTrack", "setting", "hg/hgTracks/hgTracks.c",
+          value="<track>", persists=True, verified=True,
+          note="bigGenePred track whose transcripts the multi-region modes maneExons and "
+               "maneGenes lay out, set by the new multi-region dialog (hg.conf "
+               "multiRegionNewUi).  Default and fallback: mane.  refs #38830"),
+        c("mrTrack", "setting", "hg/hgTracks/hgTracks.c",
+          value="<track>", persists=True, verified=True,
+          note="Track whose items the multi-region mode trackItems lays out: a bigBed "
+               "family track (native, hub or custom) or a table of items (native, or a "
+               "custom track in customTrash).  hg.conf multiRegionNewUi.  refs #38830"),
+        c("mrExonNumbers", "setting", "hg/hgTracks/hgTracks.c",
+          value="0|1", persists=True, verified=True,
+          note="Number the exons in a row above the ruler in the multi-region exon views "
+               "(maneExons, exonMostly, singleTrans), default on.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
+        c("mrTrackPadding", "setting", "hg/hgTracks/hgTracks.c",
+          value="<bases>", persists=True, verified=True,
+          note="Bases kept on each side of every item in trackItems.  refs #38830"),
+        c("hgt.mrTrackSearch", "action", "hg/hgTracks/mainMain.c",
+          value="<words>", verified=True,
+          note="JSON track search of the multi-region dialog's track menu: the tracks "
+               "trackItems can use whose labels contain all words, at most 200.  The "
+               "cart is read, not saved.  refs #38830"),
+        c("hgt.mrGeneTracks", "action", "hg/hgTracks/mainMain.c",
+          value="1", verified=True,
+          note="JSON gene track menu of the multi-region dialog: the genePred and "
+               "bigGenePred tracks (bigGenePred also from hubs, e.g. hs1) and the quick "
+               "picks.  The cart is read, not saved.  refs #38830"),
+        c("hgt.mrTranscripts", "action", "hg/hgTracks/mainMain.c",
+          value="<track>", verified=True,
+          note="JSON transcript menu of the multi-region dialog: the transcripts of the "
+               "gene track that overlap hgt.mrPos, at most 500.  refs #38830"),
+        c("hgt.mrPos", "action", "hg/hgTracks/config.c",
+          value="<chrom:start-end>", verified=True,
+          note="Position for hgt.mrTranscripts.  refs #38830"),
         c("multiRegionsBedUrl", "setting", "hg/hgTracks/hgTracks.c",
           value="<url>", persists=True, public=True, verified=True,
           note="Multi-region definition fetched from a URL."),
@@ -859,7 +894,12 @@ OTHER_CGIS = {
                        "hgta_doMetaData", "hgta_doSetUserRegions",
                        "hgta_doSubmitUserRegions", "hgta_doClearUserRegions",
                        "hgta_doClearSetUserRegionsText", "hgta_doPal",
-                       "hgta_palOut", "hgta_doTest"]),
+                       "hgta_palOut", "hgta_doTest", "hgta_doTableList",
+                       "hgta_doTableListQuery"]),
+            c("hgta_group", "setting", "hg/hgTables/mainPage.c", value="<group>",
+              verified=True,
+              note="Selected group on the Table Browser main page.  allTracks and "
+                   "allTables are special values."),
             c("hgta_metaStatus", "action", "hg/hgTables/hgTables.c",
               verified=True, note="Metadata page state, removed after use."),
             c("hgta_metaVersion", "action", "hg/hgTables/hgTables.c",
@@ -921,6 +961,11 @@ OTHER_CGIS = {
                    "so QA could compare. Retirement candidate."),
             c("hgSeq.maskRepeats", "action", "hg/hgc/hgc.c", verified=False, leaks=True,
               note="Mask repeats in retrieved sequence."),
+            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on|off",
+              persists=True, verified=True,
+              note="Get DNA shows the reverse complement. hgTracks.js View DNA "
+                   "sets it in a multi-region space, from the strand the region "
+                   "is drawn on."),
         ],
     },
     "hgTrackUi": {

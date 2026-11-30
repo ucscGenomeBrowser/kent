@@ -94,8 +94,10 @@ struct myVariantsProject *myVariantsProjectInsert(struct sqlConnection *conn,
 /* Add a registry row for a project whose table has already been created, and
  * return it with id filled in.  Callers create the table first, so a request
  * that dies part way leaves a table no row points at rather than a row
- * pointing at a table that is not there.  Returns NULL if a row already
- * claims dbTable.  Free with myVariantsProjectFree. */
+ * pointing at a table that is not there.  Returns NULL if userName, dbTable or
+ * label is empty, if label is too long, if a row already claims dbTable, or if
+ * userName already has a project with this label.  Free with
+ * myVariantsProjectFree. */
 
 struct myVariantsProject *myVariantsProjectList(struct sqlConnection *conn, char *userName);
 /* Return every project this user owns, oldest first.  NULL if none. */

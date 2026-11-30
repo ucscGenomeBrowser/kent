@@ -1135,6 +1135,8 @@ type bed 6 .
     color 255,128,0
     priority 8
 
+include ../mrcHolland.ra alpha
+
 track targetScanS
 shortLabel TS miRNA sites
 longLabel TargetScan miRNA Regulatory Sites

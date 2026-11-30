@@ -1,0 +1,38 @@
+# SSCV DB splice-site creating variants, subtrack of Splicing Impact
+# 2026-11-30, Claude for max
+
+mkdir -p /hive/data/genomes/hg38/bed/sscv/orig
+cd /hive/data/genomes/hg38/bed/sscv/orig
+for f in variant source; do
+    curl -sS -o sscvdb.ver1.2.all.$f.tsv.tar.gz https://sscvdb.io/download/sscvdb.ver1.2.all.$f.tsv.tar.gz
+    tar xzf sscvdb.ver1.2.all.$f.tsv.tar.gz
+done
+# the paper, Iida et al. Nat Commun 2025, PMC11718197, is in ../paper.txt
+
+# hg38, 1-based, all SNVs; ref allele checked against hg38.2bit for the first 3000: all match
+cd /hive/data/genomes/hg38/bed/sscv
+S=~/kent/src/hg/makeDb/scripts/sscv
+python3 -I $S/sscvToBed.py orig/sscvdb.ver1.2.all.variant.tsv orig/sscvdb.ver1.2.all.source.tsv \
+    /hive/data/genomes/hg38/chrom.sizes stdout sscvJunctions.unsorted.bed | sort -k1,1 -k2,2n > sscv.bed
+#   input rows 48569
+#   output rows 48569
+#   cryptic exon not between the two introns, drawn as junction only 161
+#   cryptic exon of length 0, drawn as junction only 1
+#   variants only in source file, not in variant file (skipped) 4884
+sort -k1,1 -k2,2n sscvJunctions.unsorted.bed > sscvJunctions.bed
+rm sscvJunctions.unsorted.bed
+bedToBigBed -tab -type=bed9+37 -as=$S/sscv.as -extraIndex=name sscv.bed \
+    /hive/data/genomes/hg38/chrom.sizes sscv.bb
+bedToBigBed -tab -type=bed12+14 -as=$S/sscvJunctions.as -extraIndex=name sscvJunctions.bed \
+    /hive/data/genomes/hg38/chrom.sizes sscvJunctions.bb
+
+# Notes:
+# - Sample_count of the variant file is lower than the number of runs in the source file for
+#   2005 variants. Both are in the bigBed (sampleCount, runCount).
+# - strand is derived from the junction (donor = 5' end of intron, acceptor = 3' end);
+#   it agrees with the GENCODE V49 strand of the transcript for 48561 of 48562 variants.
+# - all splice-site positions in the input are 1-based intron-edge bases (checked: hijacked
+#   donors are followed by GT, secondary acceptors preceded by AG).
+# - junctions: cryptic exon = between secondary and primary novel site, median 102 bp as in
+#   the paper. 161 cryptic exons have the hijacked site on the wrong side (the same rows have
+#   a negative Distance_from_hijacked_SS), these are drawn as the novel junction only.
