@@ -880,19 +880,17 @@ var myVariants = {
     createBedForm: function(dialogEle) {
         // Shared top fields (visible in all manual modes)
         const commonTopFields = [
-            { label: "Label", id: "name", type: "text", placeholder: "Optional item label",
-              info: "A short label for this annotation, displayed in the browser" },
+            { label: "Label", id: "name", type: "text",
+              placeholder: "Shown next to the item (optional)" },
             { label: "Color", id: "color", type: "text" },
         ];
         // SNV-only field (between commonTop and alt/sequence)
         const snvOnlyFields = [
-            { label: "Ref", id: "ref", type: "text", placeholder: "Optional reference allele sequence",
-              info: "Reference allele sequence at this position" },
+            { label: "Ref", id: "ref", type: "text", placeholder: "e.g. G (optional)" },
         ];
         // Alt/Sequence field: shown for SNV (label="Alt") and CNV (label="Sequence")
         const altField = { label: "Alt", id: "alt", type: "text",
-            placeholder: "Optional alternate allele sequence",
-            info: "Alternate (variant) allele sequence" };
+            placeholder: "e.g. A (optional)" };
         // Position fields: shown always for Transcript; collapsible for SNV/CNV
         const positionFields = [
             { label: "Position", id: "positionRange", type: "text",
@@ -901,9 +899,10 @@ var myVariants = {
                   + "or a single base like chr1:1000 is used as typed; a gene "
                   + "symbol or an HGVS term is looked up and filled in for you" },
             { label: "Score", id: "score", type: "number",
-              info: "Score from 0-1000. Higher scores display darker" },
-            { label: "Strand", id: "strand", type: "text",
-              info: "Strand: + for forward, - for reverse, . for unknown" },
+              placeholder: "0 to 1000",
+              info: "Used when the track shades items by score: a higher score draws darker" },
+            { label: "Strand", id: "strand", type: "select",
+              options: [[".", "none"], ["+", "+ (forward)"], ["-", "- (reverse)"]] },
         ];
         // Transcript-only CDS fields (displayed as CDS Start/End; stored as thickStart/thickEnd)
         const cdsFields = [
@@ -916,10 +915,10 @@ var myVariants = {
         ];
         // Shared bottom fields
         const commonBottomFields = [
-            { label: "Mouseover", id: "mouseover", type: "text", placeholder: "Short text shown on hover",
-              info: "Short text shown when hovering over this item. If empty, the label and alleles are displayed" },
-            { label: "Description", id: "description", type: "textarea", placeholder: "Longer description/notes",
-              info: "Longer notes or comments about this annotation. Displayed on the details page" },
+            { label: "Mouseover", id: "mouseover", type: "text",
+              placeholder: "Shown on hover; the label and alleles if empty" },
+            { label: "Description", id: "description", type: "textarea",
+              placeholder: "Notes, shown on the details page" },
         ];
         // The annotation types, each with its label and subtypes, as the server
         // lists them in myVariantsItemTypes and myVariantsSubTypes.
@@ -969,7 +968,7 @@ var myVariants = {
         // Says where the position in the box came from. Set through this rather
         // than by element, so it also runs while the form is being built.
         let setPositionSource = function(text) {
-            if (posSourceNote) { posSourceNote.textContent = text; }
+            myVariants.setPositionSourceNote(text);
         };
 
         // Write a BED range into the position box, then push it back out to the
@@ -1034,17 +1033,19 @@ var myVariants = {
                 posWraps.forEach(function(w) { w.style.display = ""; });
                 cdsWraps.forEach(function(w) { w.style.display = ""; });
                 blocksSection.style.display = "";
+                moreSection.appendChild(posWraps[1]);
                 const order = [
                     typeRadioBar,
                     trackWrap, newTrackRow, trackDivider,
-                    posWraps[0],
+                    posWraps[0], assemblyWrap,
                     nameWrap, colorWrap,
                     cdsWraps[0], cdsWraps[1],
-                    posWraps[1], posWraps[2],
+                    posWraps[2],
                     mouseoverWrap, descriptionWrap,
                     blocksSection,
                     advancedDiv, cdsBlocksDiv,
                     refWrapper, subTypeWrapper, altWrapper,
+                    moreSection,
                     customFieldsSection
                 ];
                 order.forEach(function(el) { manualInpDiv.appendChild(el); });
@@ -1052,6 +1053,7 @@ var myVariants = {
                 // Pack wrappers back into their containers.  Position leads;
                 // score and strand follow the alleles.
                 advancedDiv.appendChild(posWraps[0]);
+                moreSection.appendChild(posWraps[1]);
                 cdsWraps.forEach(function(w) { cdsBlocksDiv.appendChild(w); });
                 cdsBlocksDiv.appendChild(blocksSection);
                 advancedDiv.style.display = "";
@@ -1059,12 +1061,13 @@ var myVariants = {
                 const order = [
                     typeRadioBar,
                     trackWrap, newTrackRow, trackDivider,
-                    advancedDiv,
+                    advancedDiv, assemblyWrap,
                     nameWrap, colorWrap,
                     refWrapper, subTypeWrapper, altWrapper,
-                    posWraps[1], posWraps[2],
+                    posWraps[2],
                     cdsBlocksDiv,
                     mouseoverWrap, descriptionWrap,
+                    moreSection,
                     customFieldsSection
                 ];
                 // A primer pair keeps the blocks, without the coding range.
@@ -1303,15 +1306,16 @@ var myVariants = {
         let lookupButton = document.createElement("button");
         lookupButton.type = "button";
         lookupButton.id = "hgvsSearchButton";
-        lookupButton.textContent = "Look up";
-        lookupButton.title = "Look up a gene symbol or HGVS term and fill in the form";
+        lookupButton.textContent = "Fill in form";
+        lookupButton.title = "Look up the gene symbol or HGVS term in the box and fill in " +
+                             "this form from it. The browser stays where it is.";
         lookupButton.style.marginLeft = "8px";
         lookupButton.addEventListener("click", function() { doLookup(null); });
 
         // Sits next to the position box and says where the position came from.
         let posSourceNote = document.createElement("span");
         posSourceNote.id = "positionSourceNote";
-        posSourceNote.style.cssText = "margin-left:8px; font-size:12px; color:#666;";
+        posSourceNote.style.cssText = "margin-left:8px; font-size:12px;";
 
         // Helper function to create form field (uses createInfoIcon from utils.js)
         let createField = function(field, container) {
@@ -1328,6 +1332,14 @@ var myVariants = {
                 input = document.createElement("textarea");
                 input.rows = "4";
                 input.cols = "60";
+            } else if (field.type === "select") {
+                input = document.createElement("select");
+                field.options.forEach(function(opt) {
+                    let option = document.createElement("option");
+                    option.value = opt[0];
+                    option.textContent = opt[1];
+                    input.appendChild(option);
+                });
             } else {
                 input = document.createElement("input");
                 input.type = field.type;
@@ -1436,8 +1448,8 @@ var myVariants = {
         let newTrackButton = document.createElement("button");
         newTrackButton.type = "button";
         newTrackButton.id = "myVarNewTrackButton";
-        newTrackButton.textContent = "+";
-        newTrackButton.title = "Make a new track";
+        newTrackButton.textContent = "+ New track";
+        newTrackButton.title = "Make a new track to save this annotation in";
         newTrackButton.style.cssText = "margin-left:6px; padding:1px 8px; cursor:pointer;";
         trackWrap.appendChild(trackLabel);
         trackWrap.appendChild(trackSelect);
@@ -1587,7 +1599,6 @@ var myVariants = {
         altInput.maxLength = 255;
         altWrapper.appendChild(altLabel);
         altWrapper.appendChild(altInput);
-        altWrapper.appendChild(createInfoIcon(altField.info));
         manualInpDiv.appendChild(altWrapper);
 
         let advancedDiv = document.createElement("div");
@@ -1596,6 +1607,31 @@ var myVariants = {
             return createField(field, advancedDiv).parentNode;
         });
         manualInpDiv.appendChild(advancedDiv);
+
+        // An annotation belongs to one assembly, so say which.
+        let assemblyWrap = document.createElement("div");
+        assemblyWrap.className = "mvRow";
+        let assemblyLabel = document.createElement("label");
+        assemblyLabel.textContent = "Assembly";
+        let assemblyText = document.createElement("span");
+        let assemblyName = getDb().replace(/^hub_[0-9]+_/, "");
+        assemblyText.textContent = hgTracks.organism ? hgTracks.organism + " " + assemblyName
+                                                     : assemblyName;
+        assemblyWrap.appendChild(assemblyLabel);
+        assemblyWrap.appendChild(assemblyText);
+        manualInpDiv.appendChild(assemblyWrap);
+
+        // Score only matters to a track that shades items by score, so it is out
+        // of the way until asked for.
+        let moreSection = document.createElement("details");
+        moreSection.id = "myVarAdvanced";
+        moreSection.style.cssText = "margin-top:8px;";
+        let moreSummary = document.createElement("summary");
+        moreSummary.textContent = "Advanced";
+        moreSummary.style.cssText = "cursor:pointer; margin-bottom:6px;";
+        moreSection.appendChild(moreSummary);
+        moreSection.appendChild(posWraps[1]);
+        manualInpDiv.appendChild(moreSection);
 
         // The range travels to the server, and to the block editor, as BED
         // chrom, start and end. The position box is what the user types in;
@@ -2091,9 +2127,22 @@ var myVariants = {
                     click: function() { window.location.href = href; }
                 });
             } else {
-                // Someone with no tracks yet is new to this, so show the full explainer.
+                // Someone with no tracks yet is new to this, so show the full
+                // explainer. Anyone else has read it, so it shrinks to a link.
                 if (myVariants.projects().length === 0) {
                     showFullHelp(true);
+                } else if (intro) {
+                    let aboutLink = intro.querySelector("#myAnnotationsAboutLink");
+                    let introText = intro.querySelector("#myAnnotationsIntroText");
+                    if (aboutLink && introText) {
+                        introText.style.display = "none";
+                        aboutLink.style.display = "";
+                        aboutLink.addEventListener("click", function() {
+                            aboutLink.style.display = "none";
+                            introText.style.display = "";
+                            showFullHelp(true);
+                        });
+                    }
                 }
                 let form = this.createBedForm(dialog);
 
@@ -2137,7 +2186,7 @@ var myVariants = {
                 }
             }
             $(dialog).dialog({
-                title: "My Annotations",
+                title: "Add Annotation",
                 resizable: false,
                 height: "auto",
                 width: 580,
@@ -2186,8 +2235,7 @@ var myVariants = {
                                            hgTracks.winEnd);
                 }
             }
-            let noteEl = document.getElementById("positionSourceNote");
-            if (noteEl) { noteEl.textContent = "From current view"; }
+            myVariants.setPositionSourceNote("From current view");
         }
 
         // if we clicked outside of the pop up, close the popup:
@@ -2603,8 +2651,10 @@ var myVariants = {
             data.projectId = projectId;
             if (projectId === "")
                 data.newProject = myVariants.defaultProjectLabel();
-            // Selects are not collected above, so the subtype is read here.
+            // Selects are not collected above, so the subtype and strand are read here.
             data.subType = (subTypeEl && subTypeEl.options.length > 0) ? subTypeEl.value : "";
+            let strandEl = form.querySelector("#strand");
+            data.strand = strandEl ? strandEl.value : ".";
             if (itemType === "cnv") data.ref = "";
             else if (itemType !== "snv") { data.ref = ""; data.alt = ""; }
             // Collect custom fields from the dynamic rows. A bad name stops the
@@ -3156,10 +3206,23 @@ var myVariants = {
         imageV2.navigateInPlace("position=" + pos, null, true);
     },
 
+    annotationTypeForItem: function(rec, chromStart, chromEnd) {
+        // The annotation type a new annotation copied from an item of track rec
+        // starts as. chromStart is 1-based. The user can change it in the form.
+        let type = rec && rec.type ? rec.type : "";
+        if (/^(genePred|bigGenePred|psl|bigPsl)\b/.test(type))
+            return "transcript";
+        if (chromEnd - chromStart < 1 || /^(vcf|vcfTabix|vcfPhasedTrio|pgSnp|bigDbSnp)\b/.test(type))
+            return "snv";
+        return "other";
+    },
+
     showDialog: function(options) {
         // Open the create form. options.position, when given, is a browser
         // position string the form starts on, which is how the drag-and-select
-        // dialog hands over the region the user marked.
+        // dialog hands over the region the user marked. options.name and
+        // options.itemType, when given, fill in the label and the type, which is
+        // how the right-click menu copies an item.
         let dialog = document.getElementById('myVariantsDialog');
         $(dialog).dialog("open");
         if (!options || !options.position)
@@ -3171,13 +3234,28 @@ var myVariants = {
         let range = myVariants.parseRange(options.position);
         if (!form || !range || !form.setPositionFields)
             return;
+        if (options.itemType && form.applyMode)
+            form.applyMode(options.itemType);
         form.setPositionFields(range.chrom, range.start, range.end);
         let thickStart = form.querySelector("#thickStart");
         let thickEnd = form.querySelector("#thickEnd");
         if (thickStart) { thickStart.value = range.start; }
         if (thickEnd) { thickEnd.value = range.end; }
+        let nameEl = form.querySelector("#name");
+        if (nameEl && options.name)
+            nameEl.value = options.name;
+        myVariants.setPositionSourceNote(options.name ? "From " + options.name
+                                                      : "From the region you selected");
+    },
+
+    setPositionSourceNote: function(text) {
+        // Say next to the position box where its position came from, as a note
+        // in brackets so it does not read as a link.
         let noteEl = document.getElementById("positionSourceNote");
-        if (noteEl) { noteEl.textContent = "From the region you selected"; }
+        if (!noteEl && myVariants.formEle)
+            noteEl = myVariants.formEle.querySelector("#positionSourceNote");
+        if (noteEl)
+            noteEl.textContent = text ? "(" + text.charAt(0).toLowerCase() + text.slice(1) + ")" : "";
     },
 };
 
@@ -5000,10 +5078,11 @@ var rightClick = {
                 function mySuccess() {}
         if (menuObject.shown) {
             // warn("Spinning: menu is still shown");
-            setTimeout(function() { rightClick.hitFinish(menuItemClicked, menuObject, cmd); }, 10);
+            setTimeout(function() { rightClick.hitFinish(menuItemClicked, menuObject, cmd, args); }, 10);
             return;
         }
-        if (cmd === 'selectWholeGene' || cmd === 'getDna' || cmd === 'highlightItem' || cmd === 'highlightThisRegion') {
+        if (cmd === 'selectWholeGene' || cmd === 'getDna' || cmd === 'highlightItem' ||
+                cmd === 'highlightThisRegion' || cmd === 'annotateItem') {
                 // bring whole gene into view or redirect to DNA screen.
                 let href = rightClick.selectedMenuItem.href;
                 let url = URL.parse(rightClick.selectedMenuItem.href);
@@ -5065,6 +5144,14 @@ var rightClick = {
                         }
                     } else if (cmd === 'highlightThisItem') {
 
+                    } else if (cmd === 'annotateItem') {
+                        // The link carries the item's real chrom, also in
+                        // multi-region view.
+                        myVariants.showDialog({
+                            position: chrom + ":" + chromStart + "-" + chromEnd,
+                            name: args ? args.name : "",
+                            itemType: myVariants.annotationTypeForItem(hgTracks.trackDb[id],
+                                                                       chromStart, chromEnd)});
                     } else {
                         var newPosition = genomePos.setByCoordinates(chrom, chromStart, chromEnd);
                         var reg = new RegExp("hgg_gene=([^&]+)");
@@ -6195,6 +6282,20 @@ var rightClick = {
                                     rightClick.hit(menuItemClicked, menuObject, "getDna");
                                     return true; }
                             };
+                            // Start a new My Annotations item from this one: the
+                            // add dialog opens on its position, name and kind.
+                            if (typeof doMyVariants !== 'undefined' && doMyVariants) {
+                                let annotateName = title;
+                                // Font Awesome is loaded on hgTracks; the width
+                                // lines it up with the 16px menu images.
+                                o["<i class='fa fa-plus' style='width:16px; text-align:center;'></i>" +
+                                        " Add annotation from " + titleHtml + "..."] = {
+                                    onclick: function(menuItemClicked, menuObject) {
+                                        rightClick.hit(menuItemClicked, menuObject,
+                                                       "annotateItem", {name: annotateName});
+                                        return true; }
+                                };
+                            }
                         }
                         o[rightClick.makeImgTag("bookOut.png")+
                                                 " Open details page in new window..."] = {

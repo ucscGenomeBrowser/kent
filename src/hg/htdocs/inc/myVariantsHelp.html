@@ -1,9 +1,10 @@
-<!-- Explainer shown at the top of the hgTracks "My Annotations" dialog.
+<!-- Explainer shown at the top of the hgTracks "Add Annotation" dialog.
      hgTracks.c emits this inside a hidden div and hgTracks.js moves it into
-     the dialog.  -->
+     the dialog.  Once the user has a track, hgTracks.js shows only the
+     "About My Annotations" link until it is clicked. -->
 <div id="myVariantsIntro" style="margin-bottom:4px; font-size:13px;">
-  <b style="font-size:medium;">About My Annotations</b>
-  <p>My Annotations is your own track of variants and other features.
+  <span id="myAnnotationsAboutLink" class="blueLink" style="display: none">About My Annotations</span>
+  <p id="myAnnotationsIntroText">My Annotations is your own track of variants and other features.
   Annotations are saved with your Genome Browser account, so only you can see
   them unless you share them, and they are still there the next time you log
   in. <span id="myAnnotationsHelpMore" class="blueLink">More...</span></p>
@@ -15,11 +16,13 @@
     <li>Annotate short variants, copy number variants, transcripts,
     cis-regulatory elements, PCR primers, or anything else you want to
     mark.</li>
+    <li>Right-click an item in any track and pick "Add annotation from" to
+    start an annotation from it.</li>
     <li>Click an annotation in the track to see its details, change it, or
     remove it.</li>
     <li>Keep your annotations in more than one track, so you can show one and
     hide another. The Track box says which one this annotation goes into, and
-    the + next to it makes a new one.</li>
+    the New track button next to it makes a new one.</li>
     <li>Share a link to a track with other people, either read only or with
     permission to edit.</li>
   </ul>
