@@ -285,9 +285,9 @@ static void addFilterMaxTranscripsByRange(struct sqlConnection *conn, struct tra
 /* Add query for the maximum number of transcripts to display if requested and
  * if transcriptRank is available in attrs */
 {
-char varName[64];
-safef(varName, sizeof(varName), "%s.maxTrans", tg->track);
-int maxTrans = cartCgiUsualInt(cart, varName, 0);
+/* hgTrackUi draws this control for the view, since the composite is not configurable, so the
+ * variable can be on the subtrack, the view or the composite */
+int maxTrans = cartUsualIntClosestToHome(cart, tg->tdb, FALSE, "maxTrans", 0);
 if (maxTrans <= 0)
     return;  // zero disables
 // do we have transcriptRank column?

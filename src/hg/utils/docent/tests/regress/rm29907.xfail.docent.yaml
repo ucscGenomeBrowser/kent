@@ -1,0 +1,48 @@
+# #29907 -- "Maximum number of transcripts to display" on the All GENCODE tracks did nothing.
+# GENCODE ranks the transcripts of a gene, 1 being the one to show first, and hgTrackUi has a
+# box to keep only the transcripts at or above a rank.  hgTracks read that number from the
+# cart under the SUBTRACK name, wgEncodeGencodeBasicV50.maxTrans, while hgTrackUi writes it
+# under the VIEW name, wgEncodeGencodeV50ViewGenes.maxTrans: the composite is
+# "configurable off" and the view is what the config page is drawn for.  So the box took a
+# number, the cart kept it, and the image never changed.  Only a variable typed by hand under
+# the subtrack name ever reached the filter.  The fix reads the value closest to home, which
+# finds it on the subtrack, the view or the composite.
+#
+# Recipe: All GENCODE V50 Basic over GAPDH and IFFO1 on hg38, 77 transcripts in that window.
+# First without the box, so the three transcripts the checks name are known to be on the page.
+# Then the same window with the VIEW's maxTrans set to 1, the spelling hgTrackUi posts.
+#
+#     ENST00000229239   GAPDH   rank 1   stays
+#     ENST00000356896   IFFO1   rank 6   goes
+#     ENST00000336604   IFFO1   rank 9   goes
+#
+# The noHas checks are the bug: on the broken build the view's maxTrans is ignored and all 77
+# transcripts are still drawn, IFFO1's rank 6 and rank 9 among them.  The has check on rank 1
+# is what says the window still drew GENCODE at all, so an empty image cannot pass.
+proof:
+  - "xfail 2026-11-20 -- genome-test draws all 77 transcripts with the view's maxTrans at 1"
+  - "sandbox-ab 2026-11-20 -- passes against hgwdev-markd built with the fix, fails against genome-test"
+
+target: genome-test
+db: hg38
+position: chr12:6534000-6540000
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr12%3A6534000-6540000&pix=1100&hideTracks=1&wgEncodeGencodeV50=pack&wgEncodeGencodeBasicV50=pack"
+  - expect:
+      rows: [ruler, wgEncodeGencodeBasicV50]
+      exact: true
+      has:
+        - 'area[href*="i=ENST00000229239"]'
+        - 'area[href*="i=ENST00000356896"]'
+        - 'area[href*="i=ENST00000336604"]'
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr12%3A6534000-6540000&pix=1100&wgEncodeGencodeV50ViewGenes.maxTrans=1"
+  - expect:
+      rows: [ruler, wgEncodeGencodeBasicV50]
+      exact: true
+      has: 'area[href*="i=ENST00000229239"]'
+      noHas:
+        - 'area[href*="i=ENST00000356896"]'
+        - 'area[href*="i=ENST00000336604"]'
