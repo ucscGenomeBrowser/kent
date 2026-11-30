@@ -22,6 +22,25 @@ export fileOut="gbdbGenArk.${machName}.${DS}"
 export statList="gbdbGenArkStat.${machName}.${DS}"
 export quickLiftStat="gbdbQuickLiftStat.${machName}.${DS}"
 export liftOverStat="gbdbLiftOverStat.${machName}.${DS}"
+# on local disk, flock on an NFS file is only emulated
+export lockFile="/dev/shm/devListGenArk.lock"
+
+##############################################################################
+### only one devList.sh at a time; the lock is held on file descriptor 9
+### until this script exits, however it exits.  Opened read-only so any
+### user can open a lock file another user created.  The lock holder
+### writes its pid into the file; a separate open for that write does not
+### disturb the lock on descriptor 9.  If the file belongs to another user
+### and is not writable, the pid is not recorded but the lock still works.
+##############################################################################
+[ -e "${lockFile}" ] || : >> "${lockFile}"
+exec 9<"${lockFile}"
+if ! flock -n 9; then
+  holderPid=$(cat "${lockFile}" 2> /dev/null || true)
+  printf "ERROR: another devList.sh is already running (%s is locked by pid %s)\n" "${lockFile}" "${holderPid:-unknown}" 1>&2
+  exit 255
+fi
+echo $$ 2> /dev/null > "${lockFile}" || true
 
 ##############################################################################
 ### copy a file into place for readers such as pushContrib.sh: cp to a
