@@ -97,6 +97,14 @@ function bareDb(db) {
     return String(db === null || db === undefined ? "" : db).replace(/^hub_[0-9]+_/, "");
 }
 
+// Does this assembly have pcLAI of its own, which the ancestry plot reads?  An
+// HPRC assembly has, in its GenArk hub, and CHM13 has, as hs1.  GRCh38 has
+// none: it is a mosaic, not a sampled haplotype.
+function hasPclai(db) {
+    var bare = bareDb(db);
+    return /^GC[AF]_/.test(bare) || bare === "hs1";
+}
+
 // The population of a haplotype's sample as the HPRC describes it,
 // { code: "GBR", desc: "British from England and Scotland" }, or null.
 function population(hap) {
@@ -203,7 +211,7 @@ window.pangenomeCommon = {
     esc: esc, commas: commas,
     hapKey: hapKey, assemblyFor: assemblyFor, assemblyName: assemblyName,
     graphNamesDiffer: graphNamesDiffer,
-    bareDb: bareDb, population: population,
+    bareDb: bareDb, hasPclai: hasPclai, population: population,
     formEncode: formEncode, post: post, get: get, json: json, jsonOrBody: jsonOrBody,
     saveFile: saveFile, pageLen: pageLen, keepPageLen: keepPageLen
 };

@@ -157,8 +157,8 @@ await t.test('a MAPQ that is not a number prints nothing, not itself', function 
 await t.test('no box on a row the plot cannot draw', function () {
     var P = loadResults({ pangenomePclai: true, plot: NO_PLOT });
     t.contains(P.pgrPickCell(row()), 'pgrPick', 'a GenArk haplotype gets one');
+    t.contains(P.pgrPickCell(row({ hap: 'CHM13#0', db: 'hs1' })), 'pgrPick', 'so does CHM13');
     t.eq(P.pgrPickCell(row({ hap: 'GRCh38#0', db: 'hg38' })), '', 'GRCh38 does not');
-    t.eq(P.pgrPickCell(row({ hap: 'CHM13#0', db: 'hs1' })), '', 'nor CHM13');
     t.eq(P.pgrPickCell(row({ contig: null })), '', 'nor an unplaced row');
 });
 

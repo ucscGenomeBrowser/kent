@@ -34,7 +34,9 @@
  * copy - contrib/hprc2annot/pclai.bb on each HPRC2 GenArk hub, keyed by that
  * assembly's own sequences - is read at each haplotype's own surjection, which
  * is the question the results page is asking and is what we use here.  It also
- * means no GRCh38 round-trip: the surjections are already in hand.
+ * means no GRCh38 round-trip: the surjections are already in hand.  CHM13 is
+ * not a GenArk hub, so its assembly-coordinate copy is a file of hs1 itself,
+ * /gbdb/hs1/hprcPclai/pclai.bb, keyed by chr1..chr22.
  *
  * The browser cannot do this lookup itself - hgTrackUi serves a track's
  * metaDataUrl but never its bigDataUrl - so the reading is done here.  The
@@ -47,17 +49,41 @@
  * here.  That is why this returns a point per haplotype and not a mixture. */
 
 #define PCLAI_CONTRIB "contrib/hprc2annot"
+#define PCLAI_NATIVE "hprcPclai"        /* under /gbdb/<db>, for one that is not a GenArk hub */
+
+static boolean pgIsGenArkAcc(char *acc)
+/* TRUE for the name of a GenArk assembly, FALSE for one such as hs1. */
+{
+return startsWith("GCA_", acc) || startsWith("GCF_", acc);
+}
 
 static char *pgPclaiDir(char *acc)
-/* The contrib directory holding one assembly's pcLAI, or NULL.  A name, not
- * yet looked for: a file in it is found with pgGbdbFile().
+/* The directory holding one assembly's pcLAI, or NULL.  For a GenArk assembly
+ * it is the contrib directory of its hub: a name, not yet looked for, and a
+ * file in it is found with pgGbdbFile().
  *
- * The path comes from genArkPath(), which resolves through the genark table,
+ * That path comes from genArkPath(), which resolves through the genark table,
  * so an accession we do not serve yields NULL rather than a path - the caller
- * never builds a directory name out of unchecked input. */
+ * never builds a directory name out of unchecked input.
+ *
+ * An assembly that is not a GenArk hub keeps its pcLAI under its own /gbdb
+ * directory, as hs1 does for CHM13.  There is no table to say which of them
+ * have one, so the file is looked for here, and an assembly without it - hg38
+ * - yields NULL as an accession we do not serve does. */
 {
 if (isEmpty(acc) || !pgSafeToken(acc))
     return NULL;
+if (!pgIsGenArkAcc(acc))
+    {
+    char own[PATH_LEN];
+    safef(own, sizeof(own), "/gbdb/%s/%s/pclai.bb", acc, PCLAI_NATIVE);
+    char *there = pgGbdbFile(own);
+    if (there == NULL)
+        return NULL;
+    freez(&there);
+    safef(own, sizeof(own), "/gbdb/%s/%s", acc, PCLAI_NATIVE);
+    return cloneString(own);
+    }
 char *arkDir = pgGenArkDir(acc);
 if (arkDir == NULL)
     return NULL;
@@ -116,6 +142,16 @@ struct errCatch *errCatch = errCatchNew();
 if (errCatchStart(errCatch))
     {
     struct bbiFile *bbi = bigBedFileOpen(path);
+    /* The columns are found by name, since the files do not all have them in
+     * the same place: after the nine of BED come window, pca and centroid, and
+     * CHM13's file has a "haplotype" column before those three.  "rest" starts
+     * at the fourth field, so a column is three earlier in it.  A file that
+     * does not name its columns is read as the first kind. */
+    int winIx = bbFieldIndex(bbi, "window") - 3;
+    int pcaIx = bbFieldIndex(bbi, "pca") - 3;
+    int cenIx = bbFieldIndex(bbi, "centroid") - 3;
+    if (pcaIx < 0)
+        { winIx = 6; pcaIx = 7; cenIx = 8; }
     struct lm *lm = lmInit(0);
     struct bigBedInterval *iv, *list = bigBedIntervalQuery(bbi, chrom, start, end,
                                                            PCLAI_MAX_WINDOWS, lm);
@@ -125,20 +161,19 @@ if (errCatchStart(errCatch))
         {
         if (iv->rest == NULL)
             continue;
-        /* rest is name, score, strand, thickStart, thickEnd, itemRgb, window,
-         * pca, centroid - pca is the eighth.  The GRCh38-projected files carry
-         * an extra "haplotype" column before window and put pca ninth; these
-         * do not need it, because the file is the haplotype. */
+        /* rest is name, score, strand, thickStart, thickEnd, itemRgb, and then
+         * the columns found by name above. */
         char *row[16];
         char *rest = cloneString(iv->rest);
         int n = chopByChar(rest, '\t', row, ArraySize(row));
         double x = 0, y = 0, cx = 0, cy = 0;
-        if (n < 8 || sscanf(row[7], "(%lf,%lf)", &x, &y) != 2)
+        if (n < 6 || pcaIx >= n || sscanf(row[pcaIx], "(%lf,%lf)", &x, &y) != 2)
             {
             freez(&rest);
             continue;
             }
-        boolean hasCentroid = (n >= 9 && sscanf(row[8], "(%lf,%lf)", &cx, &cy) == 2);
+        boolean hasCentroid = (cenIx >= 0 && cenIx < n &&
+                               sscanf(row[cenIx], "(%lf,%lf)", &cx, &cy) == 2);
         boolean rgbOk = pgPclaiRgbOk(row[5]);
         int s = max((int)iv->start, start), e = min((int)iv->end, end);
         if (e - s > bestOverlap)
@@ -156,7 +191,7 @@ if (errCatchStart(errCatch))
             {
             /* The window id is the authors' "chr2_w0001"; keep only the
              * characters such an id has before it reaches a page. */
-            char *w = row[6], *p;
+            char *w = (winIx >= 0 && winIx < n) ? row[winIx] : "", *p;
             for (p = w; *p != '\0'; ++p)
                 if (!isalnum((unsigned char)*p) && *p != '_')
                     *p = '_';
@@ -204,7 +239,7 @@ return got;
 static char *pgCatGenesPath(char *acc)
 /* The CAT gene bigBed of one assembly, or NULL. */
 {
-if (!startsWith("GCA_", acc) && !startsWith("GCF_", acc))
+if (!pgIsGenArkAcc(acc))
     {
     char path[PATH_LEN];
     safef(path, sizeof(path), "/gbdb/%s/catLiftOffGenesV1/catLiftOffGenesV1.bb", acc);
@@ -516,10 +551,13 @@ if (!ok)
 return text;
 }
 
-static boolean pgPclaiChrom(char *hap, char *contig, char *buf, int bufSize)
+static boolean pgPclaiChrom(char *acc, char *hap, char *contig, char *buf, int bufSize)
 /* Build the sequence name pcLAI uses - full PanSN, SAMPLE#PHASE#CONTIG - from
  * the two-field haplotype and the contig a surjection named.  FALSE if either
- * is not the shape an HPRC name has. */
+ * is not the shape an HPRC name has.
+ *
+ * The file of an assembly that is not a GenArk hub - CHM13's, on hs1 - names
+ * a sequence as the assembly does, chr1, and for it the contig is the name. */
 {
 char *sample = cloneString(hap);
 char *hash = strchr(sample, '#');
@@ -531,8 +569,10 @@ char *more = strchr(phase, '#');        /* a 3-field name carries a contig too *
 if (more != NULL)
     *more = '\0';
 boolean ok = pgSafeToken(sample) && pgSafeToken(phase) && pgSafeToken(contig);
-if (ok)
+if (ok && pgIsGenArkAcc(acc))
     safef(buf, bufSize, "%s#%s#%s", sample, phase, contig);
+else if (ok)
+    safef(buf, bufSize, "%s", contig);
 freez(&sample);
 return ok;
 }
@@ -608,7 +648,7 @@ if (errCatchStart(errCatch))
             int start = (int)sEl->val.jeNumber;
             int end = (int)eEl->val.jeNumber;
             char chrom[PATH_LEN];
-            if (!pgPclaiChrom(hap, contig, chrom, sizeof(chrom)))
+            if (!pgPclaiChrom(acc, hap, contig, chrom, sizeof(chrom)))
                 continue;
             char *dir = pgPclaiDir(acc);
             if (dir == NULL)

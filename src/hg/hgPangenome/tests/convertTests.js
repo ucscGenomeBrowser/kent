@@ -241,7 +241,7 @@ await t.test('more than the limit is refused before anything is sent', function 
 });
 
 t.suite('ancestry plot');
-await t.test('the plot is offered for the HPRC regions, with no ancestry read until it opens', function () {
+await t.test('the plot is offered for the HPRC and CHM13 regions, with no ancestry read until it opens', function () {
     var c = startPage();
     var given = null;
     c.sandbox.pangenomePclai = { on: 1 };
@@ -250,9 +250,11 @@ await t.test('the plot is offered for the HPRC regions, with no ancestry read un
     var spots = c.api.ancPlot(acts, [
         { role: 'source', hap: 'HG00097#1', db: 'GCA_018466835.2', contig: 'CM1', start: 0, end: 10 },
         { role: 'target', hap: 'GRCh38#0', db: 'hg38', contig: 'chr1', start: 0, end: 10 },
-        { role: 'target', hap: 'HG00099#2', db: 'GCA_018466845.2', contig: 'CM2', start: 5, end: 15 }]);
-    t.eq(spots.length, 2, 'GRCh38 left out: it has no pcLAI');
-    t.eq(given.spots.length, 2, 'handed to the plot');
+        { role: 'target', hap: 'HG00099#2', db: 'GCA_018466845.2', contig: 'CM2', start: 5, end: 15 },
+        { role: 'target', hap: 'CHM13#0', db: 'hub_25071_hs1', contig: 'chr1', start: 5, end: 15 }]);
+    t.eq(spots.length, 3, 'GRCh38 left out: it has no pcLAI');
+    t.eq(given.spots.length, 3, 'handed to the plot');
+    t.eq(given.spots[2].acc, 'hs1', 'CHM13 asked for by the plain name of its assembly');
     t.ok(!given.opts.data, 'no answer handed over: the plot reads its own when opened');
     t.deepEq(given.opts.picked, ['HG00097#1'], 'the source is ringed');
     t.eq(given.opts.fresh, true, 'and nothing of the last conversion\'s plot is kept');

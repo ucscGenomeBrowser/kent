@@ -104,6 +104,13 @@ await t.test('the assemblies the graph names its own way are marked', function (
     t.eq(C.graphNamesDiffer('hg38'), false, 'nor a reference');
     t.eq(C.graphNamesDiffer('toString'), false, 'nor a name Object.prototype has');
 });
+await t.test('the assemblies with ancestry of their own are the HPRC ones and CHM13', function () {
+    t.eq(C.hasPclai('GCA_044165215.1'), true, 'an HPRC assembly');
+    t.eq(C.hasPclai('hs1'), true, 'CHM13');
+    t.eq(C.hasPclai('hub_25071_hs1'), true, 'CHM13 under a hub\'s name');
+    t.eq(C.hasPclai('hg38'), false, 'not GRCh38');
+    t.eq(C.hasPclai(null), false, 'nor nothing');
+});
 await t.test('an unknown haplotype has no assembly', function () {
     t.isNull(C.assemblyFor('NOSUCHSAMPLE#1'), 'unknown sample');
     t.isNull(C.assemblyFor('HG00097#9'), 'unknown haplotype of a known sample');

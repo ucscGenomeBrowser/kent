@@ -1517,6 +1517,37 @@ class CartCommands(CgiTest):
             self.eq("... the same answer again with the GenArk files under another name", ask(at_prefix) == here, True)
             self.has("... and none with that name set to where they are not", ask(at_no_prefix), absent)
 
+    def test_ancestry_of_an_assembly_that_is_not_a_genark_hub(self):
+        # CHM13 is hs1, which has no GenArk hub.  Its ancestry is a file in the
+        # assembly's own /gbdb directory, with the sequences named as the
+        # assembly names them and a "haplotype" column the GenArk files lack.
+        self.need("bedToBigBed")
+        at, cf = self.gbdb_at("gbdbOwnPclai")
+        own = os.path.join(at, "pgOwn", "hprcPclai")
+        os.makedirs(own)
+        fields = ("string chrom", "uint chromStart", "uint chromEnd", "string name", "uint score",
+                  "char[1] strand", "uint thickStart", "uint thickEnd", "uint reserved",
+                  "string haplotype", "string window", "string pca", "string centroid")
+        made = {"pclai.as": 'table pclai\n"ancestry"\n(\n%s)\n' % "".join('%s; "x"\n' % f for f in fields),
+                "pclai.sizes": "chr1\t1000\n",
+                "pclai.bed": "\t".join(("chr1", "100", "200", "", "900", ".", "100", "200", "238,160,255",
+                                        "CHM13/h0", "chr1_w0001", "(0.25,-1.5)", "(0.5,-1.25)")) + "\n"}
+        for name, text in made.items():
+            with open(os.path.join(at, name), "w") as fh:
+                fh.write(text)
+        subprocess.run([os.path.join(self.box, "loader", "bedToBigBed"), "-tab", "-type=bed9+4",
+                        "-as=" + os.path.join(at, "pclai.as"), os.path.join(at, "pclai.bed"),
+                        os.path.join(at, "pclai.sizes"), os.path.join(own, "pclai.bb")],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        spot = '{"windows":true,"spots":[{"id":"a","hap":"CHM13#0","acc":"%s","contig":"chr1","start":150,"end":160}]}'
+        out = post(cf, "pclai", spot % "pgOwn")
+        self.has("pclai: an assembly with a file of its own is read by its own sequence name", out,
+                 '"x":0.25,"y":-1.5,"conf":900')
+        self.has("... the window and the centroid from after the haplotype column", out,
+                 '"w":"chr1_w0001","x":0.25,"y":-1.5,"conf":900,"cx":0.5,"cy":-1.25')
+        self.has("... and an assembly without one has no ancestry", post(cf, "pclai", spot % "pgNone"),
+                 '"asked":1,"found":0')
+
     def test_a_conversion_with_gbdb_somewhere_else(self):
         # The sizes of both assemblies are read from the moved directory, and
         # the hub tells the browser to read the source's sequence there too.

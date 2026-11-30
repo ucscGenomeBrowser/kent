@@ -66,7 +66,7 @@ function pgrPclaiOn() {
 // the ancestry from; the plot needs at least one such row.
 function pgrPclaiSpot(r) {
     return (r && r.contig != null && r.start != null && r.end != null &&
-            r.db && /^GC[AF]_/.test(r.db)) ? r : null;
+            r.db && pg.hasPclai(r.db)) ? r : null;
 }
 
 function pgrPclaiReady() {
@@ -104,7 +104,7 @@ function pgrPclaiSpotOf(r) {
         info.push(["Role", r.isRepresentative ? "the hit's representative"
                                               : "carries the query"]);
     }
-    return {hap: r.hap, acc: r.db, contig: r.contig, start: r.start, end: r.end,
+    return {hap: r.hap, acc: pg.bareDb(r.db), contig: r.contig, start: r.start, end: r.end,
             rank: r.rank, info: info,
             // What the plot filters on.  "id" is this spot's own name: the same
             // haplotype can appear once per placement of a query that mapped to
@@ -589,8 +589,7 @@ function pgrMapqCell(r) {
 
 // The box picks this haplotype out in the ancestry plot.  Only a row the plot
 // can draw has one: GRCh38 has no pcLAI at all - it is a mosaic, not a sampled
-// haplotype - and CHM13 has none in assembly coordinates, so a box on either
-// could only ever do nothing.
+// haplotype - so a box on it could only ever do nothing.
 function pgrPickCell(r) {
     // A row aligned on request is not in the plot, which was given the table's
     // rows when it was drawn.

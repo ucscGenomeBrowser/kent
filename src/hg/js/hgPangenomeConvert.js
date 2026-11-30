@@ -198,15 +198,16 @@ function ancOn() {
 }
 
 // Put a "Show ancestry plot" button in `acts` and hand the plot one spot per
-// region that has pcLAI - an HPRC assembly - when there are at least two.
+// region that has pcLAI - an HPRC assembly or CHM13 - when there are at least two.
 // `asks` is one {role, hap, db, contig, start, end, url, anchor} per region.
 function ancPlot(acts, asks) {
     if (!ancOn() || !window.pangenomePlot) return null;
-    var plotted = asks.filter(function (a) { return a.db && /^GC[AF]_/.test(a.db); });
+    var plotted = asks.filter(function (a) { return a.db && pg.hasPclai(a.db); });
     if (plotted.length < 2) return null;
     var spots = plotted.map(function (a, i) {
         a.id = "a" + i;
-        return { id: a.id, hap: a.hap, acc: a.db, contig: a.contig, start: a.start, end: a.end,
+        return { id: a.id, hap: a.hap, acc: pg.bareDb(a.db), contig: a.contig, start: a.start,
+                 end: a.end,
                  coverage: null, placement: 0, placements: 1, url: a.url,
                  openId: a.anchor ? a.id : null,
                  info: [["Assembly", a.db], ["Region", fmtPos(a.contig, a.start, a.end)],
