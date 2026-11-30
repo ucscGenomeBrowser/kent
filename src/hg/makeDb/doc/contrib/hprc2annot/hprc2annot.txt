@@ -76,7 +76,8 @@ gh api repos/$R/contents/data_tables/annotation/segdups/segdups_hprc_r2_v1.1.ind
 #   declares the opposite haplotype for those accessions. The orchestrator
 #   hard-corrects the mapping so each file builds against the assembly whose
 #   sequences actually match (otherwise those bigBeds come out empty).
-# - Excluded sample: CHM13 (= hs1, no annotation data here). HG002 was excluded
+# - Excluded sample: CHM13 (= hs1, not a GenArk hub). Its PCLAI track is on hs1
+#   itself, from the chm13_coord files: doc/hs1/hprcPclai.txt. HG002 was excluded
 #   until 2026-11-25: hg002v1.1 names its sequences HG002#N#chrN, which its
 #   GenArk aliases did not have. Only PCLAI exists for it; see section 5f.
 # - HG00735 hap2 (GCA_018472765.3): the segdups source was computed on a different
