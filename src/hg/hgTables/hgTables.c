@@ -1966,6 +1966,28 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
     }
 }
 
+static boolean isTrackNamed(struct trackDb *tdb, char *name)
+/* Is tdb the track called name?  On a curated hub assembly such as hs1 the description pages
+ * name the track without the hub_<id>_ prefix the CGIs use, so accept that too. */
+{
+return sameString(tdb->track, name) || sameString(trackHubSkipHubName(tdb->track), name);
+}
+
+static struct trackDb *findLinkedTrack(char *name)
+/* Find the Table Browser track a link's hgta_track names, or NULL.  A container that is not
+ * listed itself (a superTrack) gives its first listed child. */
+{
+struct trackDb *tdb, *anc;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    if (isTrackNamed(tdb, name))
+        return tdb;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    for (anc = tdb->parent; anc != NULL; anc = anc->parent)
+        if (isTrackNamed(anc, name))
+            return tdb;
+return NULL;
+}
+
 void initGroupsTracksTables()
 /* Get list of groups that actually have something in them, prepare hashes
  * containing all tracks and all tables. Set global variables that correspond
@@ -1977,6 +1999,25 @@ cartTrackDbInit(cart, &fullTrackList, &fullGroupList, TRUE);
 fullTableToTdbHash = hashNew(0);
 rAddTablesToHash(fullTrackList, fullTableToTdbHash);
 curTrack = findSelectedTrack(fullTrackList, NULL, hgtaTrack);
+
+// A link that names a track but no group (e.g. hgta_track=$track on a track description page)
+// opens the track's own group, so the link does not need to know which group that is.
+if (cgiVarExists(hgtaTrack) && !cgiVarExists(hgtaGroup))
+    {
+    char *linkName = undupedTrackName(cart, hgtaTrack);
+    struct trackDb *linkTrack = findTrack(linkName, fullTrackList);
+    if (linkTrack == NULL)
+        {
+        linkTrack = findLinkedTrack(linkName);
+        if (linkTrack != NULL)
+            {
+            cartSetString(cart, hgtaTrack, linkTrack->track);
+            curTrack = linkTrack;
+            }
+        }
+    if (linkTrack != NULL && linkTrack->grp != NULL && findGroup(fullGroupList, linkTrack->grp))
+        cartSetString(cart, hgtaGroup, linkTrack->grp);
+    }
 
 // if there isn't a current track, then use the default group
 if (curTrack != NULL)
