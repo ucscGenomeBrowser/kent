@@ -117,7 +117,7 @@ char *excludeVars[] = { "submit", "Submit", "dirty", "hgt.reset",
             "hgt.contentType", "hgt.positionInput", "hgt.internal",
             "sortExp", "sortSim", "hideTracks", "ignoreCookie","dumpTracks",hgsMergeCart,"ctTest",
             "myVarShare", MYVARIANTS_ADD_CGI_VAR, MYVARIANTS_MANAGE_CGI_VAR,
-            MYVARIANTS_SEARCH_TERM_VAR,
+            MYVARIANTS_SEARCH_TERM_VAR, MYVARIANTS_TOKEN_VAR,
             NULL };
 
 boolean genomeIsRna = FALSE;    // is genome RNA instead of DNA
@@ -12107,7 +12107,11 @@ if (getUserName() == NULL)
  * search. */
 char *term = cgiOptionalString("search");
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL)
+    {
     term = cgiOptionalString(MYVARIANTS_SEARCH_TERM_VAR);
+    if (isNotEmpty(term) && termIsOnlyCoordinates(term))
+        term = NULL;
+    }
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL &&
     !termIsOnlyCoordinates(hgp->query))
     term = hgp->query;
@@ -12143,6 +12147,11 @@ static void myVariantsAddClientJson()
 char *userName = getUserName();
 if (userName == NULL)
     return;
+/* Every request that changes the user's annotations sends this back. */
+char *writeToken = myVariantsWriteToken(userName);
+if (writeToken != NULL)
+    jsonObjectAdd(jsonForClient, "myVariantsToken", newJsonString(writeToken));
+freeMem(writeToken);
 char *defaultProjectId = "";
 struct myVariantsProject *projects = myVariantsListProjects(userName), *proj;
 if (projects != NULL)

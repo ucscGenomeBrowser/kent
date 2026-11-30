@@ -1715,12 +1715,37 @@ else
     errAbort("Don't know how to handle %s output yet", output);
 }
 
+static boolean myVariantsTableIsMine(char *table)
+/* TRUE if table, a My Annotations track or table name, bare or as db.table, is
+ * one of the custom tracks this user has: their own project, or a project
+ * shared with them. */
+{
+char *bare = strrchr(table, '.');
+bare = (bare != NULL) ? bare + 1 : table;
+struct customTrack *ct;
+for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
+    {
+    if (ct->tdb == NULL || !isMyVariantsType(ct->tdb->type))
+        continue;
+    char *ctBare = (ct->dbTableName != NULL) ? strrchr(ct->dbTableName, '.') : NULL;
+    ctBare = (ctBare != NULL) ? ctBare + 1 : ct->dbTableName;
+    if (sameOk(ct->tdb->track, table) || sameOk(ct->dbTableName, table) || sameOk(ctBare, bare))
+        return TRUE;
+    }
+return FALSE;
+}
+
 boolean tableIsDenied(char *db, char *table)
 /* Return TRUE if table in db, or in the database named by a "db." prefix of table,
  * may not be used in the Table Browser. */
 {
 if (isEmpty(table) || isEmpty(db) || isCustomTrack(table))
     return FALSE;
+/* A My Annotations table holds one user's own data, and its name can reach other
+ * people, so it is readable only through the custom tracks the user has. */
+char *bareTable = strrchr(table, '.');
+if (isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
+    return !myVariantsTableIsMine(table);
 char *dot = strchr(table, '.');
 if (dot != NULL && !trackHubDatabase(db) && !isHubTrack(table))
     {

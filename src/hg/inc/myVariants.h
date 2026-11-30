@@ -67,6 +67,43 @@
 #define MYVARIANTS_DOWNLOAD_TRACK_VAR "myVarDownloadTrack"
 #define MYVARIANTS_DOWNLOAD_ALL "all"
 
+/* CGI and cart var carrying the write token.  Every request that changes a
+ * user's annotations, tracks or share links must carry the token
+ * myVariantsWriteToken makes for that user.  Listed in the excludeVars of the
+ * CGIs that read it, so it is never saved in the cart. */
+#define MYVARIANTS_TOKEN_VAR "myVarToken"
+
+/* hg.conf setting for the most projects one user may have, and its default.
+ * Each project is its own SQL table. */
+#define MYVARIANTS_MAX_PROJECTS_CFG "myVariants.maxProjects"
+#define MYVARIANTS_MAX_PROJECTS_DEFAULT 50
+
+char *myVariantsWriteToken(char *userName);
+/* Return the write token for userName: an HMAC of the login made with
+ * login.cookieSalt, so a page on another site cannot know it.  NULL if
+ * userName is empty or login.cookieSalt is not set.  Caller frees. */
+
+boolean myVariantsWriteTokenOk(char *userName, char *token);
+/* TRUE if token is the write token for userName.  NULL-safe. */
+
+boolean myVariantsRequestIsPost();
+/* TRUE if this CGI request came in as a POST, or was spoofed on the command
+ * line. */
+
+int myVariantsMaxProjects();
+/* Return the most projects one user may have. */
+
+boolean myVariantsAtProjectLimit(char *userName);
+/* TRUE if userName already has as many projects as allowed. */
+
+char *myVariantsProjectLimitMessage();
+/* Return the message that says the user has too many tracks.  Caller frees. */
+
+void myVariantsStripControlChars(char *s);
+/* Remove control characters other than tab, newline and carriage return from
+ * s, in place.  The page printers abort on some of them, so text a user saves
+ * goes through this first.  NULL-safe. */
+
 boolean isMyVariantsType(char *type);
 /* TRUE if type names the myVariants custom-track type. NULL-safe. */
 
@@ -74,7 +111,8 @@ boolean isMyVariantsTrack(char *trackName);
 /* TRUE if trackName is a myVariants custom track (own or shared). NULL-safe. */
 
 boolean isMyVariantsSharedTrack(char *trackName);
-/* TRUE if trackName is a myVariants shared custom track. NULL-safe. */
+/* TRUE if trackName is a myVariants shared custom track: the shared prefix
+ * followed by a share id. NULL-safe. */
 
 struct myVariants
 /* An item in a myVariants type track. */
@@ -181,7 +219,8 @@ struct myVariantsProject *myVariantsNewProject(char *userName, char *label,
  * there.  Returns the existing project when the label is already taken, so a
  * user cannot end up with two tracks they cannot tell apart.  Returns NULL if
  * userName is empty, label is empty or only whitespace, or the label is too
- * long.  retCreated, when not NULL, is set TRUE only for a project this call
+ * long, or the user is at myVariantsMaxProjects and the label is new.
+ * retCreated, when not NULL, is set TRUE only for a project this call
  * made, so a caller that means to alter the new project's table does not alter
  * one the user already had.  Caller frees with myVariantsProjectFreeList. */
 
@@ -231,16 +270,21 @@ boolean myVariantsDropProject(unsigned id, char *userName);
 
 int myVariantsCountForDb(char *dbTable, char *targetDb);
 /* Return how many annotations dbTable holds on targetDb.  0 if the table is
- * gone, which is how a project whose table was swept shows up. */
+ * gone. */
 
 
 struct myVariantsShare;
+char *myVariantsSharedTrackName(struct myVariantsShare *share);
+/* Return the track name a share draws as: MYVARIANTS_SHARED_TRACK_PREFIX and
+ * the share id.  The token is not in the name, so cart variables named for the
+ * track do not carry it into a saved session.  Caller frees. */
+
 struct myVariantsShare *myVariantsResolveSharedTrack(char *trackName, struct cart *cart);
-/* For a "myVariants_shared_*" custom-track name, look up and revalidate the
+/* For a "myVariants_shared_<id>" custom-track name, look up and revalidate the
  * share record from hgcentral.  Returns NULL if the track is not a shared
- * track, the cart does not hold the token, or the share has been revoked.  The
- * returned share carries the validated projectId and permission; callers
- * should use these, not any cart-supplied value, for authorization and
+ * track, the cart does not hold the share's token, or the share has been
+ * revoked.  The returned share carries the validated projectId and permission;
+ * callers should use these, not any cart-supplied value, for authorization and
  * scoping.  Caller frees with myVariantsShareFree.
  *
  * The token is the credential: anyone holding it may view the project, and may
@@ -282,12 +326,14 @@ void myVariantsAddTracks(struct customTrack **pCtList, struct cart *cart, char *
 boolean myVariantsHandleCtRemoval(struct customTrack *ct, struct cart *cart,
                                   char *database);
 /* Handle "Remove custom track" on a My Annotations track.  For an own track
- * this deletes the project: its share, its registry row and its table.  For a
- * shared track it drops the acceptance so the recipient stops seeing it, and
- * leaves the owner's data alone.  Returns TRUE when ct was a My Annotations
- * track and this function handled the cart cleanup, so the caller must skip
- * its own.  The confirmation is the caller's job; by the time we are here the
- * user has agreed. */
+ * this deletes the project: its share, its registry row and its table.  That
+ * needs the write token in the cart, so a link from another site cannot do it;
+ * without the token the project is left alone with a warning.  For a shared
+ * track it drops the acceptance so the recipient stops seeing it, and leaves
+ * the owner's data alone.  Returns TRUE when ct was a My Annotations track and
+ * this function handled the cart cleanup, so the caller must skip its own.  The
+ * confirmation is the caller's job; by the time we are here the user has
+ * agreed. */
 
 struct slPair *myVariantsGetDbCounts(char *userName);
 /* Return a list of assemblies this user has annotations on, each val an item

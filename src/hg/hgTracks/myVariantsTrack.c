@@ -342,6 +342,21 @@ for (cv = customVals; cv != NULL; cv = cv->next)
 return NULL;
 }
 
+static void stripItemControlChars(struct myVariants *item, struct slPair *customVals)
+/* Remove control characters from the text typed into an annotation and from
+ * customVals, the custom field values.  A shared track can be edited by someone
+ * other than its owner, and the owner's pages must still draw. */
+{
+myVariantsStripControlChars(item->name);
+myVariantsStripControlChars(item->description);
+myVariantsStripControlChars(item->mouseover);
+myVariantsStripControlChars(item->ref);
+myVariantsStripControlChars(item->alt);
+struct slPair *cv;
+for (cv = customVals; cv != NULL; cv = cv->next)
+    myVariantsStripControlChars((char *)cv->val);
+}
+
 static boolean hasTabOrNewline(char *s)
 /* TRUE if s contains \t, \n, or \r. */
 {
@@ -600,12 +615,12 @@ if (userName == NULL)
     return;
     }
 
-/* This command runs mysql commands so require the hgsids match to prevent CSRF. */
-char *suppliedHgsid = cgiOptionalString("hgsid");
-char *expectedHgsid = cartSessionId(cart);
-if (isEmpty(suppliedHgsid) || isEmpty(expectedHgsid)
-    || !sameString(suppliedHgsid, expectedHgsid))
-    errAbort("session token missing or invalid");
+/* This command writes to the database, so it must be a POST that carries the
+ * write token only this user's own pages have. */
+if (!myVariantsRequestIsPost()
+    || !myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR)))
+    errAbort("This request did not come from one of your own pages.  Reload the page "
+        "and try again.");
 
 /* Parse out command into local variables.  The JSON payload is everything past
  * the command and track name, taken verbatim: it carries user text that may hold
@@ -663,6 +678,10 @@ if (isNotEmpty(hideFieldName))
                 "changed in another window.  Reload the page and try again.", hideFieldName);
         hFreeConn(&conn);
         myVariantsProjectFreeList(&proj);
+        /* The page reads this to tell a done hide from a warning. */
+        jsInline("// START myVarFieldHidden\n");
+        jsInline("var myVarFieldHidden = true;\n");
+        jsInline("// END myVarFieldHidden\n");
         }
     else
         hUserAbort("This track has no field named \"%s\" to hide.", hideFieldName);
@@ -782,6 +801,7 @@ AllocVar(item);
 
 if (!item)
     return;
+stripItemControlChars(item, NULL);
 char *textProblem = itemTextProblem(item, NULL);
 if (textProblem != NULL)
     hUserAbort("%s", textProblem);
@@ -870,6 +890,8 @@ if (extraFieldsJson && extraFieldsJson->type == jsonList)
 /* The project owns the table the annotation goes in, and is created here when
  * the user asked for a new one. */
 struct myVariantsProject *proj = projectForSaveFromJson(userName, json);
+if (proj == NULL && myVariantsAtProjectLimit(userName))
+    hUserAbort("%s", myVariantsProjectLimitMessage());
 if (proj == NULL)
     errAbort("Could not open a track to save this annotation in.");
 char *tableName = proj->dbTable;
@@ -908,7 +930,9 @@ if (extraFieldsJson && extraFieldsJson->type == jsonList)
                 dyStringFree(&alterSql);
                 }
             }
-        slPairAdd(&item->customFields, cfName, cloneString(cfValue));
+        char *cleanValue = cloneString(cfValue);
+        myVariantsStripControlChars(cleanValue);
+        slPairAdd(&item->customFields, cfName, cleanValue);
         }
     slReverse(&item->customFields);
     }
@@ -1070,7 +1094,22 @@ if (sameString(dest, MYVARIANTS_NEW_PROJECT))
 else if (isAllDigits(dest))
     destProj = myVariantsProjectForUser(userName, sqlUnsigned(dest));
 if (destProj == NULL)
+    {
+    if (sameString(dest, MYVARIANTS_NEW_PROJECT) && isNotEmpty(newLabel)
+        && myVariantsAtProjectLimit(userName))
+        {
+        /* This runs before any of the page exists, so the message goes to the
+         * page's own warning box. */
+        char *message = myVariantsProjectLimitMessage();
+        char *encoded = htmlEncode(message);
+        char *literal = javaScriptLiteralEncode(encoded);
+        jsInlineF("warn('%s');\n", literal);
+        freeMem(literal);
+        freeMem(encoded);
+        freeMem(message);
+        }
     return;
+    }
 if (sameString(destProj->dbTable, srcTable))
     {
     myVariantsProjectFreeList(&destProj);
@@ -1405,6 +1444,7 @@ char *framesProblem = exonFramesProblem(item);
 if (framesProblem != NULL)
     return refuseItemEdit(trackName, framesProblem, &item, &customVals);
 
+stripItemControlChars(item, customVals);
 char *textProblem = itemTextProblem(item, customVals);
 if (textProblem != NULL)
     return refuseItemEdit(trackName, textProblem, &item, &customVals);
@@ -1470,7 +1510,9 @@ if (errCatchStart(errCatch))
 errCatchEnd(errCatch);
 if (errCatch->gotError)
     {
-    safef(problem, sizeof problem, "%s  The annotation is unchanged.",
+    /* A SQL error quotes the whole statement, which can be longer than problem
+     * holds, and safef aborts rather than cut it short. */
+    safef(problem, sizeof problem, "%.300s  The annotation is unchanged.",
         errCatch->message->string);
     errCatchFree(&errCatch);
     return refuseItemEdit(trackName, problem, &item, &customVals);
@@ -1710,23 +1752,35 @@ if (isEmpty(userName))
 struct myVariantsProject *projects = myVariantsListProjects(userName), *proj;
 if (projects == NULL)
     return;
-/* These edits write to the database, so they need a matching hgsid, as the
- * API writes do.  Without one the pending variables are dropped. */
-char *suppliedHgsid = cgiOptionalString("hgsid");
-boolean hgsidOk = isNotEmpty(suppliedHgsid) && sameOk(suppliedHgsid, cartSessionId(cart));
-struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
+/* These edits write to the database, so they need the write token, which the
+ * details page and the settings page send with them.  It can arrive in the cart
+ * rather than the request, because a popup's settings reach the cart first.
+ * Without it the pending variables are dropped. */
+boolean tokenOk = myVariantsWriteTokenOk(userName,
+    cartOptionalString(cart, MYVARIANTS_TOKEN_VAR));
+struct sqlConnection *conn = NULL;
 for (proj = projects; proj != NULL; proj = proj->next)
     {
     char *trackName = myVariantsProjectTrackName(proj);
-    if (!hgsidOk)
+    char idVar[256], renameVar[256];
+    safef(idVar, sizeof idVar, "%s_id", trackName);
+    safef(renameVar, sizeof renameVar, "%s.projectLabel", trackName);
+    /* Most pages carry no edit, and then there is nothing to do. */
+    boolean hasEdit = cartVarExists(cart, idVar);
+    if (!hasEdit && !cartVarExists(cart, renameVar))
+        continue;
+    if (!tokenOk)
         {
-        char varName[256];
-        safef(varName, sizeof varName, "%s.projectLabel", trackName);
-        cartRemove(cart, varName);
-        clearItemFieldVars(trackName);
+        cartRemove(cart, renameVar);
+        if (hasEdit)
+            clearItemFieldVars(trackName);
         continue;
         }
     applyPendingRename(proj, trackName);
+    if (!hasEdit)
+        continue;
+    if (conn == NULL)
+        conn = hAllocConn(CUSTOM_TRASH);
     if (sqlTableExists(conn, proj->dbTable))
         myVariantsEditOrDelete(trackName, conn, proj->dbTable);
     }
@@ -2669,10 +2723,23 @@ jsonWriteObjectEnd(jw);
 apiSuccess(jw);
 }
 
+static void requireWriteRequest(char *userName)
+/* Call apiError (does not return) unless this is a POST that carries the write
+ * token for userName.  A page on another site can make the browser send the
+ * login cookie, but cannot know the token. */
+{
+if (!myVariantsRequestIsPost())
+    apiError(405, "this request has to be a POST");
+if (!myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR)))
+    apiError(403, "this request did not come from one of your own pages; reload the page "
+        "and try again");
+/* Every CGI variable lands in the cart, and these handlers can write the cart
+ * back. */
+cartRemove(cart, MYVARIANTS_TOKEN_VAR);
+}
+
 static boolean isStateChangingShareAction(char *action)
-/* Returns TRUE for actions that modify the share table.  Those require an
- * hgsid match to defend against CSRF; read-only actions don't, because the
- * response only goes to the originating cookie-bearing browser. */
+/* Returns TRUE for actions that modify the share table. */
 {
 return sameString(action, "createShare") || sameString(action, "revokeShare")
     || sameString(action, "setSharePermission");
@@ -2714,18 +2781,8 @@ char *userName = getUserName();
 if (userName == NULL)
     apiError(401, "not logged in");
 
-/* CSRF protection for state-changing actions: require the request to carry
- * an hgsid matching the user's session.  An attacker page can fire requests
- * with the user's cookies but cannot read or guess the session id, so this
- * blocks cross-site forgery of share creation/revocation. */
 if (isStateChangingShareAction(action))
-    {
-    char *suppliedHgsid = cgiOptionalString("hgsid");
-    char *expectedHgsid = cartSessionId(cart);
-    if (isEmpty(suppliedHgsid) || isEmpty(expectedHgsid)
-        || !sameString(suppliedHgsid, expectedHgsid))
-        apiError(403, "session token missing or invalid");
-    }
+    requireWriteRequest(userName);
 
 struct sqlConnection *conn = hConnectCentral();
 
@@ -2889,20 +2946,8 @@ char *userName = getUserName();
 if (userName == NULL)
     apiError(401, "not logged in");
 
-/* CSRF protection for the actions that write: an attacker page can fire a
- * request carrying the user's cookies but cannot read the session id, so a
- * write has to name a session that already exists.
- *
- * What this compares is not two independent values - cartSessionId comes from
- * this same hgsid - so read it as a test of whether the id resolved.  cartNew
- * mints a fresh session for an id it cannot find, and that new id is what comes
- * back here, so a missing or stale hgsid mismatches and a real one matches. */
 if (!sameString(action, "getProjects"))
-    {
-    char *suppliedHgsid = cgiOptionalString("hgsid");
-    if (isEmpty(suppliedHgsid) || !sameOk(suppliedHgsid, cartSessionId(cart)))
-        apiError(403, "session token missing or invalid");
-    }
+    requireWriteRequest(userName);
 
 /* Every answer carries the project list, and a count is per assembly. */
 char *db = cgiOptionalString("db");
@@ -2927,6 +2972,8 @@ else if (sameString(action, "createProject"))
         apiError(400, "missing required parameter: " MYVARIANTS_PROJECT_LABEL_VAR);
     boolean created = FALSE;
     struct myVariantsProject *proj = myVariantsNewProject(userName, label, &created);
+    if (proj == NULL && myVariantsAtProjectLimit(userName))
+        apiError(400, myVariantsProjectLimitMessage());
     if (proj == NULL)
         apiError(400, "could not make a track with that name");
     if (created)
@@ -3071,19 +3118,26 @@ void myVariantsProcessSharedEdits()
 char *userName = getUserName();
 if (userName == NULL)
     return;
-struct hashEl *shareVars = cartFindPrefix(cart, MYVAR_SHARED_CART_PREFIX);
+/* A pending edit is a set of variables named for the track, among them
+ * <track>_id.  Finding them by name needs no database query. */
+struct hashEl *editVars = cartFindPrefix(cart, MYVARIANTS_SHARED_TRACK_PREFIX);
 struct hashEl *el;
-for (el = shareVars; el != NULL; el = el->next)
+boolean tokenOk = myVariantsWriteTokenOk(userName,
+    cartOptionalString(cart, MYVARIANTS_TOKEN_VAR));
+for (el = editVars; el != NULL; el = el->next)
     {
-    /* The suffix of a cart variable name is whatever the request said it was, so
-     * check it before it goes into a buffer. */
-    char *token = el->name + strlen(MYVAR_SHARED_CART_PREFIX);
-    if (!myVariantsIsShareToken(token))
+    if (!endsWith(el->name, "_id"))
         continue;
-    char trackName[512];
-    safef(trackName, sizeof(trackName), MYVARIANTS_SHARED_TRACK_PREFIX "%s", token);
+    /* The rest of a cart variable name is whatever the request said it was, so
+     * check it before it goes into a buffer. */
+    char trackName[128];
+    int nameLen = strlen(el->name) - strlen("_id");
+    if (nameLen >= sizeof(trackName))
+        continue;
+    safencpy(trackName, sizeof(trackName), el->name, nameLen);
+    if (!isMyVariantsSharedTrack(trackName))
+        continue;
 
-    /* Check if there's a pending edit for this shared track */
     char varName[256];
     safef(varName, sizeof(varName), "%s_%s", trackName, "id");
     char *idString = cloneString(cartOptionalString(cart, varName));
@@ -3111,10 +3165,15 @@ for (el = shareVars; el != NULL; el = el->next)
         }
 
     /* Revalidate via hgcentral so revoked/downgraded shares can't write. */
-    struct myVariantsShare *liveShare = myVariantsResolveSharedTrack(trackName, cart);
-    char *tableName = myVariantsShareDbTable(liveShare);
-    if (cancelled || liveShare == NULL
-        || liveShare->permission != MYVAR_PERM_READWRITE || isEmpty(tableName))
+    struct myVariantsShare *liveShare = NULL;
+    char *tableName = NULL;
+    if (!cancelled && tokenOk)
+        {
+        liveShare = myVariantsResolveSharedTrack(trackName, cart);
+        tableName = myVariantsShareDbTable(liveShare);
+        }
+    if (liveShare == NULL || liveShare->permission != MYVAR_PERM_READWRITE
+        || isEmpty(tableName))
         {
         /* Drop the whole submission rather than leaving it queued.  A refused
          * edit that stayed in the cart would be applied by a later request once
@@ -3128,16 +3187,27 @@ for (el = shareVars; el != NULL; el = el->next)
     /* Apply field edits.  The share names one project, and a project is one
      * table, so tableName is the whole of what a recipient can reach. */
     struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
-    applyItemEdits(trackName, conn, tableName, id);
+    char *problem = applyItemEdits(trackName, conn, tableName, id);
     hFreeConn(&conn);
     freeMem(tableName);
     myVariantsShareFree(&liveShare);
+    if (problem != NULL)
+        {
+        /* This runs before any of the page exists, so the message goes to the
+         * page's own warning box, as it does for the owner's own edits. */
+        char *encoded = htmlEncode(problem);
+        char *literal = javaScriptLiteralEncode(encoded);
+        jsInlineF("warn('%s');\n", literal);
+        freeMem(literal);
+        freeMem(encoded);
+        freeMem(problem);
+        }
     /* A field whose value failed validation leaves its variable behind, so
      * sweep the rest of the submission instead of carrying it to a later
      * request. */
     clearItemFieldVars(trackName);
     }
-hashElFreeList(&shareVars);
+hashElFreeList(&editVars);
 }
 
 boolean myVariantsTrackEnabled()

@@ -91,7 +91,8 @@ static boolean measureTiming = FALSE;
 /* Global variables */
 struct cart *cart;
 struct hash *oldVars = NULL;
-char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn", NULL};
+char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn",
+    MYVARIANTS_TOKEN_VAR, NULL};
 char *database = NULL;
 char *organism = NULL;
 struct customTrack *ctList = NULL;
@@ -795,6 +796,11 @@ if (assemblyMenu)
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" NAME=\"mainForm\">\n",
            hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
 cartSaveSession(cart);
+/* Deleting a My Annotations track drops its table, which needs the write token. */
+char *writeToken = myVariantsWriteToken(getUserName());
+if (writeToken != NULL)
+    cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+freeMem(writeToken);
 
 if (assemblyMenu)
     {
@@ -1098,17 +1104,7 @@ for (ct = ctList; ct != NULL; ct = ct->next)
     /* myVariants tracks are backed by a per-user SQL table, not the CT
      * file, so dropping them from ctList alone isn't enough -- the next
      * page load regenerates the CT entry from the database.  Delegate
-     * the type-specific cleanup. */
-    if (isMyVariantsType(ct->tdb->type)
-        && !sameOk(cgiOptionalString("hgsid"), cartSessionId(cart)))
-        {
-        /* Dropping a project's table cannot be undone, so this one needs the
-         * session id in the request and not just the cookie. */
-        warn("Ignoring a request to remove %s that did not come from this "
-             "session.  Use the Remove button on the track's page.",
-             ct->tdb->shortLabel);
-        continue;
-        }
+     * the type-specific cleanup, which also checks the write token. */
     myVariantsHandleCtRemoval(ct, cart, database);
     slRemoveEl(&ctList, ct);
     }

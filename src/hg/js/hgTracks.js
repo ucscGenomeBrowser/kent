@@ -670,6 +670,30 @@ var myVariants = {
     // built, and it is never built for a user who is not logged in.
     formEle: null,
 
+    parseRange: function(spec) {
+        // parseBedRange, except that the made-up sequence of multi-region view
+        // is not a place an annotation can go.
+        let range = parseBedRange(spec);
+        if (range && (range.chrom === "multi" || range.chrom === "virt"))
+            return null;
+        return range;
+    },
+
+    writeToken: function() {
+        // The token every request that changes the user's annotations has to
+        // carry. The server puts it in the page for a logged-in user.
+        return (typeof hgTracks !== 'undefined' && hgTracks.myVariantsToken)
+               ? hgTracks.myVariantsToken : "";
+    },
+
+    postBody: function() {
+        // A POST body holding the write token, for a request that changes
+        // something. The token goes in the body so it stays out of server logs.
+        let body = new URLSearchParams();
+        body.append("myVarToken", myVariants.writeToken());
+        return body;
+    },
+
     projects: function() {
         // The user's projects, each with its track name and its own custom
         // field lists. A project is a track, so this is also the track list.
@@ -928,7 +952,7 @@ var myVariants = {
         let syncPositionFields = function() {
             let posInput = form.querySelector("#positionRange");
             if (!posInput) return null;
-            let range = parseBedRange(posInput.value);
+            let range = myVariants.parseRange(posInput.value);
             posInput.style.borderColor = range ? "" : "#a00";
             // Scope to the form: the hgTracks ideogram image also has id="chrom".
             let chrom = form.querySelector("#chrom");
@@ -1067,6 +1091,9 @@ var myVariants = {
         // What to do once a lookup has filled the form, when something was
         // waiting on it. A save that hits a term instead of a position sets this.
         let lookupDone = null;
+        // Counts lookups, so the answer to an older one that comes back late
+        // cannot fill the form after a newer one.
+        let lookupSeq = 0;
         // The type a lookup switched the form to, and the type before it, so a
         // typed position can put the reader's own type back.
         let lookupType = null;
@@ -1203,6 +1230,7 @@ var myVariants = {
             if (!term) { return; }
             lookedUpTerm = term;
             lookupDone = onDone;
+            let seq = ++lookupSeq;
             // The warn box accumulates, so a third lookup otherwise shows the two
             // earlier errors stacked over the form. Start each one clean.
             if (typeof hideWarnBox === "function") { hideWarnBox(); }
@@ -1214,6 +1242,8 @@ var myVariants = {
             fetch(url, {method: "GET", credentials: "same-origin"})
             .then(function(resp) { return resp.json(); })
             .then(function(res) {
+                if (seq !== lookupSeq)
+                    return;
                 document.body.style.cursor = "";
                 if (btn) { btn.disabled = false; }
                 if (!res || res.error) {
@@ -1234,6 +1264,8 @@ var myVariants = {
                 applyMatch(res);
             })
             .catch(function(err) {
+                if (seq !== lookupSeq)
+                    return;
                 document.body.style.cursor = "";
                 if (btn) { btn.disabled = false; }
                 lookupDone = null;
@@ -1686,8 +1718,12 @@ var myVariants = {
                 hideBtn.title = "Hide this custom field (data preserved, can be restored later)";
                 hideBtn.style.cssText = "border:1px solid #ccc; background:#f5f5f5; color:#888; font-size:11px; cursor:pointer; padding:1px 6px; border-radius:3px;";
                 hideBtn.addEventListener("click", function() {
+                    if (hideBtn.disabled)
+                        return;
                     if (!confirm("Hide the '" + existingName + "' field? Data will be preserved but the field will no longer appear."))
                         return;
+                    // A second click while this one is out would send the hide twice.
+                    hideBtn.disabled = true;
                     // Send ALTER TABLE CHANGE COLUMN request to rename with
                     // _hidden_ prefix.  The field is a column on one project's
                     // table, so the request has to say which project.
@@ -1697,11 +1733,15 @@ var myVariants = {
                     let hideUrl = "../cgi-bin/hgTracks?hgt_doJsCommand=" +
                         encodeURIComponent("myVariants myVariants " + JSON.stringify(hideReq)) +
                         "&hgt.trackImgOnly=1&hgt.ideogramToo=1&hgsid=" + getHgsid() + "&db=" + getDb();
-                    fetch(hideUrl, { method: "POST", credentials: "same-origin" })
+                    fetch(hideUrl, { method: "POST", body: myVariants.postBody(),
+                                     credentials: "same-origin" })
                     .then(function(resp) { return resp.text(); })
                     .then(function(html) {
-                        // A refused hide comes back as an error page, not an image.
-                        if (!scrapeVariable(html, "hgTracks")) {
+                        // The server says a hide is done in so many words. A
+                        // refused one comes back as an error page or a page
+                        // with a warning.
+                        if (!scrapeVariable(html, "myVarFieldHidden")) {
+                            hideBtn.disabled = false;
                             let stripped = {};
                             stripJsEmbedded(html, false, stripped);
                             if (!stripped.warnMsg)
@@ -1732,6 +1772,7 @@ var myVariants = {
                             });
                     })
                     .catch(function(err) {
+                        hideBtn.disabled = false;
                         alert("Error hiding field: " + err.message);
                     });
                 });
@@ -2181,16 +2222,16 @@ var myVariants = {
     managerProjects: [],
     managerChanged: false,
 
-    projectApiUrl: function(action, params) {
+    projectApiUrl: function(action) {
         // A track manager request. Every action needs db, since a count is per
-        // assembly, and hgsid, since the writes are checked against the session.
-        let url = "../cgi-bin/hgTracks?" + "myVarProjectCmd=" + encodeURIComponent(action) +
-                  "&db=" + getDb() + "&hgsid=" + getHgsid();
-        Object.keys(params).forEach(function(key) {
-            url += "&" + key + "=" + encodeURIComponent(params[key]);
-        });
-        return url;
+        // assembly.
+        return "../cgi-bin/hgTracks?" + "myVarProjectCmd=" + encodeURIComponent(action) +
+               "&db=" + getDb() + "&hgsid=" + getHgsid();
     },
+
+    // TRUE while a track manager request is out, so a second click on create,
+    // rename or delete does not send it again.
+    managerBusy: false,
 
     showManagerProblem: function(message) {
         // Say what went wrong, in the manager when it is open and in the page's
@@ -2208,11 +2249,22 @@ var myVariants = {
     projectApiCall: function(action, params, onDone) {
         // Run one track manager request and hand its answer to onDone. Every
         // answer carries the whole project list, so the page's own copy is
-        // replaced here: it is what the form's Track dropdown reads.
+        // replaced here: it is what the form's Track dropdown reads. The
+        // request is a POST with the write token, which the actions that change
+        // something require.
+        if (myVariants.managerBusy)
+            return;
+        myVariants.managerBusy = true;
         myVariants.showManagerProblem("");
-        fetch(myVariants.projectApiUrl(action, params), {credentials: "same-origin"})
+        let body = myVariants.postBody();
+        Object.keys(params).forEach(function(key) {
+            body.append(key, params[key]);
+        });
+        fetch(myVariants.projectApiUrl(action),
+              {method: "POST", body: body, credentials: "same-origin"})
         .then(function(response) { return response.json(); })
         .then(function(data) {
+            myVariants.managerBusy = false;
             if (!data || data.error) {
                 myVariants.showManagerProblem(data && data.error ? data.error
                                               : "The request failed.");
@@ -2225,6 +2277,7 @@ var myVariants = {
             onDone(data);
         })
         .catch(function(error) {
+            myVariants.managerBusy = false;
             myVariants.showManagerProblem("Error: " + error.message);
         });
     },
@@ -2502,7 +2555,9 @@ var myVariants = {
                 });
                 return;
             }
-            alert(bedRangeProblem(typed));
+            alert(bedRangeProblem(typed) ||
+                  "A position in multi-region view is not on one sequence. " +
+                  "Write the position as chr1:1000-2000.");
             if (posInput) { posInput.focus(); }
             return;
         }
@@ -2631,9 +2686,25 @@ var myVariants = {
     // "save" saves it without asking, "skip" does not offer. Unset asks.
     searchSavePrefKey: "myVariants_searchSavePref",
 
-    // The last search saved without asking, so a reload of the same page does
-    // not save it again.
-    lastAutoSavedKey: "myVariants_lastAutoSaved",
+    // The search the user just typed into the position box of this tab. Only
+    // that search is saved without asking: a link from elsewhere that opens on
+    // a position is offered, never saved. It is used up by the save.
+    typedSearchKey: "myVariants_typedSearch",
+
+    isOnlyCoordinates: function(term) {
+        // TRUE for a plain position, which is a place to go, not a thing to
+        // save. A gnomAD-style variant (chr1-123-A-G) names a change and is kept.
+        let pos = term.replace(/,/g, "");
+        return [canonicalRangeExp, gbrowserRangeExp, lengthRangeExp, bedRangeExp,
+                sqlRangeExp, singleBaseExp, gnomadRangeExp].some(function(re) {
+            return re.test(pos);
+        });
+    },
+
+    noteTypedSearch: function(term) {
+        // Remember that the user typed this search here, for showSearchNote.
+        try { sessionStorage.setItem(myVariants.typedSearchKey, term); } catch (e) { /* storage blocked */ }
+    },
 
     removeSearchSaveBox: function() {
         // Take down the save offer or the saved note of the last search.
@@ -2741,16 +2812,17 @@ var myVariants = {
         .then(function(res) {
             if (!res || res.error || seq !== myVariants.searchNoteSeq)
                 return;
-            if (pref !== "save") {
+            // Saved without asking only when the user typed this search here.
+            // Used up either way, so a reload does not save it a second time.
+            let typed = null;
+            try {
+                typed = sessionStorage.getItem(myVariants.typedSearchKey);
+                sessionStorage.removeItem(myVariants.typedSearchKey);
+            } catch (e) { typed = null; }
+            if (pref !== "save" || typed !== term) {
                 myVariants.showSearchSavePrompt(term);
                 return;
             }
-            let saveId = getDb() + ":" + hgTracks.chromName + ":" + hgTracks.winStart + ":" + term;
-            let lastSaved = null;
-            try { lastSaved = sessionStorage.getItem(myVariants.lastAutoSavedKey); } catch (e) { lastSaved = null; }
-            if (lastSaved === saveId)
-                return;
-            try { sessionStorage.setItem(myVariants.lastAutoSavedKey, saveId); } catch (e) { /* private mode */ }
             myVariants.saveSearchedTerm(term);
         })
         .catch(function(err) {
@@ -2880,6 +2952,7 @@ var myVariants = {
 
         fetch(url, {
             method: "POST",
+            body: myVariants.postBody(),
             credentials: "same-origin"
         })
         .then(response => {
@@ -2892,20 +2965,28 @@ var myVariants = {
             hideLoadingImage(loadingId);
             document.body.style.cursor = "";
             myVariants.setSubmitEnabled(true);
-            // A server-side abort comes back as a 200 carrying an error page rather
-            // than an image. updateImgAndMap strips it with debug on, which alerts the
-            // whole page, so strip it here to show the message alone and leave the
-            // dialog open to correct the input.
-            if (!scrapeVariable(html, "hgTracks")) {
+            // The server sends newItemPos only once the annotation is saved. A
+            // refused save comes back as a 200 carrying an error page, or as the
+            // image with a warning when the login has expired. updateImgAndMap
+            // strips an error page with debug on, which alerts the whole page, so
+            // strip it here to show the message alone and leave the dialog open
+            // to correct the input.
+            if (!scrapeVariable(html, "newItemPos")) {
                 let stripped = {};
                 stripJsEmbedded(html, false, stripped);
                 if (!stripped.warnMsg)
                     warn("Could not create the annotation. Please try again.");
                 return;
             }
-            myVariants.handleCreateSuccess(html, data);
-            if (onSaved)
-                onSaved();
+            // The annotation is saved from here on. A failure while redrawing
+            // must not say otherwise, or the user saves it a second time.
+            try {
+                myVariants.handleCreateSuccess(html, data);
+                if (onSaved)
+                    onSaved();
+            } catch (err) {
+                console.error("myVariants: redraw after a save failed:", err);
+            }
         })
         .catch(error => {
             hideLoadingImage(loadingId);
@@ -3087,7 +3168,7 @@ var myVariants = {
         // A region the position box cannot read, a multi-region selection for
         // one, leaves the form on the current view.
         let form = myVariants.formEle;
-        let range = parseBedRange(options.position);
+        let range = myVariants.parseRange(options.position);
         if (!form || !range || !form.setPositionFields)
             return;
         form.setPositionFields(range.chrom, range.start, range.end);
@@ -7685,8 +7766,15 @@ function deleteCustomTrack (trackName) {
     var xhttp = new XMLHttpRequest();
     // this cannot be asyncronous, as users can click quickly here and the hgCustom calls above cannot run in parallel
     // since we store custom tracks as a text file, not mysql tables
-    xhttp.open("GET", url, false);
-    xhttp.send();
+    // A POST, because removing a My Annotations track needs the write token in the body.
+    xhttp.open("POST", url, false);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    var body = (typeof myVariants !== 'undefined') ? myVariants.postBody().toString() : "";
+    xhttp.send(body);
+    if (xhttp.status !== 200) {
+        alert("Could not remove the track (HTTP " + xhttp.status + "). Please try again.");
+        return false;
+    }
     removeCustomTrackCells(trackName);
     return true;
 }
@@ -7831,6 +7919,13 @@ var popUp = {
         // I fixed just such a bug in the code that handles refSeq.
         // See commit daf92c0f9eb331ea60740e6802aabd241d4be363.
         var changedVars = varHashChanges(allVars,popUp.saveAllVars);
+        // hgTracks applies a My Annotations rename only with the write token,
+        // which never changes and so is not among the changed vars.
+        if (typeof myVariants !== 'undefined' && myVariants.writeToken() &&
+                Object.keys(changedVars).some(function(name) {
+                    return name.startsWith("myVariants_");
+                }))
+            changedVars.myVarToken = myVariants.writeToken();
          // DEBUG Examples:
         //debugDumpFormCollection("saveAllVars", popUp.saveAllVars);
         //debugDumpFormCollection("allVars", allVars);
@@ -8866,11 +8961,16 @@ var imageV2 = {
             var mvSearchTerm = null;
             if (this.id === "goButton")
                 mvSearchTerm = myVariants.pickedSearchTerm || genomePos.get().trim();
+            // A plain position is a place to go, not something to save.
+            if (mvSearchTerm && myVariants.isOnlyCoordinates(mvSearchTerm))
+                mvSearchTerm = null;
+            if (mvSearchTerm)
+                myVariants.noteTypedSearch(mvSearchTerm);
             myVariants.pickedSearchTerm = null;
             myVariants.pendingSearchTerm = null;
             // A new search takes down the last one's offer, so it cannot be
             // clicked while the new view is still loading.
-            if (mvSearchTerm !== null)
+            if (this.id === "goButton")
                 myVariants.showSearchNote("");
             // With many tracks an in-place update becomes a page reload, which
             // reads the term from here instead.

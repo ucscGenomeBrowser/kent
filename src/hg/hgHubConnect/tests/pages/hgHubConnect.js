@@ -287,14 +287,17 @@ async function selectRow(p, fullPath) {
     await clickInRow(p, fullPath, 'input.dt-select-checkbox');
 }
 
-async function deleteSelected(p, gone) {
+async function deleteSelected(p, gone, confirms) {
     // Press "Delete selected", say yes to any question, and wait until every path
     // in gone has left the file table. Returns the text of every alert the page
     // showed. An alert means the page refused, so then it returns without waiting.
+    // When confirms is an array, the text of every question asked is added to it.
     const alerts = [];
     const answer = (d) => {
         if (d.type() === 'alert') {
             alerts.push(d.message());
+        } else if (d.type() === 'confirm' && confirms) {
+            confirms.push(d.message());
         }
         return d.accept();
     };

@@ -1718,6 +1718,19 @@ function myVariantsShareApiUrl(action, params) {
     return url;
 }
 
+function myVariantsSharePost(action, params) {
+    // Send a share request that changes something. It has to be a POST that
+    // carries the write token the page was given.
+    let tokenField = document.getElementById("shareWriteToken");
+    let body = new URLSearchParams();
+    body.append("myVarToken", tokenField ? tokenField.value : "");
+    Object.keys(params).forEach(function(key) {
+        body.append(key, params[key]);
+    });
+    return fetch(myVariantsShareApiUrl(action, null),
+                 { method: "POST", body: body, credentials: "same-origin" });
+}
+
 function myVariantsShareRender(content, s) {
     // Show the track's one share link: the URL with a Copy link, a View/Edit
     // dropdown, the date it was made, and Revoke.
@@ -1822,7 +1835,7 @@ function myVariantsShareCreate() {
     let permission = document.querySelector('input[name="sharePerm"]:checked').value;
     let params = { track: trackField.value, permission: permission };
 
-    fetch(myVariantsShareApiUrl("createShare", params), { credentials: "same-origin" })
+    myVariantsSharePost("createShare", params)
     .then(function(response) { return response.json(); })
     .then(function(data) {
         if (data.error) {
@@ -1837,8 +1850,7 @@ function myVariantsShareCreate() {
 }
 
 function myVariantsShareRevoke(token) {
-    fetch(myVariantsShareApiUrl("revokeShare", { shareToken: token }),
-          { credentials: "same-origin" })
+    myVariantsSharePost("revokeShare", { shareToken: token })
     .then(function(response) { return response.json(); })
     .then(function(data) {
         if (data.error) {
@@ -1853,8 +1865,7 @@ function myVariantsShareRevoke(token) {
 }
 
 function myVariantsShareSetPermission(token, permission) {
-    fetch(myVariantsShareApiUrl("setSharePermission", { shareToken: token, permission: permission }),
-          { credentials: "same-origin" })
+    myVariantsSharePost("setSharePermission", { shareToken: token, permission: permission })
     .then(function(response) { return response.json(); })
     .then(function(data) {
         if (data.error)

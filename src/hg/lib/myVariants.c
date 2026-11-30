@@ -14,6 +14,7 @@
 #include "htmshell.h"
 #include "hui.h"
 #include "hVarSubst.h"
+#include "hmac.h"
 
 /* In the order the add dialog and the details page list them. */
 char *myVariantsItemTypes[] = { "snv", "cnv", "transcript", "regulatory", "primer", "other" };
@@ -110,9 +111,88 @@ return trackName != NULL && startsWith(MYVARIANTS_TRACK_PREFIX, trackName);
 }
 
 boolean isMyVariantsSharedTrack(char *trackName)
-/* TRUE if trackName is a myVariants shared custom track. NULL-safe. */
+/* TRUE if trackName is a myVariants shared custom track: the shared prefix
+ * followed by a share id. NULL-safe. */
 {
-return trackName != NULL && startsWith(MYVARIANTS_SHARED_TRACK_PREFIX, trackName);
+if (trackName == NULL || !startsWith(MYVARIANTS_SHARED_TRACK_PREFIX, trackName))
+    return FALSE;
+char *id = trackName + strlen(MYVARIANTS_SHARED_TRACK_PREFIX);
+return isNotEmpty(id) && strlen(id) <= 9 && isAllDigits(id);
+}
+
+char *myVariantsWriteToken(char *userName)
+/* Return the write token for userName: an HMAC of the login made with
+ * login.cookieSalt, so a page on another site cannot know it.  NULL if
+ * userName is empty or login.cookieSalt is not set.  Caller frees. */
+{
+char *salt = cfgOption(CFG_LOGIN_COOKIE_SALT);
+if (isEmpty(userName) || isEmpty(salt))
+    return NULL;
+struct dyString *dy = dyStringCreate("myVariants:%s", userName);
+char *token = hmacSha256(salt, dyStringContents(dy));
+dyStringFree(&dy);
+return token;
+}
+
+boolean myVariantsWriteTokenOk(char *userName, char *token)
+/* TRUE if token is the write token for userName.  NULL-safe. */
+{
+if (isEmpty(token))
+    return FALSE;
+char *expected = myVariantsWriteToken(userName);
+boolean ok = (expected != NULL && sameString(expected, token));
+freeMem(expected);
+return ok;
+}
+
+boolean myVariantsRequestIsPost()
+/* TRUE if this CGI request came in as a POST, or was spoofed on the command
+ * line. */
+{
+return cgiWasSpoofed() || sameOk(getenv("REQUEST_METHOD"), "POST");
+}
+
+int myVariantsMaxProjects()
+/* Return the most projects one user may have. */
+{
+char *setting = cfgOption(MYVARIANTS_MAX_PROJECTS_CFG);
+if (isEmpty(setting) || !isAllDigits(setting) || strlen(setting) > 9)
+    return MYVARIANTS_MAX_PROJECTS_DEFAULT;
+return atoi(setting);
+}
+
+boolean myVariantsAtProjectLimit(char *userName)
+/* TRUE if userName already has as many projects as allowed. */
+{
+struct myVariantsProject *projects = myVariantsListProjects(userName);
+boolean atLimit = slCount(projects) >= myVariantsMaxProjects();
+myVariantsProjectFreeList(&projects);
+return atLimit;
+}
+
+void myVariantsStripControlChars(char *s)
+/* Remove control characters other than tab, newline and carriage return from
+ * s, in place.  The page printers abort on some of them, so text a user saves
+ * goes through this first.  NULL-safe. */
+{
+if (s == NULL)
+    return;
+char *in, *out = s;
+for (in = s; *in != 0; in++)
+    {
+    unsigned char c = (unsigned char)*in;
+    if (c >= 0x20 || c == '\t' || c == '\n' || c == '\r')
+        *out++ = *in;
+    }
+*out = 0;
+}
+
+char *myVariantsProjectLimitMessage()
+/* Return the message that says the user has too many tracks.  Caller frees. */
+{
+struct dyString *dy = dyStringCreate("You already have %d annotation tracks, which is the "
+    "most allowed.  Delete one you no longer need, then try again.", myVariantsMaxProjects());
+return dyStringCannibalize(&dy);
 }
 
 static int *exonFramesFromString(char *s, unsigned blockCount)
@@ -546,9 +626,10 @@ return dyStringCannibalize(&dbName);
 static char *encodeUserNameForIdentifier(char *userName)
 /* Return a SQL-identifier-safe encoding of userName.  Alphanumeric and
  * underscore characters are kept verbatim; every other byte becomes _XX where
- * XX is its lowercase two-digit hex value.  This keeps the encoding
- * deterministic, reversible, and free of collisions for distinct inputs that
- * differ only by special characters.  Caller frees. */
+ * XX is its lowercase two-digit hex value.  Two logins can encode the same way
+ * ("a.b" and "a_2eb"), so the encoding only makes a table recognizable; the
+ * random suffix myVariantsNewTableName adds is what makes it unique.  Caller
+ * frees. */
 {
 if (isEmpty(userName))
     return cloneString("");
@@ -581,7 +662,14 @@ char *encoded = encodeUserNameForIdentifier(userName);
  * unique; the random suffix does that.  So truncating it is safe. */
 if (strlen(encoded) > MYVARIANTS_ENCODED_USER_MAXLEN)
     encoded[MYVARIANTS_ENCODED_USER_MAXLEN] = 0;
+/* A suffix of digits alone would make the table of a user whose login is
+ * "shared" look like a shared track, myVariants_shared_<share id>. */
 char *key = makeRandomKey(32);
+while (isAllDigits(key))
+    {
+    freeMem(key);
+    key = makeRandomKey(32);
+    }
 struct dyString *dy = dyStringCreate(MYVARIANTS_TRACK_PREFIX "%s_%s", encoded, key);
 freeMem(encoded);
 freeMem(key);
@@ -637,14 +725,21 @@ struct myVariantsProject *myVariantsNewProject(char *userName, char *label,
 {
 if (retCreated != NULL)
     *retCreated = FALSE;
+char *cleanLabel = cloneString(label);
+myVariantsStripControlChars(cleanLabel);
+label = cleanLabel;
 if (isEmpty(userName) || isEmpty(skipLeadingSpaces(label))
     || strlen(label) > MYVARIANTS_LABEL_MAXLEN)
+    {
+    freeMem(cleanLabel);
     return NULL;
+    }
 
 struct sqlConnection *central = hConnectCentral();
 if (!sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
     {
     hDisconnectCentral(&central);
+    freeMem(cleanLabel);
     return NULL;
     }
 /* Two projects with the same label would draw two tracks a user cannot tell
@@ -653,7 +748,15 @@ struct myVariantsProject *found = myVariantsProjectByLabelOnConn(central, userNa
 if (found != NULL)
     {
     hDisconnectCentral(&central);
+    freeMem(cleanLabel);
     return found;
+    }
+/* Each project is a table, so the number of them has a ceiling. */
+if (myVariantsAtProjectLimit(userName))
+    {
+    hDisconnectCentral(&central);
+    freeMem(cleanLabel);
+    return NULL;
     }
 
 char *shardDb = myVariantsGetDatabaseForUser(userName);
@@ -684,6 +787,7 @@ hDisconnectCentral(&central);
 freeMem(shardDb);
 freeMem(tableName);
 freeMem(dbTable);
+freeMem(cleanLabel);
 return created;
 }
 
@@ -811,14 +915,18 @@ boolean myVariantsRenameProject(unsigned id, char *userName, char *label)
  * track name are untouched, so visibility and the other per-track cart
  * variables survive a rename. */
 {
-if (isEmpty(userName) || isEmpty(skipLeadingSpaces(label)))
-    return FALSE;
-struct sqlConnection *central = hConnectCentral();
+char *cleanLabel = cloneString(label);
+myVariantsStripControlChars(cleanLabel);
 boolean ok = FALSE;
-if (sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
-    ok = myVariantsProjectRename(central, id, userName, label);
-myVariantsForgetProjects();
-hDisconnectCentral(&central);
+if (isNotEmpty(userName) && isNotEmpty(skipLeadingSpaces(cleanLabel)))
+    {
+    struct sqlConnection *central = hConnectCentral();
+    if (sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
+        ok = myVariantsProjectRename(central, id, userName, cleanLabel);
+    myVariantsForgetProjects();
+    hDisconnectCentral(&central);
+    }
+freeMem(cleanLabel);
 return ok;
 }
 
@@ -845,7 +953,7 @@ if (proj == NULL || !sameString(proj->userName, userName))
 char *dbTable = cloneString(proj->dbTable);
 myVariantsProjectFreeList(&proj);
 if (sqlTableExists(central, MYVARIANTS_SHARE_TABLE))
-    myVariantsRevokeSharesForProject(central, id, userName);
+    myVariantsRevokeSharesForProject(central, id);
 boolean ok = myVariantsProjectDeleteRow(central, id, userName);
 myVariantsForgetProjects();
 hDisconnectCentral(&central);
@@ -865,28 +973,43 @@ return ok;
 
 int myVariantsCountForDb(char *dbTable, char *targetDb)
 /* Return how many annotations dbTable holds on targetDb.  0 if the table is
- * gone, which is how a project whose table was swept shows up. */
+ * gone. */
 {
 if (isEmpty(dbTable) || isEmpty(targetDb))
     return 0;
+/* A missing table makes the query fail, which reads as a count of 0.  One
+ * query, because this runs for every project on every page. */
 struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
 int count = 0;
-if (sqlTableExists(conn, dbTable))
+char query[512];
+sqlSafef(query, sizeof(query), "SELECT count(*) FROM %s WHERE db='%s'", dbTable, targetDb);
+struct sqlResult *sr = sqlGetResultExt(conn, query, NULL, NULL);
+if (sr != NULL)
     {
-    char query[512];
-    sqlSafef(query, sizeof(query), "SELECT count(*) FROM %s WHERE db='%s'", dbTable, targetDb);
-    count = sqlQuickNum(conn, query);
+    char **row = sqlNextRow(sr);
+    if (row != NULL && row[0] != NULL)
+        count = sqlSigned(row[0]);
+    sqlFreeResult(&sr);
     }
 hFreeConn(&conn);
 return count;
 }
 
+char *myVariantsSharedTrackName(struct myVariantsShare *share)
+/* Return the track name a share draws as: MYVARIANTS_SHARED_TRACK_PREFIX and
+ * the share id.  The token is not in the name, so cart variables named for the
+ * track do not carry it into a saved session.  Caller frees. */
+{
+struct dyString *dy = dyStringCreate(MYVARIANTS_SHARED_TRACK_PREFIX "%u", share->id);
+return dyStringCannibalize(&dy);
+}
+
 struct myVariantsShare *myVariantsResolveSharedTrack(char *trackName, struct cart *cart)
-/* For a "myVariants_shared_*" custom-track name, look up and revalidate the
+/* For a "myVariants_shared_<id>" custom-track name, look up and revalidate the
  * share record from hgcentral.  Returns NULL if the track is not a shared
- * track, the cart does not hold the token, or the share has been revoked.  The
- * returned share carries the validated projectId and permission; callers
- * should use these, not any cart-supplied value, for authorization and
+ * track, the cart does not hold the share's token, or the share has been
+ * revoked.  The returned share carries the validated projectId and permission;
+ * callers should use these, not any cart-supplied value, for authorization and
  * scoping.  Caller frees with myVariantsShareFree.
  *
  * The token is the credential: anyone holding it may view the project, and may
@@ -895,23 +1018,22 @@ struct myVariantsShare *myVariantsResolveSharedTrack(char *trackName, struct car
  * variables when a user loads somebody else's saved session - a session must
  * not pass the credential on. */
 {
-if (isEmpty(trackName) || !isMyVariantsSharedTrack(trackName))
+if (cart == NULL || !isMyVariantsSharedTrack(trackName))
     return NULL;
-char *token = trackName + strlen(MYVARIANTS_SHARED_TRACK_PREFIX);
-if (!myVariantsIsShareToken(token))
-    return NULL;
-char cartVar[256];
-safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", token);
-if (cart == NULL || !cartVarExists(cart, cartVar))
-    return NULL;
+unsigned id = sqlUnsigned(trackName + strlen(MYVARIANTS_SHARED_TRACK_PREFIX));
 struct sqlConnection *conn = hConnectCentral();
-if (!sqlTableExists(conn, MYVARIANTS_SHARE_TABLE))
-    {
-    hDisconnectCentral(&conn);
-    return NULL;
-    }
-struct myVariantsShare *share = myVariantsGetShareByToken(conn, token);
+struct myVariantsShare *share = NULL;
+if (sqlTableExists(conn, MYVARIANTS_SHARE_TABLE))
+    share = myVariantsGetShareById(conn, id);
 hDisconnectCentral(&conn);
+if (share == NULL)
+    return NULL;
+/* The id is in the track name for anyone to read, so it grants nothing.  The
+ * token in the cart is what says this session was given the link. */
+char cartVar[256];
+safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", share->shareToken);
+if (!cartVarExists(cart, cartVar))
+    myVariantsShareFree(&share);
 return share;
 }
 
@@ -1128,20 +1250,15 @@ if (cart != NULL)
         char *token = el->name + strlen(MYVAR_SHARED_CART_PREFIX);
         if (!myVariantsIsShareToken(token))
             continue;
-        char trackName[512];
-        safef(trackName, sizeof(trackName), MYVARIANTS_SHARED_TRACK_PREFIX "%s", token);
-        struct myVariantsShare *share = myVariantsResolveSharedTrack(trackName, cart);
-        if (share == NULL)
-            continue;
-        /* The owner already sees the project as their own track. */
-        if (isNotEmpty(userName) && sameString(share->ownerUser, userName))
-            {
-            myVariantsShareFree(&share);
-            continue;
-            }
         struct sqlConnection *central = hConnectCentral();
+        struct myVariantsShare *share = NULL;
+        if (sqlTableExists(central, MYVARIANTS_SHARE_TABLE))
+            share = myVariantsGetShareByToken(central, token);
+        /* The owner already sees the project as their own track. */
+        if (share != NULL && isNotEmpty(userName) && sameString(share->ownerUser, userName))
+            myVariantsShareFree(&share);
         struct myVariantsProject *shared = NULL;
-        if (sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
+        if (share != NULL && sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
             shared = myVariantsProjectById(central, share->projectId);
         hDisconnectCentral(&central);
         if (shared == NULL)
@@ -1152,6 +1269,7 @@ if (cart != NULL)
         int count = myVariantsCountForDb(shared->dbTable, genomeDb);
         if (count > 0)
             {
+            char *trackName = myVariantsSharedTrackName(share);
             struct dyString *shortLabel = dyStringCreate("%s's %s",
                 share->ownerUser, shared->label);
             struct dyString *longLabel = dyStringCreate("Shared annotations: %s (from %s)",
@@ -1160,6 +1278,7 @@ if (cart != NULL)
                 dyStringContents(shortLabel), dyStringContents(longLabel), genomeDb, count);
             dyStringFree(&shortLabel);
             dyStringFree(&longLabel);
+            freeMem(trackName);
             slAddHead(&added, ct);
             }
         myVariantsProjectFreeList(&shared);
@@ -1190,10 +1309,14 @@ if (isEmpty(trackName))
 
 if (isMyVariantsSharedTrack(trackName))
     {
-    char *token = trackName + strlen(MYVARIANTS_SHARED_TRACK_PREFIX);
-    char cartVar[256];
-    safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", token);
-    cartRemove(cart, cartVar);
+    struct myVariantsShare *share = myVariantsResolveSharedTrack(trackName, cart);
+    if (share != NULL)
+        {
+        char cartVar[256];
+        safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", share->shareToken);
+        cartRemove(cart, cartVar);
+        myVariantsShareFree(&share);
+        }
     cartRemove(cart, trackName);
     return TRUE;
     }
@@ -1202,6 +1325,16 @@ char *userName = getUserName();
 struct myVariantsProject *proj = myVariantsFindProject(userName, trackName);
 if (proj == NULL)
     return FALSE;
+/* Dropping a project's table cannot be undone, so the request has to carry the
+ * write token that only this user's own pages have. */
+if (!myVariantsWriteTokenOk(userName, cartOptionalString(cart, MYVARIANTS_TOKEN_VAR)))
+    {
+    warn("The track \"%s\" was not removed, because the request did not come from "
+        "one of your own pages.  Use the Remove button on the track's settings page.",
+        proj->label);
+    myVariantsProjectFreeList(&proj);
+    return TRUE;
+    }
 myVariantsDropProject(proj->id, userName);
 myVariantsProjectFreeList(&proj);
 cartRemove(cart, trackName);
@@ -1294,11 +1427,22 @@ if (retHidden != NULL)
 if (isEmpty(dbTable))
     return;
 
-/* The table can be gone when the project was deleted in another window. */
+/* The table can be gone when the project was deleted in another window.  The
+ * query then fails, which reads as no fields.  One query, because this runs for
+ * every project on every page. */
 struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
 struct slName *allFields = NULL;
-if (sqlTableExists(conn, dbTable))
-    allFields = sqlListFields(conn, dbTable);
+char query[512];
+sqlSafef(query, sizeof(query), "SHOW COLUMNS FROM %s", dbTable);
+struct sqlResult *sr = sqlGetResultExt(conn, query, NULL, NULL);
+if (sr != NULL)
+    {
+    char **row;
+    while ((row = sqlNextRow(sr)) != NULL)
+        slNameAddHead(&allFields, row[0]);
+    sqlFreeResult(&sr);
+    slReverse(&allFields);
+    }
 hFreeConn(&conn);
 if (allFields == NULL)
     return;

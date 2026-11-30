@@ -1359,6 +1359,7 @@ if (row != NULL)
             && (userName == NULL || !sameString(sessionOwner, userName)))
             {
             cartRemoveLike(cart, MYVAR_SHARED_CART_PREFIX "*");
+            cartRemove(cart, MYVARIANTS_TOKEN_VAR);
             }
         }
     else
