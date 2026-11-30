@@ -1,0 +1,67 @@
+# 2026-11-30 Claude max: PCLAI local ancestry for HPRC Release 2 haplotypes, hs1
+#            Same track as hg38 hprcPclai (see doc/hg38/hprcPclai.txt for the
+#            format notes, display choices and known issues), built from the
+#            authors' CHM13-coordinate files instead of the GRCh38 ones. Not a
+#            liftOver of the hg38 track. Alpha only, as on hg38. refs #36394
+
+mkdir -p /hive/data/genomes/hs1/bed/hprcPclai
+cd /hive/data/genomes/hs1/bed/hprcPclai
+
+# 463 BEDs, same 231 samples x 2 haplotypes + CHM13 as the GRCh38 index.
+curl -sL https://raw.githubusercontent.com/human-pangenomics/hprc_intermediate_assembly/refs/heads/main/data_tables/annotation/pclai/pclai_v1.1_chm13_coord_local_hprc_r2.index.csv \
+  -o pclai_v1.1_chm13_coord_local_hprc_r2.index.csv
+~/kent/src/hg/makeDb/scripts/hprcPclai/hprcPclaiDownload.sh \
+  pclai_v1.1_chm13_coord_local_hprc_r2.index.csv bed > download.log 2>&1
+grep -c '^OK' download.log     # 463
+
+# Sanity checks, as on hg38: bed9+1, chr1..chr22 only, nothing outside the
+# chrom bounds or inverted.
+cat bed/*.bed | wc -l                                      # 11730331
+cat bed/*.bed | awk '{print NF}' | sort -u                 # 10
+cat bed/*.bed | cut -f1 | sort -u | wc -l                  # 22
+awk 'NR==FNR{sz[$1]=$2;next} !($1 in sz){nc++} $3>sz[$1]{over++} $2>=$3{inv++} \
+  END{print "nochrom",nc+0,"over",over+0,"inverted",inv+0}' \
+  /hive/data/genomes/hs1/chrom.sizes bed/*.bed             # all zero
+# Same thickStart off-by-one as the GRCh38 set; the converter fixes it.
+cat bed/*.bed | awk -F'\t' '$7!=$2{a++} $7==$2-1{b++} $8!=$3{c++} \
+  END{print a+0, b+0, c+0}'                                # 51200 51200 0
+cat bed/*.bed | cut -f10 | sort -u | wc -l                 # 4 centroids, as on hg38
+
+mkdir -p bb
+ls bed/*.bed | parallel -j 16 \
+  '~/kent/src/hg/makeDb/scripts/hprcPclai/hprcPclaiMakeBb.sh {} bb/{/.}.bb /hive/data/genomes/hs1/chrom.sizes' \
+  > convert.log 2> convert.err
+grep -c '^OK' convert.log                                  # 463
+awk '{s+=$3} END{print s}' convert.log                     # 11730331, no loss
+grep -h FIXED_THICKSTART convert.err | awk '{s+=$2} END{print s}'   # 51200
+
+# Reference panel for the details-page scatterplot, identical to the hg38 one.
+curl -sL https://raw.githubusercontent.com/AI-sandbox/hprc-pclai/main/reference_pca_metadata.tsv \
+  -o reference_pca_metadata.tsv
+~/kent/src/hg/makeDb/scripts/hprc2annot/hprc2annotMakePclaiRefPanel.py \
+  reference_pca_metadata.tsv pclaiRefPanel.json            # 3122 points, 21 populations
+
+mkdir -p /gbdb/hs1/hprcPclai
+cd /gbdb/hs1/hprcPclai
+ln -s /hive/data/genomes/hs1/bed/hprcPclai/bb/*.bb .
+ln -s /hive/data/genomes/hs1/bed/hprcPclai/pclaiRefPanel.json .
+
+# The default-on haplotypes are the hg38 list; checked that they are still mixed
+# on CHM13 coordinates (share of the second ancestry: NA19682.1 0.44, .2 0.44,
+# NA19776.1 0.39, HG01496.1 0.38, HG01150.2 0.39).
+#
+# Coverage for NA19682 hap 1: 2.57 of 2.90 Gb of autosome, 262 Mb of internal
+# gaps (hg38: 2.73 of 2.88 Gb, 65 Mb). The 27 gaps over 2 Mb add up to 140 Mb
+# and 94% of that lies in /gbdb/hs1/censat/censat.bb satellite arrays, which
+# CHM13 has in full and GRCh38 models only sparsely.
+
+# trackDb, generated; the 4th argument picks the coordinate label and the group
+# (hs1 has no "hprc" group, so varRep).
+cd /hive/data/genomes/hs1/bed/hprcPclai
+~/kent/src/hg/makeDb/scripts/hprcPclai/hprcPclaiMakeTrackDb.py \
+  pclai_v1.1_chm13_coord_local_hprc_r2.index.csv \
+  ~/kent/src/hg/makeDb/scripts/hprcPclai/hprcPclaiDefaultOn.txt hprcPclai.ra hs1
+cp hprcPclai.ra ~/kent/src/hg/makeDb/trackDb/human/hs1/
+# and "include hprcPclai.ra alpha" in human/hs1/trackDb.ra. Description page
+# human/hs1/hprcPclai.html is the hg38 page with the coordinate system, counts
+# and paths changed.
