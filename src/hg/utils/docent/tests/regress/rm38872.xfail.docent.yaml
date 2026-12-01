@@ -13,6 +13,8 @@
 # in git, so on a server without them the first check below fails, and that is an install
 # answer, not a regression:
 #     ls /usr/local/apache/htdocs/urw-fonts/Arimo-*
+# Re-run 2026-12-01 on hgwdev-max with 23cbe30f78f and freeTypeArimo=off: passes, so Arimo
+# is offered without the setting.
 #
 # The fixture is ~/public_html/docentFixtures/rm38872/: a bigBed with one item,
 # chr1:901-1000, named with twelve Ψ and nothing else, so the label is a wide strip of the
@@ -38,8 +40,6 @@ proof:
   - "assertion-only 2026-12-01 -- written with the fix"
   - "xfail 2026-12-01 -- genome-test fails step 2: no Arimo in the Font menu, 4bb54d99185 not built there yet"
   - "sandbox-ab 2026-12-01 -- hgwdev-max (with 4bb54d99185, freeTypeArimo=on) passes; the same script with textFont=Helvetica fails step 4: nothing is drawn in ct_rm38872psi_*"
-  - "sandbox 2026-12-01 -- hgwdev-max with 23cbe30f78f and freeTypeArimo=off passes: Arimo is offered without the setting"
-
 target: genome-test
 db: hg38
 position: chr1:1-1000
