@@ -217,11 +217,12 @@ return FALSE;
 }
 
 static boolean dropGcOnFly(struct trackDb *tdbList)
-/* Return TRUE if hgTracks leaves out the gcOnFly track: it is turned off in hg.conf,
- * or the assembly has a gc5Base track. */
+/* Return TRUE if hgTracks leaves out the gcOnFly track:
+ *  hg.conf switch removed 2026-11-30 always default ON,
+ *   this leaves this test to only if gc5Base of gc5BaseBw are present
+ */
 {
-return !cfgOptionBooleanDefault("gcOnTheFly", TRUE) ||
-    anyTableNamed(tdbList, "gc5Base") || anyTableNamed(tdbList, "gc5BaseBw");
+return anyTableNamed(tdbList, "gc5Base") || anyTableNamed(tdbList, "gc5BaseBw");
 }
 
 static struct finderGroup *groupTracks(struct trackDb *tdbList, struct grp *grpList,
