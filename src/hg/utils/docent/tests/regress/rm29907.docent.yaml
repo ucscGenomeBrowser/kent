@@ -22,6 +22,7 @@
 proof:
   - "xfail 2026-11-20 -- genome-test draws all 77 transcripts with the view's maxTrans at 1"
   - "sandbox-ab 2026-11-20 -- passes against hgwdev-markd built with the fix, fails against genome-test"
+  - "server-flip 2026-12-01 -- passes on genome-test since #29907 (caeac4a73b7) was pushed and installed there, having failed there as an xfail through the 2026-11-30 nightly"
 
 target: genome-test
 db: hg38
