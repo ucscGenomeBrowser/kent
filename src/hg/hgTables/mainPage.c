@@ -1342,6 +1342,7 @@ hPrintf("</TABLE>\n");
 		canSubtrackMerge ? " subtrack merge or intersection" : "n intersection");
 	}
     cgiMakeButton(hgtaDoTopSubmit, "Get output");
+    makeCurlButton(NULL);
     hPrintf(" ");
     if (isPositional || isWig)
 	{

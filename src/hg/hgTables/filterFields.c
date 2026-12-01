@@ -287,9 +287,10 @@ if (withGetButton)
     if (doGalaxy()) /* need form fields here and Galaxy so add step to Galaxy */
         cgiMakeButton(hgtaDoGalaxySelectedFields, "done with selections");
     else
+        {
         cgiMakeButton(hgtaDoPrintSelectedFields, "Get output");
-    //hPrintf(" ");
-    //cgiMakeButton(hgtaDoCurlSelected, "get curl command");
+        makeCurlButton(hgtaDoPrintSelectedFields);
+        }
     hPrintf(" ");
     cgiMakeButton(hgtaDoMainPage, "Cancel");
     hPrintf(" ");

@@ -842,6 +842,13 @@ RELEASE_GATES = {
                "simpleTracks.c and hgTracks.c call for each label.  Off, "
                "labels are the track's own, as before.  Not set in hgwdev's "
                "hg.conf."),
+        h("tableBrowserCurl", "flag", "hg/hgTables/curlCommand.c", default="FALSE",
+          role="gate", verified=True, ticket="33415",
+          note="Table Browser 'Download with curl' buttons, which show a curl "
+               "command for the current query (hgTables/curlCommand.c, read in "
+               "curlButtonEnabled()).  Also read in tableBrowserCaptchaSkip() "
+               "(hg/lib/cart.c): hgTables download requests with noCookie=1 skip "
+               "the captcha and get no cookie.  Turn it off to stop both."),
         h("recentSessions.enable", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="35736",
           note="Keep a list of the sessions a user has opened recently, and "
