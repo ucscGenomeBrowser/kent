@@ -1,0 +1,55 @@
+# #38872 (from the user report #38866) -- a Greek letter in an item label was left out of
+# the track image. The user's bigGenePred custom track named a pseudogene "His2AΨ:000007";
+# the image drew "His2A :000007".
+#
+# WHY. The labels are drawn with FreeType, which decodes the UTF-8 name correctly, but the
+# default font is URW Helvetica (n019003l.pfb), which has no Greek letters, so FreeType
+# finds no glyph for Ψ and draws nothing. 4bb54d99185 adds the Arimo font (same letter
+# widths as Helvetica, with Greek) to the Font menu. Fixing the default font is not part of
+# this; the user picks Arimo.
+#
+# INSTALL, NOT HG.CONF: since 23cbe30f78f Arimo is offered wherever its files are in
+# freeTypeDir (htdocs/urw-fonts); the hg.conf gate freeTypeArimo is gone. The files are not
+# in git, so on a server without them the first check below fails, and that is an install
+# answer, not a regression:
+#     ls /usr/local/apache/htdocs/urw-fonts/Arimo-*
+#
+# The fixture is ~/public_html/docentFixtures/rm38872/: a bigBed with one item,
+# chr1:901-1000, named with twelve Ψ and nothing else, so the label is a wide strip of the
+# one letter that matters. It is loaded as a custom track, like the user's.
+#
+# WHAT IS ASSERTED, and why pixels: the missing letter changes nothing in the page -- same
+# rows, same height, same item name in the map box. Only the image shows it.
+#
+#   1. The configure page offers Arimo. Without this check a build before 23cbe30f78f that
+#      lacks Arimo passes step 3: it falls back to the bitmap font, which draws each byte of
+#      Ψ as its own letter ("Î¨"), and that puts ink in the same column. Since 23cbe30f78f a
+#      missing font falls back to Helvetica instead, which inks nothing there.
+#   2. The label column is inked. Sampled at x 700 of the data image, inside the label and
+#      left of the item box. Measured on the sandbox 2026-12-01: Arimo inks x 637-735;
+#      Helvetica inks nothing left of x 737, where the item box starts; the bitmap fallback
+#      inks from x 667. So with Helvetica, i.e. the bug, the check fails with "nothing is
+#      drawn".
+#
+# NOT asserted: the MySQL half of #38872 (a plain-text BED custom track is stored in a latin1
+# table and read back double-encoded as "Î¨"). That needs a jksql.c change that has not
+# been made.
+proof:
+  - "assertion-only 2026-12-01 -- written with the fix"
+  - "xfail 2026-12-01 -- genome-test fails step 2: no Arimo in the Font menu, 4bb54d99185 not built there yet"
+  - "sandbox-ab 2026-12-01 -- hgwdev-max (with 4bb54d99185, freeTypeArimo=on) passes; the same script with textFont=Helvetica fails step 4: nothing is drawn in ct_rm38872psi_*"
+  - "sandbox 2026-12-01 -- hgwdev-max with 23cbe30f78f and freeTypeArimo=off passes: Arimo is offered without the setting"
+
+target: genome-test
+db: hg38
+position: chr1:1-1000
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&hgTracksConfigPage=configure"
+  - expect: {has: "select[name='textFont'] option[value='Arimo']"}
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr1:1-1000&textFont=Arimo&textSize=12&hgt.customText=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~max%2FdocentFixtures%2Frm38872%2Frm38872psi.ct.txt"
+  - expect:
+      noText: "Unable to open"
+      color: {track: "ct_rm38872psi_*", x: 700, wide: 10, is: "0,0,0"}
