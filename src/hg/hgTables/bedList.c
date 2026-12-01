@@ -440,6 +440,7 @@ if (doCt)
         cgiMakeButton(hgtaDoGetCustomTrackTb, "get custom track in table browser");
         hPrintf(" ");
         cgiMakeButton(hgtaDoGetCustomTrackFile, "get custom track in file");
+        makeCurlButton(hgtaDoGetCustomTrackFile);
         hPrintf("<BR>\n");
         cgiMakeButton(hgtaDoGetCustomTrackGb, "get custom track in genome browser");
         }
@@ -457,7 +458,10 @@ else
         printGreatSubmitButtons();
         }
     else
+        {
         cgiMakeButton(hgtaDoGetBed, "get BED");
+        makeCurlButton(hgtaDoGetBed);
+        }
     }
 if (!doGalaxy() && !doGreat())
     {

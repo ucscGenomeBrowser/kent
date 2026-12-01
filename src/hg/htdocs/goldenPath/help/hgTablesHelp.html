@@ -258,6 +258,13 @@ Click the <code>Get Output</code> button to display the results of the query. By
 Browser outputs the data from all fields in the selected table as tab-separated text on the screen. 
 See the <a href="#OutputFormats">Output formats</a> section for information on configuring the query
 output.</p>
+<p>
+To run the same query from a terminal or a script, click the <code>Download with curl</code> button
+instead. It shows a curl command that downloads the same data, with the filters, intersection and
+output options of the query. Output formats with an options page, e.g. BED or sequence, show that
+page first, with its own <code>Download with curl</code> button. If the query uses a custom track, a
+track hub or a list of identifiers or regions, the command contains the ID of your Genome Browser
+session. It then works only for a few days, and you should not share it with others.</p>
 <p> 
 <strong>Example:</strong><br> 
 Here is an example of a simple query that retrieves all the RefSeq Genes records in the position 

@@ -208,6 +208,9 @@ that overlap or the ones that don't.
 ### Step 6: Submit Your Query
   Click <button>Get output</button> to execute your query and view/download results.
   You can download results by entering a filename in the **output filename** field before clicking <button>Get output</button>.
+
+  To run the same query from a terminal or a script, click <button>Download with curl</button>.
+  It shows a curl command that downloads the same data.
   
   You can also click <button>Summary/statistics</button> to preview:
   

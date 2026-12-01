@@ -843,6 +843,24 @@ RELEASE_GATES = {
                "simpleTracks.c and hgTracks.c call for each label.  Off, "
                "labels are the track's own, as before.  Not set in hgwdev's "
                "hg.conf."),
+        h("tableBrowserCurl", "flag", "hg/hgTables/curlCommand.c", default="FALSE",
+          role="gate", verified=True, ticket="33415",
+          note="Table Browser 'Download with curl' buttons, which show a curl "
+               "command for the current query (hgTables/curlCommand.c, read in "
+               "curlButtonEnabled()).  Also read in tableBrowserCaptchaSkip() "
+               "(hg/lib/cart.c): hgTables download requests with noCookie=1 skip "
+               "the captcha and get no cookie.  Turn it off to stop both."),
+        h("db.binaryCharset", "flag", "hg/lib/jksql.c", default="FALSE",
+          role="gate", verified=True, ticket="38874",
+          note="Connect to MySQL with the 'binary' character set, so the "
+               "server stores and returns bytes without converting them.  "
+               "Read in sqlConnRemoteFillIn() for every connection.  Our "
+               "latin1 tables hold UTF-8 bytes; with the utf8mb4 default of "
+               "newer client libraries, letters missing from latin1 are "
+               "stored as '?' and non-ASCII searches fail with 'Illegal mix "
+               "of collations'.  Off, the client library's default is used.  "
+               "Turning it on needs the one-time fix of usernames stored "
+               "since v475 (#38872)."),
         h("recentSessions.enable", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="35736",
           note="Keep a list of the sessions a user has opened recently, and "

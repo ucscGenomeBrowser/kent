@@ -2322,6 +2322,72 @@ static boolean isUserAgentException()
 return botExceptionUserAgent();
 }
 
+/* Set when a Table Browser request skipped the captcha, see tableBrowserCaptchaSkip().
+ * Such a request gets no cookie and no new userDb row, and no new sessionDb row
+ * either unless it has a valid hgsid. */
+static boolean captchaSkippedNoStore = FALSE;
+static boolean captchaSkippedWithHgsid = FALSE;
+
+static boolean tableBrowserCaptchaSkip(char *cgi)
+/* With hg.conf tableBrowserCurl on, the curl commands of the Table Browser work without a
+ * captcha. They download data from hgTables, and an IP address is still slowed down by
+ * the bottleneck server. Return TRUE for such a request: one that has noCookie=1, names an
+ * output step and either has a valid hgsid, made by a browser that passed the captcha, or
+ * no hgsid and no custom track or hub. It gets no cookie: a cookie would let the client
+ * skip the captcha on every CGI. */
+{
+if (!sameWord(cgi, "/cgi-bin/hgTables") || !cfgOptionBooleanDefault("tableBrowserCurl", FALSE) ||
+    !cgiOptionalString("noCookie"))
+    return FALSE;
+// keep in sync with the steps of the "Download with curl" button in hgTables/curlCommand.c
+static char *outputSteps[] = {"hgta_doTopSubmit", "hgta_doPrintSelectedFields",
+    "hgta_doGenePredSequence", "hgta_doGenomicDna", "hgta_doGetBed",
+    "hgta_doGetCustomTrackFile"};
+boolean isOutput = FALSE, isSimple = TRUE;
+struct cgiVar *v;
+for (v = cgiVarList(); v != NULL; v = v->next)
+    {
+    char *val = (v->val != NULL ? v->val : "");
+    if (stringArrayIx(v->name, outputSteps, ArraySize(outputSteps)) >= 0)
+        isOutput = TRUE;
+    if (startsWith("hub", v->name) || startsWith("hgHubConnect", v->name) ||
+        startsWith("hgct_", v->name) || sameString("genome", v->name) ||
+        startsWith("hub_", val) || startsWith("ct_", val))
+        isSimple = FALSE;
+    }
+if (!isOutput)
+    return FALSE;
+
+char *ip = cgiRemoteAddr();
+char *table = cgiUsualString("hgta_table", "");
+char *hgsid = cgiOptionalString("hgsid");
+if (hgsid != NULL)
+    {
+    struct sqlConnection *conn = cartDefaultConnector();
+    struct cartDb *cdb = cartDbLoadFromId(conn, sessionDbTable(), hgsid);
+    cartDefaultDisconnector(&conn);
+    if (cdb == NULL)
+        return FALSE;
+    cartDbFree(&cdb);
+    fprintf(stderr, "CAPTCHASKIP_HGTABLES hgsid ip=%s table=%s\n", ip, table);
+    captchaSkippedWithHgsid = TRUE;
+    }
+else if (isSimple)
+    fprintf(stderr, "CAPTCHASKIP_HGTABLES noHgsid ip=%s table=%s\n", ip, table);
+else
+    return FALSE;
+captchaSkippedNoStore = TRUE;
+return TRUE;
+}
+
+static struct cartDb *unsavedCartDb()
+/* Return a cartDb with id 0 that is not in the database. Saving it updates no row. */
+{
+struct cartDb *cdb = emptyCartDb();
+cdb->sessionKey = cloneString("");
+return cdb;
+}
+
 void forceUserIdOrCaptcha(char *userId, boolean userIdFound, boolean fromCommandLine)
 /* print captcha if user did not sent a valid hguid cookie or a valid
  * cloudflare token. Allow certain IPs and user-agents. */
@@ -2411,6 +2477,10 @@ if (token)
         exit(0);
         }
 }
+
+// not when the hguid IP tracking asks for a captcha
+if (!cgiOptionalString("captcha") && tableBrowserCaptchaSkip(cgi))
+    return;
 
 printCaptcha();
 }
@@ -2693,12 +2763,26 @@ forceUserIdOrCaptcha(userId, userIdFound, fromCli);
 // we rely on the cookie being validated later, so if user requested to reset the cookie settings
 // load the settings after the captcha has been checked
 struct sqlConnection *conn = cartDefaultConnector();
-if ( cgiOptionalString("ignoreCookie") != NULL )
-    cart->userInfo = loadDb(conn, userDbTable(), NULL, &userIdFound);
+if (captchaSkippedNoStore)
+    {
+    // noCookie=1: no cookie and no new rows, see tableBrowserCaptchaSkip().
+    // With a valid hgsid, it reads and updates that session.
+    userIdFound = FALSE;
+    cart->userInfo = unsavedCartDb();
+    if (captchaSkippedWithHgsid)
+        cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    else
+        cart->sessionInfo = unsavedCartDb();
+    }
 else
-    cart->userInfo = loadDb(conn, userDbTable(), userId, &userIdFound);
+    {
+    if ( cgiOptionalString("ignoreCookie") != NULL )
+        cart->userInfo = loadDb(conn, userDbTable(), NULL, &userIdFound);
+    else
+        cart->userInfo = loadDb(conn, userDbTable(), userId, &userIdFound);
 
-cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    }
 
 /* Recent sessions come only from userDb.  Read them before cartParseOverHash
  * decodes userInfo->contents in place. */
@@ -3677,6 +3761,8 @@ void cartWriteCookie(struct cart *cart, char *cookieName)
  * a caller that has already closed the header block loses the cookie rather than printing
  * a Set-Cookie line into the page body, where it never did anything anyway. */
 {
+if (captchaSkippedNoStore)   // see tableBrowserCaptchaSkip()
+    return;
 char *domain = cfgVal("central.domain");
 if (sameWord("HTTPHOST", domain))
     {

@@ -23,6 +23,22 @@ else
     }
 }
 
+static char *getDownloadText()
+/* Return the help text of the button that sends the data, and of the curl button. */
+{
+if (curlButtonEnabled())
+    return
+"        <LI><B>Get output: </B>Submits a data query based on the specified \n"
+"        parameters and returns the output.</LI>\n"
+"        \n"
+"        <LI><B>Download with curl: </B>Shows a command line that downloads the \n"
+"        same data with curl, from a terminal or a script.</LI>\n";
+else
+    return
+"        <LI><B>Get output: </B>Submits a data query based on the specified \n"
+"        parameters and returns the output.</LI>\n";
+}
+
 void printMainHelp()
 /* Put up main page help info. */
 {
@@ -161,13 +177,12 @@ hPrintf(
 "        \n"
 "        </UL>\n"
 "        </LI>\n"
-"        <LI><B>Get output: </B>Submits a data query based on the specified \n"
-"        parameters and returns the output.</LI>\n"
+"%s"
 "        \n"
 "        <LI><B>Summary/statistics: </B>Displays statistics about the data \n"
 "        specified by the parameters.</LI>\n"
 "        \n"
 "        </UL>\n"
-, getGenomeSpaceText()
+, getGenomeSpaceText(), getDownloadText()
 );
 }

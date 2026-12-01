@@ -37,18 +37,125 @@ errAbort("FreeType not enabled. Install FreeType and recompile, or add freeType=
 return 0;
 }
 
-void ftText(struct memGfx *mg, int x, int y, Color color, 
+void ftText(struct memGfx *mg, int x, int y, Color color,
 	MgFont *font, char *text)
 {
 errAbort("FreeType not enabled. Install FreeType and recompile, or add freeType=off to hg.conf");
 }
 
-#else 
+void ftSetFallbackFonts(char **fontFiles, int count)
+{
+}
+
+#else
 #include <pthread.h>
 
 FT_Library    library;
 FT_Face       face;
 static char *loadedFile = NULL;  /* Font file the current face was built from. */
+
+/* Fallback fonts.  A character the chosen font has no glyph for, e.g. a Chinese character
+ * or a math symbol in Arimo or Helvetica, is drawn and measured with the first of these
+ * that has it.  A face is opened only when a character first needs it. */
+#define ftMaxFallbacks 8
+struct ftFallback
+    {
+    char *file;              /* Font file. */
+    FT_Face face;            /* NULL until first needed. */
+    boolean failed;          /* The file could not be opened, do not try again. */
+    FT_UInt width, height;   /* Pixel sizes last set on face. */
+    FT_Matrix matrix;        /* Transform last set on face. */
+    FT_Vector pen;
+    };
+static struct ftFallback ftFallbacks[ftMaxFallbacks];
+static int ftFallbackCount = 0;
+
+/* What was last asked of the chosen face, so a fallback face is set up the same way. */
+static FT_UInt ftCurWidth, ftCurHeight;
+static FT_Matrix ftCurMatrix = {0x10000L, 0, 0, 0x10000L};
+static FT_Vector ftCurPen = {0, 0};
+
+void ftSetFallbackFonts(char **fontFiles, int count)
+/* Set the font files tried, in order, for a character the chosen font lacks.  Call it
+ * after ftInitialize.  Files that do not exist are skipped when first needed. */
+{
+int i;
+for (i = 0; i < ftFallbackCount; i++)
+    if (ftFallbacks[i].face != NULL)
+        FT_Done_Face(ftFallbacks[i].face);
+for (i = 0; i < ftFallbackCount; i++)
+    freeMem(ftFallbacks[i].file);
+ZeroVar(&ftFallbacks);
+ftFallbackCount = 0;
+for (i = 0; i < count && ftFallbackCount < ftMaxFallbacks; i++)
+    ftFallbacks[ftFallbackCount++].file = cloneString(fontFiles[i]);
+}
+
+static void ftSetPixelSizes(FT_UInt width, FT_UInt height)
+/* Set the pixel size of the chosen face and remember it for the fallback faces. */
+{
+ftCurWidth = width;
+ftCurHeight = height;
+FT_Set_Pixel_Sizes(face, width, height);
+}
+
+static void ftSetTransform(FT_Matrix *matrix, FT_Vector *pen)
+/* Set the transform of the chosen face and remember it for the fallback faces. */
+{
+ftCurMatrix = *matrix;
+ftCurPen = *pen;
+FT_Set_Transform(face, matrix, pen);
+}
+
+static FT_Face ftFallbackFace(struct ftFallback *fb)
+/* Open the fallback face on first use and give it the chosen face's size and transform.
+ * NULL if the file cannot be opened. */
+{
+if (fb->failed)
+    return NULL;
+if (fb->face == NULL)
+    {
+    if ((FT_New_Face(library, fb->file, 0, &fb->face) != 0) || (fb->face == NULL)
+        || (FT_Select_Charmap(fb->face, FT_ENCODING_UNICODE) != 0))
+        {
+        if (fb->face != NULL)
+            FT_Done_Face(fb->face);
+        fb->face = NULL;
+        fb->failed = TRUE;
+        return NULL;
+        }
+    fb->width = fb->height = 0;
+    }
+if ((fb->width != ftCurWidth) || (fb->height != ftCurHeight))
+    {
+    FT_Set_Pixel_Sizes(fb->face, ftCurWidth, ftCurHeight);
+    fb->width = ftCurWidth;
+    fb->height = ftCurHeight;
+    }
+if (memcmp(&fb->matrix, &ftCurMatrix, sizeof ftCurMatrix) || memcmp(&fb->pen, &ftCurPen, sizeof ftCurPen))
+    {
+    FT_Set_Transform(fb->face, &ftCurMatrix, &ftCurPen);
+    fb->matrix = ftCurMatrix;
+    fb->pen = ftCurPen;
+    }
+return fb->face;
+}
+
+static FT_Face ftFaceForChar(unsigned long ch)
+/* The face that has a glyph for ch: the chosen one, else the first fallback that has it,
+ * else the chosen one again, which then draws its missing-glyph box or nothing. */
+{
+if ((ftFallbackCount == 0) || (FT_Get_Char_Index(face, ch) != 0))
+    return face;
+int i;
+for (i = 0; i < ftFallbackCount; i++)
+    {
+    FT_Face fbFace = ftFallbackFace(&ftFallbacks[i]);
+    if ((fbFace != NULL) && (FT_Get_Char_Index(fbFace, ch) != 0))
+        return fbFace;
+    }
+return face;
+}
 
 int ftInitialize(char *fontFile)
 {
@@ -328,6 +435,8 @@ while((ret = iconv(ourIconv, &text, &length, &newText,  &nLength)) < 0)
         *newText++ = '?';
         *newText++ = 0;
         }
+    else if (errno == EINVAL)  // the text ends inside a character, e.g. a measured prefix
+        break;
     else
         errAbort("iconv problem errno %d\n",errno);
     }
@@ -413,8 +522,9 @@ struct ftSizeTable *tbl = ftSizeTableFor(pixelSize);
 if (ch < ftCacheChars && tbl->advanceCached[ch])
     return tbl->advance[ch];
 
-FT_Load_Char( face, ch, ftLoadFlags() );
-long advance = face->glyph->advance.x;
+FT_Face chFace = ftFaceForChar(ch);
+FT_Load_Char( chFace, ch, ftLoadFlags() );
+long advance = chFace->glyph->advance.x;
 if (ch < ftCacheChars)
     {
     tbl->advance[ch] = advance;
@@ -438,9 +548,10 @@ struct ftGlyph *g = &tbl->glyph[ch];
 if (g->rendered)
     return g;
 
-if (FT_Load_Char( face, ch, FT_LOAD_RENDER | ftLoadFlags() ) != 0)
+FT_Face chFace = ftFaceForChar(ch);
+if (FT_Load_Char( chFace, ch, FT_LOAD_RENDER | ftLoadFlags() ) != 0)
     return NULL;
-FT_GlyphSlot slot = face->glyph;
+FT_GlyphSlot slot = chFace->glyph;
 g->width = slot->bitmap.width;
 g->rows = slot->bitmap.rows;
 g->left = slot->bitmap_left;
@@ -499,14 +610,15 @@ for(n = 0; n < length; n++)
             continue;
             }
         }
-    FT_GlyphSlot  slot = face->glyph;
+    FT_Face chFace = ftFaceForChar(sBuf[n]);
+    FT_GlyphSlot  slot = chFace->glyph;
     if (subPixel)
         {
         /* Load the outline without rasterizing, shift it by the part of a pixel the pen is
          * standing on, then rasterize, so the glyph lands where it really falls rather than
          * at the rounded position.  Shifting the outline rather than calling
          * FT_Set_Transform leaves the matrix ftTextInBox set alone. */
-        error = FT_Load_Char( face, sBuf[n], ftLoadFlags() );
+        error = FT_Load_Char( chFace, sBuf[n], ftLoadFlags() );
         if (!error)
             {
             if (slot->format == FT_GLYPH_FORMAT_OUTLINE)
@@ -515,7 +627,7 @@ for(n = 0; n < length; n++)
             }
         }
     else
-        error = FT_Load_Char( face, sBuf[n], FT_LOAD_RENDER | ftLoadFlags() );
+        error = FT_Load_Char( chFace, sBuf[n], FT_LOAD_RENDER | ftLoadFlags() );
     if (!error)
         {
         /* The blitters read the rows packed.  FreeType usually hands them over that way
@@ -550,8 +662,8 @@ if (height > 0)
     matrix.yy = (FT_Fixed)(1 * 0x10000L) ;
     pen.x = 0;
     pen.y = 0;
-    FT_Set_Transform( face, &matrix, &pen );
-    FT_Set_Pixel_Sizes( face, ftTune.boxScale*width, ftTune.boxScale * height);
+    ftSetTransform( &matrix, &pen );
+    ftSetPixelSizes( ftTune.boxScale*width, ftTune.boxScale * height);
     ftTextHelper(mg, x, y, height, color, font, text, 0, FALSE);
     }
 else
@@ -562,16 +674,16 @@ else
     matrix.yy = (FT_Fixed)(-1 * 0x10000L) ;
     pen.x = 0;
     pen.y = -height * 64;
-    FT_Set_Transform( face, &matrix, &pen );
+    ftSetTransform( &matrix, &pen );
 
     height = -height;
-    FT_Set_Pixel_Sizes( face, ftTune.boxScale*width, ftTune.boxScale * height);
+    ftSetPixelSizes( ftTune.boxScale*width, ftTune.boxScale * height);
     ftTextHelper(mg, x, y, height, color, font, text, 0, FALSE);
 
     matrix.yy = (FT_Fixed)(1 * 0x10000L) ;
     pen.x = 0;
     pen.y = 0;
-    FT_Set_Transform( face, &matrix, &pen );
+    ftSetTransform( &matrix, &pen );
     }
 }
 
@@ -582,7 +694,7 @@ void ftText(struct memGfx *mg, int x, int y, Color color,
 unsigned int fontHeight;
 unsigned int baseline;
 getFontCorrection(mgFontPixelHeight(font), &fontHeight, &baseline);
-FT_Set_Pixel_Sizes( face, fontHeight, fontHeight);
+ftSetPixelSizes( fontHeight, fontHeight);
 ftTextHelper(mg, x, y, baseline,color, font, text, fontHeight, TRUE);
 }
 
@@ -596,11 +708,36 @@ unsigned int fontHeight;
 unsigned int baseline;
 getFontCorrection(mgFontPixelHeight(font), &fontHeight, &baseline);
 pthread_mutex_lock(&ftWidthMutex);
-FT_Set_Pixel_Sizes( face, fontHeight, fontHeight);
+ftSetPixelSizes( fontHeight, fontHeight);
 int n;
 unsigned long offset = 0;
-for(n = 0; n < charCount; n++)
-    offset += ftAdvanceForChar(fontHeight, chars[n]);
+boolean ascii = TRUE;
+for(n = 0; n < charCount && ascii; n++)
+    if (chars[n] >= 0x80)
+        ascii = FALSE;
+if (ascii)
+    {
+    for(n = 0; n < charCount; n++)
+        offset += ftAdvanceForChar(fontHeight, chars[n]);
+    }
+else
+    {
+    /* Measure the characters that ftText draws, not the bytes: a UTF-8 character is
+     * two to four bytes but one glyph. */
+    char text[charCount + 1];
+    memcpy(text, chars, charCount);
+    text[charCount] = '\0';
+    unsigned short buff[charCount * 4 + 1];
+    size_t length = utf8ToUnicode(text, buff, charCount * 4 * sizeof(unsigned short));
+    unsigned short *sBuf = buff;
+    if (length > 0 && *sBuf == 0xfeff)   // byte order mark
+        {
+        length--;
+        sBuf++;
+        }
+    for(n = 0; n < length; n++)
+        offset += ftAdvanceForChar(fontHeight, sBuf[n]);
+    }
 pthread_mutex_unlock(&ftWidthMutex);
 offset /= 64;
 return offset;

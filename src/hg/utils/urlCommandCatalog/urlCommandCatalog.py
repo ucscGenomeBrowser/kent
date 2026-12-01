@@ -217,6 +217,15 @@ GLOBAL = {
           note="API authentication. Worth noting that it lands in the stored "
                "cart, unlike token below, which is explicitly cleaned out at "
                "cart.c:1805."),
+        c("noCookie", "action", "hg/lib/cart.c",
+          verified=True,
+          note="Sent by the Table Browser's 'Download with curl' commands.  With "
+               "hg.conf tableBrowserCurl on, an hgTables download request with "
+               "noCookie=1 and no hguid cookie skips the captcha "
+               "(tableBrowserCaptchaSkip()), gets no cookie back and creates no "
+               "userDb row, so it cannot be used to pass the captcha elsewhere.  "
+               "Without a valid hgsid it must not use a hub or custom track.  "
+               "hgTables excludes it from the cart.  refs #33415"),
         c("token", "action", "hg/lib/cart.c", value="<tok>",
           verified=True, note="Login token. Removed from the cart deliberately."),
         c("captcha", "action", "hg/lib/cart.c", value="<s>",
@@ -908,7 +917,13 @@ OTHER_CGIS = {
                        "hgta_doSubmitUserRegions", "hgta_doClearUserRegions",
                        "hgta_doClearSetUserRegionsText", "hgta_doPal",
                        "hgta_palOut", "hgta_doTest", "hgta_doTableList",
-                       "hgta_doTableListQuery"]),
+                       "hgta_doTableListQuery", "hgta_doCurl",
+                       "hgta_doCurl.*"]),
+            c("hgta_table", "setting", "hg/hgTables/hgTables.c", value="<table>",
+              persists=True, verified=True,
+              note="Selected table on the Table Browser main page.  Also read by "
+                   "tableBrowserCaptchaSkip() in hg/lib/cart.c, for its log line "
+                   "and to refuse custom tracks (ct_) without an hgsid."),
             c("hgta_track", "setting", "hg/hgTables/hgTables.c",
               value="<track>", persists=True, public=True, verified=True,
               note="Selected track on the Table Browser main page.  A link "

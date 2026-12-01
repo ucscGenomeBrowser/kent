@@ -1839,6 +1839,10 @@ else if (cartVarExists(cart, hgtaDoMainPage))
     doMainPage(conn);
 else if (cartVarExists(cart, hgtaDoSchema))
     doSchema(conn);
+else if (cartVarExists(cart, hgtaDoCurl))
+    doCurlCommand(conn, hgtaDoTopSubmit);
+else if ((varList = cartFindPrefix(cart, hgtaDoCurlPrefix)) != NULL)
+    doCurlCommand(conn, varList->name + strlen(hgtaDoCurlPrefix));
 else if (cartVarExists(cart, hgtaDoTopSubmit))
     doTopSubmit(conn);
 else if (cartVarExists(cart, hgtaDoSummaryStats))
@@ -1952,7 +1956,8 @@ cartRemovePrefix(cart, hgtaDo);
 hFreeConn(&conn);
 }
 
-char *excludeVars[] = {"Submit", "submit", NULL};
+// noCookie: the curl commands send it, see tableBrowserCaptchaSkip() in hg/lib/cart.c
+char *excludeVars[] = {"Submit", "submit", "noCookie", NULL};
 
 static void rAddTablesToHash(struct trackDb *tdbList, struct hash *hash)
 /* Add tracks in list to hash, keyed by tdb->table*/
