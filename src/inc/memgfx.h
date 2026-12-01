@@ -360,6 +360,11 @@ void ftSetTuning(struct ftTuning *tuning);
 void ftTuningDefaults(struct ftTuning *tuning);
 /* Fill in the stock values. */
 
+void ftSetFallbackFonts(char **fontFiles, int count);
+/* Set the font files tried, in order, for a character the chosen FreeType font has no
+ * glyph for, e.g. a Chinese character in Arimo.  Call it after the font engine is loaded.
+ * A file that does not exist is skipped. */
+
 void mgLoadFontEngine(unsigned int method, char *fontFile);
 /* Load a text engine without attaching it to an image.  Text measurement
  * (mgFontStringWidth) answers from whichever engine is loaded, so a caller that

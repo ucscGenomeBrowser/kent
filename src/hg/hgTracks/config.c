@@ -300,6 +300,34 @@ if (freeTypeTuneUiOn())
 ftSetTuning(&tuning);
 }
 
+/* Fonts that draw the characters the chosen font lacks, tried in this order: DejaVu Sans for
+ * Greek, Cyrillic, phonetic letters and math symbols, Noto Sans SC for Chinese characters
+ * and full-width signs.  Like the fonts above they are used only where their file is in
+ * freeTypeDir.  They are not in the menu. */
+static char *freeTypeFallbackFiles[] = {
+"DejaVuSans.ttf",
+"NotoSansSC-Regular.ttf",
+};
+
+static void setFreeTypeFallbacks()
+/* Hand the installed fallback fonts to the FreeType code, once. */
+{
+static boolean done = FALSE;
+if (done)
+    return;
+done = TRUE;
+char *paths[ArraySize(freeTypeFallbackFiles)];
+int count = 0, ii;
+for (ii = 0; ii < ArraySize(freeTypeFallbackFiles); ii++)
+    {
+    char path[PATH_LEN];
+    safef(path, sizeof path, "%s/%s", freeTypeFontDir(), freeTypeFallbackFiles[ii]);
+    if (fileExists(path))
+        paths[count++] = cloneString(path);
+    }
+ftSetFallbackFonts(paths, count);
+}
+
 void initFontEngine()
 /* Load the text engine the user has picked, before anything measures a string.
  * Pack mode reserves room for an item by measuring its label, and
@@ -310,7 +338,10 @@ void initFontEngine()
 char *fontName = NULL;
 char *fontFile = chosenFreeTypeFont(&fontName);
 if (fontFile != NULL)
+    {
     mgLoadFontEngine(FONT_METHOD_FREETYPE, fontFile);
+    setFreeTypeFallbacks();
+    }
 applyFreeTypeTuning();
 }
 
@@ -320,7 +351,10 @@ void maybeNewFonts(struct hvGfx *hvg)
 char *fontName = NULL;
 char *fontFile = chosenFreeTypeFont(&fontName);
 if (fontFile != NULL)
+    {
     hvGfxSetFontMethod(hvg, FONT_METHOD_FREETYPE, fontName, fontFile);
+    setFreeTypeFallbacks();
+    }
 applyFreeTypeTuning();
 }
 
