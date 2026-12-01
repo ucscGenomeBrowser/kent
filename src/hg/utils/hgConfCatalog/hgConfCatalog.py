@@ -288,13 +288,6 @@ RELEASE_GATES = {
                "a multi-region view with 'Change settings' and 'Exit multi-region view'.  "
                "New modes maneGenes and trackItems; also turns on maneExons without "
                "multiRegionMane.  Off: the old dialog and button, no banner."),
-        h("freeTypeArimo", "flag", "hg/hgTracks/config.c", default="FALSE",
-          role="gate", verified=True, ticket="38872",
-          note="Adds the Arimo font (Normal, Bold, Oblique, BoldOblique) to the Font "
-               "menu on the hgTracks configure page.  Arimo has the same letter widths "
-               "as Helvetica and also has Greek letters, which the URW fonts lack.  "
-               "The TTF files must be in freeTypeDir.  Off: Arimo is not offered and "
-               "a cart that names it falls back to the bitmap font."),
         h("igvDesktopButton", "flag", "hg/lib/hui.c", default="FALSE",
           role="gate", verified=True, ticket="38823",
           note="'Open in IGV Desktop' button on the track settings and details pages of "

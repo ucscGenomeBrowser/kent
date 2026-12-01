@@ -110,8 +110,10 @@ hPrintf("</TD>");
  *     single-weight file instead (e.g. Inter-Regular.ttf).
  *
  *   - The name in the dropdown must match the name in this table exactly,
- *     including the face/style split above.  A selected name that matches no row
- *     falls back to the bitmap engine (see maybeNewFonts).
+ *     including the face/style split above.  A selected name that matches no row,
+ *     or whose file is not in freeTypeDir, is drawn with hg.conf freeTypeFont or
+ *     Helvetica instead (see fallbackFreeTypeFont).  A font is offered only when
+ *     its file is installed, so a new row needs no hg.conf switch.
  */
 
 struct freeTypeFont
@@ -165,13 +167,52 @@ char *emptyStyles[] = {
 "Normal"
 };
 
-static boolean freeTypeFontOffered(struct freeTypeFont *font)
-/* Is this font in the Font menu?  Arimo is offered only with hg.conf freeTypeArimo=on
- * while it is in QA.  A cart that names a font not offered falls back to the bitmap engine. */
+static char *freeTypeFontDir()
+/* Directory that holds the font files. */
 {
-if (startsWith("Arimo", font->name))
-    return cfgOptionBooleanDefault("freeTypeArimo", FALSE);
-return TRUE;
+return cfgOptionDefault("freeTypeDir", "../htdocs/urw-fonts");
+}
+
+static boolean freeTypeFontOffered(struct freeTypeFont *font)
+/* Is this font's file installed?  A font is offered in the Font menu and drawn only then, so a
+ * server or mirror that lacks a file neither lists the font nor stops on "Cannot open font
+ * file".  The answer is kept per table row. */
+{
+static signed char installed[ArraySize(freeTypeFonts)];   // 0 unknown, 1 yes, -1 no
+int ix = font - freeTypeFonts;
+if (installed[ix] == 0)
+    {
+    char path[PATH_LEN];
+    safef(path, sizeof path, "%s/%s", freeTypeFontDir(), font->file);
+    installed[ix] = fileExists(path) ? 1 : -1;
+    }
+return installed[ix] > 0;
+}
+
+static struct freeTypeFont *findFreeTypeFont(char *name)
+/* Return the table row for this font name if it is offered, else NULL. */
+{
+int ii;
+for (ii = 0; ii < ArraySize(freeTypeFonts); ii++)
+    if (sameString(freeTypeFonts[ii].name, name))
+        return freeTypeFontOffered(&freeTypeFonts[ii]) ? &freeTypeFonts[ii] : NULL;
+return NULL;
+}
+
+static struct freeTypeFont *fallbackFreeTypeFont()
+/* The font to draw when the cart names one that is unknown or not installed here: hg.conf
+ * freeTypeFont, else Helvetica.  NULL, which means the bitmap fonts, only when hg.conf says
+ * freeTypeFont=Bitmap or neither font is installed. */
+{
+char *confFont = cfgOption("freeTypeFont");
+if (confFont != NULL && sameString(confFont, "Bitmap"))
+    return NULL;
+struct freeTypeFont *font = NULL;
+if (confFont != NULL)
+    font = findFreeTypeFont(confFont);
+if (font == NULL)
+    font = findFreeTypeFont(defaultVectorFont);
+return font;
 }
 
 static boolean freeTypeOn()
@@ -187,7 +228,8 @@ return sameString(cfgOptionDefault("freeType", defaultState), "on");
 
 static char *chosenFreeTypeFont(char **retFontName)
 /* Return the file holding the FreeType font the user has picked, and its name in
- * retFontName.  NULL means stay on the bitmap engine. */
+ * retFontName.  A font that is unknown or not installed is replaced by
+ * fallbackFreeTypeFont().  NULL means stay on the bitmap engine. */
 {
 if (!freeTypeOn())
     return NULL;
@@ -195,17 +237,15 @@ if (!freeTypeOn())
 if (sameString(tl.textFont, "Bitmap"))
     return NULL;
 
-int ii;
-for(ii=0; ii < ArraySize(freeTypeFonts); ii++)
-    if (sameString(freeTypeFonts[ii].name, tl.textFont) && freeTypeFontOffered(&freeTypeFonts[ii]))
-        break;
-if (ii == ArraySize(freeTypeFonts))
-    return NULL;   // not a font we know about; leave the bitmap engine in place
+struct freeTypeFont *font = findFreeTypeFont(tl.textFont);
+if (font == NULL)
+    font = fallbackFreeTypeFont();
+if (font == NULL)
+    return NULL;
 
 static char buffer[PATH_LEN];
-char *fontDir = cfgOptionDefault("freeTypeDir", "../htdocs/urw-fonts");
-safef(buffer, sizeof buffer, "%s/%s", fontDir, freeTypeFonts[ii].file);
-*retFontName = freeTypeFonts[ii].name;
+safef(buffer, sizeof buffer, "%s/%s", freeTypeFontDir(), font->file);
+*retFontName = font->name;
 return buffer;
 }
 
@@ -342,8 +382,11 @@ hPrintf("<TR><TD colspan=4><HR></TD></TR>");
 static void textFontDropDown()
 /* Create drop down for font size. */
 {
-/* get current values for font and style */
-char *currentFontName = cloneString(tl.textFont);
+/* get current values for font and style: the font that is drawn, which is not the cart's
+ * when that one is not installed here */
+char *drawnFontName = "Bitmap";
+chosenFreeTypeFont(&drawnFontName);
+char *currentFontName = cloneString(drawnFontName);
 char *currentStyle = strchr(currentFontName, '-');
 if (currentStyle)
     *currentStyle++ = 0;
