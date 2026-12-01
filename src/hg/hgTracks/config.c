@@ -155,11 +155,24 @@ struct freeTypeFont freeTypeFonts[] = {
 {"Atkinson-BoldOblique",		"AtkinsonHyperlegible-BoldItalic.ttf"},
 {"Lexend",				"Lexend-Regular.ttf"},
 {"Lexend-Bold",				"Lexend-Bold.ttf"},
+{"Arimo",				"Arimo-Regular.ttf"},
+{"Arimo-Bold",				"Arimo-Bold.ttf"},
+{"Arimo-Oblique",			"Arimo-Italic.ttf"},
+{"Arimo-BoldOblique",			"Arimo-BoldItalic.ttf"},
 };
 
 char *emptyStyles[] = {
 "Normal"
 };
+
+static boolean freeTypeFontOffered(struct freeTypeFont *font)
+/* Is this font in the Font menu?  Arimo is offered only with hg.conf freeTypeArimo=on
+ * while it is in QA.  A cart that names a font not offered falls back to the bitmap engine. */
+{
+if (startsWith("Arimo", font->name))
+    return cfgOptionBooleanDefault("freeTypeArimo", FALSE);
+return TRUE;
+}
 
 static boolean freeTypeOn()
 {
@@ -184,7 +197,7 @@ if (sameString(tl.textFont, "Bitmap"))
 
 int ii;
 for(ii=0; ii < ArraySize(freeTypeFonts); ii++)
-    if (sameString(freeTypeFonts[ii].name, tl.textFont))
+    if (sameString(freeTypeFonts[ii].name, tl.textFont) && freeTypeFontOffered(&freeTypeFonts[ii]))
         break;
 if (ii == ArraySize(freeTypeFonts))
     return NULL;   // not a font we know about; leave the bitmap engine in place
@@ -351,6 +364,8 @@ dyStringPrintf(dy, "  fontStyles['Bitmap'] = ['Normal'];");
 
 for (ii=0; ii < ArraySize(freeTypeFonts); ii++)
     {
+    if (!freeTypeFontOffered(&freeTypeFonts[ii]))
+        continue;
     char *fontName = cloneString(freeTypeFonts[ii].name);
     char *style = strchr(fontName, '-');
 
