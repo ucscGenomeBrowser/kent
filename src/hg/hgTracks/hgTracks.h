@@ -1386,9 +1386,8 @@ void myVariantsMethods(struct track *track);
 void myVariantsJsCommand(char *command, struct track *trackList, struct hash *trackHash);
 /* Execute some command sent to us from the javaScript.  All we know for sure is that
  * the first word of the command is "myVariants."  We expect it to be of format:
- *    myVariants <trackName> <chrom> <chromStart> <chromEnd>
- * If it is indeed of this form then we'll create a new myVariants that references this
- * location and stick it in the named track. */
+ *    myVariants <trackName> <jsonData>
+ * where jsonData is a JSON string containing the item details */
 
 boolean myVariantsTrackEnabled();
 /* Return TRUE if the "My Variants" feature is enabled in hg.conf

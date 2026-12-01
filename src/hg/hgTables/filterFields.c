@@ -1712,11 +1712,17 @@ for (var = varList; var != NULL; var = var->next)
     logic = cartUsualString(cart, varName, logOpMenu[0]);
     varName = filterFieldVarName(db, table, "", filterRawQueryVar);
     query = trimSpaces(cartOptionalString(cart, varName));
+    /* Hidden My Annotations fields are not offered for filtering, and a free-form
+     * query must not read them either. */
+    char *bareTable = strrchr(table, '.');
+    if (query != NULL && containsStringNoCase(query, "_hidden_") != NULL
+        && isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
+        errAbort("A filter on this track can't use a hidden field.");
     if (query != NULL && query[0] != 0)
         {
-	if (needAnd) sqlDyStringPrintf(dy, " %s ", logic);
-	sqlSanityCheckWhere(query, dy);
-	}
+        if (needAnd) sqlDyStringPrintf(dy, " %s ", logic);
+        sqlSanityCheckWhere(query, dy);
+        }
     }
 
 /* Clean up and return */

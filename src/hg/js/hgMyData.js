@@ -2046,11 +2046,14 @@ var hubCreate = (function() {
         // twoBitPath pointing at a missing file and the surviving rows still
         // flagged hubType=assemblyHub. The user must delete the 2bit's folder
         // or the entire hub instead, or replace the 2bit by uploading a new one
-        // with the same name.
+        // with the same name.  A folder inside a multi-genome hub can hold one
+        // assembly's 2bit, and genomes.txt may still list that assembly, so
+        // deleting such a folder needs a confirm.
         let selectedValues = Object.values(data);
         let selectedDirs = selectedValues.filter(x => x.fileType === "dir").map(x => x.fullPath);
         let inSelectedDir = (path) => selectedDirs.some(dir => path.startsWith(dir + "/"));
         let blockedTwoBits = [];
+        let folderTwoBits = [];
         for (let d of selectedValues) {
             if (d.fileType !== "2bit") continue;
             // hubType lives on the hub's own row, which for a 2bit in a
@@ -2058,7 +2061,10 @@ var hubCreate = (function() {
             let hubRoot = hubRootFromPath(d.fullPath);
             let hub = uiState.filesHash[hubRoot];
             if (!hub || hub.hubType !== "assemblyHub") continue;
-            if (!inSelectedDir(d.fullPath)) blockedTwoBits.push(d);
+            if (!inSelectedDir(d.fullPath))
+                blockedTwoBits.push(d);
+            else if (!selectedDirs.includes(hubRoot))
+                folderTwoBits.push(d);
         }
         if (blockedTwoBits.length > 0) {
             let names = blockedTwoBits.map(d => d.fullPath).join("\n  ");
@@ -2067,6 +2073,13 @@ var hubCreate = (function() {
                   `or the whole hub instead, ` +
                   `or replace the 2bit by uploading a new one with the same name.`);
             return;
+        }
+        if (folderTwoBits.length > 0) {
+            let names = folderTwoBits.map(d => d.fullPath).join("\n  ");
+            if (!confirm(`These folders hold the 2bit file of an assembly:\n  ${names}\n\n` +
+                         `If your hub's genomes.txt still lists that assembly, it will ` +
+                         `stop loading. Delete them anyway?`))
+                return;
         }
         // Only warn about hub.txt deletion if the user directly selected the hub.txt file,
         // not if it's being deleted as part of selecting a whole hub/directory

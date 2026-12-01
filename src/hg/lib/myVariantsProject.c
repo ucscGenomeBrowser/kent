@@ -179,8 +179,10 @@ struct myVariantsProject *myVariantsProjectInsert(struct sqlConnection *conn,
 /* Add a registry row for a project whose table has already been created, and
  * return it with id filled in.  Callers create the table first, so a request
  * that dies part way leaves a table no row points at rather than a row
- * pointing at a table that is not there.  Returns NULL if a row already
- * claims dbTable.  Free with myVariantsProjectFree. */
+ * pointing at a table that is not there.  Returns NULL if userName, dbTable or
+ * label is empty, if label is too long, if a row already claims dbTable, or if
+ * userName already has a project with this label.  Free with
+ * myVariantsProjectFree. */
 {
 if (isEmpty(userName) || isEmpty(dbTable) || isEmpty(label))
     return NULL;
@@ -212,8 +214,11 @@ struct myVariantsProject *myVariantsProjectList(struct sqlConnection *conn, char
 if (isEmpty(userName))
     return NULL;
 char query[512];
+/* BINARY here and below, because the column's collation ignores case and a
+ * login must not. */
 sqlSafef(query, sizeof(query),
-    "SELECT * FROM " MYVARIANTS_PROJECT_TABLE " WHERE userName='%s' ORDER BY id", userName);
+    "SELECT * FROM " MYVARIANTS_PROJECT_TABLE " WHERE userName=BINARY '%s' ORDER BY id",
+    userName);
 return myVariantsProjectLoadByQuery(conn, query);
 }
 
@@ -236,7 +241,7 @@ if (isEmpty(userName) || isEmpty(label))
     return NULL;
 char query[1024];
 sqlSafef(query, sizeof(query),
-    "SELECT * FROM " MYVARIANTS_PROJECT_TABLE " WHERE userName='%s' AND label='%s'",
+    "SELECT * FROM " MYVARIANTS_PROJECT_TABLE " WHERE userName=BINARY '%s' AND label='%s'",
     userName, label);
 return myVariantsProjectLoadByQuery(conn, query);
 }
@@ -256,7 +261,7 @@ if (isEmpty(label) || isEmpty(userName) || strlen(label) > MYVARIANTS_LABEL_MAXL
 char query[1024];
 sqlSafef(query, sizeof(query),
     "UPDATE IGNORE " MYVARIANTS_PROJECT_TABLE
-    " SET label='%s' WHERE id=%u AND userName='%s'", label, id, userName);
+    " SET label='%s' WHERE id=%u AND userName=BINARY '%s'", label, id, userName);
 sqlUpdate(conn, query);
 return sqlAffectedRows(conn) > 0;
 }
@@ -270,7 +275,8 @@ if (isEmpty(userName))
     return FALSE;
 char query[512];
 sqlSafef(query, sizeof(query),
-    "DELETE FROM " MYVARIANTS_PROJECT_TABLE " WHERE id=%u AND userName='%s'", id, userName);
+    "DELETE FROM " MYVARIANTS_PROJECT_TABLE " WHERE id=%u AND userName=BINARY '%s'",
+    id, userName);
 sqlUpdate(conn, query);
 return sqlAffectedRows(conn) > 0;
 }

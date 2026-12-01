@@ -387,6 +387,19 @@ SESSIONS = {
                "before the cart exists as well, because the fan-out waits on "
                "other servers long enough that it should not hold a cart "
                "open."),
+        c("hgS_openCopy", "action", "hg/lib/cart.c", value="<hgsid>",
+          verified=True,
+          note="Open a copy from this web browser's list of recent browser "
+               "views in the request's own hgsid (cartOpenCopy()).  Sent by "
+               "the Open buttons of My Data > Restore Previous Session "
+               "(hgTracks.js).  Only a copy on the browser's own list is "
+               "opened.  cartRemove()d as soon as it is read.  refs #30031"),
+        c("hgS_recentViewsJson", "action", "hg/hgSession/hgSession.c",
+          verified=True,
+          note="Answer the list of recent browser views as JSON, so "
+               "hgTracks.js can open the Restore Previous Session dialog "
+               "without a reload.  An empty list unless recentSessions.enable "
+               "is on.  cartRemove()d before answering.  refs #30031"),
         c("hgS_*", "action", "hg/hgSession/hgSession.h", value="<varies>",
           note="hgSession's own command family. All transient.",
           members=["hgS_doNewSession", "hgS_doSaveLocal", "hgS_doLoadLocal",
@@ -911,6 +924,11 @@ OTHER_CGIS = {
               note="Selected table on the Table Browser main page.  Also read by "
                    "tableBrowserCaptchaSkip() in hg/lib/cart.c, for its log line "
                    "and to refuse custom tracks (ct_) without an hgsid."),
+            c("hgta_track", "setting", "hg/hgTables/hgTables.c",
+              value="<track>", persists=True, public=True, verified=True,
+              note="Selected track on the Table Browser main page.  A link "
+                   "that names a track and no group (e.g. hgta_track=$track on "
+                   "a track description page) opens that track's own group."),
             c("hgta_group", "setting", "hg/hgTables/mainPage.c", value="<group>",
               verified=True,
               note="Selected group on the Table Browser main page.  allTracks and "
@@ -1101,6 +1119,40 @@ OTHER_CGIS = {
               verified=True, leaks=True,
               note="The .fa half of the blatPslId share link.  Leaks for the "
                    "same reason."),
+            c("blatMin", "action", "hg/hgBlat/hgBlat.c", value="<n>",
+              verified=True,
+              note="The search's minimum score in the blatPslId share link, "
+                   "copied to blatMinMatch, since the reader's cart has none.  "
+                   "In hgBlat's excludeVars."),
+            c("blatDeleteCt", "action", "hg/hgBlat/hgBlat.c",
+              value="<track>", verified=True,
+              note="Delete this BLAT results track (hgBlat.js 'Delete track').  "
+                   "Needs blatCtDb.  In excludeVars."),
+            c("blatRenameCt", "action", "hg/hgBlat/hgBlat.c",
+              value="<track>", verified=True,
+              note="Rename this BLAT results track to blatCtLabel / "
+                   "blatCtDescription ('Rename BLAT Track').  Needs blatCtDb.  "
+                   "In excludeVars."),
+            c("blatCtLabel", "action", "hg/hgBlat/hgBlat.c", value="<text>",
+              verified=True, note="New name for blatRenameCt."),
+            c("blatCtDescription", "action", "hg/hgBlat/hgBlat.c",
+              value="<text>", verified=True,
+              note="New description for blatRenameCt."),
+            c("blatCtDb", "action", "hg/hgBlat/hgBlat.c", value="<db>",
+              verified=True,
+              note="Assembly of the track for blatDeleteCt and blatRenameCt, "
+                   "since the cart's assembly may have changed in another "
+                   "tab.  Read before getDbAndGenome, so it is not stored."),
+            c("blatBuildDb", "action", "hg/hgc/hgc.c", value="<db>",
+              verified=True,
+              note="Sent by hgBlat to hgc's buildBigPsl: build the results "
+                   "track for the assembly of the search, and put the cart's "
+                   "db back afterwards.  In hgc's excludeVars."),
+            c("blatTrackMin", "action", "hg/hgc/hgc.c", value="<n>",
+              verified=True,
+              note="Sent by hgBlat to hgc's buildBigPsl: the search's minimum "
+                   "score, set as the track's filter.match, so the track hides "
+                   "the hits the results table hides.  In hgc's excludeVars."),
             c("wp_f", "action", "hg/hgPcr/hgPcr.c", value="<primer>",
               public=True, verified=True, note="Forward primer."),
             c("wp_r", "action", "hg/hgPcr/hgPcr.c", value="<primer>",

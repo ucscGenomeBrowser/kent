@@ -288,6 +288,14 @@ RELEASE_GATES = {
                "a multi-region view with 'Change settings' and 'Exit multi-region view'.  "
                "New modes maneGenes and trackItems; also turns on maneExons without "
                "multiRegionMane.  Off: the old dialog and button, no banner."),
+        h("hubGenomeNotFoundError", "flag", "hg/lib/cart.c", default="FALSE",
+          role="gate", verified=True, ticket="30832",
+          note="Error page instead of a silent switch to the default assembly "
+               "when a request connects a hub and asks for a genome that is not "
+               "ours and not on a connected assembly hub, e.g. hub_<id>_<name> "
+               "with an id from another server.  Off by default because earlier "
+               "fixes for this broke other hub cases.  Read in cartNew() after "
+               "hubConnectLoadHubs()."),
         h("igvDesktopButton", "flag", "hg/lib/hui.c", default="FALSE",
           role="gate", verified=True, ticket="38823",
           note="'Open in IGV Desktop' button on the track settings and details pages of "
@@ -2064,6 +2072,10 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("myVariants.maxProjects", "unreviewed", "hg/lib/myVariants.c",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOption in hg/lib/myVariants.c.  Needs a "
+               "kind, a description, and a section to live in."),
         h("trackFinder", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
           ticket="33217",
           note="Written down by --auto-register, not yet reviewed by a "
@@ -2073,15 +2085,6 @@ AWAITING_REVIEW = {
                "hg.conf setting, with the old track search as an Advanced "
                "Search tab, recommended track set loading moved to hg/lib, "
                "refs #33217.  Needs a description and a gate or knob call."),
-        h("hubGenomeNotFoundError", "flag", "hg/lib/cart.c", default="FALSE",
-          ticket="30832",
-          note="Written down by --auto-register, not yet reviewed by a "
-               "person.  Read with cfgOptionBooleanDefault in hg/lib/cart.c. "
-               "Came in at 79ea85d0f5f, The hub genome error pages (no "
-               "twoBitPath, and hub_<id>_<name> from another server) are now "
-               "off by default and turned on with hubGenomeNotFoundError=on "
-               "in hg.conf, refs #30832.  Needs a description and a gate or "
-               "knob call."),
     ],
 }
 

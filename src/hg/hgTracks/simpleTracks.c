@@ -3476,7 +3476,11 @@ else
 // hgTracks.js:mouseOverToLabel() has a regex that tries to extract the item name from a label,
 // which will not work correctly if the track is trying to link to hgGene and itemTypeLabel is
 // not "Transcript"
-char *itemTypeLabel = htmlEncode(trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
+// A hub can set any label, and the mouseover buffers below are fixed size, so keep it short.
+char itemTypeLabelBuf[65];
+safef(itemTypeLabelBuf, sizeof itemTypeLabelBuf, "%.64s",
+    trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
+char *itemTypeLabel = htmlEncode(itemTypeLabelBuf);
 
 while (exon != NULL)
 /* Make a stupid list of exons separate from what's given. */

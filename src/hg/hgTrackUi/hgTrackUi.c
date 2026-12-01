@@ -3532,6 +3532,13 @@ else
  * project from it, so the owner cannot be talked into sharing another one. */
 if (isNotEmpty(trackName))
     htmlPrintf("<input type=\"hidden\" id=\"shareTrackName\" value=\"%s|attr|\">\n", trackName);
+/* Creating, changing or revoking a link needs the write token.  No name, so the
+ * settings form does not submit it. */
+char *writeToken = myVariantsWriteToken(userName);
+if (writeToken != NULL)
+    htmlPrintf("<input type=\"hidden\" id=\"shareWriteToken\" value=\"%s|attr|\">\n",
+        writeToken);
+freeMem(writeToken);
 /* The track's link, if it has one.  hui.js fills this in and shows either it
  * or the create controls below. */
 printf("<div id=\"shareCurrent\">Loading...</div>\n");
@@ -4316,6 +4323,11 @@ if (!tdbIsDownloadsOnly(tdb))
                 count < 0 ? 0 : count);
             jsOnEventById("click", CT_DO_REMOVE_VAR,
                 "return myVariantsConfirmProjectDelete(this);");
+            /* Remove and rename both need the write token in hgTracks. */
+            char *writeToken = myVariantsWriteToken(getUserName());
+            if (writeToken != NULL)
+                cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+            freeMem(writeToken);
             }
         else
             cgiMakeButton(CT_DO_REMOVE_VAR, "Remove custom track");

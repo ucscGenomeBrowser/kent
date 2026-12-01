@@ -634,7 +634,10 @@ char *table = ct->dbTableName;
 
 hPrintf("<B>Genome Database:</B> %s ", db);
 hPrintf("<B>Track ID:</B> %s ", trackId);
-hPrintf("<B>MySQL table:</B> %s", table);
+/* A shared My Annotations track is stored in its owner's table, whose name is
+ * the owner's business. */
+if (!isMyVariantsSharedTrack(trackId))
+    hPrintf("<B>MySQL table:</B> %s", table);
 hPrintf("&nbsp;&nbsp;&nbsp;&nbsp;<B>Row Count:</B> ");
 if (isNotEmpty(whereClause))
     {
@@ -664,6 +667,8 @@ static void showSchemaCt(char *db, char *table)
 char *dot = strchr(table, '.');
 char *trackName = (dot != NULL && isMyVariantsTrack(dot + 1)) ? dot + 1 : table;
 struct customTrack *ct = ctLookupName(trackName);
+if (ct == NULL)
+    errAbort("There is no custom track named %s.", trackName);
 char *type = ct->tdb->type;
 if (startsWithWord("wig", type) || startsWithWord("bigWig", type))
     showSchemaCtWiggle(table, ct);

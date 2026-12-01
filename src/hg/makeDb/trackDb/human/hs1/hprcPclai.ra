@@ -9,7 +9,7 @@ type bigBed 9 +
 bigDataUrl /gbdb/hs1/hprcPclai/pclai.bb
 group compGeno
 priority 30
-visibility hide
+visibility dense
 onlyVisibility dense
 denseClick on
 itemRgb on

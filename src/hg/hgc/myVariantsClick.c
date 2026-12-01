@@ -400,6 +400,11 @@ if (item != NULL)
         safef(varName, sizeof(varName), "%s_%s", trackName, "id");
         safef(idStr, sizeof(idStr), "%d", item->id);
         cgiMakeHiddenVar(varName, idStr);
+        /* hgTracks applies the edit only with the write token. */
+        char *writeToken = myVariantsWriteToken(getUserName());
+        if (writeToken != NULL)
+            cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+        freeMem(writeToken);
 
         /* Annotation type.  Every type gets the same control and the same set of
          * fields, shown and hidden by type the way the create dialog does it, so

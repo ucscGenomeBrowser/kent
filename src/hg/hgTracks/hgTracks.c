@@ -117,7 +117,7 @@ char *excludeVars[] = { "submit", "Submit", "dirty", "hgt.reset",
             "hgt.contentType", "hgt.positionInput", "hgt.internal",
             "sortExp", "sortSim", "hideTracks", "ignoreCookie","dumpTracks",hgsMergeCart,"ctTest",
             "myVarShare", MYVARIANTS_ADD_CGI_VAR, MYVARIANTS_MANAGE_CGI_VAR,
-            MYVARIANTS_SEARCH_TERM_VAR,
+            MYVARIANTS_SEARCH_TERM_VAR, MYVARIANTS_TOKEN_VAR,
             NULL };
 
 boolean genomeIsRna = FALSE;    // is genome RNA instead of DNA
@@ -10191,12 +10191,11 @@ if (cartOptionalString(cart, "hgt.trackNameFilter") == NULL)
 /* gcOnFly track: if a trackDb entry exists (native or hub, possibly
  * with a hub_#_ prefix on the table name), patch in on-the-fly
  * computation methods so data comes from genome sequence, not a file.
- * hg.conf switch:
- *   gcOnTheFly=on      - master switch, track is removed if off (default on)
+ * hg.conf switch: became default ON permanently 2026-11-30, no more switch
+ *  gcOnTheFly=on - obsolete master switch, track is removed if off (default on)
  * Also removed if gc5Base or gc5BaseBw is present in trackDb.
  * This must run after loadTrackHubs so assembly hub tracks are present. */
 {
-boolean gcOnTheFlyEnabled = cfgOptionBooleanDefault("gcOnTheFly", TRUE);
 struct track *t, *prev = NULL, *next;
 for (t = trackList; t != NULL; t = next)
     {
@@ -10204,9 +10203,7 @@ for (t = trackList; t != NULL; t = next)
     if (sameString(GC_ON_FLY_TRACK_NAME, trackHubSkipHubName(t->table)))
 	{
 	boolean remove = FALSE;
-	if (!gcOnTheFlyEnabled)
-	    remove = TRUE;
-	else if (rFindTrackWithTable("gc5Base", trackList) != NULL ||
+	if (rFindTrackWithTable("gc5Base", trackList) != NULL ||
 	    rFindTrackWithTable("gc5BaseBw", trackList) != NULL)
 	    remove = TRUE;
 	if (remove)
@@ -12107,7 +12104,11 @@ if (getUserName() == NULL)
  * search. */
 char *term = cgiOptionalString("search");
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL)
+    {
     term = cgiOptionalString(MYVARIANTS_SEARCH_TERM_VAR);
+    if (isNotEmpty(term) && termIsOnlyCoordinates(term))
+        term = NULL;
+    }
 if (isEmpty(term) && hgp != NULL && hgp->singlePos != NULL &&
     !termIsOnlyCoordinates(hgp->query))
     term = hgp->query;
@@ -12143,6 +12144,11 @@ static void myVariantsAddClientJson()
 char *userName = getUserName();
 if (userName == NULL)
     return;
+/* Every request that changes the user's annotations sends this back. */
+char *writeToken = myVariantsWriteToken(userName);
+if (writeToken != NULL)
+    jsonObjectAdd(jsonForClient, "myVariantsToken", newJsonString(writeToken));
+freeMem(writeToken);
 char *defaultProjectId = "";
 struct myVariantsProject *projects = myVariantsListProjects(userName), *proj;
 if (projects != NULL)
