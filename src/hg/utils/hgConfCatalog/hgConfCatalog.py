@@ -2046,6 +2046,10 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("myVariants.maxProjects", "unreviewed", "hg/lib/myVariants.c",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOption in hg/lib/myVariants.c.  Needs a "
+               "kind, a description, and a section to live in."),
         h("trackFinder", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
           ticket="33217",
           note="Written down by --auto-register, not yet reviewed by a "
