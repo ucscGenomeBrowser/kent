@@ -23,10 +23,17 @@
 #include "errCatch.h"
 #include "trackHub.h"
 #include "recTrackSets.h"
+#include "udc.h"
+#include "trashDir.h"
 #include "hgTracks.h"
 
 #define TRACK_FACETS_RA "trackFacets.ra"
 #define TRACK_FACETS_RA_GBDB "/gbdb/hgFixed/trackFacets.ra"
+
+/* Most distinct values kept from one metaDataUrl column, and most subtrack labels kept */
+#define SUBTRACK_TERMS_MAX 200
+/* Largest metaDataUrl file read for subtrack terms */
+#define METADATA_MAX_SIZE (64 * 1024 * 1024)
 
 struct trackFacetDef
 /* A track finder facet from trackFacets.ra.  Tracks give values with facet.<name>. */
@@ -336,6 +343,153 @@ for (pair = pairs; pair != NULL; pair = pair->next)
 jsonWriteObjectEnd(jw);
 }
 
+static void addTerm(struct hash *seen, struct slName **terms, char *term)
+/* Add term to terms unless it is empty or already there, ignoring case. */
+{
+if (isEmpty(term))
+    return;
+char *lower = cloneString(term);
+tolowers(lower);
+if (!hashLookup(seen, lower))
+    {
+    hashAdd(seen, lower, NULL);
+    slNameAddHead(terms, term);
+    }
+freeMem(lower);
+}
+
+static void addSubGroupTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
+/* Add the titles of a composite's subGroup members that have subtracks, views left out. */
+{
+membersForAll_t *membersForAll = membersForAllSubGroupsGet(tdb, NULL);
+int ix;
+for (ix = 0; ix < membersForAll->dimMax; ix++)
+    {
+    members_t *members = membersForAll->members[ix];
+    if (members == NULL || sameOk(members->groupTag, "view"))
+        continue;
+    int i;
+    for (i = 0; i < members->count; i++)
+        addTerm(seen, terms, members->titles[i]);
+    }
+}
+
+static void addMetaDataTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
+/* Add the distinct values in a faceted composite's metaDataUrl table.  Columns whose names
+ * start with an underscore, the primaryKey column, numeric columns and columns with more
+ * than SUBTRACK_TERMS_MAX distinct values are left out. */
+{
+if (!tdbIsFacetedComposite(tdb))
+    return;
+char *url = trackDbSetting(tdb, "metaDataUrl");
+if (url == NULL || (url[0] != '/' && !isRemoteUrl(url)))
+    return;
+char *primaryKey = trackDbSetting(tdb, "primaryKey");
+size_t size;
+char *text = udcFileReadAll(hReplaceGbdb(url), NULL, METADATA_MAX_SIZE, &size);
+struct lineFile *lf = lineFileOnString(url, TRUE, text);
+char *line;
+if (!lineFileNext(lf, &line, NULL))
+    {
+    lineFileClose(&lf);
+    return;
+    }
+if (line[0] == '#')
+    line++;
+char *headerLine = cloneString(line);
+int colCount = chopByChar(headerLine, '\t', NULL, 0);
+char **header, **row;
+AllocArray(header, colCount);
+AllocArray(row, colCount);
+chopByChar(headerLine, '\t', header, colCount);
+struct hash **values;
+boolean *numeric;
+AllocArray(values, colCount);
+AllocArray(numeric, colCount);
+int i;
+for (i = 0; i < colCount; i++)
+    {
+    values[i] = hashNew(0);
+    numeric[i] = TRUE;
+    }
+while (lineFileNext(lf, &line, NULL))
+    {
+    int fieldCount = chopByChar(line, '\t', row, colCount);
+    for (i = 0; i < fieldCount; i++)
+        {
+        char *val = trimSpaces(row[i]);
+        if (isEmpty(val))
+            continue;
+        if (values[i]->elCount <= SUBTRACK_TERMS_MAX && !hashLookup(values[i], val))
+            hashAdd(values[i], val, NULL);
+        if (numeric[i] && !isNumericString(val))
+            numeric[i] = FALSE;
+        }
+    }
+for (i = 0; i < colCount; i++)
+    {
+    char *name = trimSpaces(header[i]);
+    int count = values[i]->elCount;
+    if (name[0] != '_' && !sameOk(name, primaryKey) && !numeric[i]
+        && count > 0 && count <= SUBTRACK_TERMS_MAX)
+        {
+        struct hashEl *el, *elList = hashElListHash(values[i]);
+        slSort(&elList, hashElCmp);
+        for (el = elList; el != NULL; el = el->next)
+            addTerm(seen, terms, el->name);
+        hashElFreeList(&elList);
+        }
+    hashFree(&values[i]);
+    }
+freeMem(values);
+freeMem(numeric);
+freeMem(header);
+freeMem(row);
+freeMem(headerLine);
+lineFileClose(&lf);
+}
+
+static void addSubtrackLabelTerms(struct trackDb *tdb, struct hash *seen,
+                                  struct slName **terms)
+/* Add the distinct short labels of a composite's subtracks, at most SUBTRACK_TERMS_MAX. */
+{
+struct slRef *ref, *leaves = trackDbListGetRefsToDescendantLeaves(tdb->subtracks);
+for (ref = leaves; ref != NULL && slCount(*terms) < SUBTRACK_TERMS_MAX; ref = ref->next)
+    {
+    struct trackDb *sub = ref->val;
+    addTerm(seen, terms, sub->shortLabel);
+    }
+slFreeList(&leaves);
+}
+
+static void jsonWriteSubtrackTerms(struct jsonWrite *jw, struct trackDb *tdb)
+/* Write "subtrackTerms" for a composite: the values that describe its subtracks, such as
+ * tissues and cell types, so the text search finds the composite by them.  They come from
+ * the subGroup settings and a faceted composite's metaDataUrl table, or if neither has
+ * any, from the subtrack short labels. */
+{
+struct hash *seen = hashNew(0);
+struct slName *terms = NULL;
+struct errCatch *errCatch = errCatchNew();
+if (errCatchStart(errCatch))
+    {
+    addSubGroupTerms(tdb, seen, &terms);
+    addMetaDataTerms(tdb, seen, &terms);
+    }
+errCatchEnd(errCatch);
+errCatchFree(&errCatch);
+if (terms == NULL)
+    addSubtrackLabelTerms(tdb, seen, &terms);
+slReverse(&terms);
+jsonWriteListStart(jw, "subtrackTerms");
+struct slName *term;
+for (term = terms; term != NULL; term = term->next)
+    jsonWriteString(jw, NULL, term->name);
+jsonWriteListEnd(jw);
+slFreeList(&terms);
+hashFree(&seen);
+}
+
 static void jsonWriteFinderTrack(struct jsonWrite *jw, struct cart *cart, char *db,
                                  boolean viewing, struct trackDb *tdb, struct grp *grp,
                                  struct trackFacetDef *facetDefs, struct hash *superChildren)
@@ -371,6 +525,8 @@ if (isComposite)
 else if (isSuperTrack)
     subCount = slCount(superChildList);
 jsonWriteNumber(jw, "subtrackCount", subCount);
+if (isComposite)
+    jsonWriteSubtrackTerms(jw, tdb);
 
 if (viewing)
     {

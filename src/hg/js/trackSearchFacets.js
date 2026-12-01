@@ -356,6 +356,7 @@ var trackSearchFacets = (function() {
                 visibility: track.visibility || "hide",
                 ownVisibility: track.ownVisibility || "hide",
                 tags: track.tags || [],
+                subtrackTerms: track.subtrackTerms || [],
                 superParent: null,
                 superChildren: []
             };
@@ -849,9 +850,10 @@ var trackSearchFacets = (function() {
             });
         });
 
-        // Hidden columns so the text search finds tags and trackFacets.ra
-        // values.  Their facets filter on the row lists, not these columns.
-        var listFields = ["tags"].concat(allFacetDefs.map(function(def) {
+        // Hidden columns so the text search finds tags, the values that describe a
+        // composite's subtracks, and trackFacets.ra values.  Their facets filter on
+        // the row lists, not these columns.
+        var listFields = ["tags", "subtrackTerms"].concat(allFacetDefs.map(function(def) {
             return "facet_" + def.name;
         }));
         listFields.forEach(function(field) {
