@@ -1311,6 +1311,17 @@ var trackSearchFacets = (function() {
 
         var searchInput = document.getElementById('facetTextSearch');
 
+        // Keyboard help next to the "Show N tracks" menu
+        var lengthDiv = document.querySelector('#theMetaDataTable_wrapper .dt-length');
+        if (lengthDiv) {
+            var keyHelp = document.createElement('span');
+            keyHelp.textContent = "Keys: ↑/↓ move, Space selects, Tab to OK";
+            keyHelp.style.color = "#777";
+            keyHelp.style.marginLeft = "1em";
+            lengthDiv.style.justifyContent = "flex-start";
+            lengthDiv.appendChild(keyHelp);
+        }
+
         // Tab or Down Arrow from search bar moves focus into the table
         if (searchInput) {
             searchInput.addEventListener('keydown', function(e) {
