@@ -7326,6 +7326,12 @@ var multiRegionDialog = {
         var self = this;
         multiRegionDialog.fetchJson({'hgt.mrTrackSearch': query})
             .then(function (data) {
+                // Answers can arrive out of order, e.g. the list for the empty box (asked
+                // for on focus) after the one for what was typed since.  Drop a stale one.
+                if (query !== self.$control_input.val()) {
+                    callback();
+                    return;
+                }
                 var items = data.items || [];
                 if (data.total > items.length)
                     items.push({value: '\u0000more', disabled: true, descr: '',

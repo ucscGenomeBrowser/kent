@@ -12,21 +12,20 @@
 <div class="row">
 <div class="col-md-4">
 
-<h6><a href="#Intro">Introduction</strong></a></h6>
-<h6><a href="#GetStarted">Getting started with Multi-Region View</a></h6>
-<h6><a href="#About">About the Multi-Region modes</a></h6>
+<h6><a href="#Intro">Introduction</a></h6>
+<h6><a href="#GetStarted">Getting started</a></h6>
+<h6><a href="#About">What the multi-region view can show</a></h6>
 <ul>
-  <li><a href="#ExonOnly"><strong>Exon only</strong></a></li>
-  <li><a href="#GeneOnly"><strong>Gene only</strong></a></li>
-  <li><a href="#CustomRegions"><strong>Custom regions</strong></a></li>
-  <li><a href="#Haplotype"><strong>Haplotype view</strong></a></li>
+  <li><a href="#ExonOnly"><strong>Exons</strong></a></li>
+  <li><a href="#GeneOnly"><strong>Genes</strong></a></li>
+  <li><a href="#SingleTranscript"><strong>Single transcript</strong></a></li>
+  <li><a href="#TrackFeatures"><strong>Track features</strong></a></li>
+  <li><a href="#CustomRegions"><strong>My regions</strong></a></li>
+  <li><a href="#Haplotype"><strong>Alt haplotype</strong></a></li>
 </ul>
-<h6><a href="#Videos">Video demonstrations of Multi-Region modes</a></h6>
-<ul>
-  <li><a href="#ExonOnlyVid"><strong>Exon only</strong></a></li>
-  <li><a href="#CustomRegionsVid"><strong>Custom regions</strong></a></li>
-  <li><a href="#HaplotypeVid"><strong>Haplotype view</strong></a></li>
-</ul>
+<h6><a href="#ExonNumbers">Exon numbers</a></h6>
+<h6><a href="#Navigation">Moving around and leaving the view</a></h6>
+<h6><a href="#Videos">Video demonstrations</a></h6>
 <h6><a href="#Examples">Examples</a></h6>
 
  </div>
@@ -35,232 +34,252 @@
 <form name="googleForm1" method="GET" action="https://www.google.com/search"
 onSubmit="document.googleForm1.q.value=document.googleForm1.qq.value+
 '   site:genome.ucsc.edu/goldenPath/help';">
-<p> 
+<p>
   Search the Genome Browser help pages: &nbsp;
-  <input type="hidden" name="q" value=""> 
-  <input type="hidden" name="num" value="10"> 
-  <input type="hidden" name="filter" value="0"> 
-  <input type=text name=qq size=30 maxlength=255 value=""> 
-  <input type="submit" value="Submit"> 
-</form> 
+  <input type="hidden" name="q" value="">
+  <input type="hidden" name="num" value="10">
+  <input type="hidden" name="filter" value="0">
+  <input type=text name=qq size=30 maxlength=255 value="">
+  <input type="submit" value="Submit">
+</form>
 </p>
 <p><a href="../../contacts.html">Questions and feedback are welcome</a>.
 
  </div>
 </div>
 
-<a name="Intro"></a>	
-<h2>Introduction</h2> 
-<p> 
-The multi-region display allows users to &quot;slice&quot; their track-viewing experience into a 
-variety of different modes that focus the display on certain features: exon-only, gene-only, or 
-user-defined BED coordinates. Only the portions of track annotations that fall within these 
-displayed regions are shown; extraneous intergenic, intronic and otherwise unwanted regions are 
-hidden from view.</p> 
-<p> 
-For human assemblies hg17 and later, the multi-region view also supports the replacement of a 
-section of the reference genome with an alternate haplotype chromosome. This allows the user to view
-annotations upstream and downstream of the haplotype sequence, and visualize the haplotype in the 
-general context of the reference chromosome.</p> 
-<p> 
-Using the multi-region display, one can:
-<ul> 
-  <li>
-  Show all SNPs that fall within exons (exon-only view).</li>  
-  <li>
-  Show only the genes on a chromosome (gene-only view).</li> 
-  <li>
-  Display the same chromosomal position on either side of a gene in order to model a repeat region 
-  (using custom regions in BED format).</li>  
-  <li>
-  See how an alternate haplotype fits onto its chromosome (alternate haplotype view).</li> 
+<a name="Intro"></a>
+<h2>Introduction</h2>
+<p>
+The multi-region view shows several parts of the genome side by side in one image. Everything
+between these parts is hidden. For example, you can show only the exons of a gene and hide its
+introns, or show only the genes of a chromosome and hide the space between them. All tracks are
+drawn as usual, but only for the parts that are shown.</p>
+<p>
+With the multi-region view you can:
+<ul>
+  <li>Show only the exons of a gene, with the variants that fall into them.</li>
+  <li>Show only the exons of one transcript, numbered from the first exon to the last.</li>
+  <li>Show only the genes of a region and hide the intergenic space.</li>
+  <li>Show only the items of any other track, for example the ENCODE cCREs or a BED file that you
+  uploaded as a custom track.</li>
+  <li>Show a list of regions that you type or paste in. The regions are shown in the order of
+  your list, so you can, for example, show regions from two chromosomes next to each other.</li>
+  <li>Show an alternate haplotype or a fix patch in place on its chromosome (human assemblies hg17
+  and later).</li>
 </ul>
-        
-<a name="GetStarted"></a> 
-<h2>Getting started With Multi-Region view</h2> 
-<p> 
-Follow these steps to activate and configure multi-region view in the Genome Browser.</p> 
-<p> 
-<strong>Step 1. Pick a genome assembly and region</strong><br> 
-Open the Genome Browser tracks display to a region of interest within a standard genome assembly, or
-open a custom region within an assembly hub.</p> 
-<p> 
-<strong>Step 2. Open the multi-region view configuration window</strong><br> 
-Click <button type="button">multi-region</button> under the tracks display to open the multi-region 
-configuration window.</p> 
-<p> 
-<img src="../../images/multiRegionButton.png" alt="Multi-Region button" width="799"
-height="201"></p> 
-<p> 
-<strong>Step 3. Configure the multi-region view</strong><br> 
-By default, the <strong>Exit multi-region mode</strong> button is selected. This button returns the 
-display to the traditional view.</p>  
-<p>
-<img src="../../images/multiRegionConfig.png" alt="Configure Multi-Region view" 
-width="701" height="387"> </p>
-<p>
-To activate a multi-region view, click one of these options:</p> 
-<ul> 
-  <li> 
-  <strong>Show exons using</strong> -- display only the exonic regions (keyboard shortcut: 
-  &quot;e v&quot;)</li>
-  <li> 
-  <strong>Show genes using</strong> -- display only those regions with gene annotations in the 
-  specified genes track</li> 
-  <li> 
-  <strong>Enter custom regions as BED, or a URL to them</strong> -- display only those regions entered into the
-text box in BED format, or listed in a specified BED file</li> 
-  <li> 
-  <strong>Show one alternate haplotype</strong> -- display the specified alternate haplotype in 
-  place on the reference chromosome (human assemblies hg17 and later only)</li> 
-  <li>
-  (Optional) Select <strong>Highlight alternating regions in multi-region view</strong> to color 
-  alternating slices in blue.</li> 
-</ul>
-<p> 
-Click  <button type="button">submit</button> to save your changes and return to the Genome Browser tracks display.</p>
-<p>
-Here is a view of the Genome Browser with the &quot;Show exons&quot; and &quot;Highlight alternating
-regions&quot; options selected:</p> 
-<p>
-<img src="../../images/multiRegionExample.png" alt="Exon-only screenshot" width="950"
-height="380"></p>
-<p> 
-<strong>Navigation and display</strong><br> 
-With a few exceptions, most browser navigation and display features function the same in both 
-multi-region and single-chromosome modes, including zooming in and out, reversing and resizing the 
-view, highlighting and zooming to a selected region, and track search. Searching and zooming 
-conventions differ when displaying custom BED regions. See <a href="#CustomRegions">About Custom 
-Regions</a> for more information.</p> 
-         
-<a name="About"></a> 
-<h2>About the Multi-Region modes</h2> 
 
-<a name="ExonOnly"></a> 
-<h3>Exon-only mode</h3>
-<p> 
-The exon-only view shows only those bases and annotations that fall within an exon or padding 
-region. Bases and alignments within intronic and intergenic regions are removed from the
-display.</p> 
-<p> 
-The exon-only view &quot;virtual chromosome&quot; is constructed of all the exons present in the 
-gene track specified in the multi-region configuration window. Exon &quot;slices&quot; are visually 
-separated by blocks of intronic or intergenic bases, the size of which are set by the padding field.
-This designates the padding on both sides of an exon, and therefore is additive, e.g., a padding 
-size of 6 will result in a 12-base space between exon slices:</p> 
+<a name="GetStarted"></a>
+<h2>Getting started</h2>
+<p>
+<strong>Step 1. Go to a region</strong><br>
+Open the Genome Browser and go to a region that interests you, for example a gene.</p>
+<p>
+<strong>Step 2. Open the multi-region dialog</strong><br>
+Next to the position box, there are two buttons: <strong>Single region</strong> and
+<strong>Multi-region...</strong>. The dark one shows which view you are in. Click
+<strong>Multi-region...</strong> to open the dialog.</p>
+<p>
+<img src="../../images/multiRegionToggle.png" alt="The Single region and Multi-region buttons
+next to the position box" width="989" height="39"></p>
+<p>
+<strong>Step 3. Choose what to show</strong><br>
+Under <strong>Show</strong>, pick one of the choices. The options for your choice appear below
+it. The choices are explained in the next section.</p>
+<p>
+<img src="../../images/multiRegionDialog.png" alt="The multi-region dialog with Exons selected"
+width="1085" height="625"></p>
+<p>
+<strong>Step 4. Show the regions</strong><br>
+Click <button type="button">Show regions</button>. The browser now shows only the parts of the
+genome that you picked. A note above the image says what is shown. It has a link
+<strong>Change settings</strong>, which opens the dialog again, and a button
+<strong>Exit multi-region view</strong>, which goes back to the normal view.</p>
+<p>
+<img src="../../images/multiRegionExonNumbers.png" alt="The exons of TP53 in multi-region view,
+with the note above the image and the exon numbers above the ruler" width="1184" height="223"></p>
+<p>
+The dialog remembers your last choices: the type of view, the gene track, the other track, the
+transcript, the padding, your list of regions and the display options. When you open it again,
+you can change one setting and keep the rest.</p>
+
+<a name="About"></a>
+<h2>What the multi-region view can show</h2>
+
+<a name="ExonOnly"></a>
+<h3>Exons</h3>
+<p>
+This view shows only the exons. Introns and intergenic regions are hidden. The exons are taken
+from a gene track. If an assembly has the MANE track, MANE is used by default. You can pick any
+other gene track in the menu <strong>Take the gene models from</strong>, also gene tracks from
+track hubs. Under the menu are links to the most commonly used gene tracks, for example GENCODE
+and RefSeq.</p>
+<p>
+The exons of all transcripts of the gene track are combined. A part of an intron is still shown
+if it is part of an exon in another transcript. This is why you may see more &quot;exons&quot;
+than the main transcript of the gene has (see <a href="#Example1">Example 1</a>).</p>
+<p>
+<strong>Padding</strong> is the number of intron bases that are kept on each side of every exon.
+The default is 6 bp, which keeps the splice sites. The padding is added on both sides, so with a
+padding of 6, there are 12 intron bases between two exons:</p>
 <p>
 <img src="../../images/MultiRegionExonPadding.png" alt="Multi-Region padding" width="950"
-height="171"> </p> 
-<p> 
-If the gene track used to compute the slicing is a 
-<a href="./trackDb/trackDbDoc.html#superTrack">super track</a> or contains other transcripts, only 
-the longest exon will be used to determine slicing, regardless of whether or not they are in the 
-same transcript. See <a href="#Example1">Example 1</a> for more information.  
-
+height="171"> </p>
+<p>
+In this view, the exons are numbered above the ruler. See <a href="#ExonNumbers">Exon
+numbers</a>.</p>
 <p>
 <a href ="#ExonOnlyVid">Video</a>
 </p>
 
-<a name="GeneOnly"></a> 
-<h3>Gene-only mode</h3> 
-<p> 
-The gene-only view displays the bases and annotations that fall within the coordinates of a gene, 
-but hides all of the intergenic bases except those used for padding 
-(<a href="#Example2">Example 2</a>). As with exon-only mode, the padding field sets the number of 
-intergenic bases displayed to visually separate each gene slice.</p> 
-<p> 
-Because genes and alternate transcripts often overlap by a few bases, the windows created by the 
-gene-only (and exon-only) mode may sometimes merge together. Reducing the number of padding bases 
-may increase the number of alternate regions by allowing less intergenic space between genes. 
-However, this overlap is a common feature for most of the Genome Browser gene sets, and should be 
-no cause for concern.</p> 
+<a name="GeneOnly"></a>
+<h3>Genes</h3>
+<p>
+This view shows the genes with their introns, but hides the space between the genes
+(<a href="#Example2">Example 2</a>). The genes are taken from the gene track that you pick, as in
+the Exons view. Here, the padding is the number of bases that are kept on each side of every
+gene.</p>
+<p>
+Genes often overlap by a few bases. Where two genes overlap or are closer than the padding, they
+are shown as one region.</p>
 
-<a name="CustomRegions"></a> 
-<h3>Custom regions mode</h3> 
-<p> 
-The custom regions mode allows user-specific modeling of genomic regions by either entering them into the
-text box, or linking to a  
-<a href="../../FAQ/FAQformat.html#format1">BED</a> file. Typically when a BED file is loaded into 
-the browser, the entries are displayed in the tracks window in order of chromosomal location, 
-regardless of the order in the file. When the multi-region view option is selected, the BED file 
-entries are displayed in the same order they appear in the file. This feature can be used to 
-manipulate the display of other annotations in the browser window, for example to duplicate a 
-display region, reorder the exon display within a gene, or display regions from 2 different 
-chromosomes side-by-side. <a href="#Example3">Example 3</a> demonstrates the importance of ordering 
-entries within a file.</p> 
-<p> 
-Although all types of BED files are supported, only the information from BED 3 or BED 12 files is 
-relevant to the display. Like BED custom tracks, comments are supported in the BED files used by 
-multi-region mode. Comments are included at the top of the BED file, preceded by &quot;#&quot;. The 
-supported comments are:</p> 
+<a name="SingleTranscript"></a>
+<h3>Single transcript</h3>
+<p>
+This view shows only the exons of one transcript. The menu <strong>Show the exons of</strong>
+lists the transcripts of the gene track that overlap the current view. Pick one of them. Check
+<strong>Coding exons only</strong> to show only the coding parts of the exons. The exons are
+numbered above the ruler.</p>
+<p>
+You can also get to this view from the image: right-click a transcript and pick <strong>Make
+this my coordinate system</strong>.</p>
+
+<a name="TrackFeatures"></a>
+<h3>Track features</h3>
+<p>
+This view shows the items of any other track, for example the ENCODE cCREs, promoters or a BED
+file that you uploaded as a custom track. Type a few letters of the track name into the menu
+<strong>Take the items of</strong>, and pick the track from the list. Your custom tracks and the
+tracks of your connected track hubs are included.</p>
+<p>
+<img src="../../images/multiRegionTrackDialog.png" alt="The multi-region dialog with Track
+features selected and a list of tracks that match the letters ccre" width="1085"
+height="585"></p>
+<p>
+The padding is the number of bases kept on each side of every item. Items that overlap, or that
+are closer to each other than the padding, are shown as one region. All items of the track on
+the current chromosome are used. Filters that you set on the track's settings page are not
+applied. A track with more than 500,000 items on the chromosome cannot be used.</p>
+
+<a name="CustomRegions"></a>
+<h3>My regions</h3>
+<p>
+This view shows a list of regions that you enter. Paste them into the text box in
+<a href="../../FAQ/FAQformat.html#format1">BED</a> format, one region per line, or enter a URL to
+a BED file. On hg19 and hg38, the link <strong>Load example</strong> fills in the exons of TP53.</p>
+<p>
+Usually, BED items are shown in the order of their position on the chromosome. In this view, the
+regions are shown in the same order as in your list. You can use this, for example, to show the
+same region twice, to change the order of the exons of a gene, or to show regions from two
+chromosomes next to each other. <a href="#Example3">Example 3</a> shows why the order of the
+lines matters.</p>
+<p>
+All BED formats can be used, but only the first three columns, and for BED12 the blocks, change
+what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
+comments at the top of the list have a meaning:</p>
 <ul>
   <li>
-  <strong>#database:</strong> The genome assembly database for which the BED file is intended. If 
-  the file is loaded onto a different assembly, the custom regions mode will not work.</li>
+  <strong>#database:</strong> The assembly that the regions are for. On a different assembly the
+  list is not used.</li>
   <li>
-  <strong>#shortDesc:</strong> (Optional) A short description of the custom region, displayed next 
-  to the chromosome ideogram.</li>
+  <strong>#shortDesc:</strong> (Optional) A short description, shown next to the chromosome
+  ideogram.</li>
   <li>
-  <strong>#padding:</strong> Sets the size of the padding on either side of a multi-region boundary in the
-  browser tracks window.</li>
+  <strong>#padding:</strong> The number of bases kept on each side of every region.</li>
 </ul>
-<p> 
-Here is an example of a BED3 file with comments:</p>
+<p>
+Here is an example of a BED3 list with comments:</p>
 <pre><code>#database hg38
 #shortDesc Example of a short description
 #padding 6
 chr1 pos1 pos2
-chr2 pos1 pos2 </code></pre> 
-<p> 
-The Genome Browser search mechanism functions differently when using custom BED regions in 
-multi-region view. When searching for a term or position, the browser first searches for the term 
-within the BED-defined regions. If the item is found, the browser display will shift to that 
-location.</p> 
+chr2 pos1 pos2 </code></pre>
 <p>
-If the term is not found within the BED-defined regions, but is found elsewhere, the browser
-will display a message asking if you would like to return to a default view at that
-location. If you prefer to return to your custom region instead, click 
-<button type="button">OK</button>. Otherwise, click &quot;here&quot; to return to the default 
-view. </p> 
+Search works differently with your own regions. When you search for a term or a position, the
+browser first looks for it inside your regions. If it is found there, the view moves to it.</p>
+<p>
+If the term is not inside your regions but somewhere else in the genome, the browser asks if you
+want to go back to the normal view at that position. To stay in your regions, click
+<button type="button">OK</button>. To go to the normal view, click &quot;here&quot;.</p>
 <p>
 <img src="../../images/MultiRegionBEDSearchRedirectMessage.png" alt="Multi-Region search
 redirect" width="691" height="97"></p>
-<p> 
-If the term is not found at all in the assembly, an error message will display.</p>  
-<p> 
-When scrolling or zooming while viewing regions from a custom BED URL, the range is restricted to 
-the BED-defined regions. Although you can still zoom in to single base resolution, the outward zoom 
-is limited to the extent of the defined regions.  Scrolling upstream and downstream is also limited 
-to the BED-defined range.</p> 
-
+<p>
+If the term is not found anywhere in the assembly, an error message is shown.</p>
+<p>
+When you scroll or zoom, you stay within your regions. You can zoom in to single bases, but you
+cannot zoom out further than all of your regions together.</p>
 <p>
 <a href ="#CustomRegionsVid">Video</a>
 </p>
 
-<a name="Haplotype"></a> 
-<h3>Haplotype mode</h3> 
-<p> 
-An additional viewing mode is available on human assemblies hg17 and later: showing an alternative 
-haplotype placed in its chromosomal context (<a href="#Example5">Example 5</a>). The haplotype is 
-specified by entering its ID in the form <em>chr_name_alt</em> in the configuration window. To view 
-the list of haplotype IDs for a given assembly, go to 
-<code>http://hgdownload.gi.ucsc.edu/goldenPath/<strong>$db</strong>/bigZips/<strong>$db</strong>
-.chrom.sizes</code>, 
-where <strong><code>$db</code></strong> is the human assembly name (e.g., hg38, hg19, hg18 or 
-hg17).</p>  
-<p> 
-Alternatively, haplotypes can be viewed using the <strong>Alt Map...</strong> track in the Mapping 
-and Sequencing group. Open the track and navigate to the haplotype of interest in the track window. 
-Click on the haplotype to display its details page, then click the link <strong>Show this alternate 
-haplotype placed on its chromosome</strong>.</p>
+<a name="Haplotype"></a>
+<h3>Alt haplotype</h3>
+<p>
+On assemblies that have alternate haplotypes or fix patches, for example human hg17 and later,
+this view shows one of them in place on its chromosome (<a href="#Example5">Example 5</a>). Type
+its name, for example <em>chr1_KI270762v1_alt</em>, into the box. A list of matching names
+appears while you type. To see all the names, go to
+<code>https://hgdownload.gi.ucsc.edu/goldenPath/<strong>$db</strong>/bigZips/<strong>$db</strong>
+.chrom.sizes</code>,
+where <strong><code>$db</code></strong> is the assembly name, e.g., hg38.</p>
+<p>
+You can also start this view from the <strong>Alt Map...</strong> track in the Mapping and
+Sequencing group. Click a haplotype in that track. On its details page, click the link
+<strong>Show this alternate haplotype placed on its chromosome</strong>.</p>
 <p>
 <a href ="#HaplotypeVid">Video</a>
 </p>
-        
+
+<a name="ExonNumbers"></a>
+<h2>Exon numbers</h2>
+<p>
+In the Exons and Single transcript views, a grey row above the ruler shows the number of every
+exon: &quot;ex1&quot;, &quot;ex2&quot;, and so on. The gene name is shown on the first exon of a
+gene that has enough room. When you move the mouse over a number, it shows the gene, the exon
+number, the number of exons and the transcript, for example &quot;TP53 exon 4 of 11
+(ENST00000269305.9)&quot;.</p>
+<p>
+On assemblies that have MANE, the exons are numbered as in the MANE Select transcript of the
+gene. For other genes, the transcript of the gene track with the most exons is used. In the
+Single transcript view, the transcript itself is used. Exon numbers always follow the direction
+of the gene, so on the minus strand, exon 1 is on the right.</p>
+<p>
+To hide the numbers, uncheck <strong>Number the exons above the ruler</strong> in the
+dialog.</p>
+
+<a name="Navigation"></a>
+<h2>Moving around and leaving the view</h2>
+<p>
+Most features of the browser work the same way as in the normal view: zooming in and out,
+scrolling, reversing the view, changing the image width, highlighting a region and track search.
+Search works differently with your own regions, see <a href="#CustomRegions">My regions</a>.</p>
+<p>
+Check <strong>Shade every other region light blue</strong> in the dialog to see more easily
+where one region ends and the next begins.</p>
+<p>
+To go back to the normal view, click <strong>Exit multi-region view</strong> in the note above
+the image, or click <strong>Single region</strong> next to the position box. There are also two
+keyboard shortcuts: &quot;e&quot; then &quot;v&quot; switches to the Exons view, and
+&quot;d&quot; then &quot;v&quot; switches back to the normal view.</p>
+
 <a name="Videos"></a>
 <p>
 </p>
 <h2>Videos</h2>
+<p>
+These videos were made with an older version of the multi-region dialog. The views they show
+work the same way.</p>
 
 <a name="ExonOnlyVid"></a>
 <p>
@@ -329,7 +348,7 @@ haplotype placed on its chromosome</strong>.</p>
 <!--#endif -->
 </p>
 
- 
+
 <a name="Examples"></a>
 <h2>Examples</h2>
 
@@ -337,102 +356,102 @@ haplotype placed on its chromosome</strong>.</p>
 <h3>Example 1. Exon-only mode</h3>
 <p>
 This screenshot shows the exon-only view for the SOD1 gene in human assembly hg38. The third
-&quot;exon&quot; from the left falls within the intron of the actual SOD1 gene, but is shown as an 
-exon because it is part of the GENCODE v22 super-track.</p>  
+&quot;exon&quot; from the left falls within the intron of the actual SOD1 gene, but is shown as an
+exon because it is part of the GENCODE v22 super-track.</p>
 <p>
 <img src="../../images/MultiRegionSOD1.png" alt="Screenshot of exon-only mode" width="950"
-height="257"></p> 
-<p> 
+height="257"></p>
+<p>
 Click <a href="../../cgi-bin/hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=http://genome.ucsc.edu/
-goldenPath/help/examples/sessions/exonOnlySession.txt">here</a> 
+goldenPath/help/examples/sessions/exonOnlySession.txt">here</a>
 to view this example in the Genome Browser. To quickly exit multi-region mode and return to
-the default single chromosome view, use the keyboard shortcut &quot;d v&quot;.</p> 
+the default single chromosome view, use the keyboard shortcut &quot;d v&quot;.</p>
 
-<a name="Example2"></a> 
-<h3>Example 2. Gene-only mode</h3> 
-<p> 
-This example illustrates how intergenic regions are removed from the default browser tracks view in 
-gene-only mode. The displayed region of the X chromosome on the human hg19 assembly consists of 
+<a name="Example2"></a>
+<h3>Example 2. Gene-only mode</h3>
+<p>
+This example illustrates how intergenic regions are removed from the default browser tracks view in
+gene-only mode. The displayed region of the X chromosome on the human hg19 assembly consists of
 three genes (DKC1, MPP1, and F8) with varying amounts of intergenic space separating them. The first
-screenshot shows the standard browser display of the gene track in &quot;single chromosome&quot; 
-view. Compare it with the second screenshot, which shows the same region in gene-only mode with the 
-padding set to 6. (Click 
+screenshot shows the standard browser display of the gene track in &quot;single chromosome&quot;
+view. Compare it with the second screenshot, which shows the same region in gene-only mode with the
+padding set to 6. (Click
 <a href="../../cgi-bin/hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=http://genome.ucsc.edu/
-goldenPath/help/examples/sessions/geneOnlySession.txt">here</a> 
-to view this example in the Genome Browser.)</p>  
+goldenPath/help/examples/sessions/geneOnlySession.txt">here</a>
+to view this example in the Genome Browser.)</p>
 <p>
 <img src="../../images/MultiRegionXDefault.png" alt="Genome Browser default gene track"
 width="950" height="238"></p>
-<p> 
+<p>
 <img src="../../images/MultiRegionXGeneOnly.png" alt="Multi-Region gene-only view"
 width="950"
 height="247"> </p>
-<p> 
-To quickly exit multi-region mode and return to the default single chromosome view, use the 
-keyboard shortcut &quot;d v&quot;.</p> 
+<p>
+To quickly exit multi-region mode and return to the default single chromosome view, use the
+keyboard shortcut &quot;d v&quot;.</p>
 
-<a name="Example3"></a> 
-<h3>Example 3. Custom regions from BED file</h3> 
-<p> 
-Here is an example <a href="../help/examples/mm10multiRegionexample.txt">BED file</a> for mm10 that 
-contains a list of exon positions for the Pax9 gene. If this file is loaded into the browser as a 
-custom track <em>without</em> turning on multi-region mode, the blocks display in order of genomic 
-position, not in the order they are specified in the file:</p> 
+<a name="Example3"></a>
+<h3>Example 3. Custom regions from BED file</h3>
+<p>
+Here is an example <a href="../help/examples/mm10multiRegionexample.txt">BED file</a> for mm10 that
+contains a list of exon positions for the Pax9 gene. If this file is loaded into the browser as a
+custom track <em>without</em> turning on multi-region mode, the blocks display in order of genomic
+position, not in the order they are specified in the file:</p>
 <p>
 <img src="../../images/MultiRegionBEDFileInOrder.png" alt="Genome Browser default gene display"
-width="950" height="94"></p> 
-<p> 
-However, if multi-region mode is turned on after loading a custom track, the blocks display in the 
-order they are listed in the BED file, rather than in genomic position order. This in turn affects 
-the display order of other features in this view, in this case the display order of the exons in 
-Pax9. This feature can be used to manipulate the display of other annotations, for example to allow 
-the visualization of centromeric regions or viewing the same gene twice within the same window to 
-compare annotations in a separate region.</p> 
+width="950" height="94"></p>
 <p>
-<img src="../../images/MultiRegionBEDFileOutOrder.png" alt="Multi-Region bed custom output" 
-width="950" height="94"></p> 
-<p> 
+However, if multi-region mode is turned on after loading a custom track, the blocks display in the
+order they are listed in the BED file, rather than in genomic position order. This in turn affects
+the display order of other features in this view, in this case the display order of the exons in
+Pax9. This feature can be used to manipulate the display of other annotations, for example to allow
+the visualization of centromeric regions or viewing the same gene twice within the same window to
+compare annotations in a separate region.</p>
+<p>
+<img src="../../images/MultiRegionBEDFileOutOrder.png" alt="Multi-Region bed custom output"
+width="950" height="94"></p>
+<p>
 Click
 <a href="../../cgi-bin/hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=http://genome.ucsc.edu/
-goldenPath/help/examples/sessions/bed3Session.txt">here</a> 
-to view this example in the Genome Browser. To quickly exit multi-region mode and return to the 
-default single chromosome view, use the keyboard shortcut &quot;d v&quot;. 
+goldenPath/help/examples/sessions/bed3Session.txt">here</a>
+to view this example in the Genome Browser. To quickly exit multi-region mode and return to the
+default single chromosome view, use the keyboard shortcut &quot;d v&quot;.
 
-<a name="Example4"></a> 
-<h3>Example 4. BED12</h3> 
-<p> 
-The following <a href="../help/examples/bed12formultregion.txt">BED file</a> utilizes BED12 format 
+<a name="Example4"></a>
+<h3>Example 4. BED12</h3>
+<p>
+The following <a href="../help/examples/bed12formultregion.txt">BED file</a> utilizes BED12 format
 to display two regions from two different chromosomes, chromosome 22 and chromosome 21, side-by-side
-in the browser tracks window, along with human genes POTEH, CECR2, USP25 and CHODL.</p>  
+in the browser tracks window, along with human genes POTEH, CECR2, USP25 and CHODL.</p>
 <pre><code>chr22 15690026 17558149 chr22 960 + 15690026 17558149 0 2 31497,81057, 0,1787066
 chr21 15730025 18267373 chr21 960 + 15730025 18267373 0 2 148887,22540, 0,2514808</code></pre>
-<p>    
+<p>
 <img src="../../images/MultiRegionBED12Example.png" alt="Multi-Region BED12 example"
-width="881" height="344"></p> 
-<p> 
-The multi-region display utilizes the data in the blockStarts and blockSizes fields of the BED file 
-to draw its regions, allowing for even more customization of the Genome Browser display.</p> 
-<p> 
-Click 
+width="881" height="344"></p>
+<p>
+The multi-region display utilizes the data in the blockStarts and blockSizes fields of the BED file
+to draw its regions, allowing for even more customization of the Genome Browser display.</p>
+<p>
+Click
 <a href="../../cgi-bin/hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=http://genome.ucsc.edu/
-goldenPath/help/examples/sessions/bed12Session.txt">here</a> 
-to view this example in the Genome Browser. To quickly exit multi-region mode and return to the 
-default single chromosome view, use the keyboard shortcut &quot;d v&quot;.</p> 
+goldenPath/help/examples/sessions/bed12Session.txt">here</a>
+to view this example in the Genome Browser. To quickly exit multi-region mode and return to the
+default single chromosome view, use the keyboard shortcut &quot;d v&quot;.</p>
 
-<a name="Example5"></a> 
-<h3>Example 5. Haplotype</h3> 
-<p> 
-This example shows how the human hg38 haplotype chr1_KI270762v1_alt fits onto chromosome 1. Note 
-that annotations from the standard browser display do not extend into or out of the haplotype 
-region, since haplotypes are annotated separately from regular chromosomes.</p>  
+<a name="Example5"></a>
+<h3>Example 5. Haplotype</h3>
+<p>
+This example shows how the human hg38 haplotype chr1_KI270762v1_alt fits onto chromosome 1. Note
+that annotations from the standard browser display do not extend into or out of the haplotype
+region, since haplotypes are annotated separately from regular chromosomes.</p>
 <p>
 <img src="../../images/MultiRegionHaplotypeView.png" alt="Multi-Region haplotype view"
-width="881" height="359"></p> 
-<p> 
-Click 
+width="881" height="359"></p>
+<p>
+Click
 <a href="../../cgi-bin/hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=http://genome.ucsc.edu/
-goldenPath/help/examples/sessions/haplotypeSession.txt">here</a> 
-to view this example in the Genome Browser. To quickly exit multi-region mode and return to the 
+goldenPath/help/examples/sessions/haplotypeSession.txt">here</a>
+to view this example in the Genome Browser. To quickly exit multi-region mode and return to the
 default single chromosome view, use the keyboard shortcut &quot;d v&quot;.</p>
 
 <!--#include virtual="$ROOT/inc/gbPageEnd.html" -->
