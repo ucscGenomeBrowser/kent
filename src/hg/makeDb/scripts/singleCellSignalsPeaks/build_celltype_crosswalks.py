@@ -62,13 +62,20 @@ PALETTE = {
     "Cardiomyocyte":                "170,68,0",      # burnt orange
     "Epithelial":                   "17,119,51",     # Tol green
     "Stromal":                      "153,79,0",      # brown
+    # Peaks called on every cell in a dataset pooled together (or on a pooled neuron +
+    # glia group), not on one cell type. These sat in "Other", so filtering the Cell class
+    # facet for "Other" mixed them in with melanocytes and peripheral glia. A neutral dark
+    # grey says "not a cell type"; it is dE 31 from Microglia black and 33 from "Other"
+    # grey, well above the palette's own closest pair (Other vs Unknown, 12.7), and a
+    # grey cannot shift under colorblind simulation.
+    "All cells (pooled)":           "72,72,72",      # dark grey
     "Other":                        "153,153,153",   # grey
     "Unknown":                      "187,187,187",   # light grey
 }
 # normalize raw broad_class labels from the decode tables into palette keys
 NORM = {
     "OPC": "Oligodendrocyte precursor",
-    "Other neural": "Other", "Other glia": "Other", "Aggregate": "Other",
+    "Other neural": "Other", "Other glia": "Other", "Aggregate": "All cells (pooled)",
     "Progenitor": "Neural progenitor",
 }
 # The decode tables use a bare "Progenitor" broad class. Almost every one of them is
