@@ -343,19 +343,23 @@ for (pair = pairs; pair != NULL; pair = pair->next)
 jsonWriteObjectEnd(jw);
 }
 
-static void addTerm(struct hash *seen, struct slName **terms, char *term)
-/* Add term to terms unless it is empty or already there, ignoring case. */
+static boolean addTerm(struct hash *seen, struct slName **terms, char *term)
+/* Add term to terms unless it is empty or already there, ignoring case.
+ * Return TRUE if we added the term. */
 {
+boolean ret = FALSE;
 if (isEmpty(term))
-    return;
+    return ret;
 char *lower = cloneString(term);
 tolowers(lower);
 if (!hashLookup(seen, lower))
     {
     hashAdd(seen, lower, NULL);
     slNameAddHead(terms, term);
+    ret = TRUE;
     }
 freeMem(lower);
+return ret;
 }
 
 static void addSubGroupTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
@@ -454,10 +458,12 @@ static void addSubtrackLabelTerms(struct trackDb *tdb, struct hash *seen,
 /* Add the distinct short labels of a composite's subtracks, at most SUBTRACK_TERMS_MAX. */
 {
 struct slRef *ref, *leaves = trackDbListGetRefsToDescendantLeaves(tdb->subtracks);
-for (ref = leaves; ref != NULL && slCount(*terms) < SUBTRACK_TERMS_MAX; ref = ref->next)
+int remainingTerms = SUBTRACK_TERMS_MAX - slCount(*terms);
+for (ref = leaves; ref != NULL && remainingTerms > 0; ref = ref->next)
     {
     struct trackDb *sub = ref->val;
-    addTerm(seen, terms, sub->shortLabel);
+    if (addTerm(seen, terms, sub->shortLabel))
+        remainingTerms--;
     }
 slFreeList(&leaves);
 }
@@ -477,6 +483,13 @@ if (errCatchStart(errCatch))
     addMetaDataTerms(tdb, seen, &terms);
     }
 errCatchEnd(errCatch);
+if (errCatch->gotError)
+    {
+    eraseTrailingSpaces(errCatch->message->string);
+    // internal logging only, so fprintf instead of warn/errAbort
+    fprintf(stderr, "error retrieving subtrack terms for track '%s'. error: '%s'\n",
+        tdb->track, errCatch->message->string);
+    }
 errCatchFree(&errCatch);
 if (terms == NULL)
     addSubtrackLabelTerms(tdb, seen, &terms);
