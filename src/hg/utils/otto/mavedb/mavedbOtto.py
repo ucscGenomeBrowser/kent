@@ -314,7 +314,19 @@ def finishRelease(ottoDir, gbdbDir, name, ignoreChecks, log):
         prevCat, mavedbFetch.readFingerprints(os.path.join(relDir, 'catalogue.tsv')))
     p = prevStats or {}
     ucsc = stats['placed'] - stats['placedByMavedb']
-    lines = ['MaveDB track updated: release %s%s' % (name, ', scheduled full rebuild'
+    # First line of the cron mail: says whether anything needs a person, so a clean run
+    # reads as clean and a release with problems does not hide them in the details below.
+    attention = []
+    if pend['failed']:
+        attention.append('%d downloads failed, previous copies used' % len(pend['failed']))
+    if pend['failedNew']:
+        attention.append('%d new score sets not downloaded' % len(pend['failedNew']))
+    if problems:
+        attention.append('released despite failed checks')
+    status = 'NEEDS ATTENTION: %s' % '; '.join(attention) if attention else \
+        'OK: finished successfully, nothing to fix'
+    lines = ['mavedb otto: %s' % status,
+             'MaveDB track updated: release %s%s' % (name, ', scheduled full rebuild'
                                                      if pend['fullDue'] else ''),
              'MaveDB API %s; %d human score sets in MaveDB' % (pend['apiVersion'],
                                                                pend['scoreSets']),
