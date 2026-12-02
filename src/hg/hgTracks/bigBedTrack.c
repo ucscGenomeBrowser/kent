@@ -665,6 +665,32 @@ bedRow[1] = startBuf;
 bedRow[2] = endBuf;
 }
 
+static void rememberLiftedItemKey(struct track *track, struct bbiFile *bbi,
+                                  struct bigBedInterval *bb, struct linkedFeatures *lf)
+/* A decoration file names the item it decorates by the item's position in the other
+ * assembly, and the drawing code looks decorations up by the position the item is drawn
+ * at.  Record both, so loadDecorators() can give each decoration the drawn name.  An item
+ * can be drawn more than once in a multi-region space, so a source name can have several
+ * entries.  refs #38876 */
+{
+if (lf->name == NULL)
+    return;
+char srcChrom[bbi->chromBpt->keySize+1];
+bbiCachedChromLookup(bbi, bb->chromId, -1, srcChrom, sizeof srcChrom);
+char srcKey[4096], drawnKey[4096];
+safef(srcKey, sizeof srcKey, "%s:%u-%u:%s", srcChrom, bb->start, bb->end, lf->name);
+safef(drawnKey, sizeof drawnKey, "%s:%d-%d:%s", chromName, lf->start, lf->end, lf->name);
+struct liftedItemKey *lik;
+AllocVar(lik);
+lik->key = cloneString(drawnKey);
+lik->chrom = cloneString(chromName);
+lik->start = lf->start;
+lik->end = lf->end;
+if (track->liftedItemKeys == NULL)
+    track->liftedItemKeys = hashNew(0);
+hashAdd(track->liftedItemKeys, srcKey, lik);
+}
+
 void bigBedAddLinkedFeaturesFromExt(struct track *track,
 	char *chrom, int start, int end, int scoreMin, int scoreMax, boolean useItemRgb,
 	int fieldCount, struct linkedFeatures **pLfList, int maxItems)
@@ -798,6 +824,7 @@ int lastChromId = -1;
 char otherChrom[bbi->chromBpt->keySize+1];
 char startBuf[16], endBuf[16];
 boolean inSpace = liftedInSpace(track);
+boolean keepItemKeys = (quickLiftFile != NULL) && tdbHasDecorators(track);
 for (bb = bbList; bb != NULL; bb = bb->next)
     {
     struct linkedFeatures *lf = NULL;
@@ -1060,6 +1087,8 @@ for (bb = bbList; bb != NULL; bb = bb->next)
             lf->mouseOver = replaceFieldInPattern(mouseOverPattern, bbi->fieldCount, fieldNames, bedRow);
             }
         }
+    if (keepItemKeys)
+        rememberLiftedItemKey(track, bbi, bb, lf);
     slAddHead(pLfList, lf);
     }
 

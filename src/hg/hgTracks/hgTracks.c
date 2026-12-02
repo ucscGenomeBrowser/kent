@@ -10856,6 +10856,127 @@ if (decoratorSettings)
 return 0;
 }
 
+/* Fields of a decoration bigBed after chrom, chromStart and chromEnd (decoration.as). */
+#define DECORATION_REST_STRAND 2
+#define DECORATION_REST_THICK_START 3
+#define DECORATION_REST_THICK_END 4
+#define DECORATION_REST_BLOCK_COUNT 6
+#define DECORATION_REST_BLOCK_SIZES 7
+#define DECORATION_REST_CHROM_STARTS 8
+#define DECORATION_REST_DECORATED_ITEM 9
+
+static struct liftedItemKey *drawnItemForDecoration(struct hash *liftedItemKeys,
+                                                     char *decoratedItem, struct bed *lifted)
+/* Return the drawn copy of the item a lifted decoration belongs to:  the copy it overlaps,
+ * or, if it overlaps none, any copy.  NULL if the item was not drawn. */
+{
+struct hashEl *hel = hashLookup(liftedItemKeys, decoratedItem);
+if (hel == NULL)
+    return NULL;
+struct liftedItemKey *some = hel->val;
+for (; hel != NULL; hel = hashLookupNext(hel))
+    {
+    struct liftedItemKey *lik = hel->val;
+    if (sameString(lik->chrom, lifted->chrom)
+        && (lik->start <= (int)lifted->chromEnd) && ((int)lifted->chromStart <= lik->end))
+        return lik;
+    }
+return some;
+}
+
+static struct bigBedInterval *liftedDecorationInterval(struct bed *lifted, char **row,
+                                                       int rowSize, char *drawnItem,
+                                                       struct lm *lm)
+/* Return a decoration interval at its lifted place.  row holds the source interval's
+ * fields after chromEnd;  its strand, thick range, blocks and decorated item are replaced
+ * by the lifted ones. */
+{
+/* An item lifted into a space with only its intron in view comes back with no blocks. */
+int blockCount = lifted->blockCount;
+int oneSize = lifted->chromEnd - lifted->chromStart, oneStart = 0;
+int *blockSizes = lifted->blockSizes, *chromStarts = lifted->chromStarts;
+if (blockCount == 0)
+    {
+    blockCount = 1;
+    blockSizes = &oneSize;
+    chromStarts = &oneStart;
+    }
+struct dyString *dy = dyStringNew(0);
+int i, j;
+for (i = 0; i < rowSize; i++)
+    {
+    if (i > 0)
+        dyStringAppendC(dy, '\t');
+    if (i == DECORATION_REST_STRAND)
+        dyStringAppend(dy, lifted->strand);
+    else if (i == DECORATION_REST_THICK_START)
+        dyStringPrintf(dy, "%u", lifted->thickStart);
+    else if (i == DECORATION_REST_THICK_END)
+        dyStringPrintf(dy, "%u", lifted->thickEnd);
+    else if (i == DECORATION_REST_BLOCK_COUNT)
+        dyStringPrintf(dy, "%d", blockCount);
+    else if (i == DECORATION_REST_BLOCK_SIZES)
+        for (j = 0; j < blockCount; j++)
+            dyStringPrintf(dy, "%d,", blockSizes[j]);
+    else if (i == DECORATION_REST_CHROM_STARTS)
+        for (j = 0; j < blockCount; j++)
+            dyStringPrintf(dy, "%d,", chromStarts[j]);
+    else if (i == DECORATION_REST_DECORATED_ITEM)
+        dyStringAppend(dy, drawnItem);
+    else
+        dyStringAppend(dy, row[i]);
+    }
+struct bigBedInterval *bb;
+lmAllocVar(lm, bb);
+bb->start = lifted->chromStart;
+bb->end = lifted->chromEnd;
+bb->rest = lmCloneString(lm, dy->string);
+dyStringFree(&dy);
+return bb;
+}
+
+static struct bigBedInterval *liftedDecorations(struct track *track, struct bbiFile *bbi,
+                                                char *quickLiftFile, struct lm *lm)
+/* A quickLifted track's decorations are in the other assembly, like its items.  Read them
+ * the way the items were read, lift each one, and name the item it decorates by where that
+ * item is drawn, which is how the drawing code looks decorations up.  A decoration whose
+ * item was not drawn is left out.  refs #38876 */
+{
+if (track->liftedItemKeys == NULL)
+    return NULL;        // no item drawn, so nothing to decorate
+struct hash *chainHash = NULL;
+struct bigBedInterval *bb, *bbList = quickLiftGetIntervals(quickLiftFile, bbi, chromName,
+                                                           winStart, winEnd, &chainHash);
+struct bigBedInterval *liftedList = NULL;
+boolean inSpace = liftedInSpace(track);
+int rowSize = bbi->fieldCount - 3;
+for (bb = bbList; bb != NULL; bb = bb->next)
+    {
+    if (bb->rest == NULL)
+        continue;
+    char *rest = cloneString(bb->rest);
+    char *row[rowSize];
+    int wordCount = chopTabs(rest, row);
+    if (wordCount > DECORATION_REST_DECORATED_ITEM)
+        {
+        struct bed *lifted = inSpace ?
+            quickLiftIntervalsToBedKeepIntron(bbi, chainHash, bb, NULL) :
+            quickLiftIntervalsToBedClip(bbi, chainHash, bb);
+        if (lifted != NULL)
+            {
+            struct liftedItemKey *lik = drawnItemForDecoration(track->liftedItemKeys,
+                                            row[DECORATION_REST_DECORATED_ITEM], lifted);
+            if (lik != NULL)
+                slAddHead(&liftedList,
+                          liftedDecorationInterval(lifted, row, wordCount, lik->key, lm));
+            bedFree(&lifted);
+            }
+        }
+    freeMem(rest);
+    }
+slReverse(&liftedList);
+return liftedList;
+}
 
 void loadDecorators(struct track *track)
 /* Load decorations from a source (file) and put them into decorators, then add those
@@ -10913,7 +11034,10 @@ for (struct trackDb *decoratorTdb = decoratorTdbs; decoratorTdb != NULL;
 
     struct bigBedFilter *filters = bigBedBuildFilters(cart, bbi, decoratorTdb);
     struct lm *lm = lmInit(0);
-    struct bigBedInterval *result = bigBedIntervalQuery(bbi, chromName, winStart, winEnd, 0, lm);
+    char *quickLiftFile = trackDbSetting(track->tdb, "quickLiftUrl");
+    struct bigBedInterval *result = (quickLiftFile != NULL) ?
+        liftedDecorations(track, bbi, quickLiftFile, lm) :
+        bigBedIntervalQuery(bbi, chromName, winStart, winEnd, 0, lm);
 
     struct mouseOverScheme *mouseScheme = mouseOverSetupForBbi(decoratorTdb, bbi);
 
