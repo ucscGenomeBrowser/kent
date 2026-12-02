@@ -32,6 +32,8 @@ import socket
 import sqlite3
 import logging
 import argparse
+import shutil
+import tempfile
 import subprocess
 import email
 import html as htmlModule
@@ -2112,7 +2114,7 @@ def pastTicketBlock(t):
             f"STAFF ANSWER:\n{t['answer'][:PAST_TICKET_CHARS]}")
 
 
-def draftPrompt(playbook, email, pastTickets, withDump):
+def draftPrompt(playbook, email, pastTickets, withDump, images=()):
     parts = [f"PLAYBOOK:\n<<<\n{playbook or '(no playbook for this category yet)'}\n>>>"]
     if pastTickets:
         parts.append("PAST TICKETS:\n" + '\n\n=====\n\n'.join(pastTicketBlock(t)
@@ -2121,6 +2123,10 @@ def draftPrompt(playbook, email, pastTickets, withDump):
         parts.append("The current folder holds more past tickets, one file per ticket "
                      "(<number>.txt with QUESTION and STAFF ANSWER). Search them with Grep "
                      "if the past tickets above do not cover the question.")
+    if images:
+        parts.append("IMAGES: the images attached to this email are in the current folder. "
+                     "Open each one with the Read tool before you write the reply:\n"
+                     + '\n'.join(f"- {name} (the email's {orig})" for name, orig in images))
     parts.append(f"EMAIL:\nFrom: {email['from']}\nSubject: {email['subject']}\n\n"
                  f"{email['body']}")
     return '\n\n'.join(parts)
@@ -2193,19 +2199,24 @@ def draftProblems(draft, email):
     return problems
 
 
-def draftReply(playbook, email, pastTickets, dumpDir=None, model=None):
+def draftReply(playbook, email, pastTickets, dumpDir=None, model=None, imageDir=None,
+               images=()):
     """Write one draft; check it; if it fails a check, retry once with the reasons.
 
+    The email's images, if any, are in imageDir as [(fileName, originalName)], and the
+    drafter gets the Read tool and that folder only. A call takes a dumpDir or images,
+    not both.
     Returns (draft, problems, attempts). `problems` is empty for a clean draft."""
-    tools = ['Read', 'Grep', 'Glob'] if dumpDir else None
-    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir))
+    tools = ['Read', 'Grep', 'Glob'] if dumpDir else ['Read'] if images else None
+    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir), images)
     problems = []
     for attempt in (1, 2):
         if problems:
             prompt += ("\n\nYOUR PREVIOUS DRAFT HAD THESE PROBLEMS; fix them:\n- "
                        + '\n- '.join(problems))
         draft = ask(prompt, DRAFT_SCHEMA, model or CONFIG['MODEL_DRAFT'],
-                    CONFIG['MODEL_DRAFT_FALLBACK'], DRAFT_SYSTEM, tools=tools, cwd=dumpDir,
+                    CONFIG['MODEL_DRAFT_FALLBACK'], DRAFT_SYSTEM, tools=tools,
+                    cwd=dumpDir or (imageDir if images else None),
                     timeout=600 if dumpDir else 300)
         draft['draftTextile'] = tidyTextile(draft['draftTextile'])
         problems = draftProblems(draft, email)
@@ -2215,9 +2226,14 @@ def draftReply(playbook, email, pastTickets, dumpDir=None, model=None):
 
 
 # ---------------------------------------------------------------------------
-# Draft stage (step 4): playbook + 5 similar past tickets, no tools (trial, plan 6c)
+# Draft stage (step 4): playbook + 5 similar past tickets (trial, plan 6c); the only
+# tool is Read, for the ticket's images
 
 DRAFT_PAST_TICKETS = 5
+# The drafter is shown the images on the ticket: an error screenshot often says more
+# than the email's text (Matt, #38234, 2026-12-02).
+DRAFT_MAX_IMAGES = 4
+DRAFT_MAX_IMAGE_BYTES = 5 * 1024 * 1024
 INDEX_MAX_AGE_HOURS = 20
 # MLQ category -> playbook file. Categories without a playbook draft from past tickets only.
 PLAYBOOK_FILES = {
@@ -2278,6 +2294,52 @@ def relatedTicketsBlock(stateDir, ticketIds):
     return "\n\n*Related RM tickets:*\n" + '\n'.join(lines)
 
 
+def imageType(blob):
+    """The file extension for an image the drafter can read, from its first bytes, or None."""
+    if blob.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'png'
+    if blob.startswith(b'\xff\xd8\xff'):
+        return 'jpg'
+    if blob.startswith((b'GIF87a', b'GIF89a')):
+        return 'gif'
+    if blob[:4] == b'RIFF' and blob[8:12] == b'WEBP':
+        return 'webp'
+    return None
+
+
+def ticketImages(ticketId, folder):
+    """Copy up to DRAFT_MAX_IMAGES images from a ticket into folder for the drafter.
+
+    These are the files this script uploaded, so logos and signatures are already
+    left out. Each is saved as imageN.<type>, with the type read from the file
+    itself, so no name the sender chose reaches the disk. Returns
+    [(fileName, originalName)]; a file that fails to download is logged and skipped."""
+    issue = redmineGet(f"/issues/{ticketId}.json", {'include': 'attachments'})['issue']
+    images = []
+    for att in sorted(issue.get('attachments', []), key=lambda a: a['id']):
+        if len(images) >= DRAFT_MAX_IMAGES:
+            break
+        if not att.get('content_type', '').startswith('image/') or \
+                att.get('filesize', 0) > DRAFT_MAX_IMAGE_BYTES:
+            continue
+        try:
+            resp = requests.get(f"{CONFIG['REDMINE_URL']}/attachments/download/{int(att['id'])}",
+                                headers={'X-Redmine-API-Key': CONFIG['REDMINE_API_KEY']},
+                                timeout=60)
+            resp.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"  draft image {att.get('filename')} not downloaded: {e}")
+            continue
+        kind = imageType(resp.content)
+        if not kind or len(resp.content) > DRAFT_MAX_IMAGE_BYTES:
+            continue
+        name = f"image{len(images) + 1}.{kind}"
+        with open(os.path.join(folder, name), 'wb') as f:
+            f.write(resp.content)
+        images.append((name, att.get('filename', '')))
+    return images
+
+
 def draftWanted(conn, rec, verdict, act):
     """True if this message's new ticket gets a draft, once the draft is due: a
     question or reply that opens a ticket, from someone not on staff."""
@@ -2303,7 +2365,7 @@ def runDueDrafts(conn):
             continue
         inp = json.loads(draftInput)
         rec, verdict, act = inp['rec'], inp['verdict'], {'render': '*Summary:*'}
-        outcome = draftStage(conn, STATE_DIR, rec, verdict, act) or 'skipped'
+        outcome = draftStage(conn, STATE_DIR, rec, verdict, act, ticketId) or 'skipped'
         state = 'done' if outcome.startswith('drafted') else \
             'failed' if outcome.startswith('failed') else 'skipped'
         if state == 'done' and not SHADOW:
@@ -2323,9 +2385,10 @@ def runDueDrafts(conn):
     return done
 
 
-def draftStage(conn, stateDir, rec, verdict, act):
+def draftStage(conn, stateDir, rec, verdict, act, ticketId=None):
     """Write the draft a new ticket would carry, check it, and log it. Returns a
-    short outcome string for the run log, or None when no draft is due."""
+    short outcome string for the run log, or None when no draft is due. With a
+    ticketId, the drafter also sees the images on that ticket."""
     if verdict['disposition'] not in DRAFTED or not act.get('render', '').startswith('*Summary:*'):
         return None
     if staffLogin(conn, rec['fromAddr']):
@@ -2342,20 +2405,33 @@ def draftStage(conn, stateDir, rec, verdict, act):
                           before=toDbTime(rec['receivedAt']))
     email = {'from': rec['from'], 'subject': verdict['canonicalSubject'] or rec['subject'],
              'body': verdict['cleanBodyTextile']}
+    # mkdtemp makes the folder mode 700: the images are user mail.
+    imageDir = tempfile.mkdtemp(prefix='draftImages.', dir=stateDir) if ticketId else None
+    images = []
     try:
-        draft, problems, attempts = draftReply(playbook, email, past)
+        if imageDir:
+            try:
+                images = ticketImages(ticketId, imageDir)
+            except (RuntimeError, OSError) as e:
+                logger.warning(f"  draft images for #{ticketId} not fetched, drafting without: {e}")
+        draft, problems, attempts = draftReply(playbook, email, past, imageDir=imageDir,
+                                               images=images)
     except (AskAuthError, AskLimitError, CallCapReached):
         raise
     except AskError as e:
         logDecision('draft', rec['messageId'], error=str(e), fromAddr=rec['fromAddr'],
                     subject=rec['subject'])
         return f"failed: {e}"
+    finally:
+        if imageDir:
+            shutil.rmtree(imageDir, ignore_errors=True)
     used = [t for t in draft['ticketsUsed'] if t in {p['id'] for p in past}]
     post = ("--- AI Suggested Response (Draft) ---\n\n" + draft['draftTextile']
             + relatedTicketsBlock(stateDir, used))
     act['_draftPost'] = post
     logDecision('draft', rec['messageId'], fromAddr=rec['fromAddr'], subject=rec['subject'],
                 category=verdict['category'], playbooksUsed=playbooksUsed,
+                images=[orig for _, orig in images],
                 pastGiven=[p['id'] for p in past], ticketsUsed=used,
                 ticketsClaimedNotGiven=[t for t in draft['ticketsUsed'] if t not in used],
                 urlsCited=draft['urlsCited'], confidence=draft['confidence'],

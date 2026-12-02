@@ -356,6 +356,7 @@ var trackSearchFacets = (function() {
                 visibility: track.visibility || "hide",
                 ownVisibility: track.ownVisibility || "hide",
                 tags: track.tags || [],
+                subtrackTerms: track.subtrackTerms || [],
                 superParent: null,
                 superChildren: []
             };
@@ -740,18 +741,12 @@ var trackSearchFacets = (function() {
     }
 
     function initTable(tableData, facets, keepSelected) {
-        // Only rows of the viewed assembly get a checkbox
-        var selectRender = DataTable.render.select();
         var columns = [
             {
                 data: null,
                 orderable: false,
                 width: "30px",
-                render: function(data, type, row, meta) {
-                    if (!row.viewing)
-                        return "";
-                    return selectRender(data, type, row, meta);
-                }
+                render: DataTable.render.select()
             },
             {
                 data: "shortLabel",
@@ -849,9 +844,10 @@ var trackSearchFacets = (function() {
             });
         });
 
-        // Hidden columns so the text search finds tags and trackFacets.ra
-        // values.  Their facets filter on the row lists, not these columns.
-        var listFields = ["tags"].concat(allFacetDefs.map(function(def) {
+        // Hidden columns so the text search finds tags, the values that describe a
+        // composite's subtracks, and trackFacets.ra values.  Their facets filter on
+        // the row lists, not these columns.
+        var listFields = ["tags", "subtrackTerms"].concat(allFacetDefs.map(function(def) {
             return "facet_" + def.name;
         }));
         listFields.forEach(function(field) {
@@ -882,10 +878,12 @@ var trackSearchFacets = (function() {
             lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
             dom: 'lrtip',
             language: { lengthMenu: "Show _MENU_ tracks" },
+            // Only rows of the viewed assembly get a checkbox
             select: {
                 items: 'row',
                 selector: 'td',
-                style: 'multi+shift'
+                style: 'multi+shift',
+                selectable: function(row) { return row.viewing; }
             }
         });
 
@@ -1237,13 +1235,20 @@ var trackSearchFacets = (function() {
         var cartVars = [], cartVals = [];
         var hideList = Object.keys(changes).filter(function(t) { return changes[t] === "hide"; });
         var drawnList = hideList.filter(function(t) { return hgTracks.trackDb[t]; });
-        var family = tdbFindChildless(hgTracks.trackDb, drawnList);
-        family.loneParents.forEach(function(lp) {
-            cartVars.push(lp[0]);
+        var plan = tdbHidePlan(hgTracks.trackDb, drawnList);
+        Object.keys(plan.parents).forEach(function(parent) {
+            // A subtrack's own visibility would turn the composite back on
+            plan.parents[parent].forEach(function(child) {
+                if (tdbIsSubtrack(hgTracks.trackDb[child])) {
+                    cartVars.push(child);
+                    cartVals.push("[]");
+                }
+            });
+            cartVars.push(parent);
             cartVals.push("hide");
-            changes[lp[0]] = "hide";
+            changes[parent] = "hide";
         });
-        family.others.forEach(function(t) { cartHideAnyTrack(t, cartVars, cartVals); });
+        plan.tracks.forEach(function(t) { cartHideAnyTrack(t, cartVars, cartVals); });
         Object.keys(changes).forEach(function(t) {
             if (changes[t] !== "hide") {
                 cartVars.push(t);
@@ -1305,6 +1310,17 @@ var trackSearchFacets = (function() {
         tbody.style.outline = 'none';
 
         var searchInput = document.getElementById('facetTextSearch');
+
+        // Keyboard help next to the "Show N tracks" menu
+        var lengthDiv = document.querySelector('#theMetaDataTable_wrapper .dt-length');
+        if (lengthDiv) {
+            var keyHelp = document.createElement('span');
+            keyHelp.textContent = "Keys: ↑/↓ move, Space selects, Tab to OK";
+            keyHelp.style.color = "#777";
+            keyHelp.style.marginLeft = "1em";
+            lengthDiv.style.justifyContent = "flex-start";
+            lengthDiv.appendChild(keyHelp);
+        }
 
         // Tab or Down Arrow from search bar moves focus into the table
         if (searchInput) {

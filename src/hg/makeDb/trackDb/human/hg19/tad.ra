@@ -4,6 +4,7 @@ shortLabel TADs
 longLabel Topologically associating domains (TADs) and boundaries from Hi-C studies
 group regulation
 html tads
+pennantIcon New red ../goldenPath/newsarch.html#120126 "Released Dec. 1, 2026"
 
 track tadsDixon
 parent tads

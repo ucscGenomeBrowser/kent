@@ -64,6 +64,88 @@ credits page</a> for acknowledgments of the data we host.</p>
 
 <a name="2026"></a>
 
+<a name="120126"></a>
+<h2>Dec. 1, 2026 &nbsp;&nbsp; Topologically Associating Domains (TADs) tracks for human and mouse</h2>
+<p>
+We are excited to announce the release of the <b>topologically associating domains (TADs)</b>
+tracks for human
+(<a href="/cgi-bin/hgTrackUi?db=hg38&g=tads&position=default" target="_blank">GRCh38/hg38</a> and
+<a href="/cgi-bin/hgTrackUi?db=hg19&g=tads&position=default" target="_blank">GRCh37/hg19</a>) and
+mouse (<a href="/cgi-bin/hgTrackUi?db=mm39&g=tads&position=default" target="_blank">GRCm39/mm39</a>
+and <a href="/cgi-bin/hgTrackUi?db=mm10&g=tads&position=default" target="_blank">GRCm38/mm10</a>),
+found in the TADs superTrack.
+TADs are self-interacting regions of the genome, typically hundreds of kilobases to about a
+megabase. Their boundaries (frequently bound by CTCF and cohesin) insulate neighboring regions
+and constrain enhancer-promoter contacts. Each source is shown as a separate track because TAD
+calls are not directly comparable across studies. The tracks are:</p>
+<ul>
+  <li><b>Dixon 2012 TADs</b>
+  <a href="/cgi-bin/hgTrackUi?db=hg38&g=tadsDixon&position=default#TRACK_HTML"
+  target="_blank">hg38</a>,
+  <a href="/cgi-bin/hgTrackUi?db=hg19&g=tadsDixon&position=default#TRACK_HTML"
+  target="_blank">hg19</a>,
+  <a href="/cgi-bin/hgTrackUi?db=mm39&g=tadsDixon&position=default#TRACK_HTML"
+  target="_blank">mm39</a>, and
+  <a href="/cgi-bin/hgTrackUi?db=mm10&g=tadsDixon&position=default#TRACK_HTML"
+  target="_blank">mm10</a>:
+  TAD domains in human (hESC and IMR90 cells) and mouse (mESC and cortex).</li>
+  <li><b>ENCODE TADs</b>
+  <a href="/cgi-bin/hgTrackUi?db=hg38&g=tadsEncode&position=default"
+  target="_blank">hg38</a>,
+  <a href="/cgi-bin/hgTrackUi?db=mm39&g=tadsEncode&position=default"
+  target="_blank">mm39</a>, and
+  <a href="/cgi-bin/hgTrackUi?db=mm10&g=tadsEncode&position=default"
+  target="_blank">mm10</a>:
+  TAD domains across 117 human and 16 mouse biosamples, from
+  <a href="https://www.encodeproject.org/" target="_blank">ENCODE</a>.</li>
+  <li><b>3D Genome Browser</b>
+  <a href="/cgi-bin/hgTrackUi?db=hg38&g=tads3dgb&position=default"
+  target="_blank">hg38</a>,
+  <a href="/cgi-bin/hgTrackUi?db=mm39&g=tads3dgb&position=default"
+  target="_blank">mm39</a>, and
+  <a href="/cgi-bin/hgTrackUi?db=mm10&g=tads3dgb&position=default"
+  target="_blank">mm10</a>:
+  TAD domains across 464 human and 30 mouse Hi-C/Micro-C datasets.</li>
+  <li><b>Schmitt 2016 boundaries</b>
+  <a href="/cgi-bin/hgTrackUi?db=hg38&g=tadsSchmitt&position=default#TRACK_HTML"
+  target="_blank">hg38</a> and
+  <a href="/cgi-bin/hgTrackUi?db=hg19&g=tadsSchmitt&position=default#TRACK_HTML"
+  target="_blank">hg19</a>:
+  TAD boundaries across 21 human tissues and cell lines.</li>
+  <li><b>TAD boundary stability</b>
+  <a href="/cgi-bin/hgTrackUi?db=hg38&g=tadsMcArthur&position=default#TRACK_HTML"
+  target="_blank">hg38</a> and
+  <a href="/cgi-bin/hgTrackUi?db=hg19&g=tadsMcArthur&position=default#TRACK_HTML"
+  target="_blank">hg19</a>:
+  TAD boundaries scored by how many of 37 cell-type maps share each one.</li>
+</ul>
+
+<div class="text-center" style="margin-top: 1.5em;">
+<a href="https://genome.ucsc.edu/s/gperez2/TADsSOX9" target="_blank">
+<img alt="Genome Browser screenshot of the TADs tracks at the SOX9/KCNJ2 locus"
+src="/images/newsArchImages/tadsRelease.png"
+width='75%'></a>
+<p class="gbsCaption"><em>The Dixon 2012 TADs, ENCODE TADs, 3D Genome Browser, Schmitt 2016
+boundaries, and TAD boundary stability tracks, with H1-hESC Hi-C and pathogenic ClinVar CNVs, at
+the SOX9/KCNJ2 locus on hg38. Click on the image to open this view as a session. To create a
+session like this one, see
+<a href="/goldenPath/help/hgSessionHelp.html#Create" target="_blank">Creating a session</a> in the
+Sessions User's Guide.</em></p>
+</div>
+
+<p>
+Some tracks were lifted from earlier assemblies. For more details, please see the
+<a href="/cgi-bin/hgTrackUi?db=hg38&g=tads&position=default#TRACK_HTML" target="_blank">track
+description page</a>.</p>
+
+<p>
+We would like to thank the <a href="https://renlab.sdsc.edu/" target="_blank">Ren lab</a>, the
+Capra lab, the
+<a href="https://www.encodeproject.org/" target="_blank">ENCODE Consortium</a>, and the
+<a href="https://3dgenome.fsm.northwestern.edu/" target="_blank">3D Genome Browser</a> team at
+Northwestern University for making these data available. We would also like to thank Lou Nassar
+and Gerardo Perez for their efforts on this release.</p>
+
 <a name="113026"></a>
 <h2>Nov. 30, 2026 &nbsp;&nbsp; MirGeneDB 3.0 and miRBase 22.1: microRNA genes with their arms and
 predicted structures (hg38, mm39, mm10)</h2>
