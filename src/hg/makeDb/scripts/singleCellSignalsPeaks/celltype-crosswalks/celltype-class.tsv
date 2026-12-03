@@ -14,8 +14,8 @@ Adrenal neuron	Other neuron	86,180,233
 Adrenal sympathoblasts	Other neuron	86,180,233
 Adrenocortical	Epithelial	17,119,51
 Airway goblet	Epithelial	17,119,51
-All cell types	Other	153,153,153
-All cells	Other	153,153,153
+All cell types	All cells (pooled)	72,72,72
+All cells	All cells (pooled)	72,72,72
 All immune cells	Immune	238,102,119
 All mesenchymal cells	Stromal	153,79,0
 All tissue.merged.peaks	Unknown	187,187,187
@@ -271,7 +271,7 @@ Neuron cluster7	Other neuron	86,180,233
 Neuron cluster8	Other neuron	86,180,233
 Neuron cluster9	Other neuron	86,180,233
 Neuronal	Other neuron	86,180,233
-Neuronal and glial	Other	153,153,153
+Neuronal and glial	All cells (pooled)	72,72,72
 Neuronal intermediate progenitor cell	Neural progenitor	51,34,136
 Neurons	Other neuron	86,180,233
 Neutrophil	Immune	238,102,119

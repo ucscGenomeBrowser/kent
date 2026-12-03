@@ -309,19 +309,30 @@ static char *freeTypeFallbackFiles[] = {
 "NotoSansSC-Regular.ttf",
 };
 
-static void setFreeTypeFallbacks()
-/* Hand the installed fallback fonts to the FreeType code, once. */
+/* The bitmap fonts have Latin-1 only.  Characters beyond it are drawn by these, starting with
+ * Arimo, which is shaped and sized like the bitmap Helvetica. */
+static char *bitmapFallbackFiles[] = {
+"Arimo-Regular.ttf",
+"DejaVuSans.ttf",
+"NotoSansSC-Regular.ttf",
+};
+
+static void setFreeTypeFallbacks(boolean forBitmap)
+/* Hand the installed fallback fonts to the FreeType code, once.  forBitmap is for text in
+ * the bitmap fonts. */
 {
 static boolean done = FALSE;
 if (done)
     return;
 done = TRUE;
-char *paths[ArraySize(freeTypeFallbackFiles)];
+char **files = (forBitmap ? bitmapFallbackFiles : freeTypeFallbackFiles);
+int fileCount = (forBitmap ? ArraySize(bitmapFallbackFiles) : ArraySize(freeTypeFallbackFiles));
+char *paths[fileCount];
 int count = 0, ii;
-for (ii = 0; ii < ArraySize(freeTypeFallbackFiles); ii++)
+for (ii = 0; ii < fileCount; ii++)
     {
     char path[PATH_LEN];
-    safef(path, sizeof path, "%s/%s", freeTypeFontDir(), freeTypeFallbackFiles[ii]);
+    safef(path, sizeof path, "%s/%s", freeTypeFontDir(), files[ii]);
     if (fileExists(path))
         paths[count++] = cloneString(path);
     }
@@ -340,8 +351,10 @@ char *fontFile = chosenFreeTypeFont(&fontName);
 if (fontFile != NULL)
     {
     mgLoadFontEngine(FONT_METHOD_FREETYPE, fontFile);
-    setFreeTypeFallbacks();
+    setFreeTypeFallbacks(FALSE);
     }
+else if (freeTypeOn())
+    setFreeTypeFallbacks(TRUE);
 applyFreeTypeTuning();
 }
 
@@ -353,8 +366,10 @@ char *fontFile = chosenFreeTypeFont(&fontName);
 if (fontFile != NULL)
     {
     hvGfxSetFontMethod(hvg, FONT_METHOD_FREETYPE, fontName, fontFile);
-    setFreeTypeFallbacks();
+    setFreeTypeFallbacks(FALSE);
     }
+else if (freeTypeOn())
+    setFreeTypeFallbacks(TRUE);
 applyFreeTypeTuning();
 }
 

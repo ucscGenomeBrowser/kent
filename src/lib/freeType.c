@@ -47,6 +47,16 @@ void ftSetFallbackFonts(char **fontFiles, int count)
 {
 }
 
+int ftFallbackCharWidth(MgFont *font, unsigned long ch)
+{
+return -1;
+}
+
+void ftFallbackChar(struct memGfx *mg, int x, int y, Color color, MgFont *font,
+        unsigned long ch)
+{
+}
+
 #else
 #include <pthread.h>
 
@@ -107,9 +117,22 @@ ftCurPen = *pen;
 FT_Set_Transform(face, matrix, pen);
 }
 
-static FT_Face ftFallbackFace(struct ftFallback *fb)
-/* Open the fallback face on first use and give it the chosen face's size and transform.
- * NULL if the file cannot be opened. */
+static boolean ftLibraryInit()
+/* Start FreeType once.  A bitmap font loads no face, but its fallback fonts need this. */
+{
+static boolean tried = FALSE, ok = FALSE;
+if (!tried)
+    {
+    tried = TRUE;
+    ok = (FT_Init_FreeType(&library) == 0);
+    }
+return ok;
+}
+
+static FT_Face ftFallbackFaceAt(struct ftFallback *fb, FT_UInt width, FT_UInt height,
+                                FT_Matrix *matrix, FT_Vector *pen)
+/* Open the fallback face on first use and give it this size and transform.  NULL if the
+ * file cannot be opened. */
 {
 if (fb->failed)
     return NULL;
@@ -126,19 +149,25 @@ if (fb->face == NULL)
         }
     fb->width = fb->height = 0;
     }
-if ((fb->width != ftCurWidth) || (fb->height != ftCurHeight))
+if ((fb->width != width) || (fb->height != height))
     {
-    FT_Set_Pixel_Sizes(fb->face, ftCurWidth, ftCurHeight);
-    fb->width = ftCurWidth;
-    fb->height = ftCurHeight;
+    FT_Set_Pixel_Sizes(fb->face, width, height);
+    fb->width = width;
+    fb->height = height;
     }
-if (memcmp(&fb->matrix, &ftCurMatrix, sizeof ftCurMatrix) || memcmp(&fb->pen, &ftCurPen, sizeof ftCurPen))
+if (memcmp(&fb->matrix, matrix, sizeof *matrix) || memcmp(&fb->pen, pen, sizeof *pen))
     {
-    FT_Set_Transform(fb->face, &ftCurMatrix, &ftCurPen);
-    fb->matrix = ftCurMatrix;
-    fb->pen = ftCurPen;
+    FT_Set_Transform(fb->face, matrix, pen);
+    fb->matrix = *matrix;
+    fb->pen = *pen;
     }
 return fb->face;
+}
+
+static FT_Face ftFallbackFace(struct ftFallback *fb)
+/* The fallback face set up like the chosen face. */
+{
+return ftFallbackFaceAt(fb, ftCurWidth, ftCurHeight, &ftCurMatrix, &ftCurPen);
 }
 
 static FT_Face ftFaceForChar(unsigned long ch)
@@ -167,10 +196,9 @@ FT_Error error;
 if (face != NULL && loadedFile != NULL && sameString(loadedFile, fontFile))
     return 0;
 
-error = FT_Init_FreeType( &library );              /* initialize library */
-
-if (error !=0)
-    return error;
+// One library for every face, so the fallback faces stay valid when the chosen font changes.
+if (!ftLibraryInit())
+    return 1;
 
 error = FT_New_Face( library, fontFile, 0, &face );
 if ((error !=0) || (face == NULL))
@@ -741,5 +769,79 @@ else
 pthread_mutex_unlock(&ftWidthMutex);
 offset /= 64;
 return offset;
+}
+
+/* Text in a bitmap font: the bitmap fonts only have Latin-1, so a character beyond it is
+ * drawn by the first fallback font that has it, at the FreeType size getFontCorrection
+ * matched to the bitmap font, and in black and white like the bitmap letters.  No face is
+ * set for the chosen font here, so these use the fallback faces only. */
+
+static FT_Face ftBitmapFallbackFace(MgFont *font, unsigned long ch, unsigned int *retBaseline)
+/* The first fallback face that has ch, at the size matching font.  NULL if none. */
+{
+if ((ftFallbackCount == 0) || !ftLibraryInit())
+    return NULL;
+unsigned int fontHeight, baseline;
+getFontCorrection(mgFontPixelHeight(font), &fontHeight, &baseline);
+*retBaseline = baseline;
+FT_Matrix identity = {0x10000L, 0, 0, 0x10000L};
+FT_Vector origin = {0, 0};
+int i;
+for (i = 0; i < ftFallbackCount; i++)
+    {
+    FT_Face fbFace = ftFallbackFaceAt(&ftFallbacks[i], fontHeight, fontHeight, &identity, &origin);
+    if ((fbFace != NULL) && (FT_Get_Char_Index(fbFace, ch) != 0))
+        return fbFace;
+    }
+return NULL;
+}
+
+int ftFallbackCharWidth(MgFont *font, unsigned long ch)
+/* For text in a bitmap font: the width in pixels of character ch drawn by the first
+ * fallback font that has it, at the size that matches font.  -1 if none has it. */
+{
+int width = -1;
+unsigned int baseline;
+pthread_mutex_lock(&ftWidthMutex);
+FT_Face fbFace = ftBitmapFallbackFace(font, ch, &baseline);
+if ((fbFace != NULL) && (FT_Load_Char(fbFace, ch, FT_LOAD_TARGET_MONO) == 0))
+    width = fbFace->glyph->advance.x / 64;
+pthread_mutex_unlock(&ftWidthMutex);
+return width;
+}
+
+void ftFallbackChar(struct memGfx *mg, int x, int y, Color color, MgFont *font,
+        unsigned long ch)
+/* For text in a bitmap font: draw character ch with the first fallback font that has it,
+ * upper left corner x,y as in mgText, without anti-aliasing so it matches the bitmap
+ * letters around it. */
+{
+unsigned int baseline;
+pthread_mutex_lock(&ftWidthMutex);
+FT_Face fbFace = ftBitmapFallbackFace(font, ch, &baseline);
+if ((fbFace != NULL) && (FT_Load_Char(fbFace, ch, FT_LOAD_RENDER | FT_LOAD_TARGET_MONO) == 0))
+    {
+    FT_GlyphSlot slot = fbFace->glyph;
+    FT_Bitmap *bm = &slot->bitmap;
+    int left = x + slot->bitmap_left;
+    int top = y + baseline - slot->bitmap_top;
+    float alpha = COLOR_32_ALPHA(color)/255.0;
+    int row, col;
+    for (row = 0; row < bm->rows; row++)
+        {
+        unsigned char *line = bm->buffer + row * bm->pitch;
+        for (col = 0; col < bm->width; col++)
+            {
+            boolean on;
+            if (bm->pixel_mode == FT_PIXEL_MODE_MONO)
+                on = (line[col >> 3] & (0x80 >> (col & 7))) != 0;
+            else
+                on = line[col] >= 128;
+            if (on)
+                mixDot(mg, left + col, top + row, alpha, color);
+            }
+        }
+    }
+pthread_mutex_unlock(&ftWidthMutex);
 }
 #endif /*USE_FREETYPE */
