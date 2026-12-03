@@ -27,3 +27,7 @@ priority 3
 html dnaMethylation.html
 
 include methbase2.ra alpha
+
+# felCat9 has no EVA release newer than 8, so keep that one on
+track evaSnp8 override
+parent evaSnpContainer on

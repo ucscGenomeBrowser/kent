@@ -3229,19 +3229,33 @@ def _evaSnpOverrides(raPath):
 
 
 def _sharedEvaSnpDefaults():
-    """{trackName: 'on'|'off'} for the subtracks in the shared evaSnp.ra."""
+    """{trackName: 'on'|'off'} for the subtracks in the shared evaSnp.ra, as
+    hgwdev sees them. A subtrack whose default is switched on hgwdev before
+    the RR has two stanzas, one 'release alpha' and one 'release beta,public';
+    the alpha one is used."""
     defaults = {}
-    current = None
+    stanza = {}
+
+    def finish():
+        rel = stanza.get("release")
+        if ("track" in stanza and "parent" in stanza
+                and (rel is None or "alpha" in rel.split(","))):
+            defaults[stanza["track"]] = stanza["parent"]
+        stanza.clear()
+
     with open(os.path.join(TRACKDB_ROOT, "evaSnp.ra")) as f:
         for line in f:
             words = line.split()
             if not words:
-                current = None
+                finish()
             elif words[0] == "track" and len(words) == 2:
-                current = words[1]
-            elif (current and words[0] == "parent" and len(words) == 3
+                stanza["track"] = words[1]
+            elif (words[0] == "parent" and len(words) == 3
                     and words[1] == "evaSnpContainer"):
-                defaults[current] = words[2]
+                stanza["parent"] = words[2]
+            elif words[0] == "release" and len(words) >= 2:
+                stanza["release"] = "".join(words[1:])
+    finish()
     return defaults
 
 

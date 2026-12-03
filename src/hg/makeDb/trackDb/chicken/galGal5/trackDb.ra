@@ -27,3 +27,7 @@ url https://www.ncbi.nlm.nih.gov/projects/genome/assembly/grc/chicken/issues/?id
 include trackDb.chainNet.ra
 include ../../refSeqComposite.ra
 include fantom5.ra
+
+# galGal5 has no EVA release newer than 8, so keep that one on
+track evaSnp8 override
+parent evaSnpContainer on

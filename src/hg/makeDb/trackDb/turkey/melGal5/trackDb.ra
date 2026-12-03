@@ -14,3 +14,7 @@ searchPriority 8
 
 include trackDb.chainNet.ra
 include ../../refSeqComposite.ra
+
+# melGal5 has no EVA release newer than 8, so keep that one on
+track evaSnp8 override
+parent evaSnpContainer on
