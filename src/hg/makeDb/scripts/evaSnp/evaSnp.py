@@ -1,0 +1,3827 @@
+#!/usr/bin/env python3
+"""Build EVA SNP tracks (native + GenArk contributed) for any EVA release.
+
+One discovery step routes each EVA assembly of the release to one of three
+buckets: native (active UCSC db), contrib (GenArk hub only), or skip. A single
+per-assembly pipeline then emits the bigBed.
+
+Native dbs get one versioned subtrack per release (evaSnpN) in the
+evaSnpContainer composite, via /gbdb/<db>/bbi/evaSnpN.bb.
+
+GenArk hubs get one unversioned track, evaSnp, in <buildDir>/contrib/evaSnp/.
+Its evaSnp.bb, description.html and version.txt are symlinks into the newest
+release directory that exists for that hub
+(/hive/data/outside/evaN/contributedTracks/<acc>/), so a new release only
+re-points the links. The stanza's dataVersion reads version.txt.
+
+Usage:
+    ./evaSnp.py --release N classify
+    ./evaSnp.py --release N build all [-j N]
+    ./evaSnp.py --release N build <db_or_accession>
+    ./evaSnp.py --release N report
+    ./evaSnp.py --release N hub
+    ./evaSnp.py --release N pages
+    ./evaSnp.py --release N deploy native
+    ./evaSnp.py --release N deploy contrib [--dry-run]
+    ./evaSnp.py --release N check
+    ./evaSnp.py --release N visibility [--write]
+    ./evaSnp.py --release N retire-contrib evaSnpR [--dry-run]
+
+See ~/kent/src/hg/makeDb/doc/evaSnpN.txt for each release's recipe. Release 9
+was built with evaSnp9.py, which is kept unchanged.
+"""
+
+import argparse
+import collections
+import concurrent.futures
+import contextlib
+import datetime
+import fcntl
+import getpass
+import glob
+import grp
+import gzip
+import html
+import json
+import logging
+import os
+import random
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+# --- Release-specific settings, filled in by setRelease() from --release ---
+
+VERSION = None          # release number as a string, e.g. "10"
+TRACK_NAME = None       # versioned name: native subtrack and bigBed file name
+EVA_FTP_BASE = None
+OUTPUT_BASE = None      # /hive/data/outside/evaN
+CONTRIB_DIR = None      # /hive/data/outside/evaN/contributedTracks
+SKIP_KEYS = None
+STANDALONE_TRACKDB_TEMPLATE = None
+
+# --- Cross-release constants ---
+
+# GenArk carries one unversioned track. Release 8 was the first GenArk release.
+GENARK_TRACK = "evaSnp"
+FIRST_CONTRIB_RELEASE = 8
+GENARK_GBDB_BASE = "/gbdb/genark"
+GENARK_BUILD_DIRS = ("/hive/data/genomes/asmHubs/genbankBuild",
+                     "/hive/data/genomes/asmHubs/refseqBuild")
+GENARK_GROUP = "genecats"   # group of Hiram's build dirs; new dirs/links get it
+ACC_RE = re.compile(r"^GC[AF]_\d{9}\.\d+$")
+
+# GenArk hubs whose data up to a given release must not be deployed:
+# {acc: (last excluded release, reason)}. A newer release deploys normally.
+CONTRIB_EXCLUDE = {
+    "GCA_000002985.3": (8, "C. elegans copy of ce11: its v8 build was never "
+                           "linked on GenArk, so it never had a public EVA "
+                           "track (#38882)"),
+}
+
+
+def contribExcluded(acc, release):
+    """The reason `acc` must not get this release, or None."""
+    lastRelease, reason = CONTRIB_EXCLUDE.get(acc, (0, None))
+    return reason if int(release) <= lastRelease else None
+
+GENARK_API_URL = "https://api.genome.ucsc.edu/list/genarkGenomes"
+GENARK_HUB_BASE = "/hive/data/genomes/asmHubs"
+GBDB_BASE = "/gbdb"
+
+BGZIP = "/cluster/bin/tabix-0.2.6/bgzip"
+TABIX = "/cluster/bin/tabix-0.2.6/tabix"
+EVASNP_AS = os.path.expanduser("~/kent/src/hg/lib/evaSnp.as")
+HGDB_CONF = "/usr/local/apache/cgi-bin/hg.conf"
+VAI_PL = "/cluster/bin/scripts/vai.pl"
+# EBI's server refuses some connections at busy times, so every request to it
+# retries. --fail turns an HTTP error page into a failed command.
+CURL = ("curl -sS --fail --retry 6 --retry-delay 10 --retry-connrefused "
+        "--retry-all-errors")
+
+HGVAI_CHUNK_SIZE = 5_000_000
+# A chunk that fails is retried in pieces of this size before it counts as lost.
+HGVAI_RETRY_CHUNK_SIZE = 500_000
+# Sequences shorter than HGVAI_CHUNK_SIZE are annotated together, one hgVai
+# run per batch of up to this many variants (or HGVAI_BATCH_MAX_SEQS
+# sequences). v9 started one hgVai per scaffold: 115,810 runs and 10 hours for
+# GCF_000233375.1.
+HGVAI_BATCH_VARIANTS = 200_000
+HGVAI_BATCH_MAX_SEQS = 5_000
+# A build whose variants got a consequence below MIN_ANNOTATED_PCT fails; below
+# WARN_ANNOTATED_PCT it is flagged. In v9, 7 of 155 builds shipped with 0%
+# annotation and 19 more under 90%, all reported as success.
+MIN_ANNOTATED_PCT = 90.0
+WARN_ANNOTATED_PCT = 99.0
+# REF allele check: SNVs are sampled from the whole VCF, REF_SAMPLE_PER_CHROM
+# from each chrom, up to REF_VALIDATION_SAMPLE overall.
+REF_VALIDATION_SAMPLE = 400
+REF_SAMPLE_PER_CHROM = 20
+REF_VALIDATION_MIN_RATE = 95.0
+# Any chrom holding at least REF_CHROM_MIN_SHARE of the sampled SNVs must match
+# at least REF_CHROM_MIN_RATE on its own. A mis-mapped chrom can hide inside a
+# good overall rate (cucumber's chromosomes 1-3 went to the mitochondria).
+REF_CHROM_MIN_SHARE = 0.02
+REF_CHROM_MIN_RATE = 80.0
+# EVA data placed on another version of its assembly (versionMismatch) has to
+# pass stricter checks: a higher REF rate, and most variants must map.
+CROSS_VERSION_MIN_REF_RATE = 99.0
+CROSS_VERSION_MIN_MAPPED_PCT = 90.0
+# For an exact match: a lower share of variants mapping to the assembly means
+# the chrom names did not bridge. Every v9 build mapped at least 99.4%.
+MIN_VARIANTS_MAPPED_PCT = 95.0
+# More than this fraction of rows past the end of their chrom means the chrom
+# mapping is wrong; the build fails instead of quietly dropping them.
+PAST_END_MAX_FRACTION = 0.01
+VERSION_MISMATCH_BUILD_THRESHOLD = 10.0    # below this -> skip
+VERSION_MISMATCH_REPORT_THRESHOLD = 40.0   # >this unmapped at build -> flag in summary
+
+# NCBI's assembly summaries, mirrored on hgwdev. All four are read: the
+# current GenBank summary has no row for a replaced or suppressed GCA, so its
+# RefSeq pairing is only in the historical files.
+NCBI_REPORTS_DIR = "/hive/data/outside/ncbi/genomes/reports"
+NCBI_SUMMARIES = ("assembly_summary_genbank.txt",
+                  "assembly_summary_genbank_historical.txt",
+                  "assembly_summary_refseq.txt",
+                  "assembly_summary_refseq_historical.txt")
+
+# A native db counts as an assembly in hgFixed.asmEquivalent when at least
+# this fraction of the db's sequences are identical to the assembly's.
+ASM_EQUIV_MIN_FRACTION = 0.95
+# Active native dbs whose description page names no accession and that
+# hgFixed.asmEquivalent does not cover (checked 2026-12-03).
+NATIVE_EXTRA_ACCESSIONS = {
+    "rheMac2": {"GCA_000002255.2"},   # Mmul_051212
+    "ponAbe2": {"GCA_000001545.3"},   # P_pygmaeus_2.0.2
+}
+# A new build with item count below this fraction of the previous release's
+# item count is treated as suspect and rejected. This catches cases where a
+# native-db build silently picks a sparsely-populated EVA file when a richer
+# one exists (e.g. mm10 picking GCA_000001635.4 / 20K vars instead of .6 /
+# 165M vars). Only applies when the previous release built >1000 items
+# for the same key, so missing/tiny prior releases don't false-fail.
+PRIOR_RELEASE_MIN_RATIO = 0.5
+
+GENE_TRACK_PRIORITY = [
+    "ncbiRefSeqCurated", "ncbiRefSeq", "ncbiGene", "ensGene",
+    "xenoRefGene", "augustus",
+]
+
+# Assemblies to skip outright, per release. Either the EVA data is for a
+# different assembly version than what UCSC hosts (so ref alleles don't match),
+# or the chrom-naming conventions don't bridge cleanly. The build would
+# otherwise fail at the chrom-coverage or REF-validation gate, so this just
+# moves them to the skip bucket up front for cleaner reporting.
+SKIP_KEYS_BY_RELEASE = {
+    "9": {
+        # Native — confirmed in first v9 build pass
+        "micMur1": "EVA-9 GCA_000165445.3 chrom names don't bridge to /gbdb micMur1 (GCA_000165445.1); 0% chroms map",
+        "melGal1": "EVA-9 GCA_000146605.3 REF alleles match /gbdb melGal1 only 22%, well below 95% threshold",
+        "melGal5": "EVA-9 GCA_000146605.3 REF alleles match /gbdb melGal5 only 19.4%, well below 95% threshold",
+        # Contrib — confirmed in first v9 build pass; all chrom-naming or REF mismatches
+        "GCA_002915635.3": "Axolotl: 0% chroms map (chrom-naming mismatch)",
+        "GCF_000002335.3": "Red flour beetle: 0% chroms map (chrom-naming mismatch)",
+        "GCF_000002775.4": "Black cottonwood: 0% chroms map (chrom-naming mismatch)",
+        "GCF_000188115.4": "Tomato: 0% chroms map (chrom-naming mismatch)",
+        "GCF_000372685.2": "Mexican tetra: 0% chroms map (chrom-naming mismatch)",
+        "GCF_000309985.2": "Brassica rapa: REF alleles match <95% (version mismatch)",
+        "GCF_000686985.2": "Brassica napus: REF alleles match <95% (version mismatch)",
+        "GCF_000803125.2": "Dromedary camel: REF alleles match <95% (version mismatch)",
+        "GCF_002162155.1": "REF alleles match <95% (version mismatch); flagged in v9 audit",
+    },
+    # Release 10 starts empty: the chrom-coverage and REF gates decide, and
+    # confirmed failures are added back here as exact keys.
+    "10": {},
+}
+
+# SO term -> v9 canonical varClass label. Six values; anything outside this map
+# (e.g., SO:0001019 copy_number_variation, SO:0000705 tandem_repeat) falls back
+# to sequence_alteration so it still passes the trackDb filterValues.varClass.
+SO_TO_CLASS = {
+    "SO:0001483": "SNV",
+    "SO:0000159": "deletion",
+    "SO:0000667": "insertion",
+    "SO:0002007": "MNV",
+    "SO:1000032": "indel",
+    "SO:0001059": "sequence_alteration",
+}
+SO_FALLBACK_CLASS = "sequence_alteration"
+
+CONSEQUENCE_RANK = {
+    "transcript_ablation": 1, "splice_acceptor_variant": 2, "splice_donor_variant": 3,
+    "stop_gained": 4, "frameshift_variant": 5, "stop_lost": 6, "start_lost": 7,
+    "transcript_amplification": 8, "inframe_insertion": 9, "inframe_deletion": 10,
+    "missense_variant": 11, "protein_altering_variant": 12, "splice_region_variant": 13,
+    "incomplete_terminal_codon_variant": 14, "start_retained_variant": 15,
+    "stop_retained_variant": 16, "synonymous_variant": 17, "coding_sequence_variant": 18,
+    "mature_miRNA_variant": 19, "5_prime_UTR_variant": 20, "3_prime_UTR_variant": 21,
+    "non_coding_transcript_exon_variant": 22, "intron_variant": 23,
+    "NMD_transcript_variant": 24, "non_coding_transcript_variant": 25,
+    "upstream_gene_variant": 26, "downstream_gene_variant": 27,
+    "TFBS_ablation": 28, "TFBS_amplification": 29, "TF_binding_site_variant": 30,
+    "regulatory_region_ablation": 31, "regulatory_region_amplification": 32,
+    "feature_elongation": 33, "regulatory_region_variant": 34,
+    "feature_truncation": 35, "intergenic_variant": 36,
+    # Terms kent's gpFx (soTerm.c) emits that are not in VEP's list. Without
+    # them a start-codon change ranked below another transcript's intron term.
+    "exon_loss_variant": 1, "splice_site_variant": 3,
+    "initiator_codon_variant": 7, "terminator_codon_variant": 16,
+    "complex_transcript_variant": 12, "nc_transcript_variant": 25,
+    "genic_upstream_transcript_variant": 26, "upstream_transcript_variant": 26,
+    "genic_downstream_transcript_variant": 27,
+    "downstream_transcript_variant": 27, "feature_variant": 33,
+    "no_sequence_alteration": 37,
+}
+
+# 4-color scheme matching native evaSnp tracks
+CONSEQUENCE_COLORS = {
+    # Red — protein-altering and splice
+    "exon_loss_variant": "255,0,0", "frameshift_variant": "255,0,0",
+    "inframe_deletion": "255,0,0", "inframe_insertion": "255,0,0",
+    "initiator_codon_variant": "255,0,0", "missense_variant": "255,0,0",
+    "splice_acceptor_variant": "255,0,0", "splice_donor_variant": "255,0,0",
+    "splice_region_variant": "255,0,0", "stop_gained": "255,0,0",
+    "stop_lost": "255,0,0", "start_lost": "255,0,0",
+    "coding_sequence_variant": "255,0,0", "transcript_ablation": "255,0,0",
+    "protein_altering_variant": "255,0,0", "splice_site_variant": "255,0,0",
+    "terminator_codon_variant": "255,0,0",
+    # Green — synonymous
+    "synonymous_variant": "0,128,0", "stop_retained_variant": "0,128,0",
+    "start_retained_variant": "0,128,0",
+    # Blue — non-coding transcript / UTR
+    "5_prime_UTR_variant": "0,0,255", "3_prime_UTR_variant": "0,0,255",
+    "complex_transcript_variant": "0,0,255",
+    "non_coding_transcript_exon_variant": "0,0,255",
+    # Black — intergenic / intronic
+    "upstream_gene_variant": "0,0,0", "downstream_gene_variant": "0,0,0",
+    "intron_variant": "0,0,0", "intergenic_variant": "0,0,0",
+    "NMD_transcript_variant": "0,0,0", "no_sequence_alteration": "0,0,0",
+    "non_coding_transcript_variant": "0,0,0", "nc_transcript_variant": "0,0,0",
+    "upstream_transcript_variant": "0,0,0",
+    "genic_upstream_transcript_variant": "0,0,0",
+    "downstream_transcript_variant": "0,0,0",
+    "genic_downstream_transcript_variant": "0,0,0", "feature_variant": "0,0,0",
+}
+DEFAULT_COLOR = "0,0,0"
+
+VEP_SKIP_PREFIXES = ("Content", "Error", "needMem", "vpExpand", "Location",
+                     "Uploaded", "\n", "#")
+
+# Shared filterValues / filterLabel block used by both trackDb variants.
+_TRACKDB_FILTER_BLOCK = """\
+filterValues.varClass SNV|SNV,deletion|Deletion,insertion|Insertion,indel|Indel,MNV|MNV,sequence_alteration|Sequence alteration
+filterLabel.varClass Variant class from EVA SO term
+filterLabel.ucscClass Functional effect per UCSC Variant Annotation
+filterValues.ucscClass downstream_gene_variant|Downstream gene variant,upstream_gene_variant|Upstream gene variant,intron_variant|Intron variant,NMD_transcript_variant|Nonsense-mediated mRNA decay (NMD) variant,5_prime_UTR_variant|5 prime UTR variant,3_prime_UTR_variant|3 prime UTR variant,missense_variant|Missense variant,synonymous_variant|Synonymous variant,non_coding_transcript_exon_variant|Non-coding transcript exon variant,no_sequence_alteration|No sequence alteration,splice_region_variant|Splice region variant,frameshift_variant|Frameshift variant,stop_gained|Stop gained,splice_acceptor_variant|Splice acceptor variant,inframe_deletion|Inframe deletion,inframe_insertion|Inframe insertion,splice_donor_variant|Splice donor variant,coding_sequence_variant|Coding sequence variant,initiator_codon_variant|Initiator codon variant,stop_lost|Stop lost,stop_retained_variant|Stop retained variant,intergenic_variant|Intergenic variant
+filterType.ucscClass multipleListOnlyOr
+filterValues.itemRgb 255,,0,,0|Protein-altering and splice variants,0,,128,,0|Synonymous variants,0,,0,,255|Non-coding transcripts or UTR variants,0,,0,,0|Intergenic and intronic variants
+filterLabel.itemRgb General variant types by color grouping
+maxWindowCoverage 250000
+maxItems 1000000
+"""
+
+_MOUSEOVER = ("mouseOver <b>Ref/Alt allele(s)</b>: $ref>$alt<br> <b>Var type</b>: "
+              "$ucscClass<br> <b>AA change</b>: $aaChange\n")
+
+
+def setRelease(release):
+    """Point every release-specific setting at EVA release `release`."""
+    global VERSION, TRACK_NAME, EVA_FTP_BASE, OUTPUT_BASE, CONTRIB_DIR
+    global SKIP_KEYS, STANDALONE_TRACKDB_TEMPLATE
+    VERSION = str(int(release))
+    TRACK_NAME = f"evaSnp{VERSION}"
+    EVA_FTP_BASE = (f"https://ftp.ebi.ac.uk/pub/databases/eva/rs_releases/"
+                    f"release_{VERSION}/by_assembly/")
+    OUTPUT_BASE = f"/hive/data/outside/eva{VERSION}"
+    CONTRIB_DIR = contribReleaseRoot(VERSION)
+    SKIP_KEYS = SKIP_KEYS_BY_RELEASE.get(VERSION, {})
+    # Per-assembly trackDb.txt for the standalone QA hub. Paths are relative to
+    # the per-assembly directory under contributedTracks/<acc>/.
+    STANDALONE_TRACKDB_TEMPLATE = (
+        f"track {TRACK_NAME}\n"
+        f"shortLabel EVA SNP Release {VERSION}\n"
+        f"longLabel Short Genetic Variants from European Variation Archive "
+        f"Release {VERSION}\n"
+        f"type bigBed 9 +\n"
+        f"visibility dense\n"
+        f"itemRgb on\n"
+        f"bigDataUrl {TRACK_NAME}.bb\n"
+        f"url https://www.ebi.ac.uk/eva/?variant&accessionID=$$\n"
+        f"searchIndex name\n"
+        f"{_MOUSEOVER}"
+        f"{_TRACKDB_FILTER_BLOCK}"
+        f"html description\n"
+    )
+
+
+def contribReleaseRoot(release):
+    """Directory holding one subdirectory per GenArk accession for a release.
+    The same layout for every release since 8."""
+    return f"/hive/data/outside/eva{release}/contributedTracks"
+
+
+def contribReleaseDir(release, acc):
+    return os.path.join(contribReleaseRoot(release), acc)
+
+
+def contribReleaseBb(release, acc):
+    return os.path.join(contribReleaseDir(release, acc), f"evaSnp{release}.bb")
+
+
+def versionText(release):
+    """Contents of version.txt, shown as the track's Version on GenArk."""
+    return f"EVA Release {release}\n"
+
+
+def genarkPath(acc):
+    """GCA_000002325.2 -> GCA/000/002/325/GCA_000002325.2, the layout under
+    /gbdb/genark and /hive/data/genomes/asmHubs."""
+    return f"{acc[0:3]}/{acc[4:7]}/{acc[7:10]}/{acc[10:13]}/{acc}"
+
+
+def renderGenArkTrackDb(acc):
+    """The evaSnp stanza for one GenArk hub. The only per-hub line is
+    dataVersion: hub tracks may read a version file only by an absolute /gbdb
+    path (hui.c checkDataVersion), and $D cannot build the split-up GenArk
+    path. It names the hub's own version.txt, so it never changes between
+    releases."""
+    contrib = f"contrib/{GENARK_TRACK}"
+    return (
+        f"track {GENARK_TRACK}\n"
+        f"shortLabel EVA SNP\n"
+        f"longLabel Short Genetic Variants from European Variation Archive\n"
+        f"type bigBed 9 +\n"
+        f"visibility dense\n"
+        f"group varRep\n"
+        f"itemRgb on\n"
+        f"bigDataUrl {contrib}/{GENARK_TRACK}.bb\n"
+        f"dataVersion {GENARK_GBDB_BASE}/{genarkPath(acc)}/{contrib}/version.txt\n"
+        f"url https://www.ebi.ac.uk/eva/?variant&accessionID=$$\n"
+        f"searchIndex name\n"
+        f"{_MOUSEOVER}"
+        f"{_TRACKDB_FILTER_BLOCK}"
+        f"html {contrib}/description\n"
+    )
+
+
+log = logging.getLogger("evaSnp")
+
+
+class CandidateRejected(RuntimeError):
+    """This EVA candidate does not fit the target: REF check, chrom or
+    variant coverage, or an item count far below the previous release.
+    processOne moves on to the next candidate."""
+
+
+class RefValidationError(CandidateRejected):
+    """Raised by checkRefSample when the sampled REF alleles do not match."""
+
+
+# --- Subprocess wrapper ---
+
+def runCmd(cmd, timeout=600, allowedExitCodes=None, env=None):
+    """Run a shell command with bash -o pipefail, so a failure anywhere in a
+    pipeline fails the command. Raises RuntimeError on an unexpected exit
+    code, and on a timeout, after killing the whole process group (a plain
+    subprocess timeout kills only the shell and leaves zcat/sort running).
+    """
+    if allowedExitCodes is None:
+        allowedExitCodes = {0}
+    env = dict(env if env is not None else os.environ)
+    env.setdefault("TMPDIR", buildTmpDir())
+    log.debug("CMD: %s", cmd)
+    proc = subprocess.Popen(
+        ["bash", "-o", "pipefail", "-c", cmd], stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, env=env, start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        raise RuntimeError(f"Command timed out after {timeout}s: {cmd}")
+    if proc.returncode not in allowedExitCodes:
+        raise RuntimeError(
+            f"Command failed (exit {proc.returncode}): {cmd}\n"
+            f"STDERR: {stderr[:2000]}"
+        )
+    return stdout, stderr, proc.returncode
+
+
+def buildTmpDir():
+    """Temp dir for sort and the other tools. On hgwdev /tmp is on the 100 GB
+    root filesystem; a few 30 GB sorts would fill it for everyone."""
+    path = f"/data/tmp/evaSnp-{getpass.getuser()}"
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+@contextlib.contextmanager
+def fileLock(path, wait=True):
+    """Hold an exclusive flock on `path` for the with-block. With wait=False,
+    raise RuntimeError at once if someone else holds it."""
+    with open(path, "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except BlockingIOError:
+            raise RuntimeError(f"{path} is locked by another evaSnp.py run")
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+_EBI_HTTP_ONLY = False
+
+
+def curlGet(url, extra="", timeout=600):
+    """Fetch a URL with CURL's retries. EBI's HTTPS port sometimes refuses
+    every connection for minutes while plain HTTP works (Dec 2026), so an
+    ftp.ebi.ac.uk HTTPS failure is retried over HTTP. EVA downloads are
+    md5-checked either way. Returns runCmd's (stdout, stderr, rc)."""
+    global _EBI_HTTP_ONLY
+    ebiHttps = url.startswith("https://ftp.ebi.ac.uk/")
+    httpUrl = "http://" + url[len("https://"):] if ebiHttps else url
+    if ebiHttps and _EBI_HTTP_ONLY:
+        return runCmd(f"{CURL} {extra} {sh(httpUrl)}", timeout=timeout)
+    try:
+        return runCmd(f"{CURL} {extra} {sh(url)}", timeout=timeout)
+    except RuntimeError:
+        if not ebiHttps:
+            raise
+        # Each HTTPS attempt costs a minute of retries, so once it fails this
+        # process goes straight to HTTP.
+        _EBI_HTTP_ONLY = True
+        log.warning("  HTTPS failed for %s; using HTTP for EBI from now on", url)
+        return runCmd(f"{CURL} {extra} {sh(httpUrl)}", timeout=timeout)
+
+
+def hgsqlRows(db, query):
+    """Run `hgsql -N` (no header) and return one list-of-strings per row."""
+    stdout, _, _ = runCmd(f"hgsql -N -e {sh(query)} {db}", timeout=120)
+    rows = []
+    for line in stdout.splitlines():
+        rows.append(line.split("\t"))
+    return rows
+
+
+def sh(s):
+    """Quote a string for safe shell interpolation."""
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+# --- GenArk hub paths ---
+
+def getGenArkHubPath(accession):
+    """Filesystem path for a GenArk assembly hub.
+
+    Returns the canonical short path (no buildType, no suffix), which is a
+    symlink to the actual build dir and is where hub files are read from at
+    runtime. mkLinks.sh injects symlinks into the build dir separately
+    (refseqBuild/genbankBuild with the suffixed dir name), via its own glob.
+    """
+    prefix = accession[:3]
+    digits = accession.split("_")[1].split(".")[0].zfill(9)
+    d1, d2, d3 = digits[0:3], digits[3:6], digits[6:9]
+    return os.path.join(GENARK_HUB_BASE, prefix, d1, d2, d3, accession)
+
+
+# --- AssemblyTarget: kind-agnostic per-assembly inputs ---
+
+class AssemblyTarget:
+    """Per-assembly inputs resolved once. Pipeline stages read from this.
+
+    kind          'native' or 'contrib'
+    evaGca        EVA-side accession (e.g. GCA_000146045.2)
+    key           native db (e.g. sacCer3) or GenArk accession (e.g. GCF_xxx)
+    hgVaiDb       db argument for vai.pl (native db or accession)
+    workDir       per-assembly build directory
+    versionMismatch  True if EVA and assembly versions differ
+    """
+    def __init__(self, kind, evaGca, key, versionMismatch=False, genarkAcc=None):
+        if kind not in ("native", "contrib"):
+            raise ValueError(f"bad kind: {kind}")
+        self.kind = kind
+        self.evaGca = evaGca
+        self.key = key
+        self.hgVaiDb = key
+        self.versionMismatch = versionMismatch
+        self.ambiguousAliases = set()   # set by loadChromMap()
+        self.genarkAcc = genarkAcc  # for native, the GCA/GCF that matched; for contrib, same as key
+
+        if kind == "native":
+            self.workDir = os.path.join(OUTPUT_BASE, key)
+            self.twoBit = os.path.join(GBDB_BASE, key, f"{key}.2bit")
+            self._hub = None
+        else:
+            self.workDir = os.path.join(CONTRIB_DIR, key)
+            self._hub = getGenArkHubPath(key)
+            self.twoBit = os.path.join(self._hub, f"{key}.2bit")
+
+    def __repr__(self):
+        return f"<AssemblyTarget {self.kind} {self.key} <- {self.evaGca}>"
+
+    def loadChromMap(self):
+        """EVA-style name -> primary chrom name.
+
+        Also sets self.ambiguousAliases: aliases that name more than one
+        sequence of this assembly. Cucumber's chromAlias gives "1", "2" and
+        "3" both to nuclear chromosomes and to its three mitochondrial
+        sequences, and EVA uses 1-7 for the nuclear ones. Such an alias is
+        left out of the map; the VCF's ##contig accession can still map it
+        (enrichChromMapFromVcfContigs).
+        """
+        if self.kind == "native":
+            pairs, primaries = self._nativeAliasPairs()
+        else:
+            pairs, primaries = self._contribAliasPairs()
+        targets = collections.defaultdict(set)
+        for alias, chrom in pairs:
+            targets[alias].add(chrom)
+        chromMap = {alias: next(iter(chroms))
+                    for alias, chroms in targets.items() if len(chroms) == 1}
+        self.ambiguousAliases = {alias for alias, chroms in targets.items()
+                                 if len(chroms) > 1 and alias not in primaries}
+        # A primary sequence name always means itself.
+        for chrom in primaries:
+            chromMap[chrom] = chrom
+        if self.ambiguousAliases:
+            log.warning("  %d chromAlias names point to more than one sequence "
+                        "and are not used unless the VCF's ##contig accession "
+                        "settles them: %s", len(self.ambiguousAliases),
+                        ", ".join(sorted(self.ambiguousAliases)[:10]))
+        if not chromMap:
+            raise RuntimeError(f"empty chromAlias/chromInfo for {self.key}")
+        return chromMap
+
+    def _nativeAliasPairs(self):
+        """(alias, chrom) pairs from the native chromAlias table, plus a
+        "chr"-less name for every chrom so that legacy dbs whose chromAlias
+        lacks bare names (bosTau7 has only RefSeq names) still resolve EVA's
+        "1"/"2"/"X"/"MT". Returns (pairs, set of primary chrom names)."""
+        pairs = []
+        for r in hgsqlRows(self.key, "select alias, chrom from chromAlias"):
+            if len(r) >= 2 and r[0] and r[1]:
+                pairs.append((r[0], r[1]))
+        primaries = set()
+        for r in hgsqlRows(self.key, "select chrom from chromInfo"):
+            if r and r[0]:
+                primaries.add(r[0])
+                if r[0].startswith("chr"):
+                    pairs.append((r[0][3:], r[0]))
+        return pairs, primaries
+
+    def _contribAliasPairs(self):
+        """(alias, chrom) pairs from the GenArk hub's chromAlias.txt.
+        Returns (pairs, set of primary sequence names)."""
+        aliasFile = os.path.join(self._hub, f"{self.key}.chromAlias.txt")
+        if not os.path.exists(aliasFile):
+            raise RuntimeError(f"chromAlias.txt not found: {aliasFile}")
+        pairs = []
+        primaries = set()
+        with open(aliasFile) as f:
+            for line in f:
+                if line.startswith("#"):
+                    continue
+                fields = line.rstrip("\n").split("\t")
+                if len(fields) < 2:
+                    continue
+                primaries.add(fields[0])
+                for col in fields[1:]:
+                    if col:
+                        pairs.append((col, fields[0]))
+        return pairs, primaries
+
+    def loadChromSizes(self):
+        sizes = {}
+        if self.kind == "native":
+            for r in hgsqlRows(self.key, "select chrom, size from chromInfo"):
+                if len(r) >= 2:
+                    sizes[r[0]] = int(r[1])
+        else:
+            sizesFile = os.path.join(self._hub, f"{self.key}.chrom.sizes.txt")
+            if not os.path.exists(sizesFile):
+                raise RuntimeError(f"chrom.sizes not found: {sizesFile}")
+            with open(sizesFile) as f:
+                for line in f:
+                    fields = line.rstrip("\n").split("\t")
+                    if len(fields) >= 2:
+                        sizes[fields[0]] = int(fields[1])
+        if not sizes:
+            raise RuntimeError(f"empty chrom.sizes for {self.key}")
+        return sizes
+
+    def getGeneTrack(self):
+        if self.kind == "native":
+            tables = {r[0] for r in hgsqlRows(self.key, "show tables") if r}
+            for t in GENE_TRACK_PRIORITY:
+                if t in tables:
+                    return t
+            # legacy native fallbacks not in the GenArk priority list
+            for t in ("refGene", "sgdGene"):
+                if t in tables:
+                    return t
+            return None
+        # contrib: scan bbi/
+        bbiPath = os.path.join(self._hub, "bbi")
+        if not os.path.isdir(bbiPath):
+            return None
+        for t in GENE_TRACK_PRIORITY:
+            if glob.glob(os.path.join(bbiPath, f"*.{t}.bb")):
+                return t
+        return None
+
+
+# --- Discovery: three buckets ---
+
+def fetchEvaAssemblies():
+    url = EVA_FTP_BASE
+    log.info("Fetching EVA release %s assembly list...", VERSION)
+    stdout, _, _ = curlGet(url)
+    accessions = set()
+    for m in re.finditer(r'href="(GCA_\d+\.\d+)/"', stdout):
+        accessions.add(m.group(1))
+    log.info("  %d EVA-%s assemblies", len(accessions), VERSION)
+    if len(accessions) < 100:
+        raise RuntimeError(f"only {len(accessions)} assemblies listed at {url}; "
+                           f"EVA releases have had over 200")
+    return accessions
+
+
+def fetchGenArkAssemblies():
+    log.info("Fetching GenArk assembly catalog...")
+    stdout, _, _ = runCmd(f"{CURL} {sh(GENARK_API_URL)}", timeout=600)
+    data = json.loads(stdout)
+    genomes = data.get("genarkGenomes", {})
+    log.info("  %d GenArk assemblies", len(genomes))
+    return genomes
+
+
+def ncbiPairsFile():
+    """Path of a small extract (accession, organism, paired accession) of the
+    four NCBI assembly summaries, kept under OUTPUT_BASE and rebuilt when a
+    summary is newer than it."""
+    path = os.path.join(OUTPUT_BASE, "ncbiPairs.tsv")
+    sources = [os.path.join(NCBI_REPORTS_DIR, f) for f in NCBI_SUMMARIES]
+    missing = [s for s in sources if not os.path.exists(s)]
+    if missing:
+        raise RuntimeError(f"NCBI summaries missing: {', '.join(missing)}")
+    newest = max(os.path.getmtime(s) for s in sources)
+    if os.path.exists(path) and os.path.getmtime(path) >= newest:
+        return path
+    os.makedirs(OUTPUT_BASE, exist_ok=True)
+    tmp = path + ".tmp"
+    log.info("Extracting GCA/GCF pairings from the NCBI summaries...")
+    # Current GenBank first, so its organism name wins for an accession.
+    runCmd("awk -F'\\t' 'BEGIN{OFS=\"\\t\"} !/^#/ {print $1, $8, $18}' "
+           + " ".join(sh(s) for s in sources) + f" > {sh(tmp)}", timeout=3600)
+    os.replace(tmp, path)
+    return path
+
+
+_NCBI_CACHE = None
+
+
+def loadNcbiPairs():
+    """Return (paired, organism). paired maps an accession to the set of
+    accessions NCBI pairs it with (GCA <-> GCF), in both directions. organism
+    maps an accession, and its version-less form, to NCBI's organism name."""
+    global _NCBI_CACHE
+    if _NCBI_CACHE is not None:
+        return _NCBI_CACHE
+    paired = collections.defaultdict(set)
+    organism = {}
+    with open(ncbiPairsFile(), errors="replace") as f:
+        for line in f:
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 3:
+                continue
+            acc, org, pair = fields[0], fields[1], fields[2]
+            organism.setdefault(acc, org)
+            organism.setdefault(acc.rsplit(".", 1)[0], org)
+            if pair.startswith(("GCA_", "GCF_")):
+                paired[acc].add(pair)
+                paired[pair].add(acc)
+    log.info("  NCBI GCA/GCF pairings for %d accessions", len(paired))
+    _NCBI_CACHE = (paired, organism)
+    return _NCBI_CACHE
+
+
+def fetchActiveNativeDbs():
+    """Return {db: set of GCA/GCF accessions of that db's assembly}.
+
+    Only dbs marked active in hgcentral.dbDb that are served from their own
+    tables. A row whose nibPath is 'hub:...' (rn8 and the other dbDb aliases
+    of curated hubs) is a GenArk hub, and the GenArk side handles it.
+    Accessions come from three places: the accessions named on the db's
+    description page, hgFixed.asmEquivalent (at least ASM_EQUIV_MIN_FRACTION
+    of the db's sequences identical to the assembly's), and
+    NATIVE_EXTRA_ACCESSIONS.
+    """
+    log.info("Loading active UCSC dbs from hgcentral...")
+    stdout, _, _ = runCmd(
+        "hgsql -N -h genome-centdb -e "
+        "\"select name from dbDb where active=1 and nibPath not like 'hub:%'\" "
+        "hgcentral",
+        timeout=60,
+    )
+    dbs = sorted(d for d in stdout.strip().split("\n") if d)
+    dbSet = set(dbs)
+    log.info("  %d active dbs that are not hub aliases", len(dbs))
+
+    accPattern = re.compile(r"GC[AF]_\d+\.\d+")
+    result = collections.defaultdict(set)
+    for db in dbs:
+        desc = os.path.join(GBDB_BASE, db, "html", "description.html")
+        if not os.path.exists(desc):
+            continue
+        # Some description pages have non-UTF8 bytes (older legacy pages);
+        # we only grep for accession patterns so replacement is harmless.
+        with open(desc, errors="replace") as f:
+            result[db].update(accPattern.findall(f.read()))
+    fromPages = sum(1 for db in result if result[db])
+
+    equiv = 0
+    for row in hgsqlRows(
+            "hgFixed",
+            "select source, destination, matchCount, sourceCount "
+            "from asmEquivalent where sourceAuthority='ucsc' "
+            "and destinationAuthority in ('genbank','refseq')"):
+        if len(row) < 4 or row[0] not in dbSet:
+            continue
+        m = re.match(r"(GC[AF]_\d{9}\.\d+)", row[1])
+        matchCount, sourceCount = int(row[2]), int(row[3])
+        if (m and sourceCount > 0
+                and matchCount / sourceCount >= ASM_EQUIV_MIN_FRACTION):
+            if m.group(1) not in result[row[0]]:
+                equiv += 1
+            result[row[0]].add(m.group(1))
+    for db, accs in NATIVE_EXTRA_ACCESSIONS.items():
+        if db in dbSet:
+            result[db].update(accs)
+    result = {db: accs for db, accs in result.items() if accs}
+    log.info("  %d dbs have an accession (%d from description pages, %d "
+             "accessions added from asmEquivalent, %d from the fixed table)",
+             len(result), fromPages, equiv, len(NATIVE_EXTRA_ACCESSIONS))
+    return result
+
+
+_VCF_SIZE_CACHE = {}
+
+
+def _evaVcfSize(evaGca):
+    """HEAD-request the EVA VCF for `evaGca`, return Content-Length in bytes.
+
+    Returns -1 if the URL can't be resolved or the HEAD fails — callers treat
+    that as "smallest" so a successful sibling wins the tie. Cached, since
+    several targets can share a candidate.
+    """
+    if evaGca not in _VCF_SIZE_CACHE:
+        try:
+            sizes = [_contentLength(u) for u in resolveEvaVcfUrls(evaGca)]
+            _VCF_SIZE_CACHE[evaGca] = sum(sizes) if min(sizes) >= 0 else -1
+        except RuntimeError:
+            _VCF_SIZE_CACHE[evaGca] = -1
+    return _VCF_SIZE_CACHE[evaGca]
+
+
+def _orderEvaCandidatesBySize(key, evaGcas):
+    """Return EVA accessions ordered largest-VCF-first.
+
+    The first one is the default pick. If it fails the REF check in the
+    pipeline, the next one is tried (felCat8 and galGal4 needed this in v9).
+    """
+    if len(evaGcas) < 2:
+        return list(evaGcas)
+    sized = sorted(((_evaVcfSize(g), g) for g in evaGcas),
+                   key=lambda x: (-x[0], x[1]))
+    log.info("  %s: ordered candidates: %s", key,
+             ", ".join(f"{g}({s/1e6:.1f}MB)" for s, g in sized))
+    return [g for _, g in sized]
+
+
+def _accBase(acc):
+    """GCA_000001635.9 -> 000001635, the number an assembly's GCA and GCF
+    share."""
+    return acc[4:13]
+
+
+def buildMatchList():
+    """Build this release's targets.
+
+    Returns (native, contrib, skip): AssemblyTarget lists, and
+    (evaGca, reason) for EVA assemblies that no target uses.
+
+    Native dbs and GenArk hubs are matched independently, so an assembly
+    that is both a native db and a GenArk hub gets both tracks. An EVA
+    assembly matches the assemblies NCBI pairs with it: its GCA and the GCF
+    copies, from all four NCBI summaries. A db or hub with no exactly
+    matching EVA assembly falls back to EVA assemblies with the same
+    accession number in another version (versionMismatch); those must pass
+    stricter checks in the build (CROSS_VERSION_MIN_REF_RATE,
+    CROSS_VERSION_MIN_MAPPED_PCT). Each target keeps an ordered candidate
+    list, exact matches first, which the build walks when a candidate fails
+    the REF check.
+    """
+    evaAsm = sorted(fetchEvaAssemblies())
+    nativeDbs = fetchActiveNativeDbs()
+    genarkSet = set(fetchGenArkAssemblies().keys())
+    paired, _ = loadNcbiPairs()
+
+    def family(acc):
+        """The accession and the accessions NCBI pairs with it."""
+        return {acc} | paired.get(acc, set())
+
+    evaByBase = collections.defaultdict(list)
+    for e in evaAsm:
+        evaByBase[_accBase(e)].append(e)
+    genarkByBase = collections.defaultdict(set)
+    for h in genarkSet:
+        genarkByBase[_accBase(h)].add(h)
+
+    skippedByList = []   # (kind, key, evaGca, reason)
+
+    def makeTarget(kind, key, exact, other):
+        reason = SKIP_KEYS.get(key)
+        if reason is not None:
+            skippedByList.append((kind, key, (exact or other)[0], reason))
+            return None
+        candidates = ([(g, False) for g in _orderEvaCandidatesBySize(key, exact)]
+                      + [(g, True) for g in _orderEvaCandidatesBySize(key, other)])
+        t = AssemblyTarget(kind, candidates[0][0], key,
+                           versionMismatch=candidates[0][1],
+                           genarkAcc=key if kind == "contrib" else None)
+        t.evaGcaCandidates = candidates
+        return t
+
+    nativeTargets = []
+    for db in sorted(nativeDbs):
+        dbFamily = set()
+        for acc in nativeDbs[db]:
+            dbFamily |= family(acc)
+        exact = [e for e in evaAsm if e in dbFamily]
+        bases = sorted({_accBase(a) for a in nativeDbs[db]})
+        other = [e for b in bases for e in evaByBase.get(b, []) if e not in exact]
+        if exact or other:
+            t = makeTarget("native", db, exact, other)
+            if t:
+                nativeTargets.append(t)
+
+    exactByHub = collections.defaultdict(list)
+    for e in evaAsm:
+        for h in family(e):
+            if h in genarkSet:
+                exactByHub[h].append(e)
+    hubs = set(exactByHub)
+    for e in evaAsm:
+        hubs |= genarkByBase.get(_accBase(e), set())
+    contribTargets = []
+    for h in sorted(hubs):
+        exact = sorted(exactByHub.get(h, []))
+        other = [e for e in evaByBase.get(_accBase(h), []) if e not in exact]
+        t = makeTarget("contrib", h, exact, other)
+        if t:
+            contribTargets.append(t)
+
+    used = {g for t in nativeTargets + contribTargets
+            for g, _ in t.evaGcaCandidates}
+    skip = []
+    for kind, key, evaGca, reason in skippedByList:
+        skip.append((evaGca, f"in SKIP_KEYS ({kind} {key}): {reason}"))
+    listed = {g for g, _ in skip}
+    for evaGca in evaAsm:
+        if evaGca not in used and evaGca not in listed:
+            skip.append((evaGca, "no native db or GenArk hub with this accession"))
+
+    mm = sum(1 for t in nativeTargets + contribTargets if t.versionMismatch)
+    log.info("Discovery: %d native, %d contrib (%d from another version of "
+             "their assembly), %d EVA assemblies unused (of %d EVA-%s)",
+             len(nativeTargets), len(contribTargets), mm, len(skip),
+             len(evaAsm), VERSION)
+    return nativeTargets, contribTargets, skip
+
+
+# --- EVA download ---
+
+def _contentLength(url):
+    """HEAD-request `url`, return Content-Length (or -1 on failure)."""
+    try:
+        stdout, _, _ = curlGet(url, extra="-IL --max-time 30")
+    except RuntimeError:
+        return -1
+    size = -1
+    for line in stdout.splitlines():
+        if line.lower().startswith("content-length:"):
+            try:
+                size = int(line.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+    return size
+
+
+def resolveEvaVcfUrls(gcaAccession):
+    """URLs of the current_ids VCF in every species folder of an EVA assembly.
+
+    Some EVA assemblies have several species folders (GCA_000003055.3 has
+    bison_bison_bison, bos_indicus_x_bos_taurus and bos_taurus). Their RS IDs
+    barely overlap (2,440 shared of 508,816 and 2,520,777 for pepper,
+    GCA_000512255.2), so v9's habit of keeping only the largest dropped whole
+    data sets, e.g. 15M tilapia and 25M rice variants. The build merges them.
+    """
+    dirUrl = f"{EVA_FTP_BASE}{gcaAccession}/"
+    stdout, _, _ = curlGet(dirUrl)
+    speciesDirs = re.findall(r'href="([A-Za-z0-9_.-]+/)"\s*>', stdout)
+    speciesDirs = [d for d in speciesDirs if not d.startswith("..")]
+    if not speciesDirs:
+        raise RuntimeError(f"no species dirs at {dirUrl}")
+    urls = []
+    for species in speciesDirs:
+        speciesUrl = f"{dirUrl}{species}"
+        stdout, _, _ = curlGet(speciesUrl)
+        vcfFiles = re.findall(r'href="([A-Za-z0-9_.-]*current_ids\.vcf\.gz)"',
+                              stdout)
+        if vcfFiles:
+            urls.append(f"{speciesUrl}{vcfFiles[0]}")
+    if not urls:
+        raise RuntimeError(f"no current_ids VCF in any species dir at {dirUrl}")
+    return urls
+
+
+def _evaMd5(url):
+    """EVA's md5 for the file at `url`, from md5checksums.txt in the same
+    species folder, or None if EVA lists none."""
+    folder, name = url.rsplit("/", 1)
+    try:
+        stdout, _, _ = curlGet(folder + "/md5checksums.txt")
+    except RuntimeError:
+        return None
+    for line in stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*").lstrip("./") == name:
+            return parts[0].lower()
+    return None
+
+
+def _md5(path):
+    stdout, _, _ = runCmd(f"md5sum {sh(path)}", timeout=7200)
+    return stdout.split()[0].lower()
+
+
+def vcfCacheDir(evaGca):
+    """Downloads of one EVA assembly, shared by every target that uses it.
+    Outside the target's work dir, so a failed build's quarantine does not
+    throw the download away."""
+    path = os.path.join(OUTPUT_BASE, "vcfCache", evaGca)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def downloadVcf(url, cacheDir):
+    """Download an EVA VCF into cacheDir and check it against EVA's md5.
+
+    The download goes to <name>.part and is renamed only once the check
+    passes, so an interrupted or truncated download is never taken for a
+    finished one. A file already in place is reused only if its md5 matches.
+    A lock keeps two workers from downloading the same file at once.
+    """
+    fileName = url.rsplit("/", 1)[-1]
+    outPath = os.path.join(cacheDir, fileName)
+    with fileLock(outPath + ".lock"):
+        want = _evaMd5(url)
+        if want is None:
+            log.warning("  EVA lists no md5 for %s; the download is not "
+                        "verified", fileName)
+        if os.path.exists(outPath):
+            if want is None or _md5(outPath) == want:
+                log.info("  VCF cached: %s", fileName)
+                return outPath
+            log.warning("  cached %s does not match EVA's md5, downloading "
+                        "again", fileName)
+            os.remove(outPath)
+        part = outPath + ".part"
+        for attempt in range(1, 4):
+            if os.path.exists(part):
+                os.remove(part)
+            log.info("  downloading: %s (attempt %d)", fileName, attempt)
+            try:
+                curlGet(url, extra=f"-o {sh(part)}", timeout=6 * 3600)
+            except RuntimeError as e:
+                log.warning("  download attempt %d failed: %s", attempt,
+                            str(e)[:200])
+                continue
+            if want is not None and _md5(part) != want:
+                log.warning("  md5 mismatch after attempt %d", attempt)
+                continue
+            os.replace(part, outPath)
+            return outPath
+        if os.path.exists(part):
+            os.remove(part)
+    raise RuntimeError(f"could not download a verified copy of {fileName}")
+
+
+def mergeSpeciesVcfs(vcfPaths, evaGca, workDir):
+    """Merge the per-species VCFs of one EVA assembly into one gzipped VCF.
+
+    The header is the largest file's, with the ##contig lines of all files.
+    Data lines are sorted and made unique on CHROM, POS, ID, REF and ALT;
+    an RS ID listed under two species keeps one line.
+    """
+    if len(vcfPaths) == 1:
+        return vcfPaths[0]
+    outPath = os.path.join(workDir, f"merged_{evaGca}_current_ids.vcf.gz")
+    with fileLock(outPath + ".lock"):
+        if (os.path.exists(outPath) and os.path.getmtime(outPath)
+                >= max(os.path.getmtime(p) for p in vcfPaths)):
+            log.info("  merged species VCF cached: %s", os.path.basename(outPath))
+            return outPath
+        return _mergeSpeciesVcfs(vcfPaths, outPath, workDir)
+
+
+def _mergeSpeciesVcfs(vcfPaths, outPath, workDir):
+    largest = max(vcfPaths, key=os.path.getsize)
+    other, contigs, colLine = [], set(), None
+    for path in vcfPaths:
+        with gzip.open(path, "rt") as f:
+            for line in f:
+                if not line.startswith("#"):
+                    break
+                if line.startswith("##contig"):
+                    contigs.add(line)
+                elif line.startswith("#CHROM"):
+                    colLine = colLine or line
+                elif path == largest:
+                    other.append(line)
+    headerPath = outPath + ".header"
+    with open(headerPath, "w") as f:
+        f.writelines(other)
+        f.writelines(sorted(contigs))
+        f.write(colLine)
+    files = " ".join(sh(p) for p in vcfPaths)
+    runCmd(f"(cat {sh(headerPath)}; zcat {files} | (grep -v '^#' || true)"
+           f" | LC_ALL=C sort -S 4G -T {sh(buildTmpDir())} -t $'\\t'"
+           f" -k1,1 -k2,2n -k3,3 -k4,4 -k5,5 -u) | gzip -1 > {sh(outPath + '.tmp')}",
+           timeout=4 * 3600)
+    os.replace(outPath + ".tmp", outPath)
+    os.remove(headerPath)
+    stdout, _, _ = runCmd(f"zcat {sh(outPath)} | (grep -v '^#' || true) | wc -l",
+                          timeout=3600)
+    log.info("  merged %d species VCFs into %s lines", len(vcfPaths),
+             stdout.strip())
+    return outPath
+
+
+# --- VCF chrom conversion ---
+
+def enrichChromMapFromVcfContigs(vcfGzPath, chromMap):
+    """Extend chromMap using `##contig=<ID=X,accession=Y>` lines from the VCF.
+
+    EVA VCFs use bare assembly chrom names like "1" or scaffold IDs like
+    "scf7180017457635" that don't appear in the native UCSC chromAlias table.
+    But their ##contig headers carry an `accession="..."` attribute pointing
+    to the genbank/refseq name that *is* in chromAlias. Resolving the chain
+    `ID -> accession -> chromMap[accession] -> native chrom` lets the
+    downstream conversion proceed without per-db hacks.
+
+    The accession says exactly which sequence EVA means, so it wins over a
+    chromAlias name: an ID that chromAlias maps somewhere else is re-mapped,
+    and the change is logged.
+
+    Mutates chromMap; returns the ##contig IDs it could not map.
+    """
+    contigPattern = re.compile(
+        r'^##contig=<ID=([^,>]+),(?:[^>]*?,)?accession="?([^",>]+)"?')
+    added = 0
+    remapped = []
+    orphans = []  # ##contig IDs we couldn't bridge via accession
+    with gzip.open(vcfGzPath, "rt") as f:
+        for line in f:
+            if not line.startswith("##"):
+                break  # end of header
+            if not line.startswith("##contig"):
+                continue
+            m = contigPattern.match(line)
+            if not m:
+                continue
+            chromId, accession = m.group(1), m.group(2)
+            target = chromMap.get(accession)
+            old = chromMap.get(chromId)
+            if target is None:
+                if old is None:
+                    orphans.append(chromId)
+                continue
+            if old == target:
+                continue
+            if old is None:
+                added += 1
+            else:
+                remapped.append(f"{chromId}: {old} -> {target}")
+            chromMap[chromId] = target
+    if added:
+        log.info("  ##contig enrichment: added %d ID->native mappings", added)
+    if remapped:
+        log.warning("  ##contig accessions re-mapped %d IDs that chromAlias "
+                    "sent elsewhere: %s", len(remapped), "; ".join(remapped[:10]))
+    return orphans
+
+
+def bridgeMitochondrialOrphan(vcfGzPath, chromMap, orphans, mitoChrom,
+                              chromSizes, twoBitPath, workDir):
+    """Map a single low-volume orphan ##contig ID to the assembly's mito chrom.
+
+    EVA periodically uses a mitochondrial accession (e.g. KP263414.1 for
+    sacCer3, AC024175.3 for danRer, X54252.1 for ce11) that doesn't appear in
+    the assembly's chromAlias table. v8 had per-db hardcodes for these.
+
+    v9 bridged the largest small orphan whatever it was: felCat8 got
+    chrUn_Scaffold_147 and galGal4 got EVA chromosome 33 on chrM. Now the
+    bridge needs all of: no VCF chrom already maps to the mito chrom, the
+    orphan's positions fit inside it, and its sampled REF alleles match.
+    """
+    if not orphans or not mitoChrom:
+        return
+    counts = collections.Counter()
+    maxPos = collections.Counter()
+    totalRows = 0
+    orphanSet = set(orphans)
+    mitoTaken = False
+    with gzip.open(vcfGzPath, "rt") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            totalRows += 1
+            chrom, pos, _ = line.split("\t", 2)
+            if chrom in orphanSet:
+                counts[chrom] += 1
+                maxPos[chrom] = max(maxPos[chrom], int(pos))
+            elif chromMap.get(chrom) == mitoChrom:
+                mitoTaken = True
+    if not counts or totalRows == 0:
+        return
+    if mitoTaken:
+        log.info("  mito bridge skipped: a VCF chrom already maps to %s",
+                 mitoChrom)
+        return
+    candidate, n = counts.most_common(1)[0]
+    pct = 100.0 * n / totalRows
+    if pct >= 5.0:
+        log.info("  mito bridge skipped: largest orphan %s has %.1f%% of "
+                 "variants (>=5%%) — likely a real chrom, not mito",
+                 candidate, pct)
+        return
+    if maxPos[candidate] > chromSizes.get(mitoChrom, 0):
+        log.info("  mito bridge skipped: %s reaches position %d, past the "
+                 "end of %s", candidate, maxPos[candidate], mitoChrom)
+        return
+
+    def parse(line):
+        snv = _vcfSnv(line)
+        if snv is None or snv[0] != candidate:
+            return None
+        return mitoChrom, snv[1], snv[2]
+
+    with gzip.open(vcfGzPath, "rt") as f:
+        perChrom = _sampleSnvs(f, parse)
+    try:
+        checkRefSample(perChrom, twoBitPath, chromSizes, workDir,
+                       REF_CHROM_MIN_RATE)
+    except RefValidationError as e:
+        log.info("  mito bridge skipped: %s does not match %s (%s)",
+                 candidate, mitoChrom, e)
+        return
+    chromMap[candidate] = mitoChrom
+    log.info("  mito bridge: %s (%d variants, %.2f%%) -> %s",
+             candidate, n, pct, mitoChrom)
+
+
+def _findMitoChrom(chromInfoNames):
+    """Return the assembly's mito chrom name (chrM/chrMT/chrMt) or None."""
+    for name in chromInfoNames:
+        if name in ("chrM", "chrMT", "chrMt"):
+            return name
+    return None
+
+
+def convertAndDeduplicateVcf(vcfGzPath, chromMap, workDir):
+    outPath = os.path.join(workDir, "converted.vcf")
+    mapped = unmapped = dupes = total = 0
+    chromsSeen = set()
+    chromsUnmapped = set()
+    prevLine = None
+    with gzip.open(vcfGzPath, "rt") as inf, open(outPath, "w") as outf:
+        for line in inf:
+            if line.startswith("#"):
+                outf.write(line)
+                continue
+            total += 1
+            if line == prevLine:
+                dupes += 1
+                continue
+            prevLine = line
+            origChrom, rest = line.split("\t", 1)
+            chromsSeen.add(origChrom)
+            newChrom = chromMap.get(origChrom)
+            if newChrom is None:
+                unmapped += 1
+                chromsUnmapped.add(origChrom)
+                continue
+            mapped += 1
+            outf.write(newChrom + "\t" + rest)
+    log.info("  chrom convert: %d mapped, %d unmapped, %d dupes (of %d)",
+             mapped, unmapped, dupes, total)
+    if mapped == 0:
+        raise CandidateRejected("no variants mapped to assembly chromosomes")
+    pctMapped = 100.0 * (len(chromsSeen) - len(chromsUnmapped)) / max(len(chromsSeen), 1)
+    pctVariantsMapped = 100.0 * mapped / max(mapped + unmapped, 1)
+    return (outPath, len(chromsSeen), len(chromsUnmapped), pctMapped,
+            pctVariantsMapped)
+
+
+def _sampleSnvs(lines, parse):
+    """Reservoir-sample SNVs per chrom from an iterable of lines.
+
+    `parse(line)` returns (chrom, 1-based pos, REF) for a single-base SNV, or
+    None. Returns {chrom: [count, [(pos, ref), ...]]}, keeping up to
+    REF_SAMPLE_PER_CHROM samples per chrom from anywhere in the file.
+    """
+    rng = random.Random(0)   # the same sample on every rerun
+    perChrom = {}
+    for line in lines:
+        snv = parse(line)
+        if snv is None:
+            continue
+        chrom, pos, ref = snv
+        entry = perChrom.get(chrom)
+        if entry is None:
+            entry = perChrom[chrom] = [0, []]
+        entry[0] += 1
+        if entry[0] <= REF_SAMPLE_PER_CHROM:
+            entry[1].append((pos, ref))
+        else:
+            j = rng.randrange(entry[0])
+            if j < REF_SAMPLE_PER_CHROM:
+                entry[1][j] = (pos, ref)
+    return perChrom
+
+
+def _vcfSnv(line):
+    if line.startswith("#"):
+        return None
+    fields = line.split("\t", 5)
+    if len(fields) < 5:
+        return None
+    ref, alt = fields[3], fields[4]
+    if (len(ref) == 1 and len(alt) == 1
+            and ref in "ACGTacgt" and alt in "ACGTacgt"):
+        return fields[0], int(fields[1]), ref.upper()
+    return None
+
+
+def checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate):
+    """Compare sampled REF alleles with the assembly sequence.
+
+    `perChrom` is from _sampleSnvs. Chroms are taken largest first until
+    REF_VALIDATION_SAMPLE samples; every chrom holding at least
+    REF_CHROM_MIN_SHARE of the SNVs is always included. A position past the
+    end of its chrom, or on a chrom the 2bit lacks, counts as a mismatch.
+    Raises RefValidationError when the overall rate is below `minRate` or
+    such a chrom matches below REF_CHROM_MIN_RATE.
+    """
+    if not os.path.exists(twoBitPath):
+        raise RuntimeError(f"2bit not found: {twoBitPath}")
+    totalSnvs = sum(c for c, _ in perChrom.values())
+    if totalSnvs < 20:
+        log.warning("  only %d SNVs — skipping ref check", totalSnvs)
+        return
+    chosen = []
+    for chrom, (count, samples) in sorted(perChrom.items(),
+                                          key=lambda kv: -kv[1][0]):
+        big = count >= REF_CHROM_MIN_SHARE * totalSnvs
+        if big or len(chosen) < REF_VALIDATION_SAMPLE:
+            chosen.extend((chrom, pos, ref) for pos, ref in samples)
+    results = collections.defaultdict(lambda: [0, 0])   # chrom -> [match, n]
+    bedPath = os.path.join(workDir, "refCheck.bed")
+    faPath = os.path.join(workDir, "refCheck.fa")
+    queries = {}
+    with open(bedPath, "w") as bed:
+        for i, (chrom, pos, ref) in enumerate(chosen):
+            size = chromSizes.get(chrom)
+            results[chrom][1] += 1
+            if size is None or pos < 1 or pos > size:
+                continue    # counts as a mismatch
+            name = f"s{i}"
+            queries[name] = (chrom, ref)
+            bed.write(f"{chrom}\t{pos - 1}\t{pos}\t{name}\n")
+    if queries:
+        runCmd(f"twoBitToFa -bed={sh(bedPath)} {sh(twoBitPath)} {sh(faPath)}",
+               timeout=600)
+        name = None
+        with open(faPath) as fa:
+            for line in fa:
+                line = line.strip()
+                if line.startswith(">"):
+                    name = line[1:]
+                elif name in queries:
+                    chrom, ref = queries.pop(name)
+                    if line.upper() == ref:
+                        results[chrom][0] += 1
+                    name = None
+    for path in (bedPath, faPath):
+        if os.path.exists(path):
+            os.remove(path)
+    match = sum(m for m, _ in results.values())
+    total = sum(n for _, n in results.values())
+    rate = 100.0 * match / total
+    log.info("  ref validation: %d/%d match (%.1f%%) over %d chroms",
+             match, total, rate, len(results))
+    badChroms = []
+    for chrom, (m, n) in sorted(results.items()):
+        if (perChrom[chrom][0] >= REF_CHROM_MIN_SHARE * totalSnvs
+                and 100.0 * m / n < REF_CHROM_MIN_RATE):
+            badChroms.append(f"{chrom} {m}/{n}")
+    if rate < minRate or badChroms:
+        raise RefValidationError(
+            f"ref allele validation failed: {rate:.1f}% match overall "
+            f"(threshold {minRate}%)"
+            + (f"; chroms below {REF_CHROM_MIN_RATE}%: {', '.join(badChroms)}"
+               if badChroms else "")
+            + ". Likely a version mismatch or a wrong chrom mapping."
+        )
+
+
+def validateRefAlleles(vcfPath, twoBitPath, chromSizes, workDir,
+                       minRate=REF_VALIDATION_MIN_RATE):
+    """REF allele check for a converted VCF; see checkRefSample."""
+    with open(vcfPath) as f:
+        perChrom = _sampleSnvs(f, _vcfSnv)
+    checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate)
+
+
+def sortVcf(vcfPath):
+    """Sort a VCF in place, preserving any header lines.
+
+    `grep '^#'` exits non-zero when zero header lines match, which would
+    short-circuit the && chain and leave an empty sorted file. EVA VCFs
+    always have headers, but we tolerate the headerless case defensively.
+    """
+    sortedPath = vcfPath + ".sorted"
+    runCmd(
+        f"(grep '^#' {sh(vcfPath)} || true) > {sh(sortedPath)}"
+        f" && (grep -v '^#' {sh(vcfPath)} | LC_ALL=C sort -S 4G"
+        f" -T {sh(buildTmpDir())} -k1,1 -k2,2n >> {sh(sortedPath)})",
+        timeout=7200,
+    )
+    if os.path.getsize(sortedPath) == 0:
+        os.remove(sortedPath)
+        raise RuntimeError(f"sortVcf produced an empty file from {vcfPath}")
+    os.replace(sortedPath, vcfPath)
+
+
+def bgzipAndTabix(vcfPath, alreadySorted=False):
+    if not alreadySorted:
+        sortVcf(vcfPath)
+    gzPath = vcfPath + ".gz"
+    if os.path.exists(gzPath):
+        os.remove(gzPath)
+    runCmd(f"{BGZIP} {sh(vcfPath)}", timeout=3600)
+    runCmd(f"{TABIX} -p vcf {sh(gzPath)}", timeout=3600)
+    return gzPath
+
+
+def vcfToBed(vcfGzPath, workDir):
+    outPrefix = os.path.join(workDir, "evaSnp")
+    runCmd(f"vcfToBed {sh(vcfGzPath)} {sh(outPrefix)} -fields=VC,SID",
+           timeout=4 * 3600)
+    bedPath = outPrefix + ".bed"
+    if not os.path.exists(bedPath):
+        raise RuntimeError(f"vcfToBed did not produce {bedPath}")
+    return bedPath
+
+
+# --- hgVai ---
+
+def probeVaiResolvesNative(target, vcfGzPath, geneTrack):
+    """Detect if vai.pl resolves a GenArk accession to a native UCSC db.
+
+    For contrib targets only — a native AssemblyTarget always uses the native
+    db directly, so this never applies. Returns (db_name or None).
+    """
+    if target.kind == "native":
+        return None
+    env = os.environ.copy()
+    env["HGDB_CONF"] = HGDB_CONF
+    stdout, _, _ = runCmd(f"{TABIX} -l {sh(vcfGzPath)}", timeout=300)
+    firstChrom = (stdout.split() or ["chr1"])[0]
+    cmd = (
+        f"{VAI_PL} --variantLimit=1 --position={firstChrom}:0-1"
+        f" --geneTrack={geneTrack}"
+        f" --hgvsG=off --hgvsCN=off --hgvsP=on"
+        f" {target.hgVaiDb} {sh(vcfGzPath)}"
+    )
+    try:
+        stdout, _, _ = runCmd(cmd, timeout=300, allowedExitCodes={0, 9}, env=env)
+        for line in stdout.split("\n"):
+            if "Connected to UCSC database" in line:
+                dbName = line.split("Connected to UCSC database")[-1].strip()
+                if not dbName.startswith("hub_"):
+                    log.info("  vai.pl resolves %s -> native db %s",
+                             target.key, dbName)
+                    return dbName
+    except RuntimeError:
+        pass
+    return None
+
+
+def reconvertVcfChromsForNativeDb(vcfGzPath, target, workDir):
+    """When a contrib accession resolves to a native db (e.g. GCF mm39 -> mm39),
+    re-translate VCF chroms to UCSC names so hgVai queries the right region."""
+    aliasFile = os.path.join(getGenArkHubPath(target.key),
+                             f"{target.key}.chromAlias.txt")
+    nameToUcsc = {}
+    ucscCol = None
+    with open(aliasFile) as f:
+        for line in f:
+            if line.startswith("#"):
+                cols = line.lstrip("#").strip().split("\t")
+                for i, col in enumerate(cols):
+                    if col.strip() == "ucsc":
+                        ucscCol = i
+                        break
+                continue
+            if ucscCol is None:
+                break
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) > ucscCol:
+                ucscName = fields[ucscCol]
+                if ucscName:
+                    nameToUcsc[fields[0]] = ucscName
+    if not nameToUcsc:
+        log.warning("  no native->ucsc mapping built — leaving VCF alone")
+        return vcfGzPath, {}
+    newVcf = os.path.join(workDir, "converted_ucsc.vcf")
+    renamed = kept = 0
+    with gzip.open(vcfGzPath, "rt") as inf, open(newVcf, "w") as outf:
+        for line in inf:
+            if line.startswith("#"):
+                outf.write(line)
+                continue
+            chrom, rest = line.split("\t", 1)
+            mapped = nameToUcsc.get(chrom)
+            if mapped:
+                outf.write(mapped + "\t" + rest)
+                renamed += 1
+            else:
+                outf.write(line)
+                kept += 1
+    log.info("  reconverted: %d renamed to UCSC, %d kept", renamed, kept)
+    return bgzipAndTabix(newVcf), nameToUcsc
+
+
+VEP_HEADER = "## ENSEMBL VARIANT EFFECT PREDICTOR"
+
+
+def _runVai(vcfGzPath, hgVaiDb, geneTrack, env, region=None):
+    """Run vai.pl on the whole VCF, or on `region` (chrom, start, end).
+    Returns (output, error or None).
+
+    vai.pl exits with hgVai's raw wait status, so a crash or kill shows up as
+    the signal number (9 for SIGKILL), and an ordinary error exit as 0. An
+    output without the VEP header is therefore a failure too.
+    """
+    position = (f" --position={region[0]}:{region[1]}-{region[2]}"
+                if region else "")
+    cmd = (
+        f"{VAI_PL} --variantLimit=200000000{position}"
+        f" --geneTrack={geneTrack}"
+        f" --hgvsG=off --hgvsCN=off --hgvsP=on"
+        f" {hgVaiDb} {sh(vcfGzPath)}"
+    )
+    try:
+        out, err, rc = runCmd(cmd, timeout=3600,
+                              allowedExitCodes=set(range(256)), env=env)
+    except RuntimeError as e:
+        return "", str(e)[:200]
+    if rc != 0:
+        firstErr = (err.strip().splitlines() or ["no stderr"])[0][:200]
+        return out, f"vai.pl exit {rc}: {firstErr}"
+    if not out.startswith(VEP_HEADER):
+        firstErr = (err.strip().splitlines() or ["no stderr"])[0][:200]
+        return out, f"no VEP header in vai.pl output ({firstErr})"
+    # hgVai can errAbort after writing the header; vai.pl still exits 0.
+    if re.search(r"error|abort", err, re.IGNORECASE):
+        return out, f"vai.pl reported: {err.strip().splitlines()[0][:200]}"
+    return out, None
+
+
+def _vcfChromCounts(vcfGzPath):
+    """[(chrom, variant count)] in file order, for a chrom-sorted VCF."""
+    stdout, _, _ = runCmd(
+        f"zcat {sh(vcfGzPath)} | (grep -v '^#' || true) | cut -f1 | uniq -c",
+        timeout=3600)
+    counts = collections.OrderedDict()
+    for line in stdout.splitlines():
+        n, chrom = line.split()
+        counts[chrom] = counts.get(chrom, 0) + int(n)
+    return list(counts.items())
+
+
+def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir):
+    """Annotate the VCF with hgVai; returns the path of the VEP output.
+
+    Sequences longer than HGVAI_CHUNK_SIZE are annotated in chunks of that
+    size. Shorter ones are batched, up to HGVAI_BATCH_VARIANTS variants per
+    run, through a VCF of just those sequences. A chunk or batch that fails
+    is retried in smaller pieces (HGVAI_RETRY_CHUNK_SIZE, or one run per
+    sequence); the output of a failed run is discarded. Whatever still fails
+    is logged as lost; the annotation check in _processOneAttempt decides
+    whether the build can stand.
+    """
+    outPath = os.path.join(workDir, "vep_all.txt")
+    env = os.environ.copy()
+    env["HGDB_CONF"] = HGDB_CONF
+    big, small = [], []
+    for chrom, n in _vcfChromCounts(vcfGzPath):
+        size = chromSizes.get(chrom)
+        if size is None:
+            log.warning("  chrom %s not in sizes — skipping hgVai", chrom)
+            continue
+        (big if size > HGVAI_CHUNK_SIZE else small).append((chrom, size, n))
+    runs = retried = 0
+    lost = []
+    with open(outPath, "w") as outf:
+
+        def runRegion(chrom, start, end, pieceSize):
+            nonlocal runs, retried
+            runs += 1
+            out, err = _runVai(vcfGzPath, hgVaiDb, geneTrack, env,
+                               (chrom, start, end))
+            if err is None:
+                outf.write(out)
+                return
+            if pieceSize is None:
+                lost.append(f"{chrom}:{start}-{end}")
+                log.warning("  hgVai lost %s:%d-%d: %s", chrom, start, end, err)
+                return
+            retried += 1
+            log.warning("  hgVai failed on %s:%d-%d (%s); retrying in "
+                        "smaller pieces", chrom, start, end, err)
+            for pieceStart in range(start, end, pieceSize):
+                runRegion(chrom, pieceStart, min(pieceStart + pieceSize, end),
+                          None)
+
+        for chrom, size, _ in big:
+            for chunkStart in range(0, size, HGVAI_CHUNK_SIZE):
+                runRegion(chrom, chunkStart,
+                          min(chunkStart + HGVAI_CHUNK_SIZE, size),
+                          HGVAI_RETRY_CHUNK_SIZE)
+
+        batch, batchVariants = [], 0
+        batches = []
+        for chrom, size, n in small:
+            if batch and (batchVariants + n > HGVAI_BATCH_VARIANTS
+                          or len(batch) >= HGVAI_BATCH_MAX_SEQS):
+                batches.append(batch)
+                batch, batchVariants = [], 0
+            batch.append((chrom, size))
+            batchVariants += n
+        if batch:
+            batches.append(batch)
+        batchVcf = os.path.join(workDir, "vaiBatch.vcf")
+        for i, batch in enumerate(batches):
+            if (i + 1) % 20 == 0:
+                log.info("  hgVai batch %d/%d", i + 1, len(batches))
+            names = " ".join(sh(chrom) for chrom, _ in batch)
+            runCmd(f"{TABIX} -h {sh(vcfGzPath)} {names} > {sh(batchVcf)}",
+                   timeout=3600)
+            batchGz = bgzipAndTabix(batchVcf, alreadySorted=True)
+            runs += 1
+            out, err = _runVai(batchGz, hgVaiDb, geneTrack, env)
+            for p in (batchGz, batchGz + ".tbi"):
+                if os.path.exists(p):
+                    os.remove(p)
+            if err is None:
+                outf.write(out)
+                continue
+            retried += 1
+            log.warning("  hgVai failed on a batch of %d sequences (%s); "
+                        "retrying one sequence at a time", len(batch), err)
+            for chrom, size in batch:
+                runRegion(chrom, 0, size, None)
+    log.info("  hgVai done: %d runs, %d retried, %d regions lost%s",
+             runs, retried, len(lost),
+             (": " + ", ".join(lost[:5])) if lost else "")
+    return outPath
+
+
+# --- BED finalization ---
+
+def parseVep(vepFile):
+    """Read hgVai's VEP output.
+
+    Returns (best, multi). best maps an rsID to (rank, consequence, aaChange)
+    for the most severe consequence over all its alleles. multi maps an rsID
+    with several alleles (EVA lists each ALT of a multi-allelic site as its
+    own row with the same rsID) to {allele: (rank, consequence, aaChange)},
+    so each row can get its own allele's consequence. hgVai writes the
+    allele without the VCF padding base, and a deletion as "-".
+    """
+    best = {}
+    multi = {}
+    skipped = 0
+    curId, curAlleles = None, {}
+
+    def flush():
+        if curId is None:
+            return
+        top = min(curAlleles.values())
+        old = best.get(curId)
+        if old is None or top[0] < old[0]:
+            best[curId] = top
+        if len(curAlleles) > 1 or curId in multi:
+            merged = multi.setdefault(curId, {})
+            for allele, hit in curAlleles.items():
+                if allele not in merged or hit[0] < merged[allele][0]:
+                    merged[allele] = hit
+
+    with open(vepFile) as f:
+        for line in f:
+            if any(line.startswith(p) for p in VEP_SKIP_PREFIXES):
+                skipped += 1
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 14:
+                skipped += 1
+                continue
+            rsid, allele, consequence = fields[0], fields[2], fields[6]
+            aaChange = ""
+            extra = fields[13]
+            if extra != "-" and "p." in extra and "?" not in extra:
+                for part in extra.split(";"):
+                    if "p." in part:
+                        pDot = part.split("p.", 1)[1]
+                        if pDot:
+                            aaChange = "p." + pDot
+                            break
+            hit = (CONSEQUENCE_RANK.get(consequence, 99), consequence, aaChange)
+            if rsid != curId:
+                flush()
+                curId, curAlleles = rsid, {}
+            old = curAlleles.get(allele)
+            if old is None or hit[0] < old[0]:
+                curAlleles[allele] = hit
+    flush()
+    if skipped:
+        log.debug("  VEP: skipped %d noise/header lines", skipped)
+    log.info("  VEP: %d unique rsIDs annotated, %d with several alleles",
+             len(best), len(multi))
+    return best, multi
+
+
+def _vepAllele(ref, alt):
+    """ALT the way hgVai writes it: an indel loses the shared padding base,
+    and an empty allele is '-'."""
+    if len(ref) != len(alt) and ref[:1] == alt[:1]:
+        alt = alt[1:]
+    return alt or "-"
+
+
+def buildFinalBed(bedFile, vepData, vepMulti, workDir):
+    outPath = os.path.join(workDir, "evaSnp_final.bed")
+    annotated = total = 0
+    with open(bedFile) as inf, open(outPath, "w") as outf:
+        for line in inf:
+            if line.startswith("#"):
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 14:
+                continue
+            chrom = fields[0]
+            start, end = fields[1], fields[2]
+            rsid = fields[3]
+            ref, alt = fields[9], fields[10]
+            vcSo = fields[12]
+            sid = fields[13]
+            varClass = SO_TO_CLASS.get(vcSo, SO_FALLBACK_CLASS)
+            ucscClass = aaChange = ""
+            color = DEFAULT_COLOR
+            hit = None
+            if rsid in vepMulti:
+                hit = vepMulti[rsid].get(_vepAllele(ref, alt))
+            if hit is None:
+                hit = vepData.get(rsid)
+            if hit is not None:
+                _, ucscClass, aaChange = hit
+                color = CONSEQUENCE_COLORS.get(ucscClass, DEFAULT_COLOR)
+                annotated += 1
+            total += 1
+            outf.write(
+                f"{chrom}\t{start}\t{end}\t{rsid}\t0\t.\t{start}\t{end}\t{color}"
+                f"\t{ref}\t{alt}\t{varClass}\t{sid}\t{ucscClass}\t{aaChange}\n"
+            )
+    pct = 100.0 * annotated / total if total > 0 else 0
+    log.info("  final BED: %d total, %d annotated (%.1f%%)",
+             total, annotated, pct)
+    return outPath, total, annotated
+
+
+def validateFinalBed(finalBed, chromSizes):
+    """Drop rows on unknown chroms or past the chrom end, and fail the build
+    when there are more than PAST_END_MAX_FRACTION of them: then the chrom
+    mapping is wrong, as with cucumber in v9."""
+    filteredPath = finalBed + ".filtered"
+    removedChrom = 0
+    removedCoordByChrom = {}
+    kept = 0
+    with open(finalBed) as inf, open(filteredPath, "w") as outf:
+        for line in inf:
+            fields = line.split("\t", 3)
+            chromSize = chromSizes.get(fields[0])
+            if chromSize is None:
+                removedChrom += 1
+                continue
+            endPos = int(fields[2])
+            if endPos > chromSize:
+                e = removedCoordByChrom.get(fields[0], (0, 0, chromSize))
+                removedCoordByChrom[fields[0]] = (e[0] + 1, max(e[1], endPos),
+                                                  chromSize)
+                continue
+            outf.write(line)
+            kept += 1
+    removedCoord = sum(v[0] for v in removedCoordByChrom.values())
+    total = kept + removedChrom + removedCoord
+    if removedChrom + removedCoord > PAST_END_MAX_FRACTION * total:
+        os.remove(filteredPath)
+        raise CandidateRejected(
+            f"{removedChrom} rows on unknown chroms and {removedCoord} past "
+            f"the chrom end, of {total}: more than "
+            f"{100.0 * PAST_END_MAX_FRACTION:.0f}%, so the chrom mapping is "
+            f"probably wrong (per chrom: "
+            + ", ".join(f"{c} {v[0]}" for c, v in sorted(
+                removedCoordByChrom.items(), key=lambda x: -x[1][0])[:5])
+            + ")")
+    if removedChrom:
+        log.warning("  removed %d lines with unknown chroms", removedChrom)
+    if removedCoord:
+        log.warning("  removed %d lines past chrom end:", removedCoord)
+        for chrom, (cnt, maxEnd, size) in sorted(
+                removedCoordByChrom.items(), key=lambda x: -x[1][0]):
+            log.warning("    %s: %d variants, chromSize=%d, maxEnd=%d",
+                        chrom, cnt, size, maxEnd)
+    os.replace(filteredPath, finalBed)
+    log.info("  validated: %d BED lines kept", kept)
+    return finalBed
+
+
+def _bigBedCounts(bbPath):
+    """(itemCount, chromCount) from bigBedInfo, or (None, None)."""
+    try:
+        stdout, _, _ = runCmd(f"bigBedInfo {sh(bbPath)}", timeout=120)
+    except RuntimeError:
+        return None, None
+    items = chroms = None
+    for line in stdout.splitlines():
+        if line.startswith("itemCount:"):
+            items = int(line.split(":", 1)[1].strip().replace(",", ""))
+        elif line.startswith("chromCount:"):
+            chroms = int(line.split(":", 1)[1].strip().replace(",", ""))
+    return items, chroms
+
+
+def _bigBedItemCount(bbPath):
+    """Return the itemCount from `bigBedInfo` output, or None on failure."""
+    return _bigBedCounts(bbPath)[0]
+
+
+def validateAgainstPriorRelease(target, bbFile):
+    """Reject a build whose item count is well below the previous release's.
+
+    Belt-and-braces against EVA-version selection accidents on multi-version
+    native dbs. If the previous release for this key built substantially more
+    items, the new build almost certainly picked the wrong EVA VCF, so this
+    raises CandidateRejected and processOne tries the next candidate.
+    """
+    priorPath, priorRelease = _priorReleaseBb(target)
+    if priorPath is None:
+        log.info("  prior-release check: no earlier release — skipping")
+        return
+    priorCount = _bigBedItemCount(priorPath)
+    currentCount = _bigBedItemCount(bbFile)
+    if priorCount is None or currentCount is None:
+        raise RuntimeError(f"prior-release check: could not read item counts "
+                           f"of {priorPath} or {bbFile}")
+    if priorCount < 1000:
+        log.info("  prior-release check: prior had only %d items — skipping",
+                 priorCount)
+        return
+    ratio = currentCount / priorCount
+    log.info("  prior-release check: this=%d, evaSnp%s=%d (%.1f%%)",
+             currentCount, priorRelease, priorCount, 100.0 * ratio)
+    if ratio < PRIOR_RELEASE_MIN_RATIO:
+        os.remove(bbFile)
+        raise CandidateRejected(
+            f"item-count regression vs evaSnp{priorRelease}: this build has "
+            f"{currentCount:,} items, previous release had {priorCount:,} "
+            f"({100.0 * ratio:.1f}%, threshold "
+            f"{100.0 * PRIOR_RELEASE_MIN_RATIO:.0f}%). Almost certainly the "
+            f"wrong EVA VCF."
+        )
+
+
+def createBigBed(finalBed, target, chromSizes, workDir):
+    """Sort the BED and write the bigBed under a temporary name; see
+    finishBigBed."""
+    sizesFile = os.path.join(workDir, "chrom.sizes")
+    with open(sizesFile, "w") as f:
+        for chrom, size in chromSizes.items():
+            f.write(f"{chrom}\t{size}\n")
+    sortedBed = os.path.join(workDir, "evaSnp_sorted.bed")
+    bbTmp = os.path.join(workDir, f"{TRACK_NAME}.bb.tmp")
+    runCmd(f"bedSort {sh(finalBed)} {sh(sortedBed)}", timeout=4 * 3600)
+    runCmd(
+        f"bedToBigBed -tab -as={sh(EVASNP_AS)} -type=bed9+6"
+        f" -extraIndex=name {sh(sortedBed)} {sh(sizesFile)} {sh(bbTmp)}",
+        timeout=4 * 3600,
+    )
+    if not os.path.exists(bbTmp):
+        raise RuntimeError(f"bedToBigBed did not produce {bbTmp}")
+    return bbTmp
+
+
+def finishBigBed(target, bbTmp):
+    """Check a new bigBed and move it to its final name. Only a complete,
+    checked file ever has the final name: later runs, `pages` and the deploy
+    steps take its existence to mean the build is done."""
+    items, chroms = _bigBedCounts(bbTmp)
+    if not items:
+        raise RuntimeError(f"{bbTmp} is unreadable or empty")
+    validateAgainstPriorRelease(target, bbTmp)
+    bbFile = os.path.join(target.workDir, f"{TRACK_NAME}.bb")
+    os.replace(bbTmp, bbFile)
+    log.info("  bigBed created: %s", bbFile)
+    log.info("    itemCount: %s", f"{items:,}")
+    log.info("    chromCount: %d", chroms or 0)
+    return bbFile
+
+
+# --- Per-assembly pipeline (kind-agnostic) ---
+
+# Intermediate files of one attempt, removed between candidates and at the end.
+INTERMEDIATES = ("converted.vcf", "converted.vcf.gz", "converted.vcf.gz.tbi",
+                 "converted_ucsc.vcf", "converted_ucsc.vcf.gz",
+                 "converted_ucsc.vcf.gz.tbi", "evaSnp.bed", "evaSnp_final.bed",
+                 "evaSnp_final.bed.filtered", "evaSnp_sorted.bed",
+                 "vep_all.txt", "chrom.sizes", "vaiBatch.vcf", "vaiBatch.vcf.gz",
+                 "vaiBatch.vcf.gz.tbi", "refCheck.bed", "refCheck.fa",
+                 "converted.vcf.sorted")
+
+
+def _removeIntermediates(workDir):
+    for fname in INTERMEDIATES + (f"{TRACK_NAME}.bb.tmp",):
+        fpath = os.path.join(workDir, fname)
+        if os.path.exists(fpath):
+            os.remove(fpath)
+
+
+def processOne(target):
+    """Run the per-assembly pipeline, walking the target's EVA candidates:
+    when a candidate is rejected (REF check, chrom or variant coverage, item
+    count far below the previous release), the next one is tried."""
+    bbFile = os.path.join(target.workDir, f"{TRACK_NAME}.bb")
+    if os.path.exists(bbFile):
+        log.info("  SKIPPING: bigBed already exists")
+        return {"status": "skipped", "bbFile": bbFile}
+
+    candidates = getattr(target, "evaGcaCandidates", None)
+    if not candidates:
+        candidates = [(target.evaGca, target.versionMismatch)]
+    for idx, (candGca, candMm) in enumerate(candidates):
+        if idx > 0:
+            log.warning("previous candidate rejected — trying %s (#%d of %d)",
+                        candGca, idx + 1, len(candidates))
+            _removeIntermediates(target.workDir)
+        target.evaGca = candGca
+        target.versionMismatch = candMm
+        try:
+            return _processOneAttempt(target)
+        except CandidateRejected as e:
+            if idx == len(candidates) - 1:
+                raise
+            log.warning("  candidate %s rejected: %s", candGca, e)
+    raise RuntimeError("processOne: exhausted all candidates without success")
+
+
+def _processOneAttempt(target):
+    """Single-EVA-version attempt at the per-assembly pipeline. See processOne
+    for the candidate loop."""
+    label = f"{target.kind:>7} {target.key} (<-{target.evaGca}" + (
+        " MM" if target.versionMismatch else "") + ")"
+    log.info("=" * 70)
+    log.info("Processing: %s", label)
+    log.info("  work dir: %s", target.workDir)
+    os.makedirs(target.workDir, exist_ok=True)
+    chromSizes = target.loadChromSizes()
+
+    # 1-2. every species VCF of the EVA assembly, downloaded and merged
+    log.info("Step 1: resolve EVA VCF URLs...")
+    vcfUrls = resolveEvaVcfUrls(target.evaGca)
+    for url in vcfUrls:
+        log.info("  %s", url)
+    log.info("Step 2: download VCF...")
+    cacheDir = vcfCacheDir(target.evaGca)
+    vcfPaths = [downloadVcf(url, cacheDir) for url in vcfUrls]
+    vcfGzPath = mergeSpeciesVcfs(vcfPaths, target.evaGca, cacheDir)
+
+    # 3. chrom map
+    log.info("Step 3: load chrom map...")
+    chromMap = target.loadChromMap()
+    log.info("  %d name mappings from assembly", len(chromMap))
+    orphans = enrichChromMapFromVcfContigs(vcfGzPath, chromMap)
+    mitoChrom = _findMitoChrom(list(chromSizes))
+    if orphans and mitoChrom:
+        bridgeMitochondrialOrphan(vcfGzPath, chromMap, orphans, mitoChrom,
+                                  chromSizes, target.twoBit, target.workDir)
+    log.info("  %d name mappings after enrichment", len(chromMap))
+
+    # 4. convert + dedup, then chrom and variant coverage
+    log.info("Step 4: convert chrom names + dedup...")
+    (convertedVcf, chromsSeen, chromsUnmapped, pctChromsMapped,
+     pctVariantsMapped) = convertAndDeduplicateVcf(vcfGzPath, chromMap,
+                                                   target.workDir)
+    log.info("  %s: %d/%d chroms map (%.1f%%), %.2f%% of variants",
+             "version mismatch" if target.versionMismatch else "coverage",
+             chromsSeen - chromsUnmapped, chromsSeen, pctChromsMapped,
+             pctVariantsMapped)
+    minMapped = (CROSS_VERSION_MIN_MAPPED_PCT if target.versionMismatch
+                 else MIN_VARIANTS_MAPPED_PCT)
+    if (pctChromsMapped < VERSION_MISMATCH_BUILD_THRESHOLD
+            or pctVariantsMapped < minMapped):
+        raise CandidateRejected(
+            f"EVA {target.evaGca}: only {pctVariantsMapped:.1f}% of variants "
+            f"and {pctChromsMapped:.1f}% of chroms map (need {minMapped}% of "
+            f"variants)")
+
+    # 4b. ref validation
+    log.info("Step 4b: validate ref alleles...")
+    validateRefAlleles(convertedVcf, target.twoBit, chromSizes,
+                       target.workDir,
+                       minRate=(CROSS_VERSION_MIN_REF_RATE
+                                if target.versionMismatch
+                                else REF_VALIDATION_MIN_RATE))
+
+    # 5. bgzip + tabix
+    log.info("Step 5: bgzip + tabix...")
+    convertedVcfGz = bgzipAndTabix(convertedVcf)
+
+    # 6. vcfToBed
+    log.info("Step 6: vcfToBed...")
+    bedFile = vcfToBed(convertedVcfGz, target.workDir)
+
+    # 7. gene track
+    log.info("Step 7: pick gene track...")
+    geneTrack = target.getGeneTrack()
+    if geneTrack:
+        log.info("  using gene track: %s", geneTrack)
+    else:
+        log.warning("  no gene track — hgVai will be skipped")
+
+    # 8-9a. hgVai
+    vepData, vepMulti = {}, {}
+    if geneTrack:
+        vaiSizes = chromSizes
+        nativeDb = probeVaiResolvesNative(target, convertedVcfGz, geneTrack)
+        if nativeDb:
+            log.info("  reconverting to UCSC names for native db %s",
+                     nativeDb)
+            convertedVcfGz, ucscRename = reconvertVcfChromsForNativeDb(
+                convertedVcfGz, target, target.workDir)
+            if ucscRename:
+                vaiSizes = {ucscRename.get(k, k): v
+                            for k, v in chromSizes.items()}
+        log.info("Step 8: run hgVai...")
+        vepFile = runHgVai(convertedVcfGz, target.hgVaiDb, geneTrack,
+                           vaiSizes, target.workDir)
+        log.info("Step 9a: parse VEP...")
+        vepData, vepMulti = parseVep(vepFile)
+    else:
+        log.info("Steps 8-9a: skipped (no gene track)")
+
+    # 9b. final BED, and the annotation check
+    log.info("Step 9b: build final BED...")
+    finalBed, totalVariants, annotatedVariants = buildFinalBed(
+        bedFile, vepData, vepMulti, target.workDir)
+    del vepData, vepMulti   # tens of GB for the largest assemblies
+    annotationPct = (100.0 * annotatedVariants / totalVariants
+                     if totalVariants > 0 else 0.0)
+    if geneTrack and totalVariants:
+        if annotationPct < MIN_ANNOTATED_PCT:
+            raise RuntimeError(
+                f"only {annotationPct:.1f}% of variants got a consequence "
+                f"from hgVai with {geneTrack} (need {MIN_ANNOTATED_PCT}%); "
+                f"see the hgVai lines above")
+        if annotationPct < WARN_ANNOTATED_PCT:
+            log.warning("  only %.1f%% of variants got a consequence",
+                        annotationPct)
+
+    # 10. validate + bigBed, written under a temporary name
+    log.info("Step 10: validate + bigBed...")
+    finalBed = validateFinalBed(finalBed, chromSizes)
+    bbTmp = createBigBed(finalBed, target, chromSizes, target.workDir)
+
+    # 10b. item count against the previous release, then the final name
+    log.info("Step 10b: validate against prior release...")
+    bbFile = finishBigBed(target, bbTmp)
+
+    # 11. cleanup intermediates; the VCF downloads stay in the cache
+    log.info("Step 11: clean up intermediates...")
+    _removeIntermediates(target.workDir)
+    itemCount, chromCount = _bigBedCounts(bbFile)
+
+    log.info("DONE: %s", bbFile)
+    return {
+        "status": "succeeded",
+        "bbFile": bbFile,
+        "evaGca": target.evaGca,
+        "versionMismatch": target.versionMismatch,
+        "chromsSeen": chromsSeen,
+        "chromsUnmapped": chromsUnmapped,
+        "pctUnmapped": 100.0 - pctChromsMapped,
+        "itemCount": itemCount or 0,
+        "chromCount": chromCount or 0,
+        "geneTrack": geneTrack or "none",
+        "totalVariants": totalVariants,
+        "annotatedVariants": annotatedVariants,
+        "annotationPct": f"{annotationPct:.1f}",
+    }
+
+
+# A copy must keep at least this share of the source build's rows.
+COPY_MIN_TRANSLATED_PCT = 99.0
+
+
+def copyBuild(target, source, sourceEvaGca):
+    """Make target's bigBed by converting source's: the same EVA assembly on
+    an identical assembly (a GCA/GCF pair, or a GenArk copy of a native db).
+
+    Chrom names are translated through the two assemblies' aliases; rows that
+    do not translate, or fall past the chrom end, are dropped. The result
+    must keep COPY_MIN_TRANSLATED_PCT of the rows and pass the REF check on
+    the target's own sequence. Consequences are not computed again. Raises
+    CandidateRejected when the copy does not fit; the caller then builds the
+    target from scratch.
+    """
+    label = f"{target.kind:>7} {target.key} (<-{sourceEvaGca})"
+    log.info("=" * 70)
+    log.info("Processing: %s copied from %s", label, source.key)
+    os.makedirs(target.workDir, exist_ok=True)
+    srcBb = os.path.join(source.workDir, f"{TRACK_NAME}.bb")
+    srcInfo = parsePipelineLog(os.path.join(source.workDir, "pipeline.log"))
+    for url in srcInfo.get("urls", []):
+        log.info("  %s", url)
+    geneTrack = srcInfo.get("geneTrack", "none")
+    log.info("  using gene track: %s (from %s)", geneTrack, source.key)
+
+    targetMap = target.loadChromMap()
+    srcAliases = collections.defaultdict(set)
+    for alias, chrom in source.loadChromMap().items():
+        srcAliases[chrom].add(alias)
+    sizes = target.loadChromSizes()
+    translation = {}
+
+    def translate(srcChrom):
+        if srcChrom not in translation:
+            names = srcAliases.get(srcChrom, set()) | {srcChrom}
+            hits = {targetMap[a] for a in names if a in targetMap}
+            translation[srcChrom] = hits.pop() if len(hits) == 1 else None
+        return translation[srcChrom]
+
+    finalBed = os.path.join(target.workDir, "evaSnp_final.bed")
+    total = kept = annotated = 0
+    dropped = collections.Counter()
+    proc = subprocess.Popen(["bigBedToBed", srcBb, "stdout"],
+                            stdout=subprocess.PIPE, text=True)
+    with open(finalBed, "w") as out:
+        for line in proc.stdout:
+            total += 1
+            fields = line.rstrip("\n").split("\t")
+            tChrom = translate(fields[0])
+            if tChrom is None or int(fields[2]) > sizes.get(tChrom, 0):
+                dropped[fields[0]] += 1
+                continue
+            fields[0] = tChrom
+            out.write("\t".join(fields) + "\n")
+            kept += 1
+            if len(fields) > 13 and fields[13]:
+                annotated += 1
+    if proc.wait() != 0:
+        raise RuntimeError(f"bigBedToBed failed on {srcBb}")
+    pct = 100.0 * kept / max(total, 1)
+    log.info("  copied %d of %d rows (%.2f%%)", kept, total, pct)
+    if pct < COPY_MIN_TRANSLATED_PCT:
+        worst = ", ".join(f"{c} {n}" for c, n in dropped.most_common(5))
+        raise CandidateRejected(
+            f"only {pct:.2f}% of {source.key}'s rows translate to "
+            f"{target.key} (dropped: {worst})")
+
+    def parse(line):
+        f = line.split("\t", 11)
+        ref, alt = f[9], f[10]
+        if (len(ref) == 1 and len(alt) == 1
+                and ref in "ACGTacgt" and alt in "ACGTacgt"):
+            return f[0], int(f[1]) + 1, ref.upper()
+        return None
+
+    with open(finalBed) as f:
+        perChrom = _sampleSnvs(f, parse)
+    checkRefSample(perChrom, target.twoBit, sizes, target.workDir,
+                   REF_VALIDATION_MIN_RATE)
+    log.info("  final BED: %d total, %d annotated (%.1f%%)", kept, annotated,
+             100.0 * annotated / max(kept, 1))
+    if (geneTrack != "none" and kept
+            and 100.0 * annotated / kept < MIN_ANNOTATED_PCT):
+        raise CandidateRejected(
+            f"{source.key}'s build has only {100.0 * annotated / kept:.1f}% "
+            f"of variants annotated; not copying it")
+    bbTmp = createBigBed(finalBed, target, sizes, target.workDir)
+    bbFile = finishBigBed(target, bbTmp)
+    _removeIntermediates(target.workDir)
+    itemCount, chromCount = _bigBedCounts(bbFile)
+    unmappedChroms = sum(1 for v in translation.values() if v is None)
+    log.info("DONE: %s", bbFile)
+    return {
+        "status": "succeeded",
+        "bbFile": bbFile,
+        "evaGca": sourceEvaGca,
+        "versionMismatch": target.versionMismatch,
+        "copiedFrom": source.key,
+        "chromsSeen": len(translation),
+        "chromsUnmapped": unmappedChroms,
+        "pctUnmapped": 100.0 * unmappedChroms / max(len(translation), 1),
+        "itemCount": itemCount or 0,
+        "chromCount": chromCount or 0,
+        "geneTrack": geneTrack,
+        "totalVariants": kept,
+        "annotatedVariants": annotated,
+        "annotationPct": f"{100.0 * annotated / max(kept, 1):.1f}",
+    }
+
+
+# --- Failure handling ---
+
+def _quarantineFailedDir(workDir):
+    """Move a failed build dir aside so the pipeline.log survives for debugging.
+
+    Removes any prior <workDir>.failed first so repeated retries don't pile up.
+    Preserves the log but lets the next build attempt start clean.
+    """
+    failedDir = workDir + ".failed"
+    if os.path.exists(failedDir):
+        shutil.rmtree(failedDir)
+    os.rename(workDir, failedDir)
+
+
+# --- Parallel worker ---
+
+def _buildOne(target, source, sourceEvaGca, verbose):
+    """Build one target in this process, logging to its pipeline.log: as a
+    copy of `source` when given (falling back to a full build if the copy
+    does not fit), else the full pipeline. Returns (status, result, error)."""
+    bbFile = os.path.join(target.workDir, f"{TRACK_NAME}.bb")
+    if os.path.exists(bbFile):
+        return "skipped", {}, None
+    os.makedirs(target.workDir, exist_ok=True)
+    asmLog = logging.getLogger(f"evaSnp.{target.key}")
+    asmLog.setLevel(logging.DEBUG if verbose else logging.INFO)
+    asmLog.propagate = False
+    fh = logging.FileHandler(os.path.join(target.workDir, "pipeline.log"),
+                             mode="w")
+    fh.setFormatter(logging.Formatter(
+        "%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
+    asmLog.addHandler(fh)
+    global log
+    origLog = log
+    log = asmLog
+    try:
+        result = None
+        if source is not None:
+            try:
+                result = copyBuild(target, source, sourceEvaGca)
+            except CandidateRejected as e:
+                log.warning("  copy from %s does not fit (%s); building from "
+                            "scratch", source.key, e)
+                _removeIntermediates(target.workDir)
+        if result is None:
+            result = processOne(target)
+        result.setdefault("evaGca", target.evaGca)
+        result.setdefault("versionMismatch", target.versionMismatch)
+        return result["status"], result, None
+    except Exception as e:
+        log.error("FAILED: %s", e)
+        return "failed", {}, str(e)
+    finally:
+        log = origLog
+        fh.close()
+        asmLog.removeHandler(fh)
+        if not os.path.exists(bbFile) and os.path.isdir(target.workDir):
+            _quarantineFailedDir(target.workDir)
+
+
+def _workerProcess(args):
+    target, source, sourceEvaGca, verbose, release = args
+    # A worker started by spawn instead of fork re-imports this module with
+    # the release settings unset.
+    setRelease(release)
+    status, result, err = _buildOne(target, source, sourceEvaGca, verbose)
+    return target.kind, target.key, status, result, err
+
+
+def planCopies(targets):
+    """Split targets into full builds and copies.
+
+    Targets whose first EVA candidate is an exact match for the same EVA
+    assembly have identical sequence: one of them (native first, then the
+    GCA hub) runs the full pipeline, and the others copy its result. A target
+    that would use another version of its assembly always builds on its own,
+    since its coordinates can differ. Returns (primaries, [(copy, source)]).
+    """
+    groups = collections.defaultdict(list)
+    primaries = []
+    for t in targets:
+        candidates = getattr(t, "evaGcaCandidates", None) or [(t.evaGca,
+                                                               t.versionMismatch)]
+        evaGca, mismatch = candidates[0]
+        if mismatch:
+            primaries.append(t)
+        else:
+            groups[evaGca].append(t)
+    copies = []
+    for evaGca, ts in sorted(groups.items()):
+        ts.sort(key=lambda t: (t.kind != "native", not t.key.startswith("GCA_"),
+                               t.key))
+        primaries.append(ts[0])
+        copies.extend((t, ts[0]) for t in ts[1:])
+    return primaries, copies
+
+
+def _builtEvaGca(target):
+    """The EVA accession an existing build of `target` used, from its log."""
+    return parsePipelineLog(os.path.join(target.workDir, "pipeline.log")).get(
+        "evaGca")
+
+
+class _BuildStats:
+    def __init__(self, total):
+        self.total = total
+        self.succeeded = self.failed = self.skipped = 0
+        self.failures = []
+        self.mismatch = []
+        self.unmappedFlags = []
+        self.start = time.time()
+
+    def record(self, t, status, result, err):
+        done = self.succeeded + self.failed + self.skipped + 1
+        if status == "succeeded":
+            self.succeeded += 1
+            pct = result.get("pctUnmapped", 0.0)
+            if result.get("versionMismatch"):
+                self.mismatch.append((t.kind, t.key, pct))
+            if pct > VERSION_MISMATCH_REPORT_THRESHOLD:
+                self.unmappedFlags.append((t.kind, t.key, pct))
+            log.info("OK   [%d/%d] %s/%s%s (%.0fs)", done, self.total, t.kind,
+                     t.key, (f" copied from {result['copiedFrom']}"
+                             if result.get("copiedFrom") else ""),
+                     time.time() - self.start)
+        elif status == "skipped":
+            self.skipped += 1
+            log.info("SKIP [%d/%d] %s/%s", done, self.total, t.kind, t.key)
+        else:
+            self.failed += 1
+            self.failures.append((t.kind, t.key, t.evaGca, err))
+            log.error("FAIL [%d/%d] %s/%s: %s", done, self.total, t.kind,
+                      t.key, (err or "unknown")[:200])
+
+
+def _runJobs(jobs, numWorkers, verbose, stats):
+    """Run (target, source, sourceEvaGca) jobs; returns {key: (status,
+    result)}. Description pages of GenArk builds are written as they finish."""
+    items = [(t, src, eg, verbose, VERSION) for t, src, eg in jobs]
+    results = {}
+
+    def handle(t, status, result, err):
+        if status == "succeeded" and t.kind == "contrib":
+            try:
+                writeContribAssemblyFiles(t, result)
+            except Exception as e:
+                status, err = "failed", f"description page: {e}"
+        stats.record(t, status, result, err)
+        results[t.key] = (status, result)
+
+    if numWorkers == 1:
+        for it in items:
+            _, _, status, result, err = _workerProcess(it)
+            handle(it[0], status, result, err)
+        return results
+    with concurrent.futures.ProcessPoolExecutor(max_workers=numWorkers) as ex:
+        futureMap = {ex.submit(_workerProcess, it): it for it in items}
+        for future in concurrent.futures.as_completed(futureMap):
+            t = futureMap[future][0]
+            try:
+                _, _, status, result, err = future.result()
+            except concurrent.futures.process.BrokenProcessPool as e:
+                # A worker was killed (OOM?); the pool cannot go on. Builds
+                # that finished are kept; rerun `build all` to resume.
+                raise RuntimeError(f"worker pool broke while building "
+                                   f"{t.key}: {e}; rerun to resume")
+            except Exception as e:
+                status, result, err = "failed", {}, str(e)
+            handle(t, status, result, err)
+    return results
+
+
+# --- Orchestration ---
+
+def runBuild(targets, numWorkers, verbose, reportTargets=None,
+             planTargets=None):
+    """Build `targets`: first the full builds, then the copies (see
+    planCopies, computed over `planTargets`, default `targets`). The build
+    report covers `reportTargets` (default: `targets`), so a rebuild of one
+    assembly keeps every other row."""
+    primaries, copies = planCopies(planTargets or targets)
+    wanted = {t.key for t in targets}
+    phase1 = [t for t in primaries if t.key in wanted]
+    phase2 = [(t, src) for t, src in copies if t.key in wanted]
+    stats = _BuildStats(len(phase1) + len(phase2))
+    log.info("Building %d targets: %d full builds, %d copies", stats.total,
+             len(phase1), len(phase2))
+    _runJobs([(t, None, None) for t in phase1], numWorkers, verbose, stats)
+
+    jobs = []
+    for t, src in phase2:
+        srcBb = os.path.join(src.workDir, f"{TRACK_NAME}.bb")
+        firstCandidate = (getattr(t, "evaGcaCandidates", None)
+                          or [(t.evaGca, False)])[0][0]
+        if os.path.exists(srcBb) and _builtEvaGca(src) == firstCandidate:
+            jobs.append((t, src, firstCandidate))
+        else:
+            jobs.append((t, None, None))   # no usable source: full build
+    _runJobs(jobs, numWorkers, verbose, stats)
+
+    elapsed = time.time() - stats.start
+    log.info("=" * 70)
+    log.info("SUMMARY: %d succeeded, %d failed, %d skipped (of %d) in %.0fs",
+             stats.succeeded, stats.failed, stats.skipped, stats.total, elapsed)
+    if stats.mismatch:
+        log.info("Builds from another version of their assembly:")
+        for kind, key, pct in sorted(stats.mismatch):
+            log.info("  %s/%s — %.1f%% chroms unmapped", kind, key, pct)
+    if stats.unmappedFlags:
+        log.warning("Builds with >%.0f%% chroms unmapped — please QA-spot-check:",
+                    VERSION_MISMATCH_REPORT_THRESHOLD)
+        for kind, key, pct in sorted(stats.unmappedFlags):
+            log.warning("  %s/%s — %.1f%% chroms unmapped", kind, key, pct)
+    if stats.failures:
+        log.info("Failed:")
+        for kind, key, evaGca, err in stats.failures:
+            log.info("  %s/%s (%s): %s", kind, key, evaGca, (err or "")[:150])
+    writeBuildReport(reportTargets or targets)
+
+
+# --- Build report (per-assembly match-rate audit) ---
+
+def _statsFromPipelineLog(logPath):
+    """Pull source-VCF and chrom-convert counters from a per-assembly log.
+
+    Returns a dict with whatever could be parsed; missing fields are None.
+    """
+    info = {"vcfLines": None, "mapped": None, "unmapped": None, "dupes": None,
+            "finalTotal": None, "annotated": None, "annotationPct": None,
+            "geneTrack": None}
+    if not os.path.exists(logPath):
+        return info
+    with open(logPath, errors="replace") as f:
+        for line in f:
+            m = re.search(r"chrom convert: (\d+) mapped, (\d+) unmapped, "
+                          r"(\d+) dupes \(of (\d+)(?: total)?\)", line)
+            if m:
+                info["mapped"] = int(m.group(1))
+                info["unmapped"] = int(m.group(2))
+                info["dupes"] = int(m.group(3))
+                info["vcfLines"] = int(m.group(4))
+                continue
+            m = re.search(r"final BED: (\d+) total, (\d+) annotated "
+                          r"\(([0-9.]+)%\)", line)
+            if m:
+                info["finalTotal"] = int(m.group(1))
+                info["annotated"] = int(m.group(2))
+                info["annotationPct"] = m.group(3)
+                continue
+            m = re.search(r"using gene track: (\S+)", line)
+            if m:
+                info["geneTrack"] = m.group(1)
+    return info
+
+
+def _priorReleaseBb(target):
+    """(path, release) of the newest earlier release's bigBed for this
+    target, or (None, None). Native release 3 has no number in its name."""
+    floor = 3 if target.kind == "native" else FIRST_CONTRIB_RELEASE
+    for release in range(int(VERSION) - 1, floor - 1, -1):
+        if target.kind == "native":
+            name = "evaSnp.bb" if release == 3 else f"evaSnp{release}.bb"
+            path = os.path.join(GBDB_BASE, target.key, "bbi", name)
+        else:
+            path = contribReleaseBb(release, target.key)
+        if os.path.exists(path):
+            return path, release
+    return None, None
+
+
+def _priorItemCount(target):
+    """(item count, release) of the newest earlier release, or (None, None)."""
+    path, release = _priorReleaseBb(target)
+    if path is None:
+        return None, None
+    return _bigBedItemCount(path), release
+
+
+def writeBuildReport(targets):
+    """Write /hive/data/outside/eva{VERSION}/buildReport.tsv, one row per
+    target. The EVA accession is the one the build used (from its
+    pipeline.log), which can be a later candidate than discovery's first.
+
+    `match_pct` = items / vcf_lines * 100 — how much of the source EVA VCF
+    survived through chrom mapping, dedup, and validation. `vs_prior_pct` =
+    items / prior_items * 100, against the newest earlier release.
+    """
+    reportPath = os.path.join(OUTPUT_BASE, "buildReport.tsv")
+    tmp = reportPath + ".tmp"
+    rows = []
+    with open(tmp, "w") as out:
+        out.write("kind\tkey\teva_gca\tcopied_from\tvcf_lines\titems\t"
+                  "match_pct\tprior_release\tprior_items\tvs_prior_pct\t"
+                  "annotation_pct\tgene_track\tstatus\n")
+        for t in sorted(targets, key=lambda x: (x.kind, x.key)):
+            bb = os.path.join(t.workDir, f"{TRACK_NAME}.bb")
+            failedDir = t.workDir + ".failed"
+            if os.path.exists(bb):
+                items = _bigBedItemCount(bb)
+                logPath = os.path.join(t.workDir, "pipeline.log")
+                status = "succeeded"
+            elif os.path.isdir(failedDir):
+                items = None
+                logPath = os.path.join(failedDir, "pipeline.log")
+                status = "failed"
+            else:
+                items = None
+                logPath = os.path.join(t.workDir, "pipeline.log")
+                status = "not-built"
+            logInfo = _statsFromPipelineLog(logPath)
+            built = parsePipelineLog(logPath)
+            vcfLines = logInfo.get("vcfLines")
+            matchPct = ""
+            if items is not None and vcfLines and vcfLines > 0:
+                matchPct = f"{100.0 * items / vcfLines:.2f}"
+            priorItems, priorRelease = _priorItemCount(t)
+            vsPrior = ""
+            if items is not None and priorItems and priorItems > 0:
+                vsPrior = f"{100.0 * items / priorItems:.2f}"
+            row = (t.kind, t.key, built.get("evaGca") or t.evaGca,
+                   built.get("copiedFrom", ""), vcfLines or "",
+                   "" if items is None else items, matchPct,
+                   priorRelease or "", priorItems or "", vsPrior,
+                   logInfo.get("annotationPct") or "",
+                   logInfo.get("geneTrack") or "", status)
+            rows.append(row)
+            out.write("\t".join(str(x) for x in row) + "\n")
+    os.replace(tmp, reportPath)
+    log.info("Build report: %s", reportPath)
+
+    suspects = []
+    for (kind, key, _, copiedFrom, _, _, mp, _, _, vp, ap, _, status) in rows:
+        if status != "succeeded":
+            continue
+        problems = []
+        if mp == "" and not copiedFrom:
+            problems.append("no match rate")
+        elif mp and float(mp) < 99.0:
+            problems.append(f"match {mp}%")
+        if vp and float(vp) < 100.0:
+            problems.append(f"{vp}% of prior")
+        if ap and float(ap) < WARN_ANNOTATED_PCT:
+            problems.append(f"annotated {ap}%")
+        if problems:
+            suspects.append((kind, key, ", ".join(problems)))
+    if suspects:
+        log.warning("%d builds to QA-spot-check:", len(suspects))
+        for kind, key, why in suspects:
+            log.warning("  %s/%s  %s", kind, key, why)
+
+
+# --- Standalone hub (hub.txt + genomes.txt + documentation.html) ---
+
+ASMHUB_LIST = "/hive/data/genomes/asmHubs/UCSC_GI.assemblyHubList.txt"
+
+
+def _loadGenArkResolver():
+    """Build (accSet, baseIndex) from the live GenArk API for resolving
+    GCA -> GCF when both exist.
+
+    The browser resolves GCA accessions to their GCF equivalents via asmAlias
+    when both are in GenArk, so the standalone hub's `genome` line must use
+    whichever accession GenArk actually serves. The historical static file
+    UCSC_GI.assemblyHubList.txt is stale (2022); the live API has ~50k.
+    """
+    genomes = fetchGenArkAssemblies()
+    accSet = set(genomes.keys())
+    baseIndex = {acc.rsplit(".", 1)[0]: acc for acc in accSet}
+    return accSet, baseIndex
+
+
+def _resolveGenArkAccession(dirAccession, genarkSet, genarkByBase):
+    """Map a per-assembly directory accession to the accession GenArk serves.
+
+    Mirrors buildContribHub.py's resolveGenArkAccession from RM36957: prefer
+    GCF over GCA when both exist, then try same-base alternates.
+    """
+    if dirAccession in genarkSet:
+        if dirAccession.startswith("GCA_"):
+            base = dirAccession.split("_", 1)[1].rsplit(".", 1)[0]
+            gcfBase = "GCF_" + base
+            if gcfBase in genarkByBase:
+                return genarkByBase[gcfBase]
+        return dirAccession
+    base = dirAccession.split("_", 1)[1].rsplit(".", 1)[0]
+    for prefix in ("GCF_", "GCA_"):
+        b = prefix + base
+        if b in genarkByBase:
+            return genarkByBase[b]
+    return None
+
+
+def writeHubTxt():
+    path = os.path.join(CONTRIB_DIR, "hub.txt")
+    with open(path, "w") as f:
+        f.write(
+            f"hub {TRACK_NAME}\n"
+            f"shortLabel EVA SNP Release {VERSION}\n"
+            f"longLabel Short Genetic Variants from European Variation Archive Release {VERSION}\n"
+            f"genomesFile genomes.txt\n"
+            f"email genome-www@soe.ucsc.edu\n"
+            f"descriptionUrl documentation.html\n"
+        )
+    log.info("  wrote %s", path)
+
+
+def writeGenomesTxt():
+    """Write genomes.txt — one entry per completed contrib build, with the
+    `genome` line set to the GenArk-resolved accession."""
+    genarkSet, genarkByBase = _loadGenArkResolver()
+    path = os.path.join(CONTRIB_DIR, "genomes.txt")
+    written = 0
+    skipped = []
+    with open(path, "w") as f:
+        for d in sorted(os.listdir(CONTRIB_DIR)):
+            asmDir = os.path.join(CONTRIB_DIR, d)
+            if not os.path.isdir(asmDir):
+                continue
+            if not os.path.exists(os.path.join(asmDir, f"{TRACK_NAME}.bb")):
+                continue
+            resolved = d if d in genarkSet else None
+            if resolved is None:
+                skipped.append(d)
+                continue
+            f.write(f"genome {resolved}\n")
+            f.write(f"trackDb {d}/trackDb.txt\n\n")
+            written += 1
+    log.info("  wrote %s (%d genomes)", path, written)
+    if skipped:
+        log.warning("  %d contrib dirs skipped (not in GenArk hub list): %s",
+                    len(skipped),
+                    ", ".join(skipped[:5]) + ("..." if len(skipped) > 5 else ""))
+
+
+def writeDocumentationHtml():
+    path = os.path.join(CONTRIB_DIR, "documentation.html")
+    with open(path, "w") as f:
+        f.write(_renderHubDocumentationHtml())
+    log.info("  wrote %s", path)
+
+
+def _renderHubDocumentationHtml():
+    """Hub-level documentation.html — describes the whole release, not a
+    single assembly. Linked from hub.txt's descriptionUrl."""
+    return f"""\
+<h2>Description</h2>
+<p>
+This track contains mappings of single nucleotide variants and small
+insertions and deletions (indels) from the European Variation Archive
+(<a href="https://www.ebi.ac.uk/eva/" target="_blank">EVA</a>) Release {VERSION}
+for GenArk assemblies. The dbSNP database at NCBI no longer hosts non-human
+variants.
+</p>
+
+<h2>Interpreting and Configuring the Graphical Display</h2>
+<p>
+Variants are shown as single tick marks at most zoom levels. When viewing the
+track at or near base-level resolution, the displayed width corresponds to
+the width of the variant in the reference sequence. Insertions are indicated
+by a single tick mark between two nucleotides; single nucleotide variants
+display as one base wide; multiple-nucleotide variants span two or more
+bases. Display automatically collapses to dense visibility when more than
+100k variants are in view; above 250 kb of window, the display switches to
+density-graph mode.
+</p>
+
+<h3>Searching, details, and filtering</h3>
+<p>
+Navigation to an individual variant can be done by typing or pasting the
+rsID or genomic coordinates into the Position/Search box. Clicking an item
+opens a details page with the Reference and Alternate alleles, the EVA
+variant class, the source study, any amino acid change, and the functional
+class predicted by UCSC's Variant Annotation Integrator.
+</p>
+<p>
+Variants can be filtered using the track controls by EVA Sequence Ontology
+term, UCSC-generated functional effect, or color.
+</p>
+
+<h3>Mouse-over</h3>
+<p>
+Mousing over an item shows the ucscClass (consequence per the
+<a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>)
+and the aaChange in HGVS.p form when available. Starting with EVA SNP
+Release {VERSION}, each variant carries the single most-severe consequence
+ranked by Sequence Ontology severity, so ucscClass is one term per variant.
+Earlier releases (3 through 8) listed every overlapping consequence in a
+comma-separated string.
+</p>
+<p>
+The gene model used for functional annotation varies by assembly based on
+availability, with the following priority:
+ncbiRefSeqCurated, ncbiRefSeq, ncbiGene, ensGene, xenoRefGene, augustus.
+</p>
+
+<h3>Track colors</h3>
+<p>
+Variants are colored by the most potentially deleterious functional effect
+predicted by the Variant Annotation Integrator:
+</p>
+<table cellpadding='2'>
+  <thead><tr>
+    <th style="border-bottom: 2px solid;">Color</th>
+    <th style="border-bottom: 2px solid;">Variant Type</th>
+  </tr></thead>
+  <tr><td style="background-color: red">&nbsp;&nbsp;</td><td>Protein-altering variants and splice site variants</td></tr>
+  <tr><td style="background-color: green">&nbsp;&nbsp;</td><td>Synonymous codon variants</td></tr>
+  <tr><td style="background-color: blue">&nbsp;&nbsp;</td><td>Non-coding transcript or UTR variants</td></tr>
+  <tr><td style="background-color: black">&nbsp;&nbsp;</td><td>Intergenic and intronic variants</td></tr>
+</table>
+
+<h3>Sequence Ontology (SO) variant classes</h3>
+<p>
+Starting with EVA SNP Release 9, the variant class labels follow the short
+Sequence Ontology names used by modern VCF / dbSNP exports (<b>SNV</b>,
+<b>deletion</b>, <b>insertion</b>, <b>indel</b>, <b>MNV</b>,
+<b>sequence_alteration</b>). Releases 3 through 8 retained their original
+labels (<b>substitution</b>, <b>delins</b>, <b>multipleNucleotideVariant</b>,
+etc.). The underlying SO terms and the biology they describe are unchanged.
+</p>
+<ul>
+  <li><b>SNV</b> &mdash; single nucleotide variant.</li>
+  <li><b>deletion</b> &mdash; one or more nucleotides deleted (Ref = GA, Alt = G).</li>
+  <li><b>insertion</b> &mdash; one or more nucleotides inserted (Ref = G, Alt = GT).</li>
+  <li><b>indel</b> &mdash; reference and alternate alleles differ in length and content.</li>
+  <li><b>MNV</b> &mdash; multiple nucleotide variant (Ref = AA, Alt = GC).</li>
+  <li><b>sequence_alteration</b> &mdash; generic class for uncharacterized variants.</li>
+</ul>
+
+<h2>Methods</h2>
+<p>
+Data were downloaded from the European Variation Archive
+<a href="https://ftp.ebi.ac.uk/pub/databases/eva/rs_releases/release_{VERSION}/by_assembly/" target="_blank">release {VERSION}</a>
+<code>current_ids.vcf.gz</code> files corresponding to each assembly.
+Chromosome names were converted to the assembly's native naming convention
+using GenArk chromAlias tables. Variants were passed through the
+<a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>
+to predict consequence. The gene model used varies by assembly based on
+availability.
+</p>
+
+<h2>Data Access</h2>
+<p>
+On GenArk assemblies this data is the track <tt>{GENARK_TRACK}</tt>. The bigBed
+file for each assembly can be downloaded from that assembly's hub directory on
+our download server, for example
+<a href="https://hgdownload.soe.ucsc.edu/hubs/GCA/000/002/325/GCA_000002325.2/contrib/{GENARK_TRACK}/{GENARK_TRACK}.bb"
+target="_blank">https://hgdownload.soe.ucsc.edu/hubs/GCA/000/002/325/GCA_000002325.2/contrib/{GENARK_TRACK}/{GENARK_TRACK}.bb</a>.
+Individual regions can be obtained via
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank"><tt>bigBedToBed</tt></a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Produced from the <a target="_blank" href="https://www.ebi.ac.uk/eva/">European
+Variation Archive release {VERSION}</a> data. Consequences were predicted using
+UCSC's Variant Annotation Integrator and the best available gene model for
+each assembly.
+</p>
+
+<h2>References</h2>
+<p>
+Cezard T, Cunningham F, Hunt SE, Koylass B, Kumar N, Saunders G, Shen A,
+Silva AF, Tsukanov K, Venkataraman S <em>et al.</em>
+<a href="https://doi.org/10.1093/nar/gkab960" target="_blank">The European
+Variation Archive: a FAIR resource of genomic variation for all species</a>.
+<em>Nucleic Acids Res.</em> 2021. PMID:
+<a href="https://pubmed.ncbi.nlm.nih.gov/34718739/" target="_blank">34718739</a>.
+</p>
+<p>
+Hinrichs AS, Raney BJ, Speir ML, Rhead B, Casper J, Karolchik D, Kuhn RM,
+Rosenbloom KR, Zweig AS, Haussler D, Kent WJ.
+<a href="https://academic.oup.com/bioinformatics/article/32/9/1430/1744314/" target="_blank">UCSC
+Data Integrator and Variant Annotation Integrator</a>.
+<em>Bioinformatics</em>. 2016;32(9):1430-2. PMID:
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/26740527" target="_blank">26740527</a>.
+</p>
+"""
+
+
+def writeStandaloneHub():
+    """Write hub.txt + genomes.txt + documentation.html for the standalone
+    contrib hub at /hive/data/outside/eva{VERSION}/contributedTracks/."""
+    if not os.path.isdir(CONTRIB_DIR):
+        log.warning("No contrib dir at %s — nothing to do", CONTRIB_DIR)
+        return
+    log.info("Writing standalone hub files under %s ...", CONTRIB_DIR)
+    writeHubTxt()
+    writeGenomesTxt()
+    writeDocumentationHtml()
+    # Refresh per-assembly trackDb.txt so they use the standalone-hub layout
+    # (paths relative to the per-assembly directory, not contrib/<TRACK>/).
+    refreshed = 0
+    for d in sorted(os.listdir(CONTRIB_DIR)):
+        asmDir = os.path.join(CONTRIB_DIR, d)
+        if not os.path.isdir(asmDir):
+            continue
+        if not os.path.exists(os.path.join(asmDir, f"{TRACK_NAME}.bb")):
+            continue
+        with open(os.path.join(asmDir, "trackDb.txt"), "w") as f:
+            f.write(STANDALONE_TRACKDB_TEMPLATE)
+        refreshed += 1
+    log.info("  refreshed %d per-assembly trackDb.txt to standalone layout",
+             refreshed)
+
+
+# --- Deployment ---
+
+def deployNative(targets, dryRun=False):
+    """For each native build, ensure /gbdb/<db>/bbi/<TRACK_NAME>.bb symlink exists.
+    Write assemblyReleaseList.txt for the makedoc record. With dryRun, only
+    say what would be linked."""
+    if not targets:
+        log.warning("No native targets to deploy.")
+        return
+    deployed = []
+    for t in targets:
+        bbSrc = os.path.join(t.workDir, f"{TRACK_NAME}.bb")
+        if not os.path.exists(bbSrc):
+            log.warning("  no bigBed for %s — skipping deploy", t.key)
+            continue
+        gbdbDir = os.path.join(GBDB_BASE, t.key, "bbi")
+        if not os.path.isdir(gbdbDir):
+            log.warning("  %s does not exist — skipping", gbdbDir)
+            continue
+        gbdbLink = os.path.join(gbdbDir, f"{TRACK_NAME}.bb")
+        if os.path.islink(gbdbLink) or os.path.exists(gbdbLink):
+            existing = (os.path.realpath(gbdbLink) if os.path.islink(gbdbLink)
+                        else gbdbLink)
+            if os.path.realpath(bbSrc) == existing:
+                log.info("  %s already symlinked", t.key)
+                deployed.append(t.key)
+                continue
+            log.warning("  %s exists but doesn't match — leaving alone", gbdbLink)
+            continue
+        if dryRun:
+            log.info("  would symlink %s -> %s", gbdbLink, bbSrc)
+            deployed.append(t.key)
+            continue
+        os.symlink(bbSrc, gbdbLink)
+        log.info("  symlinked %s -> %s", gbdbLink, bbSrc)
+        deployed.append(t.key)
+    if not deployed:
+        log.warning("No native bigBeds deployed — release list NOT written.")
+        return
+    if dryRun:
+        log.info("Dry run: %d dbs would be linked; nothing was changed.",
+                 len(deployed))
+        return
+    listPath = os.path.join(OUTPUT_BASE, "assemblyReleaseList.txt")
+    with open(listPath, "w") as f:
+        for db in sorted(deployed):
+            f.write(db + "\n")
+    log.info("Wrote %s (%d dbs)", listPath, len(deployed))
+    log.info(
+        "Next: add the %s subtrack to ~/kent/src/hg/makeDb/trackDb/evaSnp.ra "
+        "(parent evaSnpContainer on), flip %s to off, add searchTable, "
+        "commit, run 'make alpha DBS=\"%s\"' from src/hg/makeDb/trackDb.",
+        TRACK_NAME, f"evaSnp{int(VERSION) - 1}", " ".join(sorted(deployed)),
+    )
+
+
+# --- GenArk: one unversioned evaSnp track per hub ---
+
+_GENARK_GID = None
+
+
+def _genarkGid():
+    """Group id of GENARK_GROUP, looked up once."""
+    global _GENARK_GID
+    if _GENARK_GID is None:
+        _GENARK_GID = grp.getgrnam(GENARK_GROUP).gr_gid
+    return _GENARK_GID
+
+
+def _setGroup(path, isLink=False):
+    """Give a new dir, file or link in Hiram's build tree the build tree's
+    group, so the GenArk maintainers can manage it. Dirs get mode 775."""
+    try:
+        if isLink:
+            os.lchown(path, -1, _genarkGid())
+        else:
+            os.chown(path, -1, _genarkGid())
+            if os.path.isdir(path):
+                os.chmod(path, 0o775)
+    except PermissionError as e:
+        log.warning("  could not set group %s on %s: %s", GENARK_GROUP, path, e)
+
+
+def _pointLink(path, target):
+    """Make `path` a symlink to `target`. An existing link is replaced in one
+    rename, so the name never disappears while the browser may be reading it."""
+    tmp = _tmpNameFor(path)
+    if os.path.lexists(tmp):
+        os.unlink(tmp)
+    os.symlink(target, tmp)
+    try:
+        os.replace(tmp, path)
+    finally:
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+    _setGroup(path, isLink=True)
+
+
+def contribNewestReleases():
+    """{acc: newest release with a bigBed for that GenArk accession}, over
+    releases FIRST_CONTRIB_RELEASE through VERSION."""
+    newest = {}
+    for release in range(FIRST_CONTRIB_RELEASE, int(VERSION) + 1):
+        root = contribReleaseRoot(release)
+        if not os.path.isdir(root):
+            continue
+        for acc in os.listdir(root):
+            if ACC_RE.match(acc) and os.path.exists(contribReleaseBb(release, acc)):
+                newest[acc] = release
+    return newest
+
+
+def contribReleasesByAcc():
+    """{acc: sorted list of every release with a bigBed for that accession}."""
+    byAcc = collections.defaultdict(list)
+    for release in range(FIRST_CONTRIB_RELEASE, int(VERSION) + 1):
+        root = contribReleaseRoot(release)
+        if not os.path.isdir(root):
+            continue
+        for acc in os.listdir(root):
+            if ACC_RE.match(acc) and os.path.exists(contribReleaseBb(release, acc)):
+                byAcc[acc].append(release)
+    return byAcc
+
+
+def genarkBuildDir(acc):
+    """Hiram's build dir for a GenArk hub, found through the hub.txt that
+    /gbdb/genark serves. None if this machine has no such hub."""
+    hubTxt = os.path.join(GENARK_GBDB_BASE, genarkPath(acc), "hub.txt")
+    if not os.path.exists(hubTxt):
+        return None
+    buildDir = os.path.dirname(os.path.realpath(hubTxt))
+    if (not buildDir.startswith(tuple(d + "/" for d in GENARK_BUILD_DIRS))
+            or not os.path.basename(buildDir).startswith(acc + "_")):
+        raise RuntimeError(f"{acc}: hub.txt resolves outside the GenArk build "
+                           f"dirs: {buildDir}")
+    return buildDir
+
+
+def _contribLinkTargets(release, acc):
+    """The three files a hub's contrib/evaSnp/ links to, for one release."""
+    relDir = contribReleaseDir(release, acc)
+    return [
+        (f"{GENARK_TRACK}.bb", contribReleaseBb(release, acc)),
+        ("description.html", os.path.join(relDir, "description.html")),
+        ("version.txt", os.path.join(relDir, "version.txt")),
+    ]
+
+
+def _planContribHub(acc, release):
+    """Work out what deploy contrib has to change on one hub, without changing
+    anything. Returns (buildDir, actions, error); actions is a list of
+    (kind, path, target) tuples that _applyContribActions carries out."""
+    buildDir = genarkBuildDir(acc)
+    if buildDir is None:
+        return None, [], "no GenArk hub for this accession on this machine"
+    actions = []
+    relDir = contribReleaseDir(release, acc)
+    if not os.path.exists(os.path.join(relDir, "description.html")):
+        return buildDir, [], f"no description.html in {relDir}"
+    if not _bigBedItemCount(contribReleaseBb(release, acc)):
+        return buildDir, [], (f"{contribReleaseBb(release, acc)} is unreadable "
+                              f"or empty")
+
+    # version.txt lives in the release dir, next to the bigBed it describes
+    versionFile = os.path.join(relDir, "version.txt")
+    wantVersion = versionText(release)
+    haveVersion = None
+    if os.path.exists(versionFile):
+        with open(versionFile) as f:
+            haveVersion = f.read()
+    if haveVersion != wantVersion:
+        actions.append(("versionFile", versionFile, str(release)))
+
+    # contrib/ in the build dir, and the two links mkSymLinks.pl would make
+    contribDir = os.path.join(buildDir, "contrib")
+    if not os.path.isdir(contribDir):
+        actions.append(("mkdir", contribDir, None))
+    for linkDir in (os.path.join(GENARK_GBDB_BASE, genarkPath(acc)),
+                    os.path.join(GENARK_HUB_BASE, genarkPath(acc))):
+        link = os.path.join(linkDir, "contrib")
+        if not os.path.isdir(linkDir):
+            continue
+        if os.path.islink(link):
+            if os.path.realpath(link) != os.path.realpath(contribDir):
+                return buildDir, [], (f"{link} points to "
+                                      f"{os.readlink(link)}, not {contribDir}")
+        elif os.path.lexists(link):
+            return buildDir, [], f"{link} exists and is not a symlink"
+        else:
+            actions.append(("link", link, contribDir))
+
+    trackDir = os.path.join(contribDir, GENARK_TRACK)
+    if os.path.lexists(trackDir) and not os.path.isdir(trackDir):
+        return buildDir, [], f"{trackDir} exists and is not a directory"
+    if not os.path.isdir(trackDir):
+        actions.append(("mkdir", trackDir, None))
+    for name, target in _contribLinkTargets(release, acc):
+        path = os.path.join(trackDir, name)
+        if os.path.islink(path):
+            if os.readlink(path) != target:
+                actions.append(("relink", path, target))
+        elif os.path.lexists(path):
+            return buildDir, [], f"{path} exists and is not a symlink"
+        else:
+            actions.append(("link", path, target))
+
+    tdbPath = os.path.join(trackDir, f"{GENARK_TRACK}.trackDb.txt")
+    if os.path.islink(tdbPath):
+        return buildDir, [], f"{tdbPath} is a symlink; expected a plain file"
+    wantTdb = renderGenArkTrackDb(acc)
+    haveTdb = None
+    if os.path.exists(tdbPath):
+        with open(tdbPath) as f:
+            haveTdb = f.read()
+    if haveTdb != wantTdb:
+        actions.append(("trackDb", tdbPath, None))
+    return buildDir, actions, None
+
+
+def _applyContribActions(acc, actions):
+    """Carry out the actions from _planContribHub, in order. If one fails,
+    the links already re-pointed are put back, so the hub is not left with
+    the bigBed of one release and the version of another."""
+    undo = []
+    try:
+        _applyContribActionsInOrder(acc, actions, undo)
+    except Exception:
+        for path, oldTarget in reversed(undo):
+            if oldTarget is None:
+                if os.path.lexists(path):
+                    os.unlink(path)
+            else:
+                _pointLink(path, oldTarget)
+        raise
+
+
+def _applyContribActionsInOrder(acc, actions, undo):
+    for kind, path, target in actions:
+        if kind == "versionFile":
+            writeVersionFile(target, acc)
+        elif kind == "mkdir":
+            os.mkdir(path)
+            _setGroup(path)
+        elif kind in ("link", "relink"):
+            undo.append((path, os.readlink(path) if os.path.islink(path)
+                         else None))
+            _pointLink(path, target)
+        elif kind == "trackDb":
+            if _writeIfChanged(path, renderGenArkTrackDb(acc)):
+                _setGroup(path)
+        else:
+            raise RuntimeError(f"unknown deploy action {kind}")
+
+
+def deployContrib(dryRun=False, accs=None):
+    """Give every GenArk hub that has any EVA release the evaSnp track,
+    pointing at the newest release on disk for that hub. `accs` limits it to
+    those accessions."""
+    newest = contribNewestReleases()
+    if not newest:
+        log.warning("No GenArk builds found for releases %d-%s.",
+                    FIRST_CONTRIB_RELEASE, VERSION)
+        return
+    if accs:
+        unknown = sorted(set(accs) - set(newest))
+        if unknown:
+            raise SystemExit(f"deploy contrib: no EVA build for "
+                             f"{', '.join(unknown)} in releases "
+                             f"{FIRST_CONTRIB_RELEASE}-{VERSION}")
+        newest = {acc: newest[acc] for acc in accs}
+    counts = collections.Counter()
+    firstTime = []
+    rows = []
+    for acc in sorted(newest):
+        release = newest[acc]
+        if contribExcluded(acc, release):
+            rows.append((acc, release, "excluded",
+                         contribExcluded(acc, release)))
+            counts["excluded"] += 1
+            continue
+        try:
+            buildDir, actions, error = _planContribHub(acc, release)
+        except RuntimeError as e:
+            buildDir, actions, error = None, [], str(e)
+        if error:
+            rows.append((acc, release, "error", error))
+            counts["error"] += 1
+            log.warning("  %s: %s", acc, error)
+            continue
+        if not actions:
+            rows.append((acc, release, "unchanged", ""))
+            counts["unchanged"] += 1
+            continue
+        trackDir = os.path.join(buildDir, "contrib", GENARK_TRACK)
+        isNew = not os.path.isdir(trackDir)
+        summary = "; ".join(
+            f"{kind} {os.path.basename(path)}" + (f" -> {target}"
+                                                 if kind in ("link", "relink")
+                                                 else "")
+            for kind, path, target in actions)
+        rows.append((acc, release, "new" if isNew else "update", summary))
+        counts["new" if isNew else "update"] += 1
+        if isNew:
+            firstTime.append(acc)
+        if not dryRun:
+            try:
+                _applyContribActions(acc, actions)
+            except OSError as e:
+                rows[-1] = (acc, release, "error", f"deploy failed: {e}")
+                counts["new" if isNew else "update"] -= 1
+                counts["error"] += 1
+                log.warning("  %s: deploy failed and was undone: %s", acc, e)
+
+    byRelease = collections.Counter(r for _, r, status, _ in rows
+                                    if status != "excluded")
+    verb = "would change" if dryRun else "changed"
+    for acc, release, status, detail in rows:
+        if status != "unchanged":
+            print(f"{acc}\trelease {release}\t{status}\t{detail}")
+    print(f"\n{len(rows)} GenArk hubs with EVA data. Newest release per hub: "
+          + ", ".join(f"v{r}: {n}" for r, n in sorted(byRelease.items())))
+    print(f"  {verb}: {counts['new']} new, {counts['update']} updated; "
+          f"{counts['unchanged']} already up to date; "
+          f"{counts['excluded']} excluded; {counts['error']} errors")
+    if dryRun:
+        print("Dry run: nothing was changed.")
+        return
+    if accs:
+        log.info("Deployed only %s; the deploy record was not rewritten.",
+                 ", ".join(sorted(accs)))
+        return
+    recordPath = os.path.join(OUTPUT_BASE, "genarkDeploy.tsv")
+    with open(recordPath, "w") as f:
+        f.write("accession\trelease\tstatus\tdetail\n")
+        for row in rows:
+            f.write("\t".join(str(x) for x in row) + "\n")
+    log.info("Wrote %s", recordPath)
+    if firstTime:
+        log.info("%d hubs got contrib/%s for the first time. pushContrib.sh "
+                 "finds hubs in the hgwdev listing made each evening "
+                 "(devList.sh), so push them the next day.",
+                 len(firstTime), GENARK_TRACK)
+    log.info("Next: ~/kent/src/hg/utils/otto/genArk/pushContrib.sh %s "
+             "<redmine #> beta|public", GENARK_TRACK)
+
+
+def retireContrib(name, dryRun=False):
+    """Remove the contrib/<name>/ dirs of an old versioned GenArk collection
+    (evaSnp8, evaSnp9) from every hub that has one. Only symlinks are removed;
+    a dir holding anything else is reported and left alone."""
+    m = re.match(r"^evaSnp(\d+)$", name)
+    if not m or int(m.group(1)) < FIRST_CONTRIB_RELEASE:
+        raise SystemExit(f"retire-contrib: {name} is not a versioned GenArk "
+                         f"EVA collection (evaSnp{FIRST_CONTRIB_RELEASE} or later)")
+    root = contribReleaseRoot(m.group(1))
+    removed = kept = 0
+    for acc in sorted(os.listdir(root)):
+        if not ACC_RE.match(acc):
+            continue
+        try:
+            buildDir = genarkBuildDir(acc)
+        except RuntimeError as e:
+            log.warning("  %s", e)
+            continue
+        if buildDir is None:
+            continue
+        d = os.path.join(buildDir, "contrib", name)
+        if not os.path.isdir(d) or os.path.islink(d):
+            continue
+        if not os.path.isdir(os.path.join(buildDir, "contrib", GENARK_TRACK)):
+            log.warning("  %s: no contrib/%s yet, so %s stays", acc,
+                        GENARK_TRACK, d)
+            kept += 1
+            continue
+        entries = sorted(os.listdir(d))
+        notLinks = [e for e in entries if not os.path.islink(os.path.join(d, e))]
+        if notLinks:
+            log.warning("  %s: %s holds files that are not symlinks (%s), "
+                        "left alone", acc, d, ", ".join(notLinks))
+            kept += 1
+            continue
+        print(f"{acc}\t{d}\t{len(entries)} links")
+        if not dryRun:
+            for e in entries:
+                os.unlink(os.path.join(d, e))
+            os.rmdir(d)
+        removed += 1
+    verb = "would remove" if dryRun else "removed"
+    print(f"\n{verb} contrib/{name} on {removed} hubs; {kept} left alone")
+    if removed:
+        print(f"Until their hub files are rebuilt, these hubs' hub.txt files "
+              f"still name contrib/{name}/ (hgwdev only; the RR keeps its "
+              f"copy). Rebuild them in the same sitting: pushContrib.sh "
+              f"{GENARK_TRACK} <redmine #> beta|public.")
+    if not dryRun and removed:
+        log.info("Next: drop %s from betaGenArk.txt and publicGenArk.txt, then "
+                 "rebuild and push those hubs' hub files (pushContrib.sh %s "
+                 "does it for every hub that has the new track).",
+                 name, GENARK_TRACK)
+
+
+# --- Native: newest release on, per-db overrides ---
+
+def nativeTrackName(release):
+    """Release 3 was the first native release and has no number in its name."""
+    return "evaSnp" if int(release) == 3 else f"evaSnp{release}"
+
+
+def nativeReleasesByDb():
+    """{db: sorted list of releases with a bigBed under /gbdb/<db>/bbi/}, plus
+    a list of evaSnp*.bb links that do not resolve."""
+    byDb = collections.defaultdict(list)
+    broken = []
+    for path in glob.glob(os.path.join(GBDB_BASE, "*", "bbi", "evaSnp*.bb")):
+        m = re.match(r"^evaSnp(\d*)\.bb$", os.path.basename(path))
+        if not m:
+            continue
+        if not os.path.exists(path):
+            broken.append(path)
+            continue
+        db = path.split("/")[2]
+        byDb[db].append(int(m.group(1)) if m.group(1) else 3)
+    for db in byDb:
+        byDb[db].sort()
+    return byDb, sorted(broken)
+
+
+TRACKDB_ROOT = os.path.expanduser("~/kent/src/hg/makeDb/trackDb")
+
+
+def _evaSnpOverrides(raPath):
+    """{trackName: 'on'|'off'} for 'track evaSnpN override' stanzas that set
+    'parent evaSnpContainer on|off' in one trackDb .ra file."""
+    found = {}
+    if not os.path.exists(raPath):
+        return found
+    current = None
+    with open(raPath) as f:
+        for line in f:
+            words = line.split()
+            if not words:
+                current = None
+                continue
+            if (len(words) == 3 and words[0] == "track"
+                    and re.match(r"^evaSnp\d*$", words[1])
+                    and words[2] == "override"):
+                current = words[1]
+            elif (current and len(words) == 3 and words[0] == "parent"
+                    and words[1] == "evaSnpContainer"):
+                found[current] = words[2]
+    return found
+
+
+def _sharedEvaSnpDefaults():
+    """{trackName: 'on'|'off'} for the subtracks in the shared evaSnp.ra."""
+    defaults = {}
+    current = None
+    with open(os.path.join(TRACKDB_ROOT, "evaSnp.ra")) as f:
+        for line in f:
+            words = line.split()
+            if not words:
+                current = None
+            elif words[0] == "track" and len(words) == 2:
+                current = words[1]
+            elif (current and words[0] == "parent" and len(words) == 3
+                    and words[1] == "evaSnpContainer"):
+                defaults[current] = words[2]
+    return defaults
+
+
+def nativeVisibility(write=False):
+    """Show, and with write=True add, the per-db overrides that keep a db's
+    newest EVA release on when that release is older than this one. Returns
+    the number of problems left for a person to fix."""
+    current = int(VERSION)
+    problems = 0
+    defaults = _sharedEvaSnpDefaults()
+    for name, state in sorted(defaults.items()):
+        want = "on" if name == TRACK_NAME else "off"
+        if state != want:
+            print(f"evaSnp.ra: {name} is {state}, should be {want}")
+            problems += 1
+    if TRACK_NAME not in defaults:
+        print(f"evaSnp.ra: no {TRACK_NAME} subtrack yet")
+        problems += 1
+
+    byDb, _ = nativeReleasesByDb()
+    added = 0
+    for db in sorted(byDb):
+        newest = byDb[db][-1]
+        raDirs = glob.glob(os.path.join(TRACKDB_ROOT, "*", db))
+        if len(raDirs) != 1:
+            print(f"{db}: found {len(raDirs)} trackDb dirs, expected 1")
+            problems += 1
+            continue
+        raPath = os.path.join(raDirs[0], "trackDb.ra")
+        have = _evaSnpOverrides(raPath)
+        want = {}
+        if newest < current:
+            want[nativeTrackName(newest)] = "on"
+        for name, state in sorted(have.items()):
+            if want.get(name) != state:
+                print(f"{db}: remove 'track {name} override' / "
+                      f"'parent evaSnpContainer {state}' from {raPath}")
+                problems += 1
+        for name, state in sorted(want.items()):
+            if have.get(name) == state:
+                continue
+            if name in have:
+                print(f"{db}: {raPath} already sets 'track {name} override' "
+                      f"to {have[name]}; change it to {state} by hand")
+                problems += 1
+                continue
+            stanza = (f"track {name} override\n"
+                      f"parent evaSnpContainer {state}\n")
+            if write:
+                with open(raPath, "a") as f:
+                    f.write(f"\n# {db} has no EVA release newer than "
+                            f"{newest}, so keep that one on\n{stanza}")
+                print(f"{db}: added to {raPath}:\n{stanza}")
+                added += 1
+            else:
+                print(f"{db}: newest release is {newest}; add to "
+                      f"{raPath}:\n{stanza}")
+                problems += 1
+    if write and added:
+        print(f"Added {added} overrides. Rebuild trackDb for those dbs and "
+              f"check them before committing.")
+    return problems
+
+
+def checkDeploy():
+    """Check the GenArk links and the native files against what is on disk.
+    Returns the number of problems found."""
+    problems = 0
+    current = int(VERSION)
+
+    # GenArk
+    byAcc = contribReleasesByAcc()
+    ok = collections.Counter()
+    for acc in sorted(byAcc):
+        release = byAcc[acc][-1]
+        try:
+            buildDir = genarkBuildDir(acc)
+        except RuntimeError as e:
+            print(f"GenArk {acc}: {e}")
+            problems += 1
+            continue
+        if buildDir is None:
+            print(f"GenArk {acc}: no GenArk hub on this machine")
+            problems += 1
+            continue
+        trackDir = os.path.join(buildDir, "contrib", GENARK_TRACK)
+        if contribExcluded(acc, release):
+            if os.path.exists(trackDir):
+                print(f"GenArk {acc}: excluded but has {trackDir}")
+                problems += 1
+            continue
+        if not os.path.isdir(trackDir):
+            print(f"GenArk {acc}: not deployed (newest release {release})")
+            problems += 1
+            continue
+        hubProblems = []
+        gbdbContrib = os.path.join(GENARK_GBDB_BASE, genarkPath(acc), "contrib")
+        if os.path.realpath(gbdbContrib) != os.path.realpath(
+                os.path.join(buildDir, "contrib")):
+            hubProblems.append(f"{gbdbContrib} does not lead to the build dir")
+        for name, target in _contribLinkTargets(release, acc):
+            path = os.path.join(trackDir, name)
+            if not os.path.exists(path):
+                hubProblems.append(f"{name} missing or broken")
+            elif os.path.realpath(path) != os.path.realpath(target):
+                hubProblems.append(f"{name} -> {os.path.realpath(path)}, "
+                                   f"newest is release {release}")
+        versionPath = os.path.join(trackDir, "version.txt")
+        if os.path.exists(versionPath):
+            with open(versionPath) as f:
+                if f.read() != versionText(release):
+                    hubProblems.append(f"version.txt does not say release {release}")
+        tdbPath = os.path.join(trackDir, f"{GENARK_TRACK}.trackDb.txt")
+        if not os.path.exists(tdbPath):
+            hubProblems.append("no trackDb file")
+        else:
+            with open(tdbPath) as f:
+                if f.read() != renderGenArkTrackDb(acc):
+                    hubProblems.append("trackDb file differs from the template")
+        if hubProblems:
+            for p in hubProblems:
+                print(f"GenArk {acc}: {p}")
+            problems += len(hubProblems)
+        else:
+            ok[release] += 1
+        if current not in byAcc[acc] and (current - 1) in byAcc[acc]:
+            print(f"GenArk {acc}: had release {current - 1} but not "
+                  f"{current}, keeps release {release} (info)")
+    print("GenArk hubs checked OK, by release: "
+          + (", ".join(f"v{r}: {n}" for r, n in sorted(ok.items())) or "none"))
+
+    # Native
+    byDb, broken = nativeReleasesByDb()
+    for path in broken:
+        print(f"native: {path} does not resolve")
+        problems += 1
+    haveCurrent = [db for db, rs in byDb.items() if current in rs]
+    older = {db: rs[-1] for db, rs in byDb.items() if rs[-1] < current}
+    dropped = [db for db, rs in byDb.items()
+               if (current - 1) in rs and current not in rs]
+    print(f"native dbs with {TRACK_NAME}: {len(haveCurrent)}; with only older "
+          f"releases: {len(older)}")
+    for db in sorted(dropped):
+        print(f"native {db}: had release {current - 1} but not {current} (info)")
+    problems += nativeVisibility(write=False)
+    print(f"{problems} problems")
+    return problems
+
+
+# --- Description / trackDb writers (contrib only — native uses evaSnp.ra) ---
+
+def loadOrganismNames():
+    """GCA/GCF (and version-less) accession -> NCBI organism name."""
+    return loadNcbiPairs()[1]
+
+
+def parsePipelineLog(logPath):
+    """Recover the result info dict from a per-assembly pipeline.log."""
+    info = {}
+    if not os.path.exists(logPath):
+        return info
+    with open(logPath, errors="replace") as f:
+        for line in f:
+            m = re.search(r"Processing: \s*\S+\s+(\S+)\s+\(<-(\S+?)\)?\s", line)
+            if m:
+                info["key"] = m.group(1)
+                info["evaGca"] = m.group(2).rstrip(")")
+                info["versionMismatch"] = " MM)" in line
+            m = re.search(r"by_assembly/GCA_[^/]+/([^/]+)/", line)
+            if m:
+                info["species"] = m.group(1).replace("_", " ").capitalize()
+            m = re.search(r"(https?://\S+/by_assembly/\S+\.vcf\.gz)\s*$", line)
+            if m:
+                info.setdefault("urls", []).append(m.group(1))
+            m = re.search(r"copied from (\S+)\s*$", line)
+            if m and "Processing:" in line:
+                info["copiedFrom"] = m.group(1)
+            m = re.search(r"final BED: (\d+) total, (\d+) annotated \(([0-9.]+)%\)",
+                          line)
+            if m:
+                info["totalVariants"] = int(m.group(1))
+                info["annotatedVariants"] = int(m.group(2))
+                info["annotationPct"] = m.group(3)
+            m = re.search(r"using gene track: (\S+)", line)
+            if m:
+                info["geneTrack"] = m.group(1)
+            m = re.search(r"itemCount: ([0-9,]+)", line)
+            if m:
+                info["itemCount"] = m.group(1).replace(",", "")
+            m = re.search(r"chromCount: (\d+)", line)
+            if m:
+                info["chromCount"] = m.group(1)
+            m = re.match(r"(\d{4}-\d{2}-\d{2})", line)
+            if m and "processDate" not in info:
+                info["processDate"] = m.group(1)
+    return info
+
+
+def _renderDescriptionHtml(target, info):
+    """Build the per-assembly contrib description.html."""
+    acc = target.key
+    evaGca = info.get("evaGca", target.evaGca)
+    # NCBI's organism name is properly spelled; the name taken from EVA's
+    # download path (lower case, no punctuation) only fills in when NCBI's
+    # summary lacks the accession.
+    species = html.escape(loadOrganismNames().get(evaGca)
+                          or info.get("species") or "Unknown")
+    # The bigBed's item count is what the track shows; totalVariants is the
+    # count before validateFinalBed drops rows, so it is only a fallback.
+    totalVariants = int(info.get("itemCount") or info.get("totalVariants") or 0)
+    annotationPct = info.get("annotationPct", "?")
+    geneTrack = info.get("geneTrack", "none")
+    geneTrackDisplay = geneTrack if geneTrack != "none" else "none (no gene models)"
+    processDate = info.get("processDate") or datetime.date.today().isoformat()
+    chromCount = info.get("chromCount", "?")
+    copyNote = ""
+    if info.get("copiedFrom"):
+        copyNote = (
+            f"\n<p>The variants and their predicted consequences were "
+            f"converted from the {info['copiedFrom']} build of the same EVA "
+            f"data, which has the same sequence; only the sequence names "
+            f"were translated.</p>")
+    mismatchNote = ""
+    if info.get("versionMismatch", target.versionMismatch):
+        mismatchNote = (
+            f"\n<p><b>Note:</b> The EVA data was generated for "
+            f"<code>{evaGca}</code>, a different version than the GenArk "
+            f"assembly <code>{acc}</code>. Chromosome coordinates were mapped "
+            f"where possible; some variants on version-specific scaffolds may "
+            f"have been excluded.</p>"
+        )
+
+    return f"""\
+<h2>Build Information</h2>
+<table cellpadding='2' cellspacing='0' border='1' style='border-collapse:collapse;'>
+<tr><td><b>GenArk Assembly</b></td><td>{acc}</td></tr>
+<tr><td><b>EVA Source Assembly</b></td><td>{evaGca}</td></tr>
+<tr><td><b>Organism</b></td><td><em>{species}</em></td></tr>
+<tr><td><b>Total Variants</b></td><td>{totalVariants:,}</td></tr>
+<tr><td><b>Annotation Rate</b></td><td>{annotationPct}%</td></tr>
+<tr><td><b>Gene Model</b></td><td>{geneTrackDisplay}</td></tr>
+<tr><td><b>Sequences</b></td><td>{chromCount}</td></tr>
+<tr><td><b>Processed</b></td><td>{processDate}</td></tr>
+<tr><td><b>EVA Release</b></td><td>{VERSION}</td></tr>
+</table>
+{mismatchNote}
+
+<h2>Description</h2>
+<p>
+This track contains mappings of single nucleotide variants and small
+insertions and deletions (indels) from the European Variation Archive
+(<a href="https://www.ebi.ac.uk/eva/" target="_blank">EVA</a>) Release {VERSION}
+for the <em>{species}</em> {acc} assembly. The track always shows the most
+recent EVA release available for this assembly.
+</p>
+
+<h2>Interpreting and Configuring the Graphical Display</h2>
+<p>
+Variants are shown as single tick marks at most zoom levels. When viewing the
+track at or near base-level resolution, the displayed width corresponds to the
+width of the variant in the reference sequence. Insertions are indicated by a
+single tick mark between two nucleotides; single nucleotide variants are
+displayed as one base wide; multiple-nucleotide variants span two or more
+bases. Display automatically collapses to dense when more than 100k variants
+are in view. When the window exceeds 250k bp the display switches to density
+graph mode.
+</p>
+
+<h3>Mouse-over</h3>
+<p>
+Mousing over an item shows the ucscClass (consequence from the
+<a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>) and
+the aaChange when available, in HGVS.p form. Each variant shows its single most
+severe consequence, and the amino acid change for that consequence when there
+is one.
+</p>
+<p>
+The gene model used for functional annotation of this assembly was
+<b>{geneTrackDisplay}</b>.
+</p>
+
+<h3>Track colors</h3>
+<p>
+Variants are colored by the most potentially deleterious functional effect:
+</p>
+<table cellpadding='2'>
+<tr><td style="background-color: red">&nbsp;&nbsp;</td><td>Protein-altering variants and splice site variants</td></tr>
+<tr><td style="background-color: green">&nbsp;&nbsp;</td><td>Synonymous codon variants</td></tr>
+<tr><td style="background-color: blue">&nbsp;&nbsp;</td><td>Non-coding transcript or UTR variants</td></tr>
+<tr><td style="background-color: black">&nbsp;&nbsp;</td><td>Intergenic and intronic variants</td></tr>
+</table>
+
+<h3>Sequence Ontology (SO) variant classes</h3>
+<p>Variants are classified by EVA into the following Sequence Ontology terms:</p>
+<ul>
+  <li><b>SNV</b> &mdash; single nucleotide variant.</li>
+  <li><b>deletion</b> &mdash; one or more nucleotides deleted (Ref = GA, Alt = G).</li>
+  <li><b>insertion</b> &mdash; one or more nucleotides inserted (Ref = G, Alt = GT).</li>
+  <li><b>indel</b> &mdash; reference and alternate alleles differ in length and content.</li>
+  <li><b>MNV</b> &mdash; multiple nucleotide variant (Ref = AA, Alt = GC).</li>
+  <li><b>sequence_alteration</b> &mdash; generic class for uncharacterized variants.</li>
+</ul>
+
+<h2>Methods</h2>
+<p>
+Data were downloaded from the European Variation Archive
+<a href="https://ftp.ebi.ac.uk/pub/databases/eva/rs_releases/release_{VERSION}/by_assembly/" target="_blank">release {VERSION}</a>
+<code>current_ids.vcf.gz</code> file for assembly {evaGca}.
+Chromosome names were converted to the assembly's native naming convention
+using GenArk chromAlias tables. Variants were passed through the
+<a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>
+using <b>{geneTrackDisplay}</b> gene models to predict consequence.
+</p>{copyNote}
+
+<h2>Credits</h2>
+<p>
+Produced from the
+<a target="_blank" href="https://www.ebi.ac.uk/eva/">European Variation Archive release {VERSION}</a>
+data. Consequences were predicted using UCSC's Variant Annotation Integrator
+and <b>{geneTrackDisplay}</b> gene models.
+</p>
+
+<h2>References</h2>
+<p>
+Cezard T, Cunningham F, Hunt SE, Koylass B, Kumar N, Saunders G, Shen A,
+Silva AF, Tsukanov K, Venkataraman S <em>et al.</em>
+<a href="https://doi.org/10.1093/nar/gkab960" target="_blank">The European
+Variation Archive: a FAIR resource of genomic variation for all species</a>.
+<em>Nucleic Acids Res.</em> 2021. PMID:
+<a href="https://pubmed.ncbi.nlm.nih.gov/34718739/" target="_blank">34718739</a>.
+</p>
+<p>
+Hinrichs AS, Raney BJ, Speir ML, Rhead B, Casper J, Karolchik D, Kuhn RM,
+Rosenbloom KR, Zweig AS, Haussler D, Kent WJ.
+<a href="https://academic.oup.com/bioinformatics/article/32/9/1430/1744314/" target="_blank">UCSC
+Data Integrator and Variant Annotation Integrator</a>.
+<em>Bioinformatics</em>. 2016;32(9):1430-2. PMID:
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/26740527" target="_blank">26740527</a>.
+</p>
+"""
+
+
+def writeContribAssemblyFiles(target, info=None):
+    """Write per-assembly trackDb.txt, description.html and version.txt for a
+    contrib build.
+
+    `info` is the result dict from processOne(). When None (e.g. invoked at
+    deploy-time on a previously-completed build), the function recovers what
+    it can from pipeline.log.
+    """
+    asmDir = target.workDir
+    bbFile = os.path.join(asmDir, f"{TRACK_NAME}.bb")
+    if not os.path.exists(bbFile):
+        return
+    if info is None:
+        info = parsePipelineLog(os.path.join(asmDir, "pipeline.log"))
+    # Per-assembly trackDb.txt uses the standalone QA hub layout (relative
+    # paths). The GenArk stanza is written per hub by deploy contrib.
+    _writeIfChanged(os.path.join(asmDir, "trackDb.txt"),
+                    STANDALONE_TRACKDB_TEMPLATE)
+    _writeIfChanged(os.path.join(asmDir, "description.html"),
+                    _renderDescriptionHtml(target, info))
+    writeVersionFile(VERSION, target.key)
+
+
+def _tmpNameFor(path):
+    """Temp name for replacing `path` with one rename. Inside a hub's
+    contrib/<track>/ the temp goes one level up: the GenArk push copies that
+    directory with rsync -L and no --delete, so a leftover temp there would
+    reach the RR and never leave."""
+    folder = os.path.dirname(path)
+    if os.path.basename(folder) == GENARK_TRACK and \
+            os.path.basename(os.path.dirname(folder)) == "contrib":
+        folder = os.path.dirname(folder)
+    return os.path.join(folder, f".{os.path.basename(path)}.{os.getpid()}.tmp")
+
+
+def _writeIfChanged(path, text):
+    """Write `text` to `path` unless it already holds exactly that. Files on
+    GenArk hubs are pushed when their modification time changes, so an
+    unchanged file is left alone. Returns True if the file was written."""
+    if os.path.exists(path):
+        with open(path, errors="replace") as f:
+            if f.read() == text:
+                return False
+    tmp = _tmpNameFor(path)
+    try:
+        with open(tmp, "w") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return True
+
+
+def writeVersionFile(release, acc):
+    """Make sure version.txt in a release's per-assembly dir names that
+    release. Returns True if it had to be written."""
+    path = os.path.join(contribReleaseDir(release, acc), "version.txt")
+    return _writeIfChanged(path, versionText(release))
+
+
+def rewritePages():
+    """Rewrite description.html and version.txt for every completed contrib
+    build of this release from its pipeline.log, without rebuilding data."""
+    if not os.path.isdir(CONTRIB_DIR):
+        log.warning("No contrib dir at %s — nothing to do", CONTRIB_DIR)
+        return
+    done = 0
+    for acc in sorted(os.listdir(CONTRIB_DIR)):
+        if not ACC_RE.match(acc):
+            continue
+        asmDir = os.path.join(CONTRIB_DIR, acc)
+        if not os.path.exists(os.path.join(asmDir, f"{TRACK_NAME}.bb")):
+            continue
+        info = parsePipelineLog(os.path.join(asmDir, "pipeline.log"))
+        if info.get("key") != acc or not info.get("evaGca"):
+            log.warning("  %s: pipeline.log does not name this build, skipped",
+                        acc)
+            continue
+        target = AssemblyTarget("contrib", info["evaGca"], acc,
+                                versionMismatch=info.get("versionMismatch",
+                                                         False),
+                                genarkAcc=acc)
+        writeContribAssemblyFiles(target, info)
+        done += 1
+    log.info("Rewrote description.html and version.txt for %d builds in %s",
+             done, CONTRIB_DIR)
+
+
+# --- CLI ---
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Build EVA SNP tracks (native + GenArk contrib) for one "
+                    "EVA release")
+    parser.add_argument("--release", required=True, type=int,
+                        help="EVA release number, e.g. 10")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    pClassify = sub.add_parser("classify",
+                               help="print three-bucket assembly report")
+    pClassify.add_argument("-v", "--verbose", action="store_true")
+
+    pBuild = sub.add_parser("build", help="run per-assembly pipeline")
+    pBuild.add_argument("target",
+                        help="'all' or a UCSC db name or GenArk accession")
+    pBuild.add_argument("-j", "--parallel", type=int, default=1)
+    pBuild.add_argument("-v", "--verbose", action="store_true")
+
+    pDeploy = sub.add_parser("deploy", help="deploy completed builds")
+    pDeploy.add_argument("which", choices=["native", "contrib", "all"])
+    pDeploy.add_argument("--dry-run", action="store_true",
+                         help="contrib: show what would change, change nothing")
+    pDeploy.add_argument("--acc", action="append",
+                         help="contrib: deploy only this GenArk accession "
+                              "(repeatable), e.g. for a pilot")
+    pDeploy.add_argument("-v", "--verbose", action="store_true")
+
+    pReport = sub.add_parser("report",
+                             help="(re)generate the per-assembly match-rate "
+                                  "TSV from current state on disk")
+    pReport.add_argument("-v", "--verbose", action="store_true")
+
+    pHub = sub.add_parser("hub",
+                          help="write hub.txt + genomes.txt + documentation.html "
+                               "for the standalone contributed-tracks hub")
+    pHub.add_argument("-v", "--verbose", action="store_true")
+
+    pPages = sub.add_parser("pages",
+                            help="rewrite each GenArk build's description.html "
+                                 "and version.txt from its pipeline.log")
+    pPages.add_argument("-v", "--verbose", action="store_true")
+
+    pCheck = sub.add_parser("check",
+                            help="check the GenArk links and native files on "
+                                 "disk; exit 1 if anything is wrong")
+    pCheck.add_argument("-v", "--verbose", action="store_true")
+
+    pVis = sub.add_parser("visibility",
+                          help="list the native per-db overrides needed so each "
+                               "db shows its newest release")
+    pVis.add_argument("--write", action="store_true",
+                      help="append the missing overrides to each db's "
+                           "trackDb.ra")
+    pVis.add_argument("-v", "--verbose", action="store_true")
+
+    pRetire = sub.add_parser("retire-contrib",
+                             help="remove an old versioned GenArk collection's "
+                                  "contrib/<name> dirs (e.g. evaSnp8)")
+    pRetire.add_argument("name")
+    pRetire.add_argument("--dry-run", action="store_true")
+    pRetire.add_argument("-v", "--verbose", action="store_true")
+
+    args = parser.parse_args()
+    logging.basicConfig(
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+    if args.release < 9:
+        parser.error("--release must be 9 or later; release 8 and earlier "
+                     "were built with their own scripts")
+    setRelease(args.release)
+    if VERSION not in SKIP_KEYS_BY_RELEASE:
+        log.info("No SKIP_KEYS entry for release %s, skipping nothing", VERSION)
+
+    if args.cmd == "classify":
+        nativeT, contribT, skip = buildMatchList()
+        print("=" * 80)
+        print(f"EVA Release {VERSION} discovery — three-bucket classification")
+        print("=" * 80)
+        print(f"\nNative ({len(nativeT)} assemblies — /gbdb deployment):")
+        for t in nativeT:
+            mm = " *MM" if t.versionMismatch else ""
+            print(f"  {t.key:<12} <- {t.evaGca}{mm}")
+        print(f"\nContrib ({len(contribT)} assemblies — GenArk hub deployment):")
+        for t in contribT:
+            mm = " *MM" if t.versionMismatch else ""
+            print(f"  {t.key:<25} <- {t.evaGca}{mm}")
+        print(f"\nSkipped ({len(skip)} EVA assemblies with no matching UCSC/GenArk):")
+        for evaGca, reason in skip[:25]:
+            print(f"  {evaGca:<25} {reason}")
+        if len(skip) > 25:
+            print(f"  ... and {len(skip) - 25} more")
+        return
+
+    if args.cmd in ("build", "deploy", "pages", "retire-contrib"):
+        os.makedirs(OUTPUT_BASE, exist_ok=True)
+        runLock = fileLock(os.path.join(OUTPUT_BASE, ".evaSnp.lock"), wait=False)
+        runLock.__enter__()
+
+    if args.cmd == "build":
+        nativeT, contribT, _ = buildMatchList()
+        allT = nativeT + contribT
+        if args.target == "all":
+            runBuild(allT, max(1, args.parallel), args.verbose)
+        else:
+            match = [t for t in allT if t.key == args.target or t.evaGca == args.target]
+            if not match:
+                log.error("target %s not found in match list", args.target)
+                sys.exit(1)
+            runBuild(match, 1, args.verbose, reportTargets=allT,
+                     planTargets=allT)
+        return
+
+    if args.cmd == "deploy":
+        if args.which in ("native", "all"):
+            log.info("Deploying native...")
+            nativeT, _, _ = buildMatchList()
+            deployNative(nativeT, dryRun=args.dry_run)
+        if args.which in ("contrib", "all"):
+            log.info("Deploying contrib...")
+            deployContrib(dryRun=args.dry_run, accs=args.acc)
+        return
+
+    if args.cmd == "report":
+        nativeT, contribT, _ = buildMatchList()
+        writeBuildReport(nativeT + contribT)
+        return
+
+    if args.cmd == "hub":
+        writeStandaloneHub()
+        return
+
+    if args.cmd == "pages":
+        rewritePages()
+        return
+
+    if args.cmd == "check":
+        sys.exit(1 if checkDeploy() else 0)
+
+    if args.cmd == "visibility":
+        sys.exit(1 if nativeVisibility(write=args.write) else 0)
+
+    if args.cmd == "retire-contrib":
+        retireContrib(args.name, dryRun=args.dry_run)
+        return
+
+
+if __name__ == "__main__":
+    main()
