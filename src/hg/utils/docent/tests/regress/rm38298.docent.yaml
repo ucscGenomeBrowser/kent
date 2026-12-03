@@ -43,6 +43,8 @@ steps:
   # d459a7a421c (max, 2026-09-21) corrected "at this codon" to "before this codon": the indel
   # lies upstream of the shifted codon, not in it. The check carries the whole clause so a
   # rewording shows up here rather than half-matching. c0df5d55d10 (Chris, 2026-11-13,
-  # #38667) changed "transcript codon numbers" to "item codon numbers", so a server built
-  # before that commit fails this check without the bug being back.
-  - expect: {tip: "extra or missing bases compared to the genome before this codon, so the genomic and item codon numbers differ"}
+  # #38667) changed "transcript codon numbers" to "item codon numbers", and 7b9e3949979
+  # (Chris, 2026-12-02) made the word follow the itemTypeLabel setting, which defaults to
+  # "Transcript". So the note says "transcript" again on this track, and a server built
+  # between those two commits fails this check without the bug being back.
+  - expect: {tip: "extra or missing bases compared to the genome before this codon, so the genomic and transcript codon numbers differ"}
