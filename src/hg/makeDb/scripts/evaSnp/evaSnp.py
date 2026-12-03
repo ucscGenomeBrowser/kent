@@ -634,6 +634,14 @@ class AssemblyTarget:
                 return t
         return None
 
+    def geneBigBed(self, geneTrack):
+        """The gene track's bigBed on a GenArk hub; None for a native db."""
+        if self.kind == "native":
+            return None
+        found = sorted(glob.glob(os.path.join(self._hub, "bbi",
+                                              f"*.{geneTrack}.bb")))
+        return found[0] if found else None
+
 
 # --- Discovery: three buckets ---
 
@@ -1509,10 +1517,19 @@ def _runVai(vcfGzPath, hgVaiDb, geneTrack, env, region=None):
     if not out.startswith(VEP_HEADER):
         firstErr = (err.strip().splitlines() or ["no stderr"])[0][:200]
         return out, f"no VEP header in vai.pl output ({firstErr})"
-    # hgVai can errAbort after writing the header; vai.pl still exits 0.
-    if re.search(r"error|abort", err, re.IGNORECASE):
+    # hgVai can errAbort after writing the header, and vai.pl still exits 0.
+    # Its messages need not say "error" ("annoGrator ...: Unsorted input"),
+    # and a clean run writes nothing to stderr, so any stderr is a failure.
+    if err.strip():
         return out, f"vai.pl reported: {err.strip().splitlines()[0][:200]}"
     return out, None
+
+
+def bigBedChroms(bbPath):
+    """Names of the sequences that have items in a bigBed."""
+    out, _, _ = runCmd(f"bigBedInfo -chroms {sh(bbPath)}", timeout=600)
+    return {line.split()[0] for line in out.splitlines()
+            if line.startswith("\t") and line.strip()}
 
 
 def _vcfChromCounts(vcfGzPath):
@@ -1527,7 +1544,8 @@ def _vcfChromCounts(vcfGzPath):
     return list(counts.items())
 
 
-def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir):
+def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
+             geneChroms=None):
     """Annotate the VCF with hgVai; returns the path of the VEP output.
 
     Sequences longer than HGVAI_CHUNK_SIZE are annotated in chunks of that
@@ -1537,17 +1555,35 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir):
     sequence); the output of a failed run is discarded. Whatever still fails
     is logged as lost; the annotation check in _processOneAttempt decides
     whether the build can stand.
+
+    geneChroms is given when the gene track is a bigBed (a GenArk hub). A
+    batch runs hgVai without a position, and there hgVai's bigBed reader
+    (annoStreamBigBed.c) gives the next sequence's genes the name of the
+    sequence it just left when a variant lies past that sequence's last
+    gene: hgVai either stops ("Unsorted input") or annotates the variant
+    with a gene from another sequence. So on a hub, sequences that have
+    genes run one at a time by position, and only those without genes
+    are batched.
     """
     outPath = os.path.join(workDir, "vep_all.txt")
     env = os.environ.copy()
     env["HGDB_CONF"] = HGDB_CONF
-    big, small = [], []
+    big, single, small = [], [], []
     for chrom, n in _vcfChromCounts(vcfGzPath):
         size = chromSizes.get(chrom)
         if size is None:
             log.warning("  chrom %s not in sizes — skipping hgVai", chrom)
             continue
-        (big if size > HGVAI_CHUNK_SIZE else small).append((chrom, size, n))
+        if size > HGVAI_CHUNK_SIZE:
+            big.append((chrom, size, n))
+        elif geneChroms is not None and chrom in geneChroms:
+            single.append((chrom, size))
+        else:
+            small.append((chrom, size, n))
+    if geneChroms is not None:
+        log.info("  hgVai: %d large sequences, %d with genes run one at a "
+                 "time, %d without genes batched", len(big), len(single),
+                 len(small))
     runs = retried = 0
     lost = []
     with open(outPath, "w") as outf:
@@ -1576,6 +1612,11 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir):
                 runRegion(chrom, chunkStart,
                           min(chunkStart + HGVAI_CHUNK_SIZE, size),
                           HGVAI_RETRY_CHUNK_SIZE)
+
+        for i, (chrom, size) in enumerate(single):
+            if (i + 1) % 1000 == 0:
+                log.info("  hgVai sequence %d/%d", i + 1, len(single))
+            runRegion(chrom, 0, size, HGVAI_RETRY_CHUNK_SIZE)
 
         batch, batchVariants = [], 0
         batches = []
@@ -1616,6 +1657,35 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir):
 
 
 # --- BED finalization ---
+
+AA_THREE_LETTER = {
+    "A": "Ala", "R": "Arg", "N": "Asn", "D": "Asp", "C": "Cys", "Q": "Gln",
+    "E": "Glu", "G": "Gly", "H": "His", "I": "Ile", "L": "Leu", "K": "Lys",
+    "M": "Met", "F": "Phe", "P": "Pro", "S": "Ser", "T": "Thr", "W": "Trp",
+    "Y": "Tyr", "V": "Val", "U": "Sec", "*": "Ter",
+}
+
+
+def _pDotFromColumns(protPos, aminoAcids):
+    """HGVS.p of a single-residue change, from hgVai's "Position in protein"
+    and "Amino acid change" columns ("21", "E/K" -> "p.Glu21Lys"; "45",
+    "I/I" -> "p.Ile45="). hgVai writes HGVSP only for RefSeq gene tracks, so
+    without this every build on ncbiGene, ensGene, xenoRefGene or augustus
+    (most GenArk hubs) had no amino acid change. Indels and frameshifts need
+    the protein sequence, and start and stop losses have no fixed form
+    (hgVai writes them with '?', which parseVep drops), so those return ""."""
+    if not protPos.isdigit():
+        return ""
+    parts = aminoAcids.split("/")
+    if len(parts) != 2 or not all(p in AA_THREE_LETTER for p in parts):
+        return ""
+    ref, alt = parts
+    if ref == alt:
+        return f"p.{AA_THREE_LETTER[ref]}{protPos}="
+    if (ref == "M" and protPos == "1") or ref == "*":
+        return ""
+    return f"p.{AA_THREE_LETTER[ref]}{protPos}{AA_THREE_LETTER[alt]}"
+
 
 def parseVep(vepFile):
     """Read hgVai's VEP output.
@@ -1664,6 +1734,8 @@ def parseVep(vepFile):
                         if pDot:
                             aaChange = "p." + pDot
                             break
+            elif "p." not in extra:
+                aaChange = _pDotFromColumns(fields[9], fields[10])
             hit = (CONSEQUENCE_RANK.get(consequence, 99), consequence, aaChange)
             if rsid != curId:
                 flush()
@@ -2000,8 +2072,13 @@ def _processOneAttempt(target):
                 vaiSizes = {ucscRename.get(k, k): v
                             for k, v in chromSizes.items()}
         log.info("Step 8: run hgVai...")
+        geneChroms = None
+        if target.kind != "native" and not nativeDb:
+            geneBb = target.geneBigBed(geneTrack)
+            # Without the bigBed, batch nothing (see runHgVai).
+            geneChroms = bigBedChroms(geneBb) if geneBb else set(vaiSizes)
         vepFile = runHgVai(convertedVcfGz, target.hgVaiDb, geneTrack,
-                           vaiSizes, target.workDir)
+                           vaiSizes, target.workDir, geneChroms)
         log.info("Step 9a: parse VEP...")
         vepData, vepMulti = parseVep(vepFile)
     else:
