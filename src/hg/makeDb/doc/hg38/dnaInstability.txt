@@ -32,3 +32,28 @@ bigWigSummary bigWig/hg002-24hr-nopyri-r04-c38.crick.bw chr1 0 20000000 1
 # trackDb: one multiWig per cell, generated from the bigWig file names
 python3 ~/kent/src/hg/makeDb/scripts/dnaInstability/strandSeqTrackDb.py bigWig \
     > ~/kent/src/hg/makeDb/trackDb/human/hg38/lansdorpStrandSeq.ra
+
+##############################################################################
+# HumCFS fragile sites, Fri Dec 4 2026, Claude (max), refs #38889
+# Kumar et al. 2019, PMID 30999860, https://webs.iiitd.edu.in/raghava/humcfs/download.html
+# The paper says hg38, but most coordinates are hg19 cytoband boundaries with typos, and the
+# BED download disagrees with the website on 10 sites (chrX names shifted by one row, FRA21A
+# missing). Sites are placed on the hg38 extent of their band name, literature coordinates
+# that overlap the band are lifted from hg19, and 7 band names are fixed (BANDFIX table in
+# humcfsToBed.py, checked against HGNC 2026-11-04 locus_type "fragile site").
+
+mkdir -p /hive/data/genomes/hg38/bed/instable/humcfs
+cd /hive/data/genomes/hg38/bed/instable/humcfs
+~/kent/src/hg/makeDb/scripts/dnaInstability/humcfsDownload.sh orig
+# paper full text for reference
+curl -s "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7402404/fullTextXML" -o paper.xml
+zcat -f /hive/data/outside/hgnc/2026-11-04/hgnc_complete_set.txt | awk -F'\t' 'NR==1 || $5 ~ /fragile/' \
+    | cut -f2,5,7 > hgncFragileSites.tsv
+hgsql hg19 -Ne "select chrom,chromStart,chromEnd,name from cytoBand where name!=''" > cytoBand.hg19.txt
+hgsql hg38 -Ne "select chrom,chromStart,chromEnd,name from cytoBand where name!=''" > cytoBand.hg38.txt
+~/kent/src/hg/makeDb/scripts/dnaInstability/humcfsToBed.py orig cytoBand.hg19.txt cytoBand.hg38.txt \
+    /gbdb/hg19/liftOver/hg19ToHg38.over.chain.gz humcfs.bed
+# sites: 125; corrected or noted: 10, cytoband: 119, literature coordinates lifted from hg19: 6
+bedToBigBed -tab -type=bed9+7 -as=$HOME/kent/src/hg/makeDb/scripts/dnaInstability/humcfs.as \
+    humcfs.bed /hive/data/genomes/hg38/chrom.sizes humcfs.bb
+# 125 sites in HumCFS (website), 125 in humcfs.bb
