@@ -23,6 +23,11 @@ variants displayed are not mapped to the genomic position intended by the author
 using similar methods as in the Varaico track.</p>
 
 <p>
+Some papers report variants only as genomic coordinates, which can be from a different assembly.
+For example, a variant reported with hg19 coordinates is drawn at its hg38 position on the hg38
+track, but its item name still shows the hg19 coordinates from the paper.</p>
+
+<p>
 For data questions, Varaico can be contacted at
 <A HREF="mailto:&#106;&#98;&#105;&#114;&#103;m&#101;i&#64;&#103;&#109;&#97;i&#108;.
 &#99;&#111;&#109;">
@@ -39,7 +44,8 @@ mentioning the variant, and variant effect.</p>
 
 <p>
 Clicking on an item will provide a link directly to
-Varaico to view all publications mentioning this variant.</p>
+Varaico to view all publications mentioning the variant. For variants without a predicted
+protein change, such as intronic variants, the link opens the Varaico page for the gene.</p>
 
 <p>
 The items are colored based on the amount of literature support and are a gradient from the
@@ -82,13 +88,13 @@ colors described on the table below:
 <p>
 The raw data can be explored interactively with the <a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a>
 or the <a href="../cgi-bin/hgIntegrator">Data Integrator</a>. The data can be accessed from scripts through our
-<a href="https://api.genome.ucsc.edu">API</a>, the track name is &quot;varaico&quot;. </p>
+<a href="https://api.genome.ucsc.edu">API</a>, the track names are &quot;varaico&quot; and &quot;varaicoSuppl&quot;. </p>
 
 <p>
-For automated download and analysis, the genome annotation is stored in a bigBed file that
+For automated download and analysis, the genome annotation is stored in bigBed files that
 can be downloaded from
 <a href="http://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/" target="_blank">our download server</a>.
-The file for this track is called <tt>varaico.bb</tt>. Individual
+The files for these tracks are called <tt>varaico.bb</tt> and <tt>varaicoSuppl.bb</tt>. Individual
 regions or the whole genome annotation can be obtained using our tool <tt>bigBedToBed</tt>,
 which can be compiled from the source code or downloaded as a precompiled
 binary for your system. </p>
@@ -102,5 +108,4 @@ Instructions for downloading source code and binaries can be found
 The tool
 can also be used to obtain only features within a given range, e.g.
 <br><br>
-<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaico.bb -chrom=chr21 -start=0 -end=10000000 stdout</tt></p>
-</p>
+<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaico.bb -chrom=chr21 -start=10000000 -end=20000000 stdout</tt></p>
