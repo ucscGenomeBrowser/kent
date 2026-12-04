@@ -645,6 +645,37 @@ if (!trackHubDatabase(db))
 jsonWriteListEnd(jw);
 }
 
+/* Longest search text written to the log, plus the terminating null */
+#define SEARCH_LOG_MAX 256
+
+static boolean searchLogOn()
+/* Return TRUE if hg.conf turns on logging of Find Tracks searches. */
+{
+return cfgOptionBooleanDefault("trackFinderSearchLog", FALSE);
+}
+
+static void logTrackFinderSearch(struct cartJson *cj, struct hash *paramHash)
+/* Write a Find Tracks search and its number of matching tracks to stderr. */
+{
+if (!searchLogOn())
+    return;
+char *search = cartJsonOptionalParam(paramHash, "search");
+char *count = cartJsonOptionalParam(paramHash, "count");
+if (isEmpty(search) || isEmpty(count))
+    return;
+unsigned matches = sqlUnsigned(count);
+char buf[SEARCH_LOG_MAX];
+safencpy(buf, sizeof(buf), search, min(strlen(search), sizeof(buf) - 1));
+char *s;
+for (s = buf; *s != 0; s++)
+    {
+    if ((unsigned char)*s < ' ' || *s == 0x7f)
+        *s = ' ';
+    }
+fprintf(stderr, "trackFinderSearch %s %s %u %s\n", cartUsualString(cj->cart, "db", "none"),
+        cartSessionId(cj->cart), matches, buf);
+}
+
 static void getTrackFinderData(struct cartJson *cj, struct hash *paramHash)
 /* Write the "trackFinderData" object for the db param, or the cart's db if there is no
  * db param.  Visibility, recent and related tracks, track sets and position are only
@@ -669,6 +700,7 @@ struct finderGroup *fgList = groupTracks(tdbList, grpList, superChildren);
 jsonWriteObjectStart(jw, "trackFinderData");
 jsonWriteString(jw, "db", db);
 jsonWriteBoolean(jw, "viewing", viewing);
+jsonWriteBoolean(jw, "logSearches", searchLogOn());
 
 jsonWriteListStart(jw, "groups");
 struct finderGroup *fg;
@@ -752,6 +784,7 @@ else
     {
     struct cartJson *cj = cartJsonNew(cart);
     cartJsonRegisterHandler(cj, "getTrackFinderData", getTrackFinderData);
+    cartJsonRegisterHandler(cj, "logTrackFinderSearch", logTrackFinderSearch);
     cartJsonExecute(cj);
     }
 errCatchFree(&errCatch);

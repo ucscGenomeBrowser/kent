@@ -8,6 +8,7 @@ var trackSearchFacets = (function() {
     const FACET_TOP_VALUES = 8;       // values shown before the "more" link
     const MIN_METADATA_TRACKS = 5;    // only show metadata keys present in this many tracks
     const SEARCH_DEBOUNCE_MS = 200;   // wait this long after the last keystroke to search
+    const SEARCH_LOG_MS = 2000;       // log a search once typing has stopped this long
 
     // Assemblies the finder can also search, by the assembly being viewed
     const BROWSE_DBS = {
@@ -59,6 +60,10 @@ var trackSearchFacets = (function() {
     let sessionId = "";
     // The first load of the dialog, while it runs
     let loadingPromise = null;
+    // Searches go to the server log when hg.conf trackFinderSearchLog is on
+    let logSearches = false;
+    let lastLoggedSearch = "";
+    let searchLogTimer = null;
 
     const rowKey = (db, track) => db + " " + track;
 
@@ -102,6 +107,8 @@ var trackSearchFacets = (function() {
             .then(function(resp) {
                 if (resp.error)
                     throw new Error(resp.error);
+                if (resp.trackFinderData.logSearches)
+                    logSearches = true;
                 return resp.trackFinderData;
             })
             .catch(function(err) {
@@ -1113,8 +1120,26 @@ var trackSearchFacets = (function() {
                 refreshGrouping();
                 dataTable.draw();
                 updateFacetCounts(facetList);
+                clearTimeout(searchLogTimer);
+                searchLogTimer = setTimeout(logSearch, SEARCH_LOG_MS);
             }, SEARCH_DEBOUNCE_MS);
         });
+    }
+
+    function logSearch() {
+        // Send the search text and its number of matching tracks to the server log
+        clearTimeout(searchLogTimer);
+        searchLogTimer = null;
+        if (!logSearches || !dataTable)
+            return;
+        var text = dataTable.search().trim();
+        if (!text || text === lastLoggedSearch)
+            return;
+        lastLoggedSearch = text;
+        var count = dataTable.rows({search: "applied"}).count();
+        var cmd = JSON.stringify({logTrackFinderSearch: {search: text, count: String(count)}});
+        var body = new URLSearchParams({hgsid: getHgsid(), cjCmd: cmd});
+        navigator.sendBeacon("../cgi-bin/hgTracks", body);
     }
 
     function pendingVisFor(row) {
@@ -1798,6 +1823,8 @@ var trackSearchFacets = (function() {
                 modal: true,
                 resizable: true,
                 closeOnEscape: true,
+                // Log a search made less than SEARCH_LOG_MS before closing
+                close: logSearch,
                 buttons: {
                     // On the Advanced Search tab, OK sends that tab's picks
                     // and reloads the page

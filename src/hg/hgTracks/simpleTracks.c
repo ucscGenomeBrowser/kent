@@ -3482,6 +3482,11 @@ safef(itemTypeLabelBuf, sizeof itemTypeLabelBuf, "%.64s",
     trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
 char *itemTypeLabel = htmlEncode(itemTypeLabelBuf);
 
+// form the lower-cased (unless acronym) label for the codon note
+char *lowerLabel = cloneString(itemTypeLabel);
+if (strlen(lowerLabel) > 1 && !isupper(lowerLabel[1]))
+    lowerLabel[0] = tolower(lowerLabel[0]);
+
 while (exon != NULL)
 /* Make a stupid list of exons separate from what's given. */
 /* It seems like lf->components isn't necessarily sorted. */
@@ -3670,13 +3675,13 @@ for (ref = exonList; TRUE; )
                                                 "c.%d-%d (p.%d)<br>",
                                                 itemTypeLabel, txCStart, txCStart+2, codon->txCodonIndex);
                                             dyStringPrintf(codonDy,
-                                                "<b>Note: </b>This item's sequence has "
+                                                "<b>Note: </b>This %s's sequence has "
                                                 "extra or missing bases compared to the genome "
-                                                "before this codon, so the genomic and item "
+                                                "before this codon, so the genomic and %s "
                                                 "codon numbers differ. "
                                                 "<a target=_blank "
                                                 "href=\"../FAQ/FAQgenes.html#txIndel\">"
-                                                "Help</a><br>");
+                                                "Help</a><br>", lowerLabel, lowerLabel);
                                             }
                                         if (!isEmpty(aaAbbr))
                                             {

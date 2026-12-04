@@ -115,39 +115,44 @@ if (sSelf->chrom != NULL)
     }
 else
     {
-    // Genome-wide query: break it into chrom-by-chrom queries.
-    if (self->queryChrom == NULL)
-	self->queryChrom = self->chromList;
-    else if (!self->doNextChunk)
-	self->queryChrom = self->queryChrom->next;
-    if (minChrom != NULL)
+    // Genome-wide query: break it into chrom-by-chrom queries.  When a chrom has no items
+    // at or after minEnd, go on to the next chrom: an empty list here looks like the end of
+    // all data to the caller.
+    do
 	{
-	// Skip chroms that precede minChrom
-	while (self->queryChrom != NULL && strcmp(self->queryChrom->name, minChrom) < 0)
-	    {
+	if (self->queryChrom == NULL)
+	    self->queryChrom = self->chromList;
+	else if (!self->doNextChunk)
 	    self->queryChrom = self->queryChrom->next;
-	    self->doNextChunk = FALSE;
-	    }
-	}
-    if (self->queryChrom == NULL)
-	{
-	self->eof = TRUE;
-	}
-    else
-	{
-	char *chrom = self->queryChrom->name;
-	int start = 0;
-	if (minChrom != NULL && sameString(chrom, minChrom))
-	    start = minEnd;
-	if (self->doNextChunk && start < self->nextChunkStart)
+	if (minChrom != NULL)
 	    {
-	    start = self->nextChunkStart;
+	    // Skip chroms that precede minChrom
+	    while (self->queryChrom != NULL && strcmp(self->queryChrom->name, minChrom) < 0)
+		{
+		self->queryChrom = self->queryChrom->next;
+		self->doNextChunk = FALSE;
+		}
 	    }
-	uint end = self->queryChrom->size;
-	self->intervalList = bigBedIntervalQuery(self->bbi, chrom, start, end,
-						 queryMaxItems, self->intervalQueryLm);
-	updateNextChunkState(self, queryMaxItems);
-	}
+	if (self->queryChrom == NULL)
+	    {
+	    self->eof = TRUE;
+	    }
+	else
+	    {
+	    char *chrom = self->queryChrom->name;
+	    int start = 0;
+	    if (minChrom != NULL && sameString(chrom, minChrom))
+		start = minEnd;
+	    if (self->doNextChunk && start < self->nextChunkStart)
+		{
+		start = self->nextChunkStart;
+		}
+	    uint end = self->queryChrom->size;
+	    self->intervalList = bigBedIntervalQuery(self->bbi, chrom, start, end,
+						     queryMaxItems, self->intervalQueryLm);
+	    updateNextChunkState(self, queryMaxItems);
+	    }
+	} while (self->intervalList == NULL && !self->eof);
     }
 self->nextInterval = self->intervalList;
 }
@@ -173,6 +178,8 @@ if (minChrom != NULL && sameString(chrom, minChrom))
 	asbbDoQuery(self, minChrom, minEnd);
     if (self->nextInterval == NULL)
 	return NULL;
+    // In a genome-wide query, that may have moved on to the next chrom.
+    chrom = sSelf->chrom ? sSelf->chrom : self->queryChrom->name;
     }
 int fieldCount = bigBedIntervalToRow(self->nextInterval, chrom,
 				     self->startBuf, self->endBuf,

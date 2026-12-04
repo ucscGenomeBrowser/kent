@@ -1027,6 +1027,15 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
         safencpy(pSeqWithX+pLen, sizeof(pSeqWithX)-pLen, "X", 1);
         pSeq = pSeqWithX;
         }
+    if (vpPep->end > strlen(pSeq))
+        {
+        // pSeq stops at the first stop codon, so it is shorter than the cds when the
+        // transcript's translation hits a stop before the variant (e.g. a cross-species
+        // alignment with a frameshift).  Don't read past its end.
+        vpPep->cantPredict = TRUE;
+        dnaSeqFree((struct dnaSeq **)&txTrans);
+        return vpPep;
+        }
     vpPep->txMismatch = !sameStringN(txTrans->dna, pSeq+vpPep->start,
                                      vpPep->end - vpPep->start);
     int startPadding = (startInCds - codonStartInCds);

@@ -45,7 +45,7 @@ autoScale group
 
     track singleCellSignalsPeaks_brainvar__gene_activity__bwpostnatal_nn
     parent singleCellSignalsPeaks off
-    priority 2100000
+    priority 2200000
     type bigWig 0.000000 3.358426
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/brainvar/gene-activity/hub/bw/postnatal/Postnatal_NN-TileSize-100-normMethod-ReadsInTSS-ArchR.bw
     maxHeightPixels 100:30:8
@@ -85,7 +85,7 @@ autoScale group
 
     track singleCellSignalsPeaks_brainvar__gene_activity__bwprenatal_nn
     parent singleCellSignalsPeaks off
-    priority 2100001
+    priority 2200001
     type bigWig 0.000000 4.234046
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/brainvar/gene-activity/hub/bw/prenatal/Prenatal_NN-TileSize-100-normMethod-ReadsInTSS-ArchR.bw
     maxHeightPixels 100:30:8
@@ -299,6 +299,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/AstroOligo.bb
     color 0,158,115
+    visibility dense
     shortLabel oligo enhPk AstroOligo
     longLabel Astrocytes and oligodendrocytes, enhancer peaks (AstroOligo) (Cortex ATAC)
 
@@ -308,6 +309,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/AstroOligo_Enhancerpeaks.bb
     color 0,158,115
+    visibility dense
     shortLabel AstroOligo
     longLabel Astrocytes and oligodendrocytes, enhancer peaks (AstroOligo_Enhancerpeaks) (Cortex ATAC)
 
@@ -317,6 +319,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/dlEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu enhPk DlEN
     longLabel Excitatory neuron, enhancer peaks (dlEN) (Cortex ATAC)
 
@@ -326,6 +329,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/dlEN_Enhancerpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc DlEN Enhancerpeaks
     longLabel Excitatory neuron, enhancer peaks (dlEN_Enhancerpeaks) (Cortex ATAC)
 
@@ -335,6 +339,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/earlyEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu enhPk EarlyEN
     longLabel Excitatory neuron, enhancer peaks (earlyEN) (Cortex ATAC)
 
@@ -344,6 +349,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/earlyEN_Enhancerpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel EarlyEN Enhancerpeaks
     longLabel Excitatory neuron, enhancer peaks (earlyEN_Enhancerpeaks) (Cortex ATAC)
 
@@ -353,6 +359,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/EndoMural.bb
     color 136,204,238
+    visibility dense
     shortLabel mural enhPk EndoMural
     longLabel Endothelial and mural, enhancer peaks (EndoMural) (Cortex ATAC)
 
@@ -362,6 +369,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/EndoMural_Enhancerpeaks.bb
     color 136,204,238
+    visibility dense
     shortLabel EndoMural
     longLabel Endothelial and mural, enhancer peaks (EndoMural_Enhancerpeaks) (Cortex ATAC)
 
@@ -371,6 +379,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IN_CGE.bb
     color 213,94,0
+    visibility dense
     shortLabel enhPk IN CGE
     longLabel Interneuron, enhancer peaks (IN_CGE) (Cortex ATAC)
 
@@ -380,6 +389,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IN_CGE_Enhancerpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN CGE Enhancerpeaks
     longLabel Interneuron, enhancer peaks (IN_CGE_Enhancerpeaks) (Cortex ATAC)
 
@@ -389,6 +399,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IN_MGE.bb
     color 213,94,0
+    visibility dense
     shortLabel enhPk IN MGE
     longLabel Interneuron, enhancer peaks (IN_MGE) (Cortex ATAC)
 
@@ -398,6 +409,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IN_MGE_Enhancerpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN MGE Enhancerpeaks
     longLabel Interneuron, enhancer peaks (IN_MGE_Enhancerpeaks) (Cortex ATAC)
 
@@ -407,6 +419,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IPC.bb
     color 51,34,136
+    visibility dense
     shortLabel Interm prog enhPk IPC
     longLabel Intermediate progenitor, enhancer peaks (IPC) (Cortex ATAC)
 
@@ -416,6 +429,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/IPC_Enhancerpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Inte IPC Enhancerpeaks
     longLabel Intermediate progenitor, enhancer peaks (IPC_Enhancerpeaks) (Cortex ATAC)
 
@@ -425,6 +439,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/Microglia.bb
     color 0,0,0
+    visibility dense
     shortLabel enhPk Microglia
     longLabel Microglia, enhancer peaks (Microglia) (Cortex ATAC)
 
@@ -434,6 +449,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/Microglia_Enhancerpeaks.bb
     color 0,0,0
+    visibility dense
     shortLabel Microglia
     longLabel Microglia, enhancer peaks (Microglia_Enhancerpeaks) (Cortex ATAC)
 
@@ -443,6 +459,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/RG.bb
     color 51,34,136
+    visibility dense
     shortLabel Radial glia enhPk RG
     longLabel Radial glia, enhancer peaks (RG) (Cortex ATAC)
 
@@ -452,6 +469,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/RG_Enhancerpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Radia RG Enhancerpeaks
     longLabel Radial glia, enhancer peaks (RG_Enhancerpeaks) (Cortex ATAC)
 
@@ -461,6 +479,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/ulEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu enhPk UlEN
     longLabel Excitatory neuron, enhancer peaks (ulEN) (Cortex ATAC)
 
@@ -470,6 +489,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Enhancerpeaks/ulEN_Enhancerpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc UlEN Enhancerpeaks
     longLabel Excitatory neuron, enhancer peaks (ulEN_Enhancerpeaks) (Cortex ATAC)
 
@@ -479,6 +499,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/AstroOligo.bb
     color 0,158,115
+    visibility dense
     shortLabel oligo MACS AstroOligo
     longLabel Astrocytes and oligodendrocytes, MACS peaks (AstroOligo) (Cortex ATAC)
 
@@ -488,6 +509,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/AstroOligo_MACSpeaks.bb
     color 0,158,115
+    visibility dense
     shortLabel AstroOligo MACSpeaks
     longLabel Astrocytes and oligodendrocytes, MACS peaks (AstroOligo_MACSpeaks) (Cortex ATAC)
 
@@ -497,6 +519,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/dlEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Excitatory DlEN
     longLabel Excitatory neuron, MACS peaks (dlEN) (Cortex ATAC)
 
@@ -506,6 +529,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/dlEN_MACSpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Excitat DlEN MACSpeaks
     longLabel Excitatory neuron, MACS peaks (dlEN_MACSpeaks) (Cortex ATAC)
 
@@ -515,6 +539,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/earlyEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Excitatory EarlyEN
     longLabel Excitatory neuron, MACS peaks (earlyEN) (Cortex ATAC)
 
@@ -524,6 +549,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/earlyEN_MACSpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Exci EarlyEN MACSpeaks
     longLabel Excitatory neuron, MACS peaks (earlyEN_MACSpeaks) (Cortex ATAC)
 
@@ -533,6 +559,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/EndoMural.bb
     color 136,204,238
+    visibility dense
     shortLabel mural MACS EndoMural
     longLabel Endothelial and mural, MACS peaks (EndoMural) (Cortex ATAC)
 
@@ -542,6 +569,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/EndoMural_MACSpeaks.bb
     color 136,204,238
+    visibility dense
     shortLabel mu EndoMural MACSpeaks
     longLabel Endothelial and mural, MACS peaks (EndoMural_MACSpeaks) (Cortex ATAC)
 
@@ -551,6 +579,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IN_CGE.bb
     color 213,94,0
+    visibility dense
     shortLabel MACS IN CGE
     longLabel Interneuron, MACS peaks (IN_CGE) (Cortex ATAC)
 
@@ -560,6 +589,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IN_CGE_MACSpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN CGE MACSpeaks
     longLabel Interneuron, MACS peaks (IN_CGE_MACSpeaks) (Cortex ATAC)
 
@@ -569,6 +599,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IN_MGE.bb
     color 213,94,0
+    visibility dense
     shortLabel MACS IN MGE
     longLabel Interneuron, MACS peaks (IN_MGE) (Cortex ATAC)
 
@@ -578,6 +609,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IN_MGE_MACSpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN MGE MACSpeaks
     longLabel Interneuron, MACS peaks (IN_MGE_MACSpeaks) (Cortex ATAC)
 
@@ -587,6 +619,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/Insula.bb
     color 86,180,233
+    visibility dense
     shortLabel neurons MACS Insula
     longLabel Insular neurons, MACS peaks (Insula) (Cortex ATAC)
 
@@ -596,6 +629,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/Insula_MACSpeaks.bb
     color 86,180,233
+    visibility dense
     shortLabel neuro Insula MACSpeaks
     longLabel Insular neurons, MACS peaks (Insula_MACSpeaks) (Cortex ATAC)
 
@@ -605,6 +639,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IPC.bb
     color 51,34,136
+    visibility dense
     shortLabel Interm progenitor IPC
     longLabel Intermediate progenitor, MACS peaks (IPC) (Cortex ATAC)
 
@@ -614,6 +649,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/IPC_MACSpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Interm IPC MACSpeaks
     longLabel Intermediate progenitor, MACS peaks (IPC_MACSpeaks) (Cortex ATAC)
 
@@ -623,6 +659,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/MGE.bb
     color 51,34,136
+    visibility dense
     shortLabel progenitors MACS MGE
     longLabel MGE progenitors, MACS peaks (MGE) (Cortex ATAC)
 
@@ -632,6 +669,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/MGE_MACSpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel progenit MGE MACSpeaks
     longLabel MGE progenitors, MACS peaks (MGE_MACSpeaks) (Cortex ATAC)
 
@@ -641,6 +679,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/Microglia.bb
     color 0,0,0
+    visibility dense
     shortLabel MACS Microglia
     longLabel Microglia, MACS peaks (Microglia) (Cortex ATAC)
 
@@ -650,6 +689,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/Microglia_MACSpeaks.bb
     color 0,0,0
+    visibility dense
     shortLabel Microglia MACSpeaks
     longLabel Microglia, MACS peaks (Microglia_MACSpeaks) (Cortex ATAC)
 
@@ -659,6 +699,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/RG.bb
     color 51,34,136
+    visibility dense
     shortLabel Radial glia MACS RG
     longLabel Radial glia, MACS peaks (RG) (Cortex ATAC)
 
@@ -668,6 +709,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/RG_MACSpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Radial RG MACSpeaks
     longLabel Radial glia, MACS peaks (RG_MACSpeaks) (Cortex ATAC)
 
@@ -677,6 +719,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/ulEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Excitatory UlEN
     longLabel Excitatory neuron, MACS peaks (ulEN) (Cortex ATAC)
 
@@ -686,15 +729,17 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/MACSpeaks/ulEN_MACSpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Excitat UlEN MACSpeaks
     longLabel Excitatory neuron, MACS peaks (ulEN_MACSpeaks) (Cortex ATAC)
 
     track singleCellSignalsPeaks_cortex_atac__peaks
     parent singleCellSignalsPeaks off
-    priority 2100002
+    priority 2100000
     type bigBed
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/peaks.bb
-    color 153,153,153
+    color 72,72,72
+    visibility dense
     shortLabel All cell types pk
     longLabel All cell types, peaks (Cortex ATAC)
 
@@ -824,6 +869,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/AstroOligo.bb
     color 0,158,115
+    visibility dense
     shortLabel oligo AstroOligo
     longLabel Astrocytes and oligodendrocytes, cell-type-specific peaks (AstroOligo) (Cortex ATAC)
 
@@ -833,6 +879,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/AstroOligo_Specificpeaks.bb
     color 0,158,115
+    visibility dense
     shortLabel AstroOligo
     longLabel Astrocytes and oligodendrocytes, cell-type-specific peaks (AstroOligo_Specificpeaks) (Cortex ATAC)
 
@@ -842,6 +889,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/dlEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu specPk DlEN
     longLabel Excitatory neuron, cell-type-specific peaks (dlEN) (Cortex ATAC)
 
@@ -851,6 +899,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/dlEN_Specificpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc DlEN Specificpeaks
     longLabel Excitatory neuron, cell-type-specific peaks (dlEN_Specificpeaks) (Cortex ATAC)
 
@@ -860,6 +909,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/earlyEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu specPk EarlyEN
     longLabel Excitatory neuron, cell-type-specific peaks (earlyEN) (Cortex ATAC)
 
@@ -869,6 +919,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/earlyEN_Specificpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel EarlyEN Specificpeaks
     longLabel Excitatory neuron, cell-type-specific peaks (earlyEN_Specificpeaks) (Cortex ATAC)
 
@@ -878,6 +929,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/EndoMural.bb
     color 136,204,238
+    visibility dense
     shortLabel mural specPk EndoMural
     longLabel Endothelial and mural, cell-type-specific peaks (EndoMural) (Cortex ATAC)
 
@@ -887,6 +939,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/EndoMural_Specificpeaks.bb
     color 136,204,238
+    visibility dense
     shortLabel EndoMural
     longLabel Endothelial and mural, cell-type-specific peaks (EndoMural_Specificpeaks) (Cortex ATAC)
 
@@ -896,6 +949,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IN_CGE.bb
     color 213,94,0
+    visibility dense
     shortLabel specPk IN CGE
     longLabel Interneuron, cell-type-specific peaks (IN_CGE) (Cortex ATAC)
 
@@ -905,6 +959,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IN_CGE_Specificpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN CGE Specificpeaks
     longLabel Interneuron, cell-type-specific peaks (IN_CGE_Specificpeaks) (Cortex ATAC)
 
@@ -914,6 +969,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IN_MGE.bb
     color 213,94,0
+    visibility dense
     shortLabel specPk IN MGE
     longLabel Interneuron, cell-type-specific peaks (IN_MGE) (Cortex ATAC)
 
@@ -923,6 +979,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IN_MGE_Specificpeaks.bb
     color 213,94,0
+    visibility dense
     shortLabel IN MGE Specificpeaks
     longLabel Interneuron, cell-type-specific peaks (IN_MGE_Specificpeaks) (Cortex ATAC)
 
@@ -932,6 +989,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/Insula.bb
     color 86,180,233
+    visibility dense
     shortLabel neurons specPk Insula
     longLabel Insular neurons, cell-type-specific peaks (Insula) (Cortex ATAC)
 
@@ -941,6 +999,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/Insula_Specificpeaks.bb
     color 86,180,233
+    visibility dense
     shortLabel Insula Specificpeaks
     longLabel Insular neurons, cell-type-specific peaks (Insula_Specificpeaks) (Cortex ATAC)
 
@@ -950,6 +1009,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IPC.bb
     color 51,34,136
+    visibility dense
     shortLabel Interm prog specPk IPC
     longLabel Intermediate progenitor, cell-type-specific peaks (IPC) (Cortex ATAC)
 
@@ -959,6 +1019,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/IPC_Specificpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Inte IPC Specificpeaks
     longLabel Intermediate progenitor, cell-type-specific peaks (IPC_Specificpeaks) (Cortex ATAC)
 
@@ -968,6 +1029,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/MGE.bb
     color 51,34,136
+    visibility dense
     shortLabel progenitors specPk MGE
     longLabel MGE progenitors, cell-type-specific peaks (MGE) (Cortex ATAC)
 
@@ -977,6 +1039,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/MGE_Specificpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel prog MGE Specificpeaks
     longLabel MGE progenitors, cell-type-specific peaks (MGE_Specificpeaks) (Cortex ATAC)
 
@@ -986,6 +1049,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/Microglia.bb
     color 0,0,0
+    visibility dense
     shortLabel specPk Microglia
     longLabel Microglia, cell-type-specific peaks (Microglia) (Cortex ATAC)
 
@@ -995,6 +1059,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/Microglia_Specificpeaks.bb
     color 0,0,0
+    visibility dense
     shortLabel Microglia
     longLabel Microglia, cell-type-specific peaks (Microglia_Specificpeaks) (Cortex ATAC)
 
@@ -1004,6 +1069,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/RG.bb
     color 51,34,136
+    visibility dense
     shortLabel Radial glia specPk RG
     longLabel Radial glia, cell-type-specific peaks (RG) (Cortex ATAC)
 
@@ -1013,6 +1079,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/RG_Specificpeaks.bb
     color 51,34,136
+    visibility dense
     shortLabel Radia RG Specificpeaks
     longLabel Radial glia, cell-type-specific peaks (RG_Specificpeaks) (Cortex ATAC)
 
@@ -1022,6 +1089,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/ulEN.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc neu specPk UlEN
     longLabel Excitatory neuron, cell-type-specific peaks (ulEN) (Cortex ATAC)
 
@@ -1031,6 +1099,7 @@ autoScale group
     type bigBed 4
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/cortex-atac/hub/Specificpeaks/ulEN_Specificpeaks.bb
     color 0,114,178
+    visibility dense
     shortLabel Exc UlEN Specificpeaks
     longLabel Excitatory neuron, cell-type-specific peaks (ulEN_Specificpeaks) (Cortex ATAC)
 
@@ -1050,6 +1119,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/A_Cardiomyocyte.sorted.narrowPeak.bb
     color 170,68,0
+    visibility dense
     shortLabel CM pk A Cardiomyocyte
     longLabel Atrial cardiomyocyte, heart, peaks (A_Cardiomyocyte) (Human Enhancer Atlas)
 
@@ -1069,6 +1139,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Acinar.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic pk Acinar
     longLabel Pancreatic acinar, peaks (Acinar) (Human Enhancer Atlas)
 
@@ -1088,6 +1159,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Adipocyte.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Adipocyte pk
     longLabel Adipocyte, peaks (Human Enhancer Atlas)
 
@@ -1107,6 +1179,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Airway_Goblet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Airway goblet pk
     longLabel Airway goblet, esophagus, peaks (Human Enhancer Atlas)
 
@@ -1126,6 +1199,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alpha_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic pk Alpha 1
     longLabel Pancreatic alpha, pancreas, peaks (Alpha_1) (Human Enhancer Atlas)
 
@@ -1145,6 +1219,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alpha_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic pk Alpha 2
     longLabel Pancreatic alpha, pancreas, peaks (Alpha_2) (Human Enhancer Atlas)
 
@@ -1164,6 +1239,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alveolar_Cap_Endo.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel cell Alveolar Cap Endo
     longLabel Endothelial cell, peaks (Alveolar_Cap_Endo) (Human Enhancer Atlas)
 
@@ -1183,6 +1259,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alveolar_Type_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Alveolar type 1 pk
     longLabel Alveolar type 1, peaks (Human Enhancer Atlas)
 
@@ -1212,6 +1289,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alveolar_Type_2_(Immune).sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Alveolar Type 2
     longLabel Alveolar type 2, peaks (Alveolar_Type_2_(Immune)) (Human Enhancer Atlas)
 
@@ -1221,6 +1299,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Alveolar_Type_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Alveolar Type 2
     longLabel Alveolar type 2, peaks (Alveolar_Type_2) (Human Enhancer Atlas)
 
@@ -1240,6 +1319,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Astrocyte_1.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Astrocyte 1
     longLabel Astrocyte, peaks (Astrocyte_1) (Human Enhancer Atlas)
 
@@ -1259,6 +1339,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Astrocyte_2.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Astrocyte 2
     longLabel Astrocyte, peaks (Astrocyte_2) (Human Enhancer Atlas)
 
@@ -1278,6 +1359,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/BBB_Endothelial.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel cell BBB Endothelial
     longLabel Endothelial cell, peaks (BBB_Endothelial) (Human Enhancer Atlas)
 
@@ -1297,6 +1379,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Beta_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic pk Beta 1
     longLabel Pancreatic beta, pancreas, peaks (Beta_1) (Human Enhancer Atlas)
 
@@ -1316,6 +1399,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Beta_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic pk Beta 2
     longLabel Pancreatic beta, pancreas, peaks (Beta_2) (Human Enhancer Atlas)
 
@@ -1335,6 +1419,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cardiac_Fibroblast.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Cardiac Fibroblast
     longLabel Cardiac fibroblast, peaks (Cardiac_Fibroblast) (Human Enhancer Atlas)
 
@@ -1354,6 +1439,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cardiac_Pericyte_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Cardiac Pericyte 1
     longLabel Cardiac pericyte, peaks (Cardiac_Pericyte_1) (Human Enhancer Atlas)
 
@@ -1373,6 +1459,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cardiac_Pericyte_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Cardiac Pericyte 2
     longLabel Cardiac pericyte, peaks (Cardiac_Pericyte_2) (Human Enhancer Atlas)
 
@@ -1392,6 +1479,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cardiac_Pericyte_3.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Cardiac Pericyte 3
     longLabel Cardiac pericyte, peaks (Cardiac_Pericyte_3) (Human Enhancer Atlas)
 
@@ -1411,6 +1499,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cardiac_Pericyte_4.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Cardiac Pericyte 4
     longLabel Cardiac pericyte, peaks (Cardiac_Pericyte_4) (Human Enhancer Atlas)
 
@@ -1430,6 +1519,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Chief.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Chief pk
     longLabel Chief, peaks (Human Enhancer Atlas)
 
@@ -1449,6 +1539,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cilliated.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Ciliated cell pk
     longLabel Ciliated cell, lung, peaks (Human Enhancer Atlas)
 
@@ -1468,6 +1559,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Club.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Club pk
     longLabel Club, peaks (Human Enhancer Atlas)
 
@@ -1487,6 +1579,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Colon_Epithelial_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel cel Colon Epithelial 1
     longLabel Epithelial cell, peaks (Colon_Epithelial_1) (Human Enhancer Atlas)
 
@@ -1506,6 +1599,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Colon_Epithelial_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel cel Colon Epithelial 2
     longLabel Epithelial cell, peaks (Colon_Epithelial_2) (Human Enhancer Atlas)
 
@@ -1525,6 +1619,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Colon_Epithelial_3.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel cel Colon Epithelial 3
     longLabel Epithelial cell, peaks (Colon_Epithelial_3) (Human Enhancer Atlas)
 
@@ -1544,6 +1639,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Colon_Goblet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Colonic goblet pk
     longLabel Colonic goblet, peaks (Human Enhancer Atlas)
 
@@ -1563,6 +1659,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Cortical_Epithelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Cortical epi-like pk
     longLabel Cortical epithelial-like, adrenal, peaks (Human Enhancer Atlas)
 
@@ -1582,6 +1679,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Delta+Gamma.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Panc Delta;Gamma pk
     longLabel Pancreatic Delta;Gamma, peaks (Human Enhancer Atlas)
 
@@ -1601,6 +1699,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Ductal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Ductal cell pk
     longLabel Ductal cell, peaks (Human Enhancer Atlas)
 
@@ -1620,6 +1719,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endocardial.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel pk Endocardial
     longLabel Endocardial, peaks (Endocardial) (Human Enhancer Atlas)
 
@@ -1639,6 +1739,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endothelial_Exocrine.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Endothelial Exocrine
     longLabel Endothelial cell, peaks (Endothelial_Exocrine) (Human Enhancer Atlas)
 
@@ -1658,6 +1759,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endothelial_General_1.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Endothelial General 1
     longLabel Endothelial cell, peaks (Endothelial_General_1) (Human Enhancer Atlas)
 
@@ -1677,6 +1779,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endothelial_General_2.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Endothelial General 2
     longLabel Endothelial cell, peaks (Endothelial_General_2) (Human Enhancer Atlas)
 
@@ -1696,6 +1799,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endothelial_General_3.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Endothelial General 3
     longLabel Endothelial cell, peaks (Endothelial_General_3) (Human Enhancer Atlas)
 
@@ -1715,6 +1819,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Endothelial_Myocardial.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Endothelial Myocardial
     longLabel Endothelial cell, peaks (Endothelial_Myocardial) (Human Enhancer Atlas)
 
@@ -1734,6 +1839,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Enteric_Neuron.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel CNS;Enteric neuron pk
     longLabel CNS;Enteric neuron, peaks (Human Enhancer Atlas)
 
@@ -1753,6 +1859,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Enterochromaffin.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Enterochromaffin pk
     longLabel Enterochromaffin, peaks (Human Enhancer Atlas)
 
@@ -1772,6 +1879,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Enterocyte.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel SI enterocyte pk
     longLabel Small intestinal enterocyte, peaks (Human Enhancer Atlas)
 
@@ -1791,6 +1899,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Esophageal_Epithelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Esophageal Epithelial
     longLabel Epithelial cell, peaks (Esophageal_Epithelial) (Human Enhancer Atlas)
 
@@ -1810,6 +1919,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fasciculata.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel ZF cortical pk
     longLabel Zona fasciculata cortical, adrenal, peaks (Human Enhancer Atlas)
 
@@ -1829,6 +1939,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_Epithelial.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro Epithelial
     longLabel Fibroblast, peaks (Fibro_Epithelial) (Human Enhancer Atlas)
 
@@ -1848,6 +1959,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_General.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro General
     longLabel Fibroblast, peaks (Fibro_General) (Human Enhancer Atlas)
 
@@ -1867,6 +1979,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_GI.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro GI
     longLabel Fibroblast, peaks (Fibro_GI) (Human Enhancer Atlas)
 
@@ -1886,6 +1999,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_Liver_Adrenal.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro Liver Adrenal
     longLabel Fibroblast, peaks (Fibro_Liver_Adrenal) (Human Enhancer Atlas)
 
@@ -1905,6 +2019,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_Muscle.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro Muscle
     longLabel Fibroblast, peaks (Fibro_Muscle) (Human Enhancer Atlas)
 
@@ -1924,6 +2039,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Fibro_Nerve.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fibro Nerve
     longLabel Fibroblast, peaks (Fibro_Nerve) (Human Enhancer Atlas)
 
@@ -1943,6 +2059,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Follicular.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Thyroid follicular pk
     longLabel Thyroid follicular, peaks (Human Enhancer Atlas)
 
@@ -1962,6 +2079,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Foveolar.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Foveolar pk
     longLabel Foveolar, peaks (Human Enhancer Atlas)
 
@@ -1981,6 +2099,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/GABA_1.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel neuron pk GABA 1
     longLabel GABAergic neuron, peaks (GABA_1) (Human Enhancer Atlas)
 
@@ -2000,6 +2119,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/GABA_2.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel neuron pk GABA 2
     longLabel GABAergic neuron, peaks (GABA_2) (Human Enhancer Atlas)
 
@@ -2019,6 +2139,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Gastric_Neuroendocrine.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Gastric neuroend pk
     longLabel Gastric neuroendocrine, peaks (Human Enhancer Atlas)
 
@@ -2038,6 +2159,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Glomerulosa.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel ZG cortical pk
     longLabel Zona glomerulosa cortical, adrenal, peaks (Human Enhancer Atlas)
 
@@ -2057,6 +2179,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Glutamatergic_1.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel neu pk Glutamatergic 1
     longLabel Glutamatergic neuron, peaks (Glutamatergic_1) (Human Enhancer Atlas)
 
@@ -2076,6 +2199,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Glutamatergic_2.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel neu pk Glutamatergic 2
     longLabel Glutamatergic neuron, peaks (Glutamatergic_2) (Human Enhancer Atlas)
 
@@ -2095,6 +2219,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Hepatocyte.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Hepatocyte pk
     longLabel Hepatocyte, peaks (Human Enhancer Atlas)
 
@@ -2114,6 +2239,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Keratinocyte_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Keratinocyte 1
     longLabel Keratinocyte, peaks (Keratinocyte_1) (Human Enhancer Atlas)
 
@@ -2133,6 +2259,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Keratinocyte_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Keratinocyte 2
     longLabel Keratinocyte, peaks (Keratinocyte_2) (Human Enhancer Atlas)
 
@@ -2152,6 +2279,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Luteal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Luteal cell pk
     longLabel Luteal cell, peaks (Human Enhancer Atlas)
 
@@ -2171,6 +2299,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Lymphatic.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel endo pk Lymphatic
     longLabel Lymphatic endothelial, peaks (Lymphatic) (Human Enhancer Atlas)
 
@@ -2190,6 +2319,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Macrophage_Gen_or_Alv.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Macrophage Gen or Alv
     longLabel Macrophage, peaks (Macrophage_Gen_or_Alv) (Human Enhancer Atlas)
 
@@ -2209,6 +2339,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Macrophage_General.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel pk Macrophage General
     longLabel Macrophage, peaks (Macrophage_General) (Human Enhancer Atlas)
 
@@ -2228,6 +2359,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mammary_Basal_Epi.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel cell Mammary Basal Epi
     longLabel Epithelial cell, peaks (Mammary_Basal_Epi) (Human Enhancer Atlas)
 
@@ -2247,6 +2379,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mammary_Epithelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel cel Mammary Epithelial
     longLabel Epithelial cell, peaks (Mammary_Epithelial) (Human Enhancer Atlas)
 
@@ -2266,6 +2399,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mammary_Luminal_Epi_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Mammary Luminal Epi 1
     longLabel Epithelial cell, peaks (Mammary_Luminal_Epi_1) (Human Enhancer Atlas)
 
@@ -2285,6 +2419,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mammary_Luminal_Epi_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Mammary Luminal Epi 2
     longLabel Epithelial cell, peaks (Mammary_Luminal_Epi_2) (Human Enhancer Atlas)
 
@@ -2304,12 +2439,13 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mast.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Mast pk
     longLabel Mast, peaks (Human Enhancer Atlas)
 
     track singleCellSignalsPeaks_human_enhancer_atlas__adult_melanocyte
     parent singleCellSignalsPeaks off
-    priority 2100003
+    priority 2200002
     type bigWig 1.379071 532.321594
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bw/adult/Melanocyte.bw
     maxHeightPixels 100:30:8
@@ -2319,10 +2455,11 @@ autoScale group
 
     track singleCellSignalsPeaks_human_enhancer_atlas__adult_melanocyte_sorted_narrowpeak
     parent singleCellSignalsPeaks off
-    priority 2100004
+    priority 2200003
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Melanocyte.sorted.narrowPeak.bb
     color 153,153,153
+    visibility dense
     shortLabel Melanocyte pk
     longLabel Melanocyte, peaks (Human Enhancer Atlas)
 
@@ -2342,6 +2479,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Memory_B.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Memory B pk
     longLabel Memory B, peaks (Human Enhancer Atlas)
 
@@ -2361,6 +2499,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Mesothelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Mesothelial
     longLabel Mesothelial, peaks (Mesothelial) (Human Enhancer Atlas)
 
@@ -2380,6 +2519,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Microglia.sorted.narrowPeak.bb
     color 0,0,0
+    visibility dense
     shortLabel Microglia pk
     longLabel Microglia, peaks (Human Enhancer Atlas)
 
@@ -2399,6 +2539,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Myoepithelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Myoepithelial pk
     longLabel Myoepithelial, peaks (Human Enhancer Atlas)
 
@@ -2418,6 +2559,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Naive_T.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Naive T pk
     longLabel Naive T, peaks (Human Enhancer Atlas)
 
@@ -2437,6 +2579,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Natural_Killer_T.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Natural killer T pk
     longLabel Natural killer T, peaks (Human Enhancer Atlas)
 
@@ -2456,6 +2599,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Nerve_Stromal.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Periph nerve strom pk
     longLabel Peripheral nerve stromal, peaks (Human Enhancer Atlas)
 
@@ -2475,6 +2619,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Oligo_Precursor.sorted.narrowPeak.bb
     color 240,228,66
+    visibility dense
     shortLabel OPC Oligo Precursor
     longLabel Oligodendrocyte precursor cell, peaks (Oligo_Precursor) (Human Enhancer Atlas)
 
@@ -2494,6 +2639,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Oligodendrocyte.sorted.narrowPeak.bb
     color 204,121,167
+    visibility dense
     shortLabel Oligodendrocyte pk
     longLabel Oligodendrocyte, peaks (Human Enhancer Atlas)
 
@@ -2513,6 +2659,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Paneth.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Paneth pk
     longLabel Paneth, peaks (Human Enhancer Atlas)
 
@@ -2532,6 +2679,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Parietal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Parietal pk
     longLabel Parietal, stomach, peaks (Human Enhancer Atlas)
 
@@ -2551,6 +2699,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Pericyte_General_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Pericyte General 1
     longLabel Pericyte, peaks (Pericyte_General_1) (Human Enhancer Atlas)
 
@@ -2570,6 +2719,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Pericyte_General_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Pericyte General 2
     longLabel Pericyte, peaks (Pericyte_General_2) (Human Enhancer Atlas)
 
@@ -2589,6 +2739,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Pericyte_General_3.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Pericyte General 3
     longLabel Pericyte, peaks (Pericyte_General_3) (Human Enhancer Atlas)
 
@@ -2608,6 +2759,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Pericyte_General_4.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Pericyte General 4
     longLabel Pericyte, peaks (Pericyte_General_4) (Human Enhancer Atlas)
 
@@ -2627,6 +2779,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Pericyte_Muscularis.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Pericyte Muscularis
     longLabel Pericyte, peaks (Pericyte_Muscularis) (Human Enhancer Atlas)
 
@@ -2646,6 +2799,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Plasma_B.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Plasma pk
     longLabel Plasma, peaks (Human Enhancer Atlas)
 
@@ -2665,12 +2819,13 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Satellite.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel pk Satellite
     longLabel Satellite, peaks (Satellite) (Human Enhancer Atlas)
 
     track singleCellSignalsPeaks_human_enhancer_atlas__adult_schwann_general
     parent singleCellSignalsPeaks off
-    priority 2100005
+    priority 2200004
     type bigWig 0.148828 409.128387
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bw/adult/Schwann_General.bw
     maxHeightPixels 100:30:8
@@ -2680,10 +2835,11 @@ autoScale group
 
     track singleCellSignalsPeaks_human_enhancer_atlas__adult_schwann_general_sorted_narrowpeak
     parent singleCellSignalsPeaks off
-    priority 2100006
+    priority 2200005
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Schwann_General.sorted.narrowPeak.bb
     color 153,153,153
+    visibility dense
     shortLabel Schwann cell pk
     longLabel Schwann cell, peaks (Human Enhancer Atlas)
 
@@ -2703,6 +2859,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/SI_Goblet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel SI goblet pk
     longLabel Small intestinal goblet, peaks (Human Enhancer Atlas)
 
@@ -2722,6 +2879,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Skin_Basal_Epidermal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Basal epidermal pk
     longLabel Basal epidermal, peaks (Human Enhancer Atlas)
 
@@ -2741,6 +2899,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Skin_Eccrine_Epidermal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Eccrine epidermal pk
     longLabel Eccrine epidermal, peaks (Human Enhancer Atlas)
 
@@ -2760,6 +2919,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Skin_Granular_Epidermal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Granular epidermal pk
     longLabel Granular epidermal, peaks (Human Enhancer Atlas)
 
@@ -2779,6 +2939,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Colon_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms Colon 1
     longLabel Smooth muscle, peaks (Sm_Ms_Colon_1) (Human Enhancer Atlas)
 
@@ -2798,6 +2959,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Colon_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms Colon 2
     longLabel Smooth muscle, peaks (Sm_Ms_Colon_2) (Human Enhancer Atlas)
 
@@ -2817,6 +2979,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_GE_junction.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel musc Sm Ms GE junction
     longLabel Smooth muscle, peaks (Sm_Ms_GE_junction) (Human Enhancer Atlas)
 
@@ -2836,6 +2999,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_General.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms General
     longLabel Smooth muscle, peaks (Sm_Ms_General) (Human Enhancer Atlas)
 
@@ -2855,6 +3019,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_GI.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle pk Sm Ms GI
     longLabel Smooth muscle, peaks (Sm_Ms_GI) (Human Enhancer Atlas)
 
@@ -2874,6 +3039,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Mucosal.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms Mucosal
     longLabel Smooth muscle, peaks (Sm_Ms_Mucosal) (Human Enhancer Atlas)
 
@@ -2893,6 +3059,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Muscularis_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Sm Ms Muscularis 1
     longLabel Smooth muscle, peaks (Sm_Ms_Muscularis_1) (Human Enhancer Atlas)
 
@@ -2912,6 +3079,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Muscularis_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Sm Ms Muscularis 2
     longLabel Smooth muscle, peaks (Sm_Ms_Muscularis_2) (Human Enhancer Atlas)
 
@@ -2931,6 +3099,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Muscularis_3.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Sm Ms Muscularis 3
     longLabel Smooth muscle, peaks (Sm_Ms_Muscularis_3) (Human Enhancer Atlas)
 
@@ -2950,6 +3119,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Uterine.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms Uterine
     longLabel Smooth muscle, peaks (Sm_Ms_Uterine) (Human Enhancer Atlas)
 
@@ -2969,6 +3139,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Sm_Ms_Vaginal.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel muscle Sm Ms Vaginal
     longLabel Smooth muscle, peaks (Sm_Ms_Vaginal) (Human Enhancer Atlas)
 
@@ -2988,6 +3159,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/T_Lymphocyte_1_(CD8+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel T Lymphocyte 1 (CD8+)
     longLabel T lymphocyte, peaks (T_Lymphocyte_1_(CD8+)) (Human Enhancer Atlas)
 
@@ -3007,6 +3179,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/T_lymphocyte_2_(CD4+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel T lymphocyte 2 (CD4+)
     longLabel T lymphocyte, peaks (T_lymphocyte_2_(CD4+)) (Human Enhancer Atlas)
 
@@ -3026,6 +3199,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Transitional_Cortical.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel TZ cortical pk
     longLabel Transitional zone cortical, adrenal, peaks (Human Enhancer Atlas)
 
@@ -3045,6 +3219,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Tuft.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Tuft pk
     longLabel Tuft, peaks (Human Enhancer Atlas)
 
@@ -3064,6 +3239,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Type_I_Skeletal_Myocyte.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel Type I skel myocyte pk
     longLabel Type I skeletal myocyte, peaks (Human Enhancer Atlas)
 
@@ -3083,6 +3259,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Type_II_Skeletal_Myocyte.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel Type II skel myo pk
     longLabel Type II skeletal myocyte, peaks (Human Enhancer Atlas)
 
@@ -3102,6 +3279,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/V_Cardiomyocyte.sorted.narrowPeak.bb
     color 170,68,0
+    visibility dense
     shortLabel CM pk V Cardiomyocyte
     longLabel Ventricular cardiomyocyte, heart, peaks (V_Cardiomyocyte) (Human Enhancer Atlas)
 
@@ -3121,6 +3299,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Vasc_Sm_Muscle_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Vasc Sm Muscle 1
     longLabel Vascular smooth muscle, peaks (Vasc_Sm_Muscle_1) (Human Enhancer Atlas)
 
@@ -3140,6 +3319,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/adult/Vasc_Sm_Muscle_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Vasc Sm Muscle 2
     longLabel Vascular smooth muscle, peaks (Vasc_Sm_Muscle_2) (Human Enhancer Atlas)
 
@@ -3159,6 +3339,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_A_Cardiomyocyte.sorted.narrowPeak.bb
     color 170,68,0
+    visibility dense
     shortLabel Fetal A Cardiomyocyte
     longLabel Atrial cardiomyocyte, heart, peaks (Fetal_A_Cardiomyocyte) (Human Enhancer Atlas)
 
@@ -3178,6 +3359,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Acinar_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancrea Fetal Acinar 1
     longLabel Pancreatic acinar, peaks (Fetal_Acinar_1) (Human Enhancer Atlas)
 
@@ -3197,6 +3379,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Acinar_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancrea Fetal Acinar 2
     longLabel Pancreatic acinar, peaks (Fetal_Acinar_2) (Human Enhancer Atlas)
 
@@ -3216,6 +3399,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Adrenal_Cortical.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Adrenal cortical pk
     longLabel Adrenal cortical, peaks (Human Enhancer Atlas)
 
@@ -3235,6 +3419,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Adrenal_Neuron.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Adrenal neuron pk
     longLabel Adrenal neuron, peaks (Human Enhancer Atlas)
 
@@ -3254,6 +3439,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Alveolar_Cap_Endo.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Alveolar Cap
     longLabel Endothelial cell, peaks (Fetal_Alveolar_Cap_Endo) (Human Enhancer Atlas)
 
@@ -3273,6 +3459,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Alveolar_Epithelial_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Fetal Alveolar
     longLabel Epithelial cell, peaks (Fetal_Alveolar_Epithelial_1) (Human Enhancer Atlas)
 
@@ -3292,6 +3479,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Alveolar_Epithelial_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Fetal Alveolar
     longLabel Epithelial cell, peaks (Fetal_Alveolar_Epithelial_2) (Human Enhancer Atlas)
 
@@ -3311,6 +3499,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Astrocyte_1.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Fetal Astrocyte 1
     longLabel Astrocyte, peaks (Fetal_Astrocyte_1) (Human Enhancer Atlas)
 
@@ -3330,6 +3519,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Astrocyte_2.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Fetal Astrocyte 2
     longLabel Astrocyte, peaks (Fetal_Astrocyte_2) (Human Enhancer Atlas)
 
@@ -3349,6 +3539,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Astrocyte_3.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Fetal Astrocyte 3
     longLabel Astrocyte, peaks (Fetal_Astrocyte_3) (Human Enhancer Atlas)
 
@@ -3368,6 +3559,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Astrocyte_4.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Fetal Astrocyte 4
     longLabel Astrocyte, peaks (Fetal_Astrocyte_4) (Human Enhancer Atlas)
 
@@ -3387,6 +3579,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Astrocyte_5.sorted.narrowPeak.bb
     color 0,158,115
+    visibility dense
     shortLabel pk Fetal Astrocyte 5
     longLabel Astrocyte, peaks (Fetal_Astrocyte_5) (Human Enhancer Atlas)
 
@@ -3406,6 +3599,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_B_Lymphocyte_1_(SPIB+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal B Lymphocyte 1
     longLabel B lymphocyte, peaks (Fetal_B_Lymphocyte_1_(SPIB+)) (Human Enhancer Atlas)
 
@@ -3425,6 +3619,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_B_Lymphocyte_2_(CXCR5+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal B Lymphocyte 2
     longLabel B lymphocyte, peaks (Fetal_B_Lymphocyte_2_(CXCR5+)) (Human Enhancer Atlas)
 
@@ -3444,6 +3639,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_B_Lymphocyte_3_(NPY+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal B Lymphocyte 3
     longLabel B lymphocyte, peaks (Fetal_B_Lymphocyte_3_(NPY+)) (Human Enhancer Atlas)
 
@@ -3463,6 +3659,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Cardiac_Fibroblast.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Cardiac
     longLabel Cardiac fibroblast, peaks (Fetal_Cardiac_Fibroblast) (Human Enhancer Atlas)
 
@@ -3482,6 +3679,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Cholangiocyte.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Cholangiocytes pk
     longLabel Cholangiocytes, peaks (Human Enhancer Atlas)
 
@@ -3501,6 +3699,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Chromaffin.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Adrenal chromaffin pk
     longLabel Adrenal chromaffin, peaks (Human Enhancer Atlas)
 
@@ -3520,6 +3719,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Cilliated.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Ciliated cell pk
     longLabel Ciliated cell, peaks (Human Enhancer Atlas)
 
@@ -3539,6 +3739,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Ductal.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic ductal pk
     longLabel Pancreatic ductal, peaks (Human Enhancer Atlas)
 
@@ -3558,6 +3759,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endocardial.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel pk Fetal Endocardial
     longLabel Endocardial, peaks (Fetal_Endocardial) (Human Enhancer Atlas)
 
@@ -3577,6 +3779,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_General_1.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_General_1) (Human Enhancer Atlas)
 
@@ -3596,6 +3799,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_General_2.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_General_2) (Human Enhancer Atlas)
 
@@ -3615,6 +3819,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_General_3.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_General_3) (Human Enhancer Atlas)
 
@@ -3634,6 +3839,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_Hepatic_1.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_Hepatic_1) (Human Enhancer Atlas)
 
@@ -3653,6 +3859,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_Hepatic_2.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_Hepatic_2) (Human Enhancer Atlas)
 
@@ -3672,12 +3879,13 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Endothelial_Placental.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel Fetal Endothelial
     longLabel Endothelial cell, peaks (Fetal_Endothelial_Placental) (Human Enhancer Atlas)
 
     track singleCellSignalsPeaks_human_enhancer_atlas__fetal_fetal_enteric_glia
     parent singleCellSignalsPeaks off
-    priority 2100007
+    priority 2200006
     type bigWig 0.895487 185.365738
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bw/fetal/Fetal_Enteric_Glia.bw
     maxHeightPixels 100:30:8
@@ -3687,10 +3895,11 @@ autoScale group
 
     track singleCellSignalsPeaks_human_enhancer_atlas__fetal_fetal_enteric_glia_sorted_narrowpeak
     parent singleCellSignalsPeaks off
-    priority 2100008
+    priority 2200007
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enteric_Glia.sorted.narrowPeak.bb
     color 153,153,153
+    visibility dense
     shortLabel Enteric glia pk
     longLabel Enteric glia, peaks (Human Enhancer Atlas)
 
@@ -3710,6 +3919,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enteric_Neuron.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Enteric neuron pk
     longLabel Enteric neuron, peaks (Human Enhancer Atlas)
 
@@ -3729,6 +3939,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enterocyte_1.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Fetal Enterocyte 1
     longLabel Enterocyte, peaks (Fetal_Enterocyte_1) (Human Enhancer Atlas)
 
@@ -3748,6 +3959,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enterocyte_2.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Fetal Enterocyte 2
     longLabel Enterocyte, peaks (Fetal_Enterocyte_2) (Human Enhancer Atlas)
 
@@ -3767,6 +3979,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enterocyte_3.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Fetal Enterocyte 3
     longLabel Enterocyte, peaks (Fetal_Enterocyte_3) (Human Enhancer Atlas)
 
@@ -3786,6 +3999,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Enteroendocrine.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Enteroendocrine pk
     longLabel Enteroendocrine, peaks (Human Enhancer Atlas)
 
@@ -3805,6 +4019,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Erythroblast_1.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Fetal Erythroblast 1
     longLabel Erythroblast, peaks (Fetal_Erythroblast_1) (Human Enhancer Atlas)
 
@@ -3824,6 +4039,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Erythroblast_2.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Fetal Erythroblast 2
     longLabel Erythroblast, peaks (Fetal_Erythroblast_2) (Human Enhancer Atlas)
 
@@ -3843,6 +4059,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Erythroblast_3.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Fetal Erythroblast 3
     longLabel Erythroblast, peaks (Fetal_Erythroblast_3) (Human Enhancer Atlas)
 
@@ -3862,6 +4079,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Erythroblast_4.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Fetal Erythroblast 4
     longLabel Erythroblast, peaks (Fetal_Erythroblast_4) (Human Enhancer Atlas)
 
@@ -3881,6 +4099,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Erythroblast_5.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Fetal Erythroblast 5
     longLabel Erythroblast, peaks (Fetal_Erythroblast_5) (Human Enhancer Atlas)
 
@@ -3910,6 +4129,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_10.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_10) (Human Enhancer Atlas)
 
@@ -3929,6 +4149,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_11.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_11) (Human Enhancer Atlas)
 
@@ -3948,6 +4169,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_12.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_12) (Human Enhancer Atlas)
 
@@ -3957,6 +4179,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_1.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_1) (Human Enhancer Atlas)
 
@@ -3976,6 +4199,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_2.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_2) (Human Enhancer Atlas)
 
@@ -3995,6 +4219,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_3.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_3) (Human Enhancer Atlas)
 
@@ -4014,6 +4239,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_4.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_4) (Human Enhancer Atlas)
 
@@ -4033,6 +4259,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_5.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_5) (Human Enhancer Atlas)
 
@@ -4052,6 +4279,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_6.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_6) (Human Enhancer Atlas)
 
@@ -4071,6 +4299,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_7.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_7) (Human Enhancer Atlas)
 
@@ -4090,6 +4319,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_8.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_8) (Human Enhancer Atlas)
 
@@ -4109,6 +4339,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Excitatory_Neuron_9.sorted.narrowPeak.bb
     color 0,114,178
+    visibility dense
     shortLabel Fetal Excitatory
     longLabel Excitatory neuron, peaks (Fetal_Excitatory_Neuron_9) (Human Enhancer Atlas)
 
@@ -4128,6 +4359,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Extravillous_Trophoblast.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel EV trophoblast pk
     longLabel Extravillous trophoblast, peaks (Human Enhancer Atlas)
 
@@ -4147,6 +4379,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_General_1.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro General 1
     longLabel Fibroblast, peaks (Fetal_Fibro_General_1) (Human Enhancer Atlas)
 
@@ -4166,6 +4399,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_General_2.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro General 2
     longLabel Fibroblast, peaks (Fetal_Fibro_General_2) (Human Enhancer Atlas)
 
@@ -4185,6 +4419,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_General_3.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro General 3
     longLabel Fibroblast, peaks (Fetal_Fibro_General_3) (Human Enhancer Atlas)
 
@@ -4204,6 +4439,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_General_4.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro General 4
     longLabel Fibroblast, peaks (Fetal_Fibro_General_4) (Human Enhancer Atlas)
 
@@ -4223,6 +4459,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_General_5.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro General 5
     longLabel Fibroblast, peaks (Fetal_Fibro_General_5) (Human Enhancer Atlas)
 
@@ -4242,6 +4479,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_GI.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fetal Fibro GI
     longLabel Fibroblast, peaks (Fetal_Fibro_GI) (Human Enhancer Atlas)
 
@@ -4261,6 +4499,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_Muscle_1.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro Muscle 1
     longLabel Fibroblast, peaks (Fetal_Fibro_Muscle_1) (Human Enhancer Atlas)
 
@@ -4280,6 +4519,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_Placental_1.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro Placental
     longLabel Placental fibroblast, peaks (Fetal_Fibro_Placental_1) (Human Enhancer Atlas)
 
@@ -4299,6 +4539,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_Placental_2.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Fetal Fibro Placental
     longLabel Placental fibroblast, peaks (Fetal_Fibro_Placental_2) (Human Enhancer Atlas)
 
@@ -4318,6 +4559,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Fibro_Splenic.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel pk Fetal Fibro Splenic
     longLabel Fibroblast, peaks (Fetal_Fibro_Splenic) (Human Enhancer Atlas)
 
@@ -4337,6 +4579,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Gastri_Goblet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Gastric goblet pk
     longLabel Gastric goblet, peaks (Human Enhancer Atlas)
 
@@ -4356,6 +4599,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Goblet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Goblet pk
     longLabel Goblet, peaks (Human Enhancer Atlas)
 
@@ -4375,6 +4619,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Hematopoeitic_Stem.sorted.narrowPeak.bb
     color 153,153,51
+    visibility dense
     shortLabel Hematopoietic stem pk
     longLabel Hematopoietic stem, peaks (Human Enhancer Atlas)
 
@@ -4394,6 +4639,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Hepatoblast.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Hepatoblast pk
     longLabel Hepatoblast, peaks (Human Enhancer Atlas)
 
@@ -4413,6 +4659,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Inhibitory_Neuron_1.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel Fetal Inhibitory
     longLabel Inhibitory neuron, peaks (Fetal_Inhibitory_Neuron_1) (Human Enhancer Atlas)
 
@@ -4432,6 +4679,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Inhibitory_Neuron_2.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel Fetal Inhibitory
     longLabel Inhibitory neuron, peaks (Fetal_Inhibitory_Neuron_2) (Human Enhancer Atlas)
 
@@ -4451,6 +4699,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Inhibitory_Neuron_3.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel Fetal Inhibitory
     longLabel Inhibitory neuron, peaks (Fetal_Inhibitory_Neuron_3) (Human Enhancer Atlas)
 
@@ -4470,6 +4719,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Inhibitory_Neuron_4.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel Fetal Inhibitory
     longLabel Inhibitory neuron, peaks (Fetal_Inhibitory_Neuron_4) (Human Enhancer Atlas)
 
@@ -4489,6 +4739,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Inhibitory_Neuron_5.sorted.narrowPeak.bb
     color 213,94,0
+    visibility dense
     shortLabel Fetal Inhibitory
     longLabel Inhibitory neuron, peaks (Fetal_Inhibitory_Neuron_5) (Human Enhancer Atlas)
 
@@ -4508,6 +4759,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Islet.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pancreatic islet pk
     longLabel Pancreatic islet, peaks (Human Enhancer Atlas)
 
@@ -4527,6 +4779,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Lymphatic.sorted.narrowPeak.bb
     color 136,204,238
+    visibility dense
     shortLabel endo Fetal Lymphatic
     longLabel Lymphatic endothelial, peaks (Fetal_Lymphatic) (Human Enhancer Atlas)
 
@@ -4546,6 +4799,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_General_1.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Macrophage, peaks (Fetal_Macrophage_General_1) (Human Enhancer Atlas)
 
@@ -4565,6 +4819,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_General_2.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Macrophage, peaks (Fetal_Macrophage_General_2) (Human Enhancer Atlas)
 
@@ -4584,6 +4839,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_General_3.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Macrophage, peaks (Fetal_Macrophage_General_3) (Human Enhancer Atlas)
 
@@ -4603,6 +4859,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_General_4.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Macrophage, peaks (Fetal_Macrophage_General_4) (Human Enhancer Atlas)
 
@@ -4622,6 +4879,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_Hepatic_1.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Hepatic macrophage, peaks (Fetal_Macrophage_Hepatic_1) (Human Enhancer Atlas)
 
@@ -4641,6 +4899,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_Hepatic_2.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Hepatic macrophage, peaks (Fetal_Macrophage_Hepatic_2) (Human Enhancer Atlas)
 
@@ -4660,6 +4919,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_Hepatic_3.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal Macrophage
     longLabel Hepatic macrophage, peaks (Fetal_Macrophage_Hepatic_3) (Human Enhancer Atlas)
 
@@ -4679,6 +4939,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Macrophage_Placental.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Placental mac pk
     longLabel Placental macrophage, peaks (Human Enhancer Atlas)
 
@@ -4698,6 +4959,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Megakaryocyte.sorted.narrowPeak.bb
     color 170,68,153
+    visibility dense
     shortLabel Megakaryocyte pk
     longLabel Megakaryocyte, peaks (Human Enhancer Atlas)
 
@@ -4717,6 +4979,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Mesangial_1.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Fetal Mesangial 1
     longLabel Mesangial, peaks (Fetal_Mesangial_1) (Human Enhancer Atlas)
 
@@ -4736,6 +4999,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Mesangial_2.sorted.narrowPeak.bb
     color 221,204,119
+    visibility dense
     shortLabel pk Fetal Mesangial 2
     longLabel Mesangial, peaks (Fetal_Mesangial_2) (Human Enhancer Atlas)
 
@@ -4755,6 +5019,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Mesothelial.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel pk Fetal Mesothelial
     longLabel Mesothelial, peaks (Fetal_Mesothelial) (Human Enhancer Atlas)
 
@@ -4774,6 +5039,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Metanephric.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Metanephric pk
     longLabel Metanephric, peaks (Human Enhancer Atlas)
 
@@ -4793,6 +5059,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Oligo_Progenitor_2.sorted.narrowPeak.bb
     color 240,228,66
+    visibility dense
     shortLabel Fetal Oligo
     longLabel Oligodendrocyte precursor cell, peaks (Fetal_Oligo_Progenitor_2) (Human Enhancer Atlas)
 
@@ -4812,6 +5079,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Parietal+Chief.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Parietal;Chief pk
     longLabel Parietal;Chief, peaks (Human Enhancer Atlas)
 
@@ -4831,6 +5099,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Photoreceptor.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Photoreceptor pk
     longLabel Photoreceptor, peaks (Human Enhancer Atlas)
 
@@ -4850,6 +5119,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Placental_Neuron.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Placental neuron pk
     longLabel Placental neuron, peaks (Human Enhancer Atlas)
 
@@ -4869,6 +5139,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Pulmonary_Neuroendocrine.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Pulmonary neuroend pk
     longLabel Pulmonary neuroendocrine, peaks (Human Enhancer Atlas)
 
@@ -4888,6 +5159,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Retinal_Neuron.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Retinal neuron pk
     longLabel Retinal neuron, peaks (Human Enhancer Atlas)
 
@@ -4907,6 +5179,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Retinal_Pigment.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Retinal pigment pk
     longLabel Retinal pigment, peaks (Human Enhancer Atlas)
 
@@ -4926,6 +5199,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Retinal_Progenitor_1.sorted.narrowPeak.bb
     color 51,34,136
+    visibility dense
     shortLabel Fetal Retinal
     longLabel Retinal progenitors and muller glia, peaks (Fetal_Retinal_Progenitor_1) (Human Enhancer Atlas)
 
@@ -4945,6 +5219,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Retinal_Progenitor_2.sorted.narrowPeak.bb
     color 51,34,136
+    visibility dense
     shortLabel Fetal Retinal
     longLabel Retinal progenitors and muller glia, peaks (Fetal_Retinal_Progenitor_2) (Human Enhancer Atlas)
 
@@ -4964,6 +5239,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Satellite_1.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel pk Fetal Satellite 1
     longLabel Satellite, peaks (Fetal_Satellite_1) (Human Enhancer Atlas)
 
@@ -4983,12 +5259,13 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Satellite_2.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel pk Fetal Satellite 2
     longLabel Satellite, peaks (Fetal_Satellite_2) (Human Enhancer Atlas)
 
     track singleCellSignalsPeaks_human_enhancer_atlas__fetal_fetal_schwann_general
     parent singleCellSignalsPeaks off
-    priority 2100009
+    priority 2200008
     type bigWig 0.438237 159.079895
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bw/fetal/Fetal_Schwann_General.bw
     maxHeightPixels 100:30:8
@@ -4998,10 +5275,11 @@ autoScale group
 
     track singleCellSignalsPeaks_human_enhancer_atlas__fetal_fetal_schwann_general_sorted_narrowpeak
     parent singleCellSignalsPeaks off
-    priority 2100010
+    priority 2200009
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Schwann_General.sorted.narrowPeak.bb
     color 153,153,153
+    visibility dense
     shortLabel Schwann pk
     longLabel Schwann, peaks (Human Enhancer Atlas)
 
@@ -5021,6 +5299,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Skeletal_Myocyte_1.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel Fetal Skeletal
     longLabel Skeletal myocyte, peaks (Fetal_Skeletal_Myocyte_1) (Human Enhancer Atlas)
 
@@ -5040,6 +5319,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Skeletal_Myocyte_2.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel Fetal Skeletal
     longLabel Skeletal myocyte, peaks (Fetal_Skeletal_Myocyte_2) (Human Enhancer Atlas)
 
@@ -5059,6 +5339,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Skeletal_Myocyte_3.sorted.narrowPeak.bb
     color 102,17,0
+    visibility dense
     shortLabel Fetal Skeletal
     longLabel Skeletal myocyte, peaks (Fetal_Skeletal_Myocyte_3) (Human Enhancer Atlas)
 
@@ -5078,6 +5359,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Stellate.sorted.narrowPeak.bb
     color 153,79,0
+    visibility dense
     shortLabel Hepatic stellate pk
     longLabel Hepatic stellate, peaks (Human Enhancer Atlas)
 
@@ -5097,6 +5379,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Sympathoblast.sorted.narrowPeak.bb
     color 86,180,233
+    visibility dense
     shortLabel Adrenal symphbl pk
     longLabel Adrenal sympathoblasts, peaks (Human Enhancer Atlas)
 
@@ -5116,6 +5399,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Syncitio+Cytotrophoblast.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Syncytiotrophoblast pk
     longLabel Syncytiotrophoblast;Cytotrophoblast;Trophoblast giant, peaks (Human Enhancer Atlas)
 
@@ -5135,6 +5419,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_T_Lymphocyte_1_(CD4+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal T Lymphocyte 1
     longLabel T lymphocyte, peaks (Fetal_T_Lymphocyte_1_(CD4+)) (Human Enhancer Atlas)
 
@@ -5154,6 +5439,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_T_Lymphocyte_2_(Cytotoxic).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal T Lymphocyte 2
     longLabel T lymphocyte, peaks (Fetal_T_Lymphocyte_2_(Cytotoxic)) (Human Enhancer Atlas)
 
@@ -5173,6 +5459,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_T_Lymphocyte_3_(IL2+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal T Lymphocyte 3
     longLabel T lymphocyte, peaks (Fetal_T_Lymphocyte_3_(IL2+)) (Human Enhancer Atlas)
 
@@ -5192,6 +5479,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_T_Lymphocyte_4_(FASLG+).sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Fetal T Lymphocyte 4
     longLabel T lymphocyte, peaks (Fetal_T_Lymphocyte_4_(FASLG+)) (Human Enhancer Atlas)
 
@@ -5211,6 +5499,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Thymocyte.sorted.narrowPeak.bb
     color 238,102,119
+    visibility dense
     shortLabel Thymocyte pk
     longLabel Thymocyte, peaks (Human Enhancer Atlas)
 
@@ -5230,6 +5519,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_Ureteric_Bud.sorted.narrowPeak.bb
     color 17,119,51
+    visibility dense
     shortLabel Ureteric bud pk
     longLabel Ureteric bud, peaks (Human Enhancer Atlas)
 
@@ -5249,6 +5539,7 @@ autoScale group
     type bigNarrowPeak
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/human-enhancer-atlas/hub/bb/fetal/Fetal_V_Cardiomyocyte.sorted.narrowPeak.bb
     color 170,68,0
+    visibility dense
     shortLabel Fetal V Cardiomyocyte
     longLabel Ventricular cardiomyocyte, heart, peaks (Fetal_V_Cardiomyocyte) (Human Enhancer Atlas)
 
@@ -5924,7 +6215,7 @@ autoScale group
 
     track singleCellSignalsPeaks_neuro_degen_atac__clusters_cluster7_insertions_bin100_tssnorm
     parent singleCellSignalsPeaks off
-    priority 2200000
+    priority 2300000
     type bigWig 0.000000 1447.262695
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/neuro-degen-atac/bigWig/clusters/Cluster7-insertions_bin100_TSSnorm.bw
     maxHeightPixels 100:30:8
@@ -6294,14 +6585,15 @@ autoScale group
 
     track singleCellSignalsPeaks_neuro_degen_atac__peaks
     parent singleCellSignalsPeaks off
-    priority 2100011
+    priority 2100001
     type bigBed 5 +
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/neuro-degen-atac/peaks.v2.bb
     labelFields geneSymbol,annotation,distanceToTss
     defaultLabelFields geneSymbol,annotation,distanceToTss
     filterValues.annotation 3' UTR,5' UTR,Annotation,Distal,Exon,Intron,Promoter
     filterValues.ctcf TRUE,FALSE
-    color 153,153,153
+    color 72,72,72
+    visibility dense
     shortLabel All cell types pk
     longLabel All cell types, peaks (Risk Loci in Alzheimer)
 
@@ -6491,6 +6783,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/AC_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Amacrine pk major
     longLabel Amacrine, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6500,6 +6793,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/Astrocyte_peaks_bed.bb
     color 0,158,115
+    visibility dense
     shortLabel Astrocyte pk major
     longLabel Astrocyte, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6509,6 +6803,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/BB_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk BB
     longLabel Bipolar cell, eye, peaks, bipolar subtype (BB) (Human and Mouse Retina Cell Atlas)
 
@@ -6518,6 +6813,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/BC_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk major
     longLabel Bipolar cell, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6527,6 +6823,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/ac_subtype/bb/Both_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Amacrine pk ACsub
     longLabel Amacrine, eye, peaks, amacrine subtype (Human and Mouse Retina Cell Atlas)
 
@@ -6536,6 +6833,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/Cone_peaks_bed.bb
     color 86,180,233
+    visibility dense
     shortLabel Cone photorec pk major
     longLabel Cone photoreceptor, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6545,6 +6843,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB1_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB1
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB1) (Human and Mouse Retina Cell Atlas)
 
@@ -6554,6 +6853,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB2_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB2
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB2) (Human and Mouse Retina Cell Atlas)
 
@@ -6563,6 +6863,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB3a_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB3a
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB3a) (Human and Mouse Retina Cell Atlas)
 
@@ -6572,6 +6873,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB3b_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB3b
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB3b) (Human and Mouse Retina Cell Atlas)
 
@@ -6581,6 +6883,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB4a_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB4a
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB4a) (Human and Mouse Retina Cell Atlas)
 
@@ -6590,6 +6893,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB4b_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB4b
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB4b) (Human and Mouse Retina Cell Atlas)
 
@@ -6599,6 +6903,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB5_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB5
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB5) (Human and Mouse Retina Cell Atlas)
 
@@ -6608,6 +6913,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/DB6_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk DB6
     longLabel Bipolar cell, eye, peaks, bipolar subtype (DB6) (Human and Mouse Retina Cell Atlas)
 
@@ -6617,6 +6923,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/FMB_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Flat midget pk BCsub
     longLabel Flat midget bipolar, eye, peaks, bipolar subtype (Human and Mouse Retina Cell Atlas)
 
@@ -6626,6 +6933,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/ac_subtype/bb/GABAergic_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel GABAergic pk ACsub
     longLabel GABAergic, eye, peaks, amacrine subtype (Human and Mouse Retina Cell Atlas)
 
@@ -6635,6 +6943,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/GB_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk GB
     longLabel Bipolar cell, eye, peaks, bipolar subtype (GB) (Human and Mouse Retina Cell Atlas)
 
@@ -6644,6 +6953,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/ac_subtype/bb/Glycinergic_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Glycinergic pk ACsub
     longLabel Glycinergic, eye, peaks, amacrine subtype (Human and Mouse Retina Cell Atlas)
 
@@ -6653,6 +6963,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/hc_subtype/bb/HC0_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Horizontal cell pk HC0
     longLabel Horizontal cell, eye, peaks (HC0) (Human and Mouse Retina Cell Atlas)
 
@@ -6662,6 +6973,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/hc_subtype/bb/HC1_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Horizontal cell pk HC1
     longLabel Horizontal cell, eye, peaks (HC1) (Human and Mouse Retina Cell Atlas)
 
@@ -6671,6 +6983,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/HC_peaks_bed.bb
     color 213,94,0
+    visibility dense
     shortLabel Horizontal pk major
     longLabel Horizontal, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6680,6 +6993,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/IMB_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk IMB
     longLabel Bipolar cell, eye, peaks, bipolar subtype (IMB) (Human and Mouse Retina Cell Atlas)
 
@@ -6689,6 +7003,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/MG_peaks_bed.bb
     color 0,158,115
+    visibility dense
     shortLabel Muller glia pk major
     longLabel Muller glia, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6698,6 +7013,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/Microglia_peaks_bed.bb
     color 0,0,0
+    visibility dense
     shortLabel Microglia pk major
     longLabel Microglia, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6707,6 +7023,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/cone_subtype/bb/ML_Cone_peaks_bed.bb
     color 86,180,233
+    visibility dense
     shortLabel ML cone pk
     longLabel ML cone, eye, peaks (Human and Mouse Retina Cell Atlas)
 
@@ -6716,6 +7033,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/OFFx_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk OFFx
     longLabel Bipolar cell, eye, peaks, bipolar subtype (OFFx) (Human and Mouse Retina Cell Atlas)
 
@@ -6725,6 +7043,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/bc_subtype/bb/RBC_peaks_bed.bb
     color 0,114,178
+    visibility dense
     shortLabel Bipolar cell pk RBC
     longLabel Bipolar cell, eye, peaks, bipolar subtype (RBC) (Human and Mouse Retina Cell Atlas)
 
@@ -6734,6 +7053,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/RGC_peaks_bed.bb
     color 86,180,233
+    visibility dense
     shortLabel Ret ganglion pk major
     longLabel Retinal ganglion, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6743,6 +7063,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/majorclass/bb/Rod_peaks_bed.bb
     color 86,180,233
+    visibility dense
     shortLabel Rod photorec pk major
     longLabel Rod photoreceptor, eye, peaks, major class (Human and Mouse Retina Cell Atlas)
 
@@ -6752,6 +7073,7 @@ autoScale group
     type bigBed 3 .
     bigDataUrl /gbdb/hg38/bbi/singleCellSignalsPeaks/retina/hrca/hub/cone_subtype/bb/S_Cone_peaks_bed.bb
     color 86,180,233
+    visibility dense
     shortLabel S cone pk
     longLabel S cone, eye, peaks (Human and Mouse Retina Cell Atlas)
 

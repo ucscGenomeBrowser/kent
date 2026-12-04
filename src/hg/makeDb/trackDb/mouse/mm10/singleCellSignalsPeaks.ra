@@ -4695,7 +4695,7 @@ autoScale group
 
     track singleCellSignalsPeaks_catlas_mouse_brain__vpia1
     parent singleCellSignalsPeaks off
-    priority 2200000
+    priority 2300000
     type bigWig 0.000000 729.602356
     bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA1.bw
     maxHeightPixels 100:30:8
@@ -4705,7 +4705,7 @@ autoScale group
 
     track singleCellSignalsPeaks_catlas_mouse_brain__vpia2
     parent singleCellSignalsPeaks off
-    priority 2200001
+    priority 2300001
     type bigWig 0.000000 650.427673
     bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA2.bw
     maxHeightPixels 100:30:8
@@ -4715,7 +4715,7 @@ autoScale group
 
     track singleCellSignalsPeaks_catlas_mouse_brain__vpia3
     parent singleCellSignalsPeaks off
-    priority 2200002
+    priority 2300002
     type bigWig 0.000000 1247.118042
     bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA3.bw
     maxHeightPixels 100:30:8
@@ -5396,7 +5396,8 @@ autoScale group
     pValueFilterLimits 0:83
     qValueFilter 5.26
     qValueFilterLimits 0:73
-    color 153,153,153
+    color 72,72,72
+    visibility dense
     shortLabel All cells pk
     longLabel All cells, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
@@ -5414,6 +5415,7 @@ autoScale group
     qValueFilter 5.26
     qValueFilterLimits 0:73
     color 136,204,238
+    visibility dense
     shortLabel Endothelial cell pk
     longLabel Endothelial cell, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
@@ -5431,6 +5433,7 @@ autoScale group
     qValueFilter 5.26
     qValueFilterLimits 0:73
     color 17,119,51
+    visibility dense
     shortLabel Epithelial cell pk
     longLabel Epithelial cell, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
@@ -5448,6 +5451,7 @@ autoScale group
     qValueFilter 5.26
     qValueFilterLimits 0:73
     color 238,102,119
+    visibility dense
     shortLabel Immune cell pk
     longLabel Immune cell, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
@@ -5465,6 +5469,7 @@ autoScale group
     qValueFilter 5.26
     qValueFilterLimits 0:73
     color 153,79,0
+    visibility dense
     shortLabel Mesenchymal cell pk
     longLabel Mesenchymal cell, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
@@ -5481,7 +5486,8 @@ autoScale group
     pValueFilterLimits 0:83
     qValueFilter 5.26
     qValueFilterLimits 0:73
-    color 153,153,153
+    color 72,72,72
+    visibility dense
     shortLabel Neuronal and glial pk
     longLabel Neuronal and glial, choroid plexus, peaks (Mouse Lateral Ventricle Choroid Plexus Multi-omics)
 
