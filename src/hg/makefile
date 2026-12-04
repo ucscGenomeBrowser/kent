@@ -273,7 +273,10 @@ cgi: ${BROWSER_BINS:%=%.bins} ${BROWSER_LOADERS:%=%.cgi} ${ENCODE_FILES:%=%.cgi}
 
 #   alpha: Destination for the binaries is /usr/local/apache/cgi-bin/
 
-alpha:	 ${BROWSER_BINS:%=%.alpha} ${BROWSER_LOADERS:%=%.alpha} ${ENCODE_FILES:%=%.alpha}
+#   htdocs is not in BROWSER_BINS: a plain make there installs to the sandbox
+#   and its beta target pushes to hgwbeta, so only alpha names it.  The pages
+#   go out with the CGIs, rather than hgwdev serving pages older than its binaries.
+alpha:	 ${BROWSER_BINS:%=%.alpha} ${BROWSER_LOADERS:%=%.alpha} ${ENCODE_FILES:%=%.alpha} htdocs.alpha
 %.alpha: hgLib
 	cd $* && echo $* && $(MAKE) alpha
 
