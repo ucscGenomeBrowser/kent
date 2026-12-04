@@ -1,7 +1,8 @@
 {
-    "label": {
-        "Whole Organism": "#F0C000",
-        "Testes": "#FF8838",
-        "Liver": "#B05020"
+    "tissue": {
+        "other": "#F0C000",
+        "testis": "#FF8838",
+        "liver": "#B05020",
+        "stem/embryonic cells": "#F01111"
     }
 }

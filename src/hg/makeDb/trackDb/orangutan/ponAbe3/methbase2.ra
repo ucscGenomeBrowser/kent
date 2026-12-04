@@ -4,71 +4,70 @@ parent dnaMethylation
 metaDataUrl /gbdb/ponAbe3/methBase2/mb2_ponAbe3_metadata.tsv
 colorSettingsUrl /gbdb/ponAbe3/methBase2/mb2_ponAbe3_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" amr|"Allele-specific methylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_SRX1054880_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP059313/SRS957625/SRX1054880/SRX1054880.hmr.bb
 type bigBed
-shortLabel Blood
-longLabel Blood SRX1054880
+shortLabel blood (hmr)
+longLabel blood SRX1054880 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
 onlyVisibility dense
 visibility dense
 
+track Methbase_SRX1054880_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP059313/SRS957625/SRX1054880/SRX1054880.amr.bb
+type bigBed
+shortLabel blood (amr)
+longLabel blood SRX1054880 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00002
+onlyVisibility dense
+visibility dense
+
 track Methbase_SRX1054880_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP059313/SRS957625/SRX1054880/SRX1054880.sym_counts.bw
 type bigWig
-shortLabel Blood
-longLabel Blood SRX1054880
-color 255,136,56
+shortLabel blood (levels)
+longLabel blood SRX1054880 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00002
+priority 0.00003
 onlyVisibility full
 visibility full
 
 track Methbase_SRX1054880_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP059313/SRS957625/SRX1054880/SRX1054880.sym_coverage.bw
 type bigWig
-shortLabel Blood Reads
-longLabel Blood Reads SRX1054880
-color 0,0,0
+shortLabel blood (reads)
+longLabel blood SRX1054880 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00003
-onlyVisibility full
-visibility hide
-
-track Methbase_SRX6812139_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356064/SRX6812139/SRX6812139.hmr.bb
-type bigBed
-shortLabel LCL
-longLabel LCL SRX6812139
-color 56,113,193
-parent Methbase off
 priority 0.00004
-onlyVisibility dense
-visibility hide
+onlyVisibility full
 
 track Methbase_SRX6812139_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356064/SRX6812139/SRX6812139.sym_counts.bw
 type bigWig
-shortLabel LCL
-longLabel LCL SRX6812139
+shortLabel blood (levels)
+longLabel blood SRX6812139 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -77,14 +76,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00005
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX6812139_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356064/SRX6812139/SRX6812139.sym_coverage.bw
 type bigWig
-shortLabel LCL Reads
-longLabel LCL Reads SRX6812139
-color 0,0,0
+shortLabel blood (reads)
+longLabel blood SRX6812139 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -92,45 +89,50 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00006
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX6812140_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356065/SRX6812140/SRX6812140.hmr.bb
 type bigBed
-shortLabel LCL
-longLabel LCL SRX6812140
+shortLabel blood (hmr)
+longLabel blood SRX6812140 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00007
 onlyVisibility dense
-visibility hide
+
+track Methbase_SRX6812140_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356065/SRX6812140/SRX6812140.amr.bb
+type bigBed
+shortLabel blood (amr)
+longLabel blood SRX6812140 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00008
+onlyVisibility dense
 
 track Methbase_SRX6812140_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356065/SRX6812140/SRX6812140.sym_counts.bw
 type bigWig
-shortLabel LCL
-longLabel LCL SRX6812140
+shortLabel blood (levels)
+longLabel blood SRX6812140 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00008
+priority 0.00009
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX6812140_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP220230/SRS5356065/SRX6812140/SRX6812140.sym_coverage.bw
 type bigWig
-shortLabel LCL Reads
-longLabel LCL Reads SRX6812140
-color 0,0,0
+shortLabel blood (reads)
+longLabel blood SRX6812140 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00009
+priority 0.00010
 onlyVisibility full
-visibility hide

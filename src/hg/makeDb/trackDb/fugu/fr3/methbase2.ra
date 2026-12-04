@@ -4,31 +4,31 @@ parent dnaMethylation
 metaDataUrl /gbdb/fr3/methBase2/mb2_fr3_metadata.tsv
 colorSettingsUrl /gbdb/fr3/methBase2/mb2_fr3_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_SRX14723660_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485751/SRX14723660/SRX14723660.hmr.bb
 type bigBed
-shortLabel Gonad
-longLabel Gonad SRX14723660
+shortLabel gonad (hmr)
+longLabel gonad SRX14723660 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX14723660_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485751/SRX14723660/SRX14723660.sym_counts.bw
 type bigWig
-shortLabel Gonad
-longLabel Gonad SRX14723660
-color 240,192,0
+shortLabel gonad (levels)
+longLabel gonad SRX14723660 (levels)
+color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -36,14 +36,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00002
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723660_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485751/SRX14723660/SRX14723660.sym_coverage.bw
 type bigWig
-shortLabel Gonad Reads
-longLabel Gonad Reads SRX14723660
-color 0,0,0
+shortLabel gonad (reads)
+longLabel gonad SRX14723660 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -51,25 +49,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00003
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723661_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485753/SRX14723661/SRX14723661.hmr.bb
 type bigBed
-shortLabel Gonad
-longLabel Gonad SRX14723661
+shortLabel gonad (hmr)
+longLabel gonad SRX14723661 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00004
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX14723661_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485753/SRX14723661/SRX14723661.sym_counts.bw
 type bigWig
-shortLabel Gonad
-longLabel Gonad SRX14723661
-color 240,192,0
+shortLabel gonad (levels)
+longLabel gonad SRX14723661 (levels)
+color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -77,14 +73,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00005
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723661_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485753/SRX14723661/SRX14723661.sym_coverage.bw
 type bigWig
-shortLabel Gonad Reads
-longLabel Gonad Reads SRX14723661
-color 0,0,0
+shortLabel gonad (reads)
+longLabel gonad SRX14723661 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -92,25 +86,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00006
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723662_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485752/SRX14723662/SRX14723662.hmr.bb
 type bigBed
-shortLabel Gonad
-longLabel Gonad SRX14723662
+shortLabel gonad (hmr)
+longLabel gonad SRX14723662 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00007
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX14723662_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485752/SRX14723662/SRX14723662.sym_counts.bw
 type bigWig
-shortLabel Gonad
-longLabel Gonad SRX14723662
-color 240,192,0
+shortLabel gonad (levels)
+longLabel gonad SRX14723662 (levels)
+color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -118,14 +110,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00008
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723662_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485752/SRX14723662/SRX14723662.sym_coverage.bw
 type bigWig
-shortLabel Gonad Reads
-longLabel Gonad Reads SRX14723662
-color 0,0,0
+shortLabel gonad (reads)
+longLabel gonad SRX14723662 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -133,25 +123,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00009
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723663_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485750/SRX14723663/SRX14723663.hmr.bb
 type bigBed
-shortLabel Gonad
-longLabel Gonad SRX14723663
+shortLabel gonad (hmr)
+longLabel gonad SRX14723663 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00010
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX14723663_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485750/SRX14723663/SRX14723663.sym_counts.bw
 type bigWig
-shortLabel Gonad
-longLabel Gonad SRX14723663
-color 240,192,0
+shortLabel gonad (levels)
+longLabel gonad SRX14723663 (levels)
+color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -159,14 +147,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00011
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX14723663_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP367460/SRS12485750/SRX14723663/SRX14723663.sym_coverage.bw
 type bigWig
-shortLabel Gonad Reads
-longLabel Gonad Reads SRX14723663
-color 0,0,0
+shortLabel gonad (reads)
+longLabel gonad SRX14723663 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -174,25 +160,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00012
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464564_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438450/SRX5464564/SRX5464564.hmr.bb
 type bigBed
-shortLabel Ovary
-longLabel Ovary SRX5464564
+shortLabel ovary (hmr)
+longLabel ovary SRX5464564 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00013
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX5464564_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438450/SRX5464564/SRX5464564.sym_counts.bw
 type bigWig
-shortLabel Ovary
-longLabel Ovary SRX5464564
-color 176,80,32
+shortLabel ovary (levels)
+longLabel ovary SRX5464564 (levels)
+color 240,17,17
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -200,14 +184,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00014
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464564_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438450/SRX5464564/SRX5464564.sym_coverage.bw
 type bigWig
-shortLabel Ovary Reads
-longLabel Ovary Reads SRX5464564
-color 0,0,0
+shortLabel ovary (reads)
+longLabel ovary SRX5464564 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -215,25 +197,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00015
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464565_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438451/SRX5464565/SRX5464565.hmr.bb
 type bigBed
-shortLabel Testis
-longLabel Testis SRX5464565
+shortLabel testis (hmr)
+longLabel testis SRX5464565 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00016
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX5464565_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438451/SRX5464565/SRX5464565.sym_counts.bw
 type bigWig
-shortLabel Testis
-longLabel Testis SRX5464565
-color 255,136,56
+shortLabel testis (levels)
+longLabel testis SRX5464565 (levels)
+color 176,80,32
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -241,14 +221,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00017
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464565_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438451/SRX5464565/SRX5464565.sym_coverage.bw
 type bigWig
-shortLabel Testis Reads
-longLabel Testis Reads SRX5464565
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis SRX5464565 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -256,25 +234,23 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00018
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464566_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438452/SRX5464566/SRX5464566.hmr.bb
 type bigBed
-shortLabel Testis
-longLabel Testis SRX5464566
+shortLabel testis (hmr)
+longLabel testis SRX5464566 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00019
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX5464566_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438452/SRX5464566/SRX5464566.sym_counts.bw
 type bigWig
-shortLabel Testis
-longLabel Testis SRX5464566
-color 255,136,56
+shortLabel testis (levels)
+longLabel testis SRX5464566 (levels)
+color 176,80,32
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -282,14 +258,12 @@ viewLimits 0:1
 yLineOnOff on
 priority 0.00020
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5464566_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP187508/SRS4438452/SRX5464566/SRX5464566.sym_coverage.bw
 type bigWig
-shortLabel Testis Reads
-longLabel Testis Reads SRX5464566
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis SRX5464566 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -297,13 +271,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00021
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741220_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676740/SRX5741220/SRX5741220.hmr.bb
 type bigBed
-shortLabel Haploid female fry NO.2
-longLabel Haploid female fry NO.2 SRX5741220
+shortLabel other (hmr)
+longLabel other SRX5741220 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00022
@@ -313,9 +286,9 @@ visibility dense
 track Methbase_SRX5741220_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676740/SRX5741220/SRX5741220.sym_counts.bw
 type bigWig
-shortLabel Haploid female fry NO.2
-longLabel Haploid female fry NO.2 SRX5741220
-color 96,0,176
+shortLabel other (levels)
+longLabel other SRX5741220 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -328,9 +301,8 @@ visibility full
 track Methbase_SRX5741220_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676740/SRX5741220/SRX5741220.sym_coverage.bw
 type bigWig
-shortLabel Haploid female fry NO.2 Reads
-longLabel Haploid female fry NO.2 Reads SRX5741220
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741220 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -338,13 +310,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00024
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741221_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676741/SRX5741221/SRX5741221.hmr.bb
 type bigBed
-shortLabel Haploid female fry NO.1
-longLabel Haploid female fry NO.1 SRX5741221
+shortLabel other (hmr)
+longLabel other SRX5741221 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00025
@@ -354,9 +325,9 @@ visibility dense
 track Methbase_SRX5741221_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676741/SRX5741221/SRX5741221.sym_counts.bw
 type bigWig
-shortLabel Haploid female fry NO.1
-longLabel Haploid female fry NO.1 SRX5741221
-color 80,32,224
+shortLabel other (levels)
+longLabel other SRX5741221 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -369,9 +340,8 @@ visibility full
 track Methbase_SRX5741221_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676741/SRX5741221/SRX5741221.sym_coverage.bw
 type bigWig
-shortLabel Haploid female fry NO.1 Reads
-longLabel Haploid female fry NO.1 Reads SRX5741221
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741221 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -379,13 +349,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00027
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741222_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676742/SRX5741222/SRX5741222.hmr.bb
 type bigBed
-shortLabel Haploid male fry NO.2
-longLabel Haploid male fry NO.2 SRX5741222
+shortLabel other (hmr)
+longLabel other SRX5741222 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00028
@@ -395,9 +364,9 @@ visibility dense
 track Methbase_SRX5741222_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676742/SRX5741222/SRX5741222.sym_counts.bw
 type bigWig
-shortLabel Haploid male fry NO.2
-longLabel Haploid male fry NO.2 SRX5741222
-color 240,17,17
+shortLabel other (levels)
+longLabel other SRX5741222 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -410,9 +379,8 @@ visibility full
 track Methbase_SRX5741222_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676742/SRX5741222/SRX5741222.sym_coverage.bw
 type bigWig
-shortLabel Haploid male fry NO.2 Reads
-longLabel Haploid male fry NO.2 Reads SRX5741222
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741222 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -420,13 +388,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00030
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741223_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676743/SRX5741223/SRX5741223.hmr.bb
 type bigBed
-shortLabel Haploid male fry NO.1
-longLabel Haploid male fry NO.1 SRX5741223
+shortLabel other (hmr)
+longLabel other SRX5741223 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00031
@@ -436,9 +403,9 @@ visibility dense
 track Methbase_SRX5741223_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676743/SRX5741223/SRX5741223.sym_counts.bw
 type bigWig
-shortLabel Haploid male fry NO.1
-longLabel Haploid male fry NO.1 SRX5741223
-color 192,0,192
+shortLabel other (levels)
+longLabel other SRX5741223 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -451,9 +418,8 @@ visibility full
 track Methbase_SRX5741223_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676743/SRX5741223/SRX5741223.sym_coverage.bw
 type bigWig
-shortLabel Haploid male fry NO.1 Reads
-longLabel Haploid male fry NO.1 Reads SRX5741223
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741223 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -461,13 +427,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00033
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741224_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676744/SRX5741224/SRX5741224.hmr.bb
 type bigBed
-shortLabel Diploid female fry NO.2
-longLabel Diploid female fry NO.2 SRX5741224
+shortLabel other (hmr)
+longLabel other SRX5741224 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00034
@@ -477,9 +442,9 @@ visibility dense
 track Methbase_SRX5741224_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676744/SRX5741224/SRX5741224.sym_counts.bw
 type bigWig
-shortLabel Diploid female fry NO.2
-longLabel Diploid female fry NO.2 SRX5741224
-color 0,153,192
+shortLabel other (levels)
+longLabel other SRX5741224 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -492,9 +457,8 @@ visibility full
 track Methbase_SRX5741224_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676744/SRX5741224/SRX5741224.sym_coverage.bw
 type bigWig
-shortLabel Diploid female fry NO.2 Reads
-longLabel Diploid female fry NO.2 Reads SRX5741224
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741224 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -502,13 +466,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00036
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741225_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676745/SRX5741225/SRX5741225.hmr.bb
 type bigBed
-shortLabel Diploid female fry NO.1
-longLabel Diploid female fry NO.1 SRX5741225
+shortLabel other (hmr)
+longLabel other SRX5741225 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00037
@@ -518,9 +481,9 @@ visibility dense
 track Methbase_SRX5741225_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676745/SRX5741225/SRX5741225.sym_counts.bw
 type bigWig
-shortLabel Diploid female fry NO.1
-longLabel Diploid female fry NO.1 SRX5741225
-color 0,192,0
+shortLabel other (levels)
+longLabel other SRX5741225 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -533,9 +496,8 @@ visibility full
 track Methbase_SRX5741225_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676745/SRX5741225/SRX5741225.sym_coverage.bw
 type bigWig
-shortLabel Diploid female fry NO.1 Reads
-longLabel Diploid female fry NO.1 Reads SRX5741225
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741225 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -543,13 +505,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00039
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741226_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676746/SRX5741226/SRX5741226.hmr.bb
 type bigBed
-shortLabel Diploid male fry NO.2
-longLabel Diploid male fry NO.2 SRX5741226
+shortLabel other (hmr)
+longLabel other SRX5741226 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00040
@@ -559,9 +520,9 @@ visibility dense
 track Methbase_SRX5741226_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676746/SRX5741226/SRX5741226.sym_counts.bw
 type bigWig
-shortLabel Diploid male fry NO.2
-longLabel Diploid male fry NO.2 SRX5741226
-color 0,80,255
+shortLabel other (levels)
+longLabel other SRX5741226 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -574,9 +535,8 @@ visibility full
 track Methbase_SRX5741226_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676746/SRX5741226/SRX5741226.sym_coverage.bw
 type bigWig
-shortLabel Diploid male fry NO.2 Reads
-longLabel Diploid male fry NO.2 Reads SRX5741226
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741226 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -584,13 +544,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00042
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX5741227_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676747/SRX5741227/SRX5741227.hmr.bb
 type bigBed
-shortLabel Diploid male fry NO.1
-longLabel Diploid male fry NO.1 SRX5741227
+shortLabel other (hmr)
+longLabel other SRX5741227 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00043
@@ -600,9 +559,9 @@ visibility dense
 track Methbase_SRX5741227_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676747/SRX5741227/SRX5741227.sym_counts.bw
 type bigWig
-shortLabel Diploid male fry NO.1
-longLabel Diploid male fry NO.1 SRX5741227
-color 0,114,214
+shortLabel other (levels)
+longLabel other SRX5741227 (levels)
+color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -615,9 +574,8 @@ visibility full
 track Methbase_SRX5741227_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP193933/SRS4676747/SRX5741227/SRX5741227.sym_coverage.bw
 type bigWig
-shortLabel Diploid male fry NO.1 Reads
-longLabel Diploid male fry NO.1 Reads SRX5741227
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX5741227 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -625,4 +583,3 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00045
 onlyVisibility full
-visibility hide

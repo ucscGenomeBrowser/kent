@@ -1,6 +1,6 @@
 {
-    "label": {
-        "Skeletal Muscle": "#F0C000",
-        "Liver": "#FF8838"
+    "tissue": {
+        "muscle": "#F0C000",
+        "liver": "#FF8838"
     }
 }
