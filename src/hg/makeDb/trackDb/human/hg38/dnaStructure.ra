@@ -1,0 +1,120 @@
+track dnaStructure
+superTrack on show
+shortLabel DNA Structure
+longLabel DNA structures: R-loops and DNA:RNA hybrids
+group regulation
+priority 1.5
+
+    track rlBaseConsensus
+    parent dnaStructure
+    compositeTrack on
+    shortLabel RLBase Consensus
+    longLabel RLBase consensus R-loop regions, peaks and signal across hundreds of R-loop mapping samples
+    type bed 3
+    visibility dense
+    dataVersion RLBase v1.0
+    priority 1
+
+        track rlBaseRegions
+        parent rlBaseConsensus on
+        shortLabel RL Regions
+        longLabel RLBase R-loop regions: consensus sites of R-loop formation
+        type bigBed 9 +
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBaseRegions.bb
+        itemRgb on
+        visibility dense
+        mouseOver <b>${name}</b>, confidence ${confidence}<br>Found in ${source} consensus<br>${nSamples} samples, ${nStudies} studies, ${nModes} assays, ${nTissues} cell types<br>Genes: ${mainGenes}
+        skipEmptyFields on
+        filterByRange.confidence on
+        filter.confidence 0:2.6
+        filterLimits.confidence 0:2.6
+        filterLabel.confidence Confidence score
+        filterByRange.nSamples on
+        filter.nSamples 0:340
+        filterLimits.nSamples 0:340
+        filterLabel.nSamples Number of samples with a peak
+        filterValues.source S9.6,dRNH,S9.6 and dRNH
+        filterLabel.source Found in consensus of
+        filterValues.isRlfs yes,no
+        filterLabel.isRlfs Overlaps a predicted R-loop forming sequence
+        priority 1
+
+        track rlBaseS96Peaks
+        parent rlBaseConsensus on
+        shortLabel S9.6 Peaks
+        longLabel RLBase consensus R-loop peaks from S9.6 antibody samples
+        type bigNarrowPeak
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBaseS96Peaks.bb
+        color 216,38,38
+        scoreMin 0
+        scoreMax 100
+        visibility dense
+        priority 2
+
+        track rlBaseDrnhPeaks
+        parent rlBaseConsensus on
+        shortLabel dRNH Peaks
+        longLabel RLBase consensus R-loop peaks from RNase H1-based (dRNH) samples
+        type bigNarrowPeak
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBasedRNHPeaks.bb
+        color 0,119,158
+        scoreMin 0
+        scoreMax 40
+        visibility dense
+        priority 3
+
+        track rlBaseS96Signal
+        parent rlBaseConsensus on
+        shortLabel S9.6 Signal
+        longLabel RLBase consensus R-loop signal: number of S9.6 antibody samples with a peak
+        type bigWig 1 186
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBaseS96Signal.bw
+        color 216,38,38
+        autoScale on
+        windowingFunction maximum
+        maxHeightPixels 100:40:8
+        visibility full
+        priority 4
+
+        track rlBaseDrnhSignal
+        parent rlBaseConsensus on
+        shortLabel dRNH Signal
+        longLabel RLBase consensus R-loop signal: number of RNase H1-based (dRNH) samples with a peak
+        type bigWig 1 55
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBasedRNHSignal.bw
+        color 0,119,158
+        autoScale on
+        windowingFunction maximum
+        maxHeightPixels 100:40:8
+        visibility full
+        priority 5
+
+        track rlBaseRlfs
+        parent rlBaseConsensus off
+        shortLabel RLFS
+        longLabel R-loop forming sequences predicted by QmRLFS-finder
+        type bigBed 6
+        bigDataUrl /gbdb/hg38/rlBase/consensus/rlBaseRlfs.bb
+        color 115,50,168
+        visibility dense
+        priority 6
+
+    track rlBaseSamples
+    parent dnaStructure
+    compositeTrack faceted
+    shortLabel RLBase Samples
+    longLabel RLBase R-loop mapping samples: read coverage of 275 high-quality samples
+    type bigWig
+    metaDataUrl /gbdb/hg38/rlBase/rlBaseSamples_metadata.tsv
+    colorSettingsUrl /gbdb/hg38/rlBase/rlBaseSamples_colors.json
+    primaryKey Accession
+    subtrackUrls Accession=https://www.ncbi.nlm.nih.gov/sra/$$ GEO_sample=https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=$$ Study=https://www.ncbi.nlm.nih.gov/sra/$$ PMID=https://pubmed.ncbi.nlm.nih.gov/$$/
+    maxCheckboxes 20
+    autoScale on
+    windowingFunction mean
+    maxHeightPixels 100:32:8
+    visibility hide
+    dataVersion RLBase v1.0
+    priority 2
+
+include rlBaseSamples.ra

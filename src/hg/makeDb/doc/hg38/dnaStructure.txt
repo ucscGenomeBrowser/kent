@@ -1,0 +1,79 @@
+# DNA Structure track container, RLBase R-loop data, 2026-12-04, Claude for max
+# Tracks: dnaStructure (superTrack), rlBaseConsensus (composite), rlBaseSamples (faceted composite)
+# trackDb: human/hg38/dnaStructure.ra, rlBaseSamples.ra (generated)
+# Source: RLBase v1.0, https://rlbase.bishop-lab.com/, Miller et al. NAR 2023, PMID 36039757
+# Scripts: kent/src/hg/makeDb/scripts/rlBase/
+
+S=~/kent/src/hg/makeDb/scripts/rlBase
+D=/hive/data/genomes/hg38/bed/rlBase
+mkdir -p $D/meta $D/samples $D/consensus $D/regions
+cd $D
+
+# sample table and R-loop region table from RLHub (R data frames)
+cd $D/meta
+curl -sSO https://rlbase-data.s3.amazonaws.com/RLHub/rlsamples.rda
+curl -sSO https://rlbase-data.s3.amazonaws.com/RLHub/rlregions_table.rda
+# their track hub, for reference only
+curl -sSO https://rlbase-data.s3.amazonaws.com/misc/RLBase_TrackHub/oneFile.txt
+curl -sSO https://rlbase-data.s3.amazonaws.com/misc/RLBase_TrackHub/oneFile__RLRegions.txt
+Rscript $S/rlBaseRdaToTsv.R rlsamples.rda rlsamples.tsv
+Rscript $S/rlBaseRdaToTsv.R rlregions_table.rda rlregions_table.tsv
+
+#########################################################################
+# rlBaseSamples: per-sample coverage bigWigs
+
+# select hg38 samples with label POS and prediction POS, write the S3 key list,
+# facet metadata table, facet colors and the subtrack stanzas
+python3 $S/rlBaseSamples.py $D/meta/rlsamples.tsv $D/meta \
+    ~/kent/src/hg/makeDb/trackDb/human/hg38/rlBaseSamples.ra
+# 810 samples, 611 hg38, 275 hg38 with label and prediction POS, 9 of these flagged as discarded by RLBase
+# assay families: {'DRIP': 195, 'MapR': 32, 'RDIP': 3, 'R-ChIP': 33, 'Other': 2, 'RLCnT': 10}
+
+# download the 275 bigWigs (25 GB), unchanged. The script resumes into .part
+# files and checks sizes against the server; pass a shorter key list to
+# refresh only some samples.
+$S/rlBaseDownload.sh $D/meta/rlBaseSamples.keys $D/samples
+ls $D/samples/*.bw | wc -l
+# 275
+
+#########################################################################
+# rlBaseConsensus
+
+# consensus signal bigWigs and RLFS bigBed, unchanged. RLBase's consensus peak
+# bigBeds are also downloaded, but only to compare against.
+$S/rlBaseDownload.sh $S/rlBaseConsensus.keys $D/consensus
+
+# RL regions: bigBed with all annotation columns from the RLHub table
+python3 $S/rlBaseRegions.py $D/meta/rlregions_table.tsv $D/regions/rlBaseRegions.bed
+# 58340 regions written
+bedToBigBed -tab -type=bed9+15 -as=$S/rlBaseRegions.as $D/regions/rlBaseRegions.bed \
+    /hive/data/genomes/hg38/chrom.sizes $D/regions/rlBaseRegions.bb
+# RLBase's own rlregions_table.bb has 58339: its color table has no entry for
+# score 0, so the lowest-confidence region is dropped there.
+
+# Consensus peaks: RLBase's rlregions_S96.bb and rlregions_dRNH.bb lack the
+# first six peaks on chr1 (e.g. under RL1-RL3), because buildGenomeBrowserHub.R
+# rewrites the narrowPeak file in place and drops lines each run. Call them
+# again from the consensus bigWigs with RLBase's cutoffs:
+$S/rlBaseConsensusPeaks.sh $D/consensus $D/peaks
+# S96: 37043 peaks
+# dRNH: 34451 peaks
+# compare with RLBase's files on chrom, start, end, score, summit:
+for g in S96 dRNH; do
+  bigBedToBed $D/consensus/rlregions_$g.bb stdout | cut -f1-3,5,10 | sort > /dev/shm/old.$g
+  cut -f1-3,5,10 $D/peaks/rlBase${g}Peaks.narrowPeak | sort > /dev/shm/new.$g
+  echo $g onlyOld $(comm -13 /dev/shm/new.$g /dev/shm/old.$g | wc -l) onlyNew $(comm -23 /dev/shm/new.$g /dev/shm/old.$g | wc -l)
+done
+# S96 onlyOld 0 onlyNew 6
+# dRNH onlyOld 0 onlyNew 6
+
+#########################################################################
+# /gbdb file names:
+# /gbdb/hg38/rlBase/samples/<accession>_hg38.bw
+# /gbdb/hg38/rlBase/rlBaseSamples_metadata.tsv, rlBaseSamples_colors.json
+# /gbdb/hg38/rlBase/consensus/rlBaseRegions.bb      -> regions/rlBaseRegions.bb
+# /gbdb/hg38/rlBase/consensus/rlBaseS96Peaks.bb     -> peaks/rlBaseS96Peaks.bb
+# /gbdb/hg38/rlBase/consensus/rlBasedRNHPeaks.bb    -> peaks/rlBasedRNHPeaks.bb
+# /gbdb/hg38/rlBase/consensus/rlBaseS96Signal.bw    -> consensus/rlregions_S96.bw
+# /gbdb/hg38/rlBase/consensus/rlBasedRNHSignal.bw   -> consensus/rlregions_dRNH.bw
+# /gbdb/hg38/rlBase/consensus/rlBaseRlfs.bb         -> consensus/rlfs_hg38.bb

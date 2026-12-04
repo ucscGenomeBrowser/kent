@@ -907,6 +907,8 @@ track dnaMethylation override
 
 include methbase2.ra alpha
 
+include dnaStructure.ra alpha
+
 include fiberSeq.ra
 
 include encodeE2g.ra alpha
