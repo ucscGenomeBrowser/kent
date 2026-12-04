@@ -46,6 +46,8 @@
 #include "customTrack.h"
 #include "dupTrack.h"
 #include "myVariants.h"
+#include "hex.h"
+#include <openssl/sha.h>
 
 static char *sessionVar = "hgsid";	/* Name of cgi variable session is stored in. */
 static char *positionCgiName = "position";
@@ -1168,6 +1170,63 @@ hashFreeWithVals(&bHash, freez);
 return same;
 }
 
+/* The hgsSessionViewMark of the cart as it was stored, before the variables of this request were
+ * applied to it.  cartNew sets it, like cartStateBeforeRequest. */
+static char *cartViewMarkBeforeRequest = NULL;
+
+/* Set by cartMarkSessionView: saveState then writes hgsSessionViewMark. */
+static boolean cartMarkViewOnSave = FALSE;
+
+static char *cartSessionViewMark(char *contents, char *owner, char *name)
+/* Return a string that names the session owner/name and holds a checksum of the tracks and
+ * settings in contents, a CGI-encoded cart, so two carts with the same mark show the same
+ * session unchanged.  Free the result. */
+{
+struct hash *hash = cartContentsToHash(contents);
+struct hashEl *el, *list = hashElListHash(hash);
+slSort(&list, hashElCmp);
+struct dyString *dy = dyStringNew(4096);
+for (el = list; el != NULL; el = el->next)
+    dyStringPrintf(dy, "%s=%s\n", el->name, (char *)el->val);
+unsigned char sha[SHA_DIGEST_LENGTH];
+SHA1((const unsigned char *)dy->string, dy->stringSize, sha);
+char shaHex[(SHA_DIGEST_LENGTH + 1) * 2];
+hexBinaryString(sha, SHA_DIGEST_LENGTH, shaHex, sizeof shaHex);
+dyStringClear(dy);
+dyStringPrintf(dy, "%s %s/%s", shaHex, owner, name);
+hashElFreeList(&list);
+hashFreeWithVals(&hash, freez);
+return dyStringCannibalize(&dy);
+}
+
+void cartMarkSessionView(struct cart *cart)
+/* A session was just loaded into this cart and this page shows it.  When the cart is saved, store
+ * a checksum of its tracks and settings with the session's name, so that opening the same session
+ * again from this view makes no copy of it for Restore Previous Session.  Comparing the view
+ * with the session's own contents does not work: hgTracks changes the cart on the first page
+ * after a load, e.g. it drops visibilities that are the trackDb default. */
+{
+if (cartRecentSessionsEnabled())
+    cartMarkViewOnSave = TRUE;
+}
+
+static void cartWriteSessionViewMark(struct cart *cart)
+/* If cartMarkSessionView was called, set hgsSessionViewMark for the cart as it is now. */
+{
+if (!cartMarkViewOnSave)
+    return;
+char *owner = cartOptionalString(cart, hgsOtherUserName);
+char *name = cartOptionalString(cart, hgsOtherUserSessionName);
+if (isEmpty(owner) || isEmpty(name))
+    return;
+struct dyString *dy = dyStringNew(4096);
+cartEncodeStateExt(cart, dy, TRUE, hgSessionPrefix);
+char *mark = cartSessionViewMark(dy->string, owner, name);
+cartSetString(cart, hgsSessionViewMark, mark);
+freeMem(mark);
+dyStringFree(&dy);
+}
+
 static struct cartDb *cartNewestCopyIfSame(struct sqlConnection *conn, struct cart *cart,
                                            char *contents)
 /* Return the sessionDb row of the newest copy on the list of recent views if it has the same
@@ -1190,7 +1249,8 @@ slPairFreeValsAndList(&list);
 return newest;
 }
 
-static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedName, char *loadedContents)
+static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedOwner, char *loadedName,
+                                      char *loadedContents)
 /* A full session load is about to replace the cart.  Store a copy of the view the user had in a
  * sessionDb row and put that on the list of recent views, the only way a row gets on that list.
  * The view is the cart of the hgsid as it was before this request, or, for a request without a
@@ -1198,8 +1258,9 @@ static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedName, char 
  * is a new one, or the row of the oldest copy when that is about to drop off the list, so a user
  * has at most MAX_RECENT_SESSIONS copies.  If the view is the same as the newest copy, that copy
  * is relabeled and moved to the top instead, so opening one session twice does not list the
- * same view twice.  If loadedContents, the session being loaded, is the same as the view,
- * nothing would be lost: no copy is made and FALSE is returned. */
+ * same view twice.  If the view is the session loadedOwner/loadedName as it was opened, unchanged,
+ * or loadedContents, the session being loaded, is the same as the view, nothing would be lost:
+ * no copy is made and FALSE is returned. */
 {
 if (!cartRecentSessionsEnabled() || cart->sessionInfo == NULL)
     return TRUE;
@@ -1214,7 +1275,14 @@ if (cartStateBeforeRequest != NULL)
     dyStringAppend(dy, cartStateBeforeRequest);
 else
     cartEncodeStateExt(cart, dy, TRUE, hgSessionPrefix);
-if (sameCartContents(dy->string, loadedContents))
+boolean sameAsLoaded = sameCartContents(dy->string, loadedContents);
+if (!sameAsLoaded && cartViewMarkBeforeRequest != NULL && isNotEmpty(loadedOwner))
+    {
+    char *mark = cartSessionViewMark(dy->string, loadedOwner, loadedName);
+    sameAsLoaded = sameString(mark, cartViewMarkBeforeRequest);
+    freeMem(mark);
+    }
+if (sameAsLoaded)
     {
     dyStringFree(&dy);
     return FALSE;
@@ -1307,7 +1375,7 @@ if (row != NULL)
         pubSessionsTableString = cloneString(pubSessionsTableString);
         boolean copyKept = TRUE;
         if (!merge)
-            copyKept = cartKeepCopyBeforeLoad(cart, sessionName, row[1]);
+            copyKept = cartKeepCopyBeforeLoad(cart, sessionOwner, sessionName, row[1]);
         struct slPair *userPrefs = cartSaveUserPrefs(cart);
         char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
         struct sqlConnection *conn2 = hConnectCentral();
@@ -1928,7 +1996,7 @@ char *sessionTableString = cartOptionalString(cart, hgSessionTableState);
 sessionTableString = cloneString(sessionTableString);
 char *pubSessionsTableString = cartOptionalString(cart, hgPublicSessionsTableState);
 pubSessionsTableString = cloneString(pubSessionsTableString);
-cartKeepCopyBeforeLoad(cart, "", NULL);
+cartKeepCopyBeforeLoad(cart, NULL, "", NULL);
 struct slPair *userPrefs = cartSaveUserPrefs(cart);
 char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
 cartRemoveLike(cart, "*");
@@ -2549,9 +2617,31 @@ cgiDecode(val, val, strlen(val));
 return val;
 }
 
+static char *cartPositionLocus(char *db, char *position)
+/* Return the gene or locus at position in db, from the locusName table, as shown on the Sessions
+ * page ("intron STON2"), or NULL if there is none or the region is too large to name its genes.
+ * Free the result. */
+{
+if (isEmpty(db) || isEmpty(position) || trackHubDatabase(db) || !sqlDatabaseExists(db))
+    return NULL;
+char *chrom = NULL;
+int start = 0, end = 0;
+if (!hgParseChromRange(NULL, position, &chrom, &start, &end) || end - start > 10000000)
+    {
+    freeMem(chrom);
+    return NULL;
+    }
+struct sqlConnection *conn = hAllocConn(db);
+char *locus = hLocusName(conn, chrom, start, end);
+hFreeConn(&conn);
+freeMem(chrom);
+return locus;
+}
+
 char *cartRecentViewsJson(struct cart *cart, int *retCount)
 /* Return the list of recent views, the copies of the cart made just before a session load
- * replaced it, as a JSON list of {hgsid, db, position, timestamp, prevViewOf}, newest first.
+ * replaced it, as a JSON list of {hgsid, db, position, locus, timestamp, prevViewOf}, newest
+ * first.  locus is only there if the assembly has a locusName table.
  * Set *retCount to the number of copies.  Free the result when done. */
 {
 struct slPair *recent = slPairListFromString(cartOptionalString(cart, RECENT_SESSIONS_VAR), FALSE);
@@ -2579,15 +2669,19 @@ for (struct slPair *el = recent; el != NULL; el = el->next)
         }
     char *db = cartContentsVal(cdb->contents, "db");
     char *position = cartContentsVal(cdb->contents, "position");
+    char *locus = cartPositionLocus(db, position);
     jsonWriteObjectStart(jw, NULL);
     jsonWriteString(jw, "hgsid", el->name);
     jsonWriteString(jw, "db", db);
     jsonWriteString(jw, "position", position);
+    if (locus != NULL)
+        jsonWriteString(jw, "locus", locus);
     jsonWriteNumber(jw, "timestamp", sqlLongLong(el->val));
     jsonWriteString(jw, "prevViewOf", prevViewOf);
     jsonWriteObjectEnd(jw);
     freeMem(db);
     freeMem(position);
+    freeMem(locus);
     freeMem(prevViewOf);
     cartDbFree(&cdb);
     count++;
@@ -2822,6 +2916,7 @@ if (trackRecent)
             cartStateBeforeRequest = dyStringCannibalize(&dy);
         else
             dyStringFree(&dy);
+        cartViewMarkBeforeRequest = cloneString(cartOptionalString(cart, hgsSessionViewMark));
         }
     }
 
@@ -3013,6 +3108,8 @@ static void saveState(struct cart *cart)
 {
 struct sqlConnection *conn = cartDefaultConnector();
 struct dyString *encoded = dyStringNew(4096);
+
+cartWriteSessionViewMark(cart);
 
 /* Make up encoded string holding all variables. */
 cartEncodeState(cart, encoded);

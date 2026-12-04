@@ -175,6 +175,7 @@ hgS_oldSessionName                 # hg/hgSession/hgSession.c
 hgS_otherUserSessionLabel          # hg/hgTracks/hgTracks.c
 hgS_prevViewOf                     # hg/lib/cart.c
 hgS_saveLocalBackupFileName        # hg/hgSession/backup.c
+hgS_sessionViewMark                # hg/lib/cart.c
 hgS_share_                         # hg/hgSession/hgSession.c
 hgS_showDownload_                  # hg/hgSession/hgSession.c
 hgSeq.casing                       # hg/cgilib/hgSeq.c
