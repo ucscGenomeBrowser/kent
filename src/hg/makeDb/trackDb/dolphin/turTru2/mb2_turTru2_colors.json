@@ -1,5 +1,5 @@
 {
-    "label": {
-        "Skeletal Muscle": "#F0C000"
+    "tissue": {
+        "muscle": "#F0C000"
     }
 }

@@ -1,7 +1,7 @@
 {
-    "label": {
-        "Skeletal Muscle": "#F0C000",
-        "Placenta": "#FF8838",
-        "Liver": "#B05020"
+    "tissue": {
+        "liver": "#F0C000",
+        "muscle": "#FF8838",
+        "placenta": "#B05020"
     }
 }

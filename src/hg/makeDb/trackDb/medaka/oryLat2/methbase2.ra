@@ -4,19 +4,20 @@ parent dnaMethylation
 metaDataUrl /gbdb/oryLat2/methBase2/mb2_oryLat2_metadata.tsv
 colorSettingsUrl /gbdb/oryLat2/methBase2/mb2_oryLat2_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_ERX10237435_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455810/ERX10237435/ERX10237435.hmr.bb
 type bigBed
-shortLabel Liver
-longLabel Liver ERX10237435
+shortLabel liver (hmr)
+longLabel liver ERX10237435 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
@@ -26,8 +27,8 @@ visibility dense
 track Methbase_ERX10237435_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455810/ERX10237435/ERX10237435.sym_counts.bw
 type bigWig
-shortLabel Liver
-longLabel Liver ERX10237435
+shortLabel liver (levels)
+longLabel liver ERX10237435 (levels)
 color 176,80,32
 parent Methbase off
 windowingFunction mean
@@ -41,9 +42,8 @@ visibility full
 track Methbase_ERX10237435_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455810/ERX10237435/ERX10237435.sym_coverage.bw
 type bigWig
-shortLabel Liver Reads
-longLabel Liver Reads ERX10237435
-color 0,0,0
+shortLabel liver (reads)
+longLabel liver ERX10237435 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -51,13 +51,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00003
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237436_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455811/ERX10237436/ERX10237436.hmr.bb
 type bigBed
-shortLabel Liver
-longLabel Liver ERX10237436
+shortLabel liver (hmr)
+longLabel liver ERX10237436 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00004
@@ -67,8 +66,8 @@ visibility dense
 track Methbase_ERX10237436_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455811/ERX10237436/ERX10237436.sym_counts.bw
 type bigWig
-shortLabel Liver
-longLabel Liver ERX10237436
+shortLabel liver (levels)
+longLabel liver ERX10237436 (levels)
 color 176,80,32
 parent Methbase off
 windowingFunction mean
@@ -82,9 +81,8 @@ visibility full
 track Methbase_ERX10237436_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455811/ERX10237436/ERX10237436.sym_coverage.bw
 type bigWig
-shortLabel Liver Reads
-longLabel Liver Reads ERX10237436
-color 0,0,0
+shortLabel liver (reads)
+longLabel liver ERX10237436 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -92,13 +90,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00006
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237441_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455816/ERX10237441/ERX10237441.hmr.bb
 type bigBed
-shortLabel Testes
-longLabel Testes ERX10237441
+shortLabel testis (hmr)
+longLabel testis ERX10237441 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00007
@@ -108,8 +105,8 @@ visibility dense
 track Methbase_ERX10237441_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455816/ERX10237441/ERX10237441.sym_counts.bw
 type bigWig
-shortLabel Testes
-longLabel Testes ERX10237441
+shortLabel testis (levels)
+longLabel testis ERX10237441 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -123,9 +120,8 @@ visibility full
 track Methbase_ERX10237441_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455816/ERX10237441/ERX10237441.sym_coverage.bw
 type bigWig
-shortLabel Testes Reads
-longLabel Testes Reads ERX10237441
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis ERX10237441 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -133,13 +129,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00009
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237442_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455817/ERX10237442/ERX10237442.hmr.bb
 type bigBed
-shortLabel Testes
-longLabel Testes ERX10237442
+shortLabel testis (hmr)
+longLabel testis ERX10237442 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00010
@@ -149,8 +144,8 @@ visibility dense
 track Methbase_ERX10237442_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455817/ERX10237442/ERX10237442.sym_counts.bw
 type bigWig
-shortLabel Testes
-longLabel Testes ERX10237442
+shortLabel testis (levels)
+longLabel testis ERX10237442 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -164,9 +159,8 @@ visibility full
 track Methbase_ERX10237442_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455817/ERX10237442/ERX10237442.sym_coverage.bw
 type bigWig
-shortLabel Testes Reads
-longLabel Testes Reads ERX10237442
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis ERX10237442 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -174,13 +168,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00012
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237443_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455818/ERX10237443/ERX10237443.hmr.bb
 type bigBed
-shortLabel Testes
-longLabel Testes ERX10237443
+shortLabel testis (hmr)
+longLabel testis ERX10237443 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00013
@@ -190,8 +183,8 @@ visibility dense
 track Methbase_ERX10237443_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455818/ERX10237443/ERX10237443.sym_counts.bw
 type bigWig
-shortLabel Testes
-longLabel Testes ERX10237443
+shortLabel testis (levels)
+longLabel testis ERX10237443 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -205,9 +198,8 @@ visibility full
 track Methbase_ERX10237443_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455818/ERX10237443/ERX10237443.sym_coverage.bw
 type bigWig
-shortLabel Testes Reads
-longLabel Testes Reads ERX10237443
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis ERX10237443 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -215,13 +207,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00015
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237444_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455819/ERX10237444/ERX10237444.hmr.bb
 type bigBed
-shortLabel Testes
-longLabel Testes ERX10237444
+shortLabel testis (hmr)
+longLabel testis ERX10237444 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00016
@@ -231,8 +222,8 @@ visibility dense
 track Methbase_ERX10237444_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455819/ERX10237444/ERX10237444.sym_counts.bw
 type bigWig
-shortLabel Testes
-longLabel Testes ERX10237444
+shortLabel testis (levels)
+longLabel testis ERX10237444 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -246,9 +237,8 @@ visibility full
 track Methbase_ERX10237444_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455819/ERX10237444/ERX10237444.sym_coverage.bw
 type bigWig
-shortLabel Testes Reads
-longLabel Testes Reads ERX10237444
-color 0,0,0
+shortLabel testis (reads)
+longLabel testis ERX10237444 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -256,13 +246,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00018
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237445_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455820/ERX10237445/ERX10237445.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237445
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells ERX10237445 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00019
@@ -272,9 +261,9 @@ visibility dense
 track Methbase_ERX10237445_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455820/ERX10237445/ERX10237445.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237445
-color 240,192,0
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells ERX10237445 (levels)
+color 240,17,17
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -287,9 +276,8 @@ visibility full
 track Methbase_ERX10237445_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455820/ERX10237445/ERX10237445.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237445
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells ERX10237445 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -297,13 +285,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00021
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237446_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455821/ERX10237446/ERX10237446.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237446
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells ERX10237446 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00022
@@ -313,9 +300,9 @@ visibility dense
 track Methbase_ERX10237446_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455821/ERX10237446/ERX10237446.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237446
-color 240,192,0
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells ERX10237446 (levels)
+color 240,17,17
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -328,9 +315,8 @@ visibility full
 track Methbase_ERX10237446_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455821/ERX10237446/ERX10237446.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237446
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells ERX10237446 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -338,13 +324,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00024
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237447_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455822/ERX10237447/ERX10237447.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237447
+shortLabel other (hmr)
+longLabel other ERX10237447 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00025
@@ -354,8 +339,8 @@ visibility dense
 track Methbase_ERX10237447_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455822/ERX10237447/ERX10237447.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237447
+shortLabel other (levels)
+longLabel other ERX10237447 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -369,9 +354,8 @@ visibility full
 track Methbase_ERX10237447_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455822/ERX10237447/ERX10237447.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237447
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237447 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -379,13 +363,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00027
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237448_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455823/ERX10237448/ERX10237448.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237448
+shortLabel other (hmr)
+longLabel other ERX10237448 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00028
@@ -395,8 +378,8 @@ visibility dense
 track Methbase_ERX10237448_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455823/ERX10237448/ERX10237448.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237448
+shortLabel other (levels)
+longLabel other ERX10237448 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -410,9 +393,8 @@ visibility full
 track Methbase_ERX10237448_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455823/ERX10237448/ERX10237448.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237448
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237448 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -420,13 +402,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00030
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237449_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455824/ERX10237449/ERX10237449.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237449
+shortLabel other (hmr)
+longLabel other ERX10237449 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00031
@@ -436,8 +417,8 @@ visibility dense
 track Methbase_ERX10237449_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455824/ERX10237449/ERX10237449.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237449
+shortLabel other (levels)
+longLabel other ERX10237449 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -451,9 +432,8 @@ visibility full
 track Methbase_ERX10237449_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455824/ERX10237449/ERX10237449.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237449
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237449 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -461,13 +441,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00033
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237450_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455825/ERX10237450/ERX10237450.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237450
+shortLabel other (hmr)
+longLabel other ERX10237450 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00034
@@ -477,8 +456,8 @@ visibility dense
 track Methbase_ERX10237450_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455825/ERX10237450/ERX10237450.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237450
+shortLabel other (levels)
+longLabel other ERX10237450 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -492,9 +471,8 @@ visibility full
 track Methbase_ERX10237450_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455825/ERX10237450/ERX10237450.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237450
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237450 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -502,13 +480,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00036
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237451_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455826/ERX10237451/ERX10237451.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237451
+shortLabel other (hmr)
+longLabel other ERX10237451 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00037
@@ -518,8 +495,8 @@ visibility dense
 track Methbase_ERX10237451_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455826/ERX10237451/ERX10237451.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237451
+shortLabel other (levels)
+longLabel other ERX10237451 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -533,9 +510,8 @@ visibility full
 track Methbase_ERX10237451_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455826/ERX10237451/ERX10237451.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237451
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237451 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -543,13 +519,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00039
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237452_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455827/ERX10237452/ERX10237452.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237452
+shortLabel other (hmr)
+longLabel other ERX10237452 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00040
@@ -559,8 +534,8 @@ visibility dense
 track Methbase_ERX10237452_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455827/ERX10237452/ERX10237452.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237452
+shortLabel other (levels)
+longLabel other ERX10237452 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -574,9 +549,8 @@ visibility full
 track Methbase_ERX10237452_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455827/ERX10237452/ERX10237452.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237452
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237452 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -584,13 +558,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00042
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237453_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455828/ERX10237453/ERX10237453.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237453
+shortLabel other (hmr)
+longLabel other ERX10237453 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00043
@@ -600,8 +573,8 @@ visibility dense
 track Methbase_ERX10237453_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455828/ERX10237453/ERX10237453.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237453
+shortLabel other (levels)
+longLabel other ERX10237453 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -615,9 +588,8 @@ visibility full
 track Methbase_ERX10237453_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455828/ERX10237453/ERX10237453.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237453
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237453 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -625,13 +597,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00045
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237454_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455829/ERX10237454/ERX10237454.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237454
+shortLabel other (hmr)
+longLabel other ERX10237454 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00046
@@ -641,8 +612,8 @@ visibility dense
 track Methbase_ERX10237454_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455829/ERX10237454/ERX10237454.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237454
+shortLabel other (levels)
+longLabel other ERX10237454 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -656,9 +627,8 @@ visibility full
 track Methbase_ERX10237454_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455829/ERX10237454/ERX10237454.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237454
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237454 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -666,13 +636,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00048
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237455_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455830/ERX10237455/ERX10237455.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237455
+shortLabel other (hmr)
+longLabel other ERX10237455 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00049
@@ -682,8 +651,8 @@ visibility dense
 track Methbase_ERX10237455_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455830/ERX10237455/ERX10237455.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237455
+shortLabel other (levels)
+longLabel other ERX10237455 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -697,9 +666,8 @@ visibility full
 track Methbase_ERX10237455_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455830/ERX10237455/ERX10237455.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237455
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237455 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -707,13 +675,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00051
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237456_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455831/ERX10237456/ERX10237456.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237456
+shortLabel other (hmr)
+longLabel other ERX10237456 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00052
@@ -723,8 +690,8 @@ visibility dense
 track Methbase_ERX10237456_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455831/ERX10237456/ERX10237456.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237456
+shortLabel other (levels)
+longLabel other ERX10237456 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -738,9 +705,8 @@ visibility full
 track Methbase_ERX10237456_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455831/ERX10237456/ERX10237456.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237456
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237456 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -748,13 +714,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00054
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237457_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455832/ERX10237457/ERX10237457.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237457
+shortLabel other (hmr)
+longLabel other ERX10237457 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00055
@@ -764,8 +729,8 @@ visibility dense
 track Methbase_ERX10237457_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455832/ERX10237457/ERX10237457.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237457
+shortLabel other (levels)
+longLabel other ERX10237457 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -779,9 +744,8 @@ visibility full
 track Methbase_ERX10237457_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455832/ERX10237457/ERX10237457.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237457
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237457 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -789,13 +753,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00057
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237458_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455833/ERX10237458/ERX10237458.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237458
+shortLabel other (hmr)
+longLabel other ERX10237458 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00058
@@ -805,8 +768,8 @@ visibility dense
 track Methbase_ERX10237458_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455833/ERX10237458/ERX10237458.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237458
+shortLabel other (levels)
+longLabel other ERX10237458 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -820,9 +783,8 @@ visibility full
 track Methbase_ERX10237458_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455833/ERX10237458/ERX10237458.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237458
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237458 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -830,13 +792,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00060
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237459_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455834/ERX10237459/ERX10237459.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237459
+shortLabel other (hmr)
+longLabel other ERX10237459 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00061
@@ -846,8 +807,8 @@ visibility dense
 track Methbase_ERX10237459_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455834/ERX10237459/ERX10237459.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237459
+shortLabel other (levels)
+longLabel other ERX10237459 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -861,9 +822,8 @@ visibility full
 track Methbase_ERX10237459_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455834/ERX10237459/ERX10237459.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237459
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237459 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -871,13 +831,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00063
 onlyVisibility full
-visibility hide
 
 track Methbase_ERX10237460_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455835/ERX10237460/ERX10237460.hmr.bb
 type bigBed
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237460
+shortLabel other (hmr)
+longLabel other ERX10237460 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00064
@@ -887,8 +846,8 @@ visibility dense
 track Methbase_ERX10237460_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455835/ERX10237460/ERX10237460.sym_counts.bw
 type bigWig
-shortLabel Whole Organism
-longLabel Whole Organism ERX10237460
+shortLabel other (levels)
+longLabel other ERX10237460 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -902,9 +861,8 @@ visibility full
 track Methbase_ERX10237460_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/ERP144122/ERS14455835/ERX10237460/ERX10237460.sym_coverage.bw
 type bigWig
-shortLabel Whole Organism Reads
-longLabel Whole Organism Reads ERX10237460
-color 0,0,0
+shortLabel other (reads)
+longLabel other ERX10237460 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -912,4 +870,3 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00066
 onlyVisibility full
-visibility hide

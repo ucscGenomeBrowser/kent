@@ -1,8 +1,7 @@
 {
-    "label": {
-        "Sperm": "#F0C000",
-        "Oocyte": "#FF8838",
-        "Cleavage": "#B05020",
-        "Blastula": "#F01111"
+    "tissue": {
+        "stem/embryonic cells": "#F0C000",
+        "ovary": "#FF8838",
+        "sperm": "#B05020"
     }
 }
