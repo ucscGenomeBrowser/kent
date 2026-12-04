@@ -776,11 +776,10 @@ $(function() {
             selectedTab.classList.toggle("active", showSelected);
             // Rows can only be dragged on the "shown in the browser" tab, so
             // each tab names the way the order is changed on it.
-            document.getElementById("sortNoteText").textContent =
+            document.getElementById("sortNoteText").textContent = showSelected ?
+                "Drag rows to change the order of tracks in the Genome Browser" :
                 "Tracks appear in the Genome Browser in the same order as the " +
-                "table below - " + (showSelected ?
-                    "drag rows to change the order" :
-                    "click a column heading to change the order");
+                "table below - click a column heading to change the order";
             document.getElementById("sortNote").hidden = false;
         }
         updateSelectedText();
