@@ -1281,6 +1281,15 @@ $(function() {
         // actually inserted into the DOM once we know at least one facet group
         // got built (see below), matching the "no-facets" check that hides the
         // whole sidebar otherwise.
+        // Which facet groups are open is kept in localStorage, so the sidebar
+        // comes back the way it was left.  Written on every open or close.
+        const savedOpenFacets = loadUiState().openFacets;
+        const saveOpenFacets = () => saveUiState({
+            openFacets: [...filtersDiv.querySelectorAll(".facet-group")]
+                .filter(g => !g.querySelector(".facet-body").classList.contains("collapsed"))
+                .map(g => g.dataset.facet),
+        });
+
         // One search box over every column.  It narrows the table like the
         // facets do, and is put back from the last visit like the per-column
         // search boxes.
@@ -1364,6 +1373,7 @@ $(function() {
             // --- Build the facet group with collapsible structure ---
             const facetDiv = document.createElement("div");
             facetDiv.classList.add("facet-group");
+            facetDiv.dataset.facet = key;  // read by saveOpenFacets()
 
             // Clickable heading that toggles collapse
             const heading = Object.assign(document.createElement("strong"), {
@@ -1422,6 +1432,7 @@ $(function() {
             heading.addEventListener("click", () => {
                 const isCollapsed = facetBody.classList.toggle("collapsed");
                 heading.classList.toggle("collapsed", isCollapsed);
+                saveOpenFacets();
             });
 
             // --- Wire up checkbox filtering ---
@@ -1440,6 +1451,17 @@ $(function() {
             }
             renderFacetSidebar(key);
 
+            // Groups open as they were left (see saveOpenFacets()).  On a first
+            // visit they start collapsed, so the sidebar is a short list of
+            // headings, except one with values ticked, so the ticks that
+            // filter the table can be seen.
+            const startCollapsed = Array.isArray(savedOpenFacets) ?
+                  !savedOpenFacets.includes(key) : !checkboxFilters.has(key);
+            if (startCollapsed) {
+                facetBody.classList.add("collapsed");
+                heading.classList.add("collapsed");
+            }
+
             // --- Wire up Clear button ---
             clearBtn.addEventListener("click", (e) => {
                 e.preventDefault();
@@ -1454,9 +1476,17 @@ $(function() {
         // element rather than with :empty, which a stray newline in the markup
         // template would quietly defeat.  "Clear all" is only worth having, and
         // is only inserted, once at least one facet group exists to clear.
-        // The page's only visible save button goes first in the sidebar, or,
-        // with no sidebar, at the top of the table column.
+        // The page's only visible save button goes in the table column, under
+        // the data types and the sort-order note, on one line with the filter
+        // chips, right above the table whose selection it saves.  The chips
+        // hide themselves when no filter is set; the button stays.
         const saveBtn = makeSaveButton();
+        const chips = document.getElementById("active-filters");
+        const saveRow = document.createElement("div");
+        saveRow.id = "save-row";
+        chips.parentNode.insertBefore(saveRow, chips);
+        saveRow.appendChild(saveBtn);
+        saveRow.appendChild(chips);
         if (filtersDiv.children.length > 0) {
             // "Clear all filters", "Collapse all" and "Open all" on one line
             const linkRow = document.createElement("div");
@@ -1474,17 +1504,15 @@ $(function() {
                 link.addEventListener("click", (e) => {
                     e.preventDefault();
                     setAllCollapsed(collapse);
+                    saveOpenFacets();
                 });
                 linkRow.appendChild(link);
             });
             filtersDiv.insertBefore(linkRow, filtersDiv.firstChild);
-            filtersDiv.insertBefore(globalSearch, linkRow);
-            filtersDiv.insertBefore(saveBtn, globalSearch);
-        } else {
-            const tableColumn = document.getElementById("tableColumn");
-            tableColumn.insertBefore(globalSearch, tableColumn.firstChild);
-            tableColumn.insertBefore(saveBtn, globalSearch);
         }
+        // The search box goes in the table's toolbar, right after the
+        // All / shown-in-the-browser tabs, since it narrows that table.
+        document.getElementById("selected-filter").appendChild(globalSearch);
         filtersDiv.classList.toggle("no-facets", filtersDiv.children.length === 0);
 
         // Custom search extension: filter rows by parsed cell ids vs checkboxFilters.

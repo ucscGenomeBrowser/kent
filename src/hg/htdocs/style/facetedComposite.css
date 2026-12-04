@@ -186,22 +186,35 @@ a.facet-clear {
     gap: 1em;
     font-size: 0.85em;
 }
-/* "Search all columns of the table": full sidebar width, or a fixed width above the
-   table when there is no sidebar. */
+/* "Search all columns of the table", in the toolbar right after the
+   All / shown-in-the-browser tabs and their info icon. */
 #global-search {
     box-sizing: border-box;
     padding: 3px 5px;
+    width: 16em;
+    margin-left: 1em;
+}
+/* "Save and return to browser" and the filter chips share one line above the
+   table; the chips drop their own separator line and spacing there. */
+#save-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1em;
+    margin: 0 0 0.6em 0;
+}
+#save-row > #active-filters {
+    border-top: none;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    flex: 1 1 auto;
 }
 /* The toolbar with the All / shown-in-the-browser tabs starts the table
    column, level with the save button that starts the sidebar.  DataTables
    gives every layout row a top margin, which would push it lower. */
 #theMetaDataTable_wrapper > .dt-layout-row:first-child {
     margin-top: 0;
-}
-#tableColumn > #global-search {
-    display: block;
-    width: 300px;
-    margin: 0.5em 0;
 }
 .facet-heading::after {
     content: "  ❯";
