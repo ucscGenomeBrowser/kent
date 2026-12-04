@@ -1139,6 +1139,9 @@ $(function() {
             if (id in facetColorMap[key]) {
                 colorBox.style.backgroundColor = facetColorMap[key][id];
             }
+            else {
+                colorBox.style.backgroundColor = "#D3D3D3";
+            }
             label.appendChild(colorBox);
         }
         label.appendChild(document.createTextNode(`${display} `));
@@ -1691,6 +1694,8 @@ $(function() {
                 colorBox.classList.add("color-box");
                 if (entry.id in colors)
                     colorBox.style.backgroundColor = colors[entry.id];
+                else
+                    colorBox.style.backgroundColor = "lightgrey";
                 item.appendChild(colorBox);
             }
             const name = document.createElement("span");
