@@ -5,7 +5,7 @@ Adrenal cortical	Epithelial	adrenal cortex steroidogenic cells
 Adrenal neuron	Other neuron	peripheral/sympathetic neuron
 Adrenal sympathoblasts	Other neuron	sympathoblast (sympathetic neuron progenitor)
 Airway goblet	Epithelial	goblet cell
-All cell types	Other	aggregate label spanning all classes
+All cell types	All cells (pooled)	aggregate label spanning all classes
 Alveolar type 1	Epithelial	AT1 pneumocyte
 Alveolar type 2	Epithelial	AT2 pneumocyte
 Amacrine	Inhibitory neuron	retinal amacrine (GABA/glycinergic)

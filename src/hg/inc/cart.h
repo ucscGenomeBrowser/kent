@@ -758,9 +758,18 @@ char *cartOrCfgOption(struct cart *cart, char *name);
 /* Value of hgsSessionJustLoaded when a session load made no copy, because the cart already had
  * the tracks and settings of that session. */
 #define hgsNoCopyNeeded "noCopy"
+/* A checksum of the tracks and settings with the owner/name of the session they came from,
+ * written when the first page after a session load is saved (cartMarkSessionView).  If the cart
+ * still has that checksum when the same session is opened again, no copy is made. */
+#define hgsSessionViewMark hgSessionPrefix "sessionViewMark"
 
 boolean cartRecentSessionsEnabled();
 /* Return TRUE if hg.conf turns on recent session tracking. */
+
+void cartMarkSessionView(struct cart *cart);
+/* A session was just loaded into this cart and this page shows it.  When the cart is saved, store
+ * a checksum of its tracks and settings with the session's name, so that opening the same session
+ * again from this view makes no copy of it for Restore Previous Session. */
 
 char *cartContentsVal(char *contents, char *var);
 /* Return the CGI-decoded value of var from a CGI-encoded cart contents string,

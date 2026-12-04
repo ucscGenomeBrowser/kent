@@ -15679,6 +15679,8 @@ if (trackImgOnly || !cartVarExists(cart, hgsSessionJustLoaded))
 // cart.c makes no copy when the tracks and settings were already those of the session
 boolean copyKept = !sameString(cartString(cart, hgsSessionJustLoaded), hgsNoCopyNeeded);
 cartRemove(cart, hgsSessionJustLoaded);
+// this page shows the session as it was opened: remember that, opening it again makes no copy
+cartMarkSessionView(cart);
 if (!cfgOptionBooleanDefault("sessionLoadNotice", FALSE))
     return;
 

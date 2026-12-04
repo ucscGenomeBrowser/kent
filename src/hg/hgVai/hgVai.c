@@ -2865,6 +2865,15 @@ if (geneTdb == NULL)
         return;
         }
     }
+if (! isGeneTrack(geneTdb, NULL))
+    {
+    // The functional effect predictions need gene models
+    warn("Gene track %s has type %s; it must be genePred or bigGenePred",
+         geneTrack, geneTdb->type);
+    if (! isCommandLine)
+        doUi();
+    return;
+    }
 
 int maxVarRows = cartUsualInt(cart, "hgva_variantLimit", 10);
 struct annoStreamer *primary = NULL;

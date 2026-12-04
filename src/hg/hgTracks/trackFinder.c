@@ -343,19 +343,23 @@ for (pair = pairs; pair != NULL; pair = pair->next)
 jsonWriteObjectEnd(jw);
 }
 
-static void addTerm(struct hash *seen, struct slName **terms, char *term)
-/* Add term to terms unless it is empty or already there, ignoring case. */
+static boolean addTerm(struct hash *seen, struct slName **terms, char *term)
+/* Add term to terms unless it is empty or already there, ignoring case.
+ * Return TRUE if we added the term. */
 {
+boolean ret = FALSE;
 if (isEmpty(term))
-    return;
+    return ret;
 char *lower = cloneString(term);
 tolowers(lower);
 if (!hashLookup(seen, lower))
     {
     hashAdd(seen, lower, NULL);
     slNameAddHead(terms, term);
+    ret = TRUE;
     }
 freeMem(lower);
+return ret;
 }
 
 static void addSubGroupTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
@@ -454,10 +458,12 @@ static void addSubtrackLabelTerms(struct trackDb *tdb, struct hash *seen,
 /* Add the distinct short labels of a composite's subtracks, at most SUBTRACK_TERMS_MAX. */
 {
 struct slRef *ref, *leaves = trackDbListGetRefsToDescendantLeaves(tdb->subtracks);
-for (ref = leaves; ref != NULL && slCount(*terms) < SUBTRACK_TERMS_MAX; ref = ref->next)
+int remainingTerms = SUBTRACK_TERMS_MAX - slCount(*terms);
+for (ref = leaves; ref != NULL && remainingTerms > 0; ref = ref->next)
     {
     struct trackDb *sub = ref->val;
-    addTerm(seen, terms, sub->shortLabel);
+    if (addTerm(seen, terms, sub->shortLabel))
+        remainingTerms--;
     }
 slFreeList(&leaves);
 }
@@ -477,6 +483,13 @@ if (errCatchStart(errCatch))
     addMetaDataTerms(tdb, seen, &terms);
     }
 errCatchEnd(errCatch);
+if (errCatch->gotError)
+    {
+    eraseTrailingSpaces(errCatch->message->string);
+    // internal logging only, so fprintf instead of warn/errAbort
+    fprintf(stderr, "error retrieving subtrack terms for track '%s'. error: '%s'\n",
+        tdb->track, errCatch->message->string);
+    }
 errCatchFree(&errCatch);
 if (terms == NULL)
     addSubtrackLabelTerms(tdb, seen, &terms);
@@ -632,6 +645,37 @@ if (!trackHubDatabase(db))
 jsonWriteListEnd(jw);
 }
 
+/* Longest search text written to the log, plus the terminating null */
+#define SEARCH_LOG_MAX 256
+
+static boolean searchLogOn()
+/* Return TRUE if hg.conf turns on logging of Find Tracks searches. */
+{
+return cfgOptionBooleanDefault("trackFinderSearchLog", FALSE);
+}
+
+static void logTrackFinderSearch(struct cartJson *cj, struct hash *paramHash)
+/* Write a Find Tracks search and its number of matching tracks to stderr. */
+{
+if (!searchLogOn())
+    return;
+char *search = cartJsonOptionalParam(paramHash, "search");
+char *count = cartJsonOptionalParam(paramHash, "count");
+if (isEmpty(search) || isEmpty(count))
+    return;
+unsigned matches = sqlUnsigned(count);
+char buf[SEARCH_LOG_MAX];
+safencpy(buf, sizeof(buf), search, min(strlen(search), sizeof(buf) - 1));
+char *s;
+for (s = buf; *s != 0; s++)
+    {
+    if ((unsigned char)*s < ' ' || *s == 0x7f)
+        *s = ' ';
+    }
+fprintf(stderr, "trackFinderSearch %s %s %u %s\n", cartUsualString(cj->cart, "db", "none"),
+        cartSessionId(cj->cart), matches, buf);
+}
+
 static void getTrackFinderData(struct cartJson *cj, struct hash *paramHash)
 /* Write the "trackFinderData" object for the db param, or the cart's db if there is no
  * db param.  Visibility, recent and related tracks, track sets and position are only
@@ -656,6 +700,7 @@ struct finderGroup *fgList = groupTracks(tdbList, grpList, superChildren);
 jsonWriteObjectStart(jw, "trackFinderData");
 jsonWriteString(jw, "db", db);
 jsonWriteBoolean(jw, "viewing", viewing);
+jsonWriteBoolean(jw, "logSearches", searchLogOn());
 
 jsonWriteListStart(jw, "groups");
 struct finderGroup *fg;
@@ -739,6 +784,7 @@ else
     {
     struct cartJson *cj = cartJsonNew(cart);
     cartJsonRegisterHandler(cj, "getTrackFinderData", getTrackFinderData);
+    cartJsonRegisterHandler(cj, "logTrackFinderSearch", logTrackFinderSearch);
     cartJsonExecute(cj);
     }
 errCatchFree(&errCatch);

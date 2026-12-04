@@ -49,6 +49,7 @@ proof:
   - "xfail 2026-12-01 -- genome-test fails step 2: no Arimo in the Font menu, 4bb54d99185 not built there yet"
   - "sandbox-ab 2026-12-01 -- hgwdev-max (with 4bb54d99185, freeTypeArimo=on) passes; the same script with textFont=Helvetica fails step 4: nothing is drawn in ct_rm38872psi_*"
   - "sandbox-ab 2026-12-01 -- Helvetica case (steps 5-6): genome-test without bdddabb425f fails, nothing is drawn in ct_rm38872psi_*; hgwdev-max with bdddabb425f passes"
+  - "server-flip 2026-12-02 -- passes on genome-test since #38872 (4bb54d99185 and bdddabb425f) was pushed and installed there; the 2026-12-02 nightly was its first run there"
 
 target: genome-test
 db: hg38

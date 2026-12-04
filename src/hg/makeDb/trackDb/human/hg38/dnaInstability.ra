@@ -1,0 +1,29 @@
+track dnaInstability
+superTrack on show
+shortLabel DNA Instability
+longLabel DNA instability: strand inheritance and sister chromatid exchanges in single cells
+group varRep
+priority 20
+
+    track humcfs
+    parent dnaInstability
+    shortLabel HumCFS Fragile Sites
+    longLabel HumCFS chromosomal fragile sites, red: rare, blue: common
+    type bigBed 9 +
+    bigDataUrl /gbdb/hg38/dnaInstability/humcfs.bb
+    itemRgb on
+    visibility pack
+    mouseOver <b>${name}</b> (${band})<br>${frequency} fragile site, inducer: ${inducer}<br>Position from ${posSource}
+    url https://webs.iiitd.edu.in/raghava/humcfs/browse_sub1.php?token=$$&col=2
+    urlLabel HumCFS genes and miRNAs in this site:
+    skipEmptyFields on
+    filterValues.frequency Common,Rare
+    filterLabel.frequency Frequency
+    filterValues.inducer Aphidicolin,Folic acid,BrdU,DistamycinA,5-azacytidine
+    filterLabel.inducer Inducer
+    filterValues.posSource cytoband,literature coordinates lifted from hg19
+    filterLabel.posSource Position from
+    dataVersion HumCFS 2019
+    priority 0
+
+include lansdorpStrandSeq.ra

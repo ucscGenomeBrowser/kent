@@ -2072,6 +2072,14 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("trackFinderSearchLog", "flag", "hg/hgTracks/trackFinder.c",
+          default="FALSE", ticket="33217",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOptionBooleanDefault in "
+               "hg/hgTracks/trackFinder.c.  Came in at 2363a4cb984, Find "
+               "Tracks dialog: log each search and its match count to the "
+               "error log when hg.conf trackFinderSearchLog is on, refs "
+               "#33217.  Needs a description and a gate or knob call."),
         h("myVariants.maxProjects", "unreviewed", "hg/lib/myVariants.c",
           note="Written down by --auto-register, not yet reviewed by a "
                "person.  Read with cfgOption in hg/lib/myVariants.c.  Needs a "

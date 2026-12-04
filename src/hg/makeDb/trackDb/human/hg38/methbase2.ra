@@ -5,7 +5,7 @@ metaDataUrl /gbdb/hg38/methBase2/mb2_hg38_metadata.tsv
 colorSettingsUrl /gbdb/hg38/methBase2/mb2_hg38_colors.json
 primaryKey accession
 dataTypes hmr|"Hypomethylated regions" amr|"Allele-specific methylated regions" pmd|"Partially methylated domains" levels|"Methylation levels" reads|"Read coverage"
-maxCheckboxes 20
+maxCheckboxes 15
 shortLabel Methbase
 longLabel Methbase
 type bigBed
