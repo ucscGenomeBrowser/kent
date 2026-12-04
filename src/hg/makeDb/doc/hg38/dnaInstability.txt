@@ -1,0 +1,34 @@
+# DNA Instability collection, Fri Dec 4 2026, Claude (max)
+
+##############################################################################
+# Strand-seq of single HG002 cells, Watson/Crick read counts in 200 kb bins
+# BAM files received from Peter Lansdorp (Lansdorp lab) via a Dropbox share, Dec 2026.
+# Already aligned by the lab: bowtie2 2.3.5.1 to hg38 without alts, MAPQ >= 10,
+# chr1-22,X,Y,M only, fixmate, paired only, Picard MarkDuplicates (see @PG lines in the BAM headers)
+
+mkdir -p /hive/data/genomes/hg38/bed/instable/lansdorp
+cd /hive/data/genomes/hg38/bed/instable/lansdorp
+rclone copy "<dropboxRemote>:BAM files for Max" .
+# 4 cells, each <cell>.processed.bam + .bai, 587 MiB total
+# "nopyri" in the cell names: not treated with pyridostatin (our reading of the names)
+
+# count first reads of proper pairs, no duplicates, per 200 kb bin and strand, like BreakPointR,
+# Watson positive, Crick negative; one bigWig per cell and strand
+~/kent/src/hg/makeDb/scripts/dnaInstability/strandSeqBuild.sh . bigWig
+# bam                                         crick   watson  total
+# hg002-24hr-nopyri-r04-c38.processed.bam     367518  489999  857517
+# hg002-24hr-nopyri-r04-c39.processed.bam     370401  409605  780006
+# hg002-24hr-nopyri-r05-c42.processed.bam     321269  505209  826478
+# hg002-24hr-nopyri-r09-c42.processed.bam     263223  285124  548347
+# The proper-pair requirement drops ~4.6% of the non-duplicate first reads
+# (898594 -> 857517 for r04-c38), as BreakPointR would.
+
+# check: chromosomes are WW, CC or WC, chrX/chrY one strand only (male)
+bigWigSummary bigWig/hg002-24hr-nopyri-r04-c38.watson.bw chr3 0 20000000 1
+# 63.6 (WW)
+bigWigSummary bigWig/hg002-24hr-nopyri-r04-c38.crick.bw chr1 0 20000000 1
+# -63.6 (CC)
+
+# trackDb: one multiWig per cell, generated from the bigWig file names
+python3 ~/kent/src/hg/makeDb/scripts/dnaInstability/strandSeqTrackDb.py bigWig \
+    > ~/kent/src/hg/makeDb/trackDb/human/hg38/lansdorpStrandSeq.ra

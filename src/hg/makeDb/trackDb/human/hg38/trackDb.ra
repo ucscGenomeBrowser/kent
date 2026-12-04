@@ -936,3 +936,5 @@ include chainCompare.trackDb.ra alpha
 include drugTargets.ra alpha
 
 include sscv.ra alpha
+
+include dnaInstability.ra alpha

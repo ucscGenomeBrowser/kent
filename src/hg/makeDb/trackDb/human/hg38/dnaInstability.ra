@@ -1,0 +1,8 @@
+track dnaInstability
+superTrack on show
+shortLabel DNA Instability
+longLabel DNA instability: strand inheritance and sister chromatid exchanges in single cells
+group varRep
+priority 20
+
+include lansdorpStrandSeq.ra
