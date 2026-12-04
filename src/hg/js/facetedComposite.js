@@ -394,13 +394,6 @@ $(function() {
             label.appendChild(document.createTextNode(dataType.title));
             selector.appendChild(label);
         });
-        // Shown by updateDataTypeWarning() when rows are selected but no data
-        // type is, since such a selection draws nothing.
-        selector.appendChild(Object.assign(document.createElement("div"), {
-            id: "dataTypeWarning",
-            textContent: "Please tick at least one data type here, otherwise " +
-                "the selected samples are not shown in the browser.",
-        }));
         const selectedDataTypes = new Set(  // get dataTypes selected initially
             Object.entries(embeddedData.dataTypes).filter(([_, val]) => val.active === 1)
                 .map(([key]) => key)
@@ -1815,19 +1808,40 @@ $(function() {
                              Object.keys(embeddedData.dataTypes).length > 0;
 
         // Rows selected but no data type ticked draws nothing.  The data type
-        // band is easy to overlook, so say so right in the band as soon as it
-        // happens, rather than only in an alert on save.
+        // band is easy to overlook, so on save a dialog says so, and once it
+        // is closed the band is made hard to miss until a type is ticked.
         const dataTypeBand = document.getElementById("dataTypeSelector");
         const dataTypeMissing = () => hasDataTypes &&
             table.rows({selected: true}).count() > 0 &&
             !document.querySelector("input.cbgroup:checked");
-        const updateDataTypeWarning = () =>
-            dataTypeBand.classList.toggle("dt-missing", dataTypeMissing());
+        const highlightDataTypes = () => {
+            dataTypeBand.scrollIntoView({behavior: "smooth", block: "center"});
+            dataTypeBand.classList.remove("dt-missing");
+            void dataTypeBand.offsetWidth;  // restart the flash animation
+            dataTypeBand.classList.add("dt-missing");
+        };
+        const warnDataTypeMissing = () => {
+            const dlg = document.createElement("div");
+            dlg.textContent = "Under \"Data types shown in the browser\": Please " +
+                "tick at least one data type here, otherwise the selected " +
+                "samples will not be shown in the browser.";
+            $(dlg).dialog({
+                title: "No data type selected",
+                modal: true,
+                width: 450,
+                buttons: { "OK": function() { $(this).dialog("close"); } },
+                close: function() {
+                    $(this).dialog("destroy").remove();
+                    highlightDataTypes();
+                },
+            });
+        };
         if (hasDataTypes) {
-            table.on("select deselect", updateDataTypeWarning);
             document.querySelectorAll("input.cbgroup").forEach(cb =>
-                cb.addEventListener("change", updateDataTypeWarning));
-            updateDataTypeWarning();
+                cb.addEventListener("change", () => {
+                    if (cb.checked)
+                        dataTypeBand.classList.remove("dt-missing");
+                }));
         }
 
         document.getElementById("Submit").addEventListener("click", (submitBtnEvent) => {
@@ -1842,14 +1856,8 @@ $(function() {
                     }
                 });
                 // Selected rows need at least one data type to show anything.
-                // Point at the band instead of a generic alert: the button
-                // that was clicked can be far away from it.
                 if (dataTypeMissing()) {
-                    updateDataTypeWarning();
-                    dataTypeBand.scrollIntoView({behavior: "smooth", block: "center"});
-                    dataTypeBand.classList.remove("dt-flash");
-                    void dataTypeBand.offsetWidth;  // restart the animation
-                    dataTypeBand.classList.add("dt-flash");
+                    warnDataTypeMissing();
                     return;  // abort submission
                 }
             }

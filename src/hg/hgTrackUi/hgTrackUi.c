@@ -3209,14 +3209,10 @@ if (hasDataTypes)
     for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
         {
         char toMatch[token_size];
-        boolean selected = FALSE;
         safef(toMatch, token_size, "%s_*_%s_sel", metaDataId, thisType->name);
         // Easy case - check if there's a defaultOn track still active with this track type
         if (hashItemExistsLike(defaultOn, toMatch))
-            {
             slNameAddHead(&selectedDataTypes, thisType->name);
-            selected = TRUE;
-            }
         else
             {
             // Now we have to check for any cart variables that turn on a track with this data type
@@ -3227,13 +3223,22 @@ if (hasDataTypes)
                 if (cartBoolean(cart, this_var->name))
                     {
                     slNameAddHead(&selectedDataTypes, thisType->name);
-                    selected = TRUE;
                     break;
                     }
                 this_var = this_var->next;
                 }
             slPairFreeList(&dt_vars);
             }
+        }
+    // With no track of any data type on, as on a first visit, no data type box
+    // would be ticked, and samples ticked then would show nothing.  So tick the
+    // first type of the 'dataTypes' setting: the trackDb picks the default by
+    // the order it lists the types in.
+    if (selectedDataTypes == NULL)
+        slNameAddHead(&selectedDataTypes, dataTypes->name);
+    for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
+        {
+        boolean selected = slNameInList(selectedDataTypes, thisType->name);
         char *label = htmlEncode(stripEnclosingDoubleQuotes(thisType->val));
         jsonWriteObjectStart(jw, thisType->name);
         jsonWriteNumber(jw, "active", selected ? 1 : 0);

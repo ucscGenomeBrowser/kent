@@ -26,11 +26,10 @@
 /* A tinted band rather than a black frame, so the data type checkboxes stand
    out from the page.  Same blue family as the table header (lightblue), only
    paler.  It sits at the top of the table column, right above the table whose
-   rows it applies to.  The border: none also overrides the blue left bar from
-   HGStyle.css. */
+   rows it applies to.  The border: none also overrides the colored left bar
+   from HGStyle.css. */
 #dataTypeSelector {
     border: none;
-    border-left: 4px solid transparent;
     background-color: #dcebf7;
     padding: 0.5em 0.8em;
     margin: 0 0 0.6em 0;
@@ -39,27 +38,17 @@
    gives an empty one a margin, which made sense when it sat above the page). */
 #dataTypeSelector:empty {
     margin: 0;
-    border-left: none;
 }
-/* Rows are selected but no data type is: nothing would be drawn.  The message
-   and a red edge on the band say so (see updateDataTypeWarning()). */
-#dataTypeWarning {
-    display: none;
-    color: #b00000;
-    margin-top: 0.3em;
-}
+/* Save was clicked with rows selected but no data type, and the dialog about
+   it was closed: make the band impossible to miss until a type is ticked.  An
+   outline rather than a border, so the page does not shift. */
 #dataTypeSelector.dt-missing {
-    border-left-color: #b00000;
-}
-#dataTypeSelector.dt-missing #dataTypeWarning {
-    display: block;
-}
-/* Submit was clicked in that state: flash the band so the eye finds it. */
-#dataTypeSelector.dt-flash {
-    animation: dt-flash 0.6s ease-in-out 2;
+    outline: 3px solid #c00000;
+    background-color: #ffe14d;
+    animation: dt-flash 0.5s ease-in-out 3;
 }
 @keyframes dt-flash {
-    50% { background-color: #f6d0d0; }
+    50% { background-color: #ff9c9c; }
 }
 
 #container {
