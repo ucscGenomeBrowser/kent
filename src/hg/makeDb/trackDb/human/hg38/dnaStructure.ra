@@ -1,7 +1,7 @@
 track dnaStructure
 superTrack on show
 shortLabel DNA Structure
-longLabel DNA structures: R-loops and DNA:RNA hybrids
+longLabel DNA structures: R-loops and non-B DNA motifs
 group regulation
 priority 1.5
 
@@ -118,3 +118,76 @@ priority 1.5
     priority 2
 
 include rlBaseSamples.ra
+
+    track nonBDnaMotifs
+    parent dnaStructure
+    compositeTrack on
+    shortLabel Non-B DNA Motifs
+    longLabel Sequence motifs that can form non-B DNA structures (Makova lab)
+    type bigBed 9 +
+    itemRgb on
+    visibility dense
+    dataVersion HPRC release 2
+    priority 3
+
+        track nonBDnaG4
+        parent nonBDnaMotifs on
+        shortLabel G-quadruplexes
+        longLabel G-quadruplex (G4) motifs predicted with G4Discovery
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaG4.bb
+        filterByRange.score on
+        filter.score 40:400
+        filterLabel.score pqsfinder score
+        priority 1
+
+        track nonBDnaZ
+        parent nonBDnaMotifs on
+        shortLabel Z-DNA
+        longLabel Z-DNA motifs: alternating purines and pyrimidines
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaZ.bb
+        filterByRange.kvScore on
+        filter.kvScore 0:1200
+        filterLabel.kvScore Z-DNA score
+        priority 2
+
+        track nonBDnaApr
+        parent nonBDnaMotifs on
+        shortLabel A-phased Repeats
+        longLabel A-phased repeats: A-tracts spaced about one helix turn apart, cause DNA bending
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaApr.bb
+        priority 3
+
+        track nonBDnaTri
+        parent nonBDnaMotifs on
+        shortLabel Triplex Motifs
+        longLabel Triplex (H-DNA) motifs: purine-rich mirror repeats with short spacers
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaTri.bb
+        priority 4
+
+        track nonBDnaIr
+        parent nonBDnaMotifs on
+        shortLabel Inverted Repeats
+        longLabel Inverted repeats, can form hairpins and cruciforms
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaIr.bb
+        priority 5
+
+        track nonBDnaMr
+        parent nonBDnaMotifs on
+        shortLabel Mirror Repeats
+        longLabel Mirror repeats, can form triplex DNA
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaMr.bb
+        priority 6
+
+        track nonBDnaDr
+        parent nonBDnaMotifs on
+        shortLabel Direct Repeats
+        longLabel Direct repeats, can form slipped-strand structures
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaDr.bb
+        priority 7
+
+        track nonBDnaStr
+        parent nonBDnaMotifs on
+        shortLabel Short Tandem Repeats
+        longLabel Short tandem repeats (1-9 bp units), can form slipped-strand structures
+        bigDataUrl /gbdb/hg38/nonBDna/nonBDnaStr.bb
+        priority 8
