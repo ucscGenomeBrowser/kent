@@ -32,6 +32,7 @@ was built with evaSnp9.py, which is kept unchanged.
 """
 
 import argparse
+import bisect
 import collections
 import concurrent.futures
 import contextlib
@@ -93,18 +94,30 @@ GENARK_HUB_BASE = "/hive/data/genomes/asmHubs"
 GBDB_BASE = "/gbdb"
 
 BGZIP = "/cluster/bin/tabix-0.2.6/bgzip"
-TABIX = "/cluster/bin/tabix-0.2.6/tabix"
+# htslib's tabix, not 0.2.6: only it can write a CSI index, and where 0.2.6
+# wrote a TBI index with nothing past TBI_MAX_POS without a word (barley lost
+# a sixth of its variants to that), htslib stops with an error.
+TABIX = "/cluster/bin/x86_64/tabix"
+# The largest position a TBI index can hold; longer sequences need CSI.
+TBI_MAX_POS = 1 << 29
 EVASNP_AS = os.path.expanduser("~/kent/src/hg/lib/evaSnp.as")
 HGDB_CONF = "/usr/local/apache/cgi-bin/hg.conf"
 VAI_PL = "/cluster/bin/scripts/vai.pl"
+# An hgVai binary for vai.pl to run instead of its default
+# (/usr/local/apache/cgi-bin/hgVai), e.g. a build with a fix not yet installed.
+HGVAI_BIN = os.environ.get("EVASNP_HGVAI", "")
 # EBI's server refuses some connections at busy times, so every request to it
 # retries. --fail turns an HTTP error page into a failed command.
 CURL = ("curl -sS --fail --retry 6 --retry-delay 10 --retry-connrefused "
         "--retry-all-errors")
 
 HGVAI_CHUNK_SIZE = 5_000_000
-# A chunk that fails is retried in pieces of this size before it counts as lost.
-HGVAI_RETRY_CHUNK_SIZE = 500_000
+# A run that fails is retried in pieces of these sizes, one size at a time,
+# before what still fails counts as lost, so a gene model hgVai can't handle
+# costs a few kb rather than a whole chunk. A build stops splitting after
+# HGVAI_MAX_SPLITS failed runs.
+HGVAI_RETRY_SIZES = (500_000, 50_000, 5_000)
+HGVAI_MAX_SPLITS = 500
 # Sequences shorter than HGVAI_CHUNK_SIZE are annotated together, one hgVai
 # run per batch of up to this many variants (or HGVAI_BATCH_MAX_SEQS
 # sequences). v9 started one hgVai per scaffold: 115,810 runs and 10 hours for
@@ -117,8 +130,10 @@ HGVAI_BATCH_MAX_SEQS = 5_000
 MIN_ANNOTATED_PCT = 90.0
 WARN_ANNOTATED_PCT = 99.0
 # REF allele check: SNVs are sampled from the whole VCF, REF_SAMPLE_PER_CHROM
-# from each chrom, up to REF_VALIDATION_SAMPLE overall.
-REF_VALIDATION_SAMPLE = 400
+# from each chrom, and every chrom's sample is checked. Checking only the
+# largest chroms missed small ones mapped to a different sequence: cattle's MT
+# (EVA's CM008198.1 on the RefSeq MT NC_006853.1, 58% wrong) and marmoset's Y
+# (CM021938.1 on CM021938.2, 74% wrong).
 REF_SAMPLE_PER_CHROM = 20
 REF_VALIDATION_MIN_RATE = 95.0
 # Any chrom holding at least REF_CHROM_MIN_SHARE of the sampled SNVs must match
@@ -126,10 +141,31 @@ REF_VALIDATION_MIN_RATE = 95.0
 # good overall rate (cucumber's chromosomes 1-3 went to the mitochondria).
 REF_CHROM_MIN_SHARE = 0.02
 REF_CHROM_MIN_RATE = 80.0
+# A smaller chrom is not judged that way, but one whose sample (at least
+# REF_DROP_MIN_SAMPLES SNVs) matches below REF_CHROM_MIN_RATE is most likely
+# mapped to a different sequence: S. pombe's MT, EVA's X54421.1, went to the
+# newer RefSeq MT of GCF_000002945.2 by name. Such chroms are removed, as long
+# as together they hold at most REF_DROP_MAX_SHARE of the SNVs, and the chroms
+# left in the sample hold at least REF_DROP_MIN_KEPT_SHARE: on a scaffold-level
+# assembly every sampled chrom is "small" (GCA_000223505.1: the 20 largest of
+# 22,308 hold 1.4%), and dropping the failures would pass a wrong build.
+REF_DROP_MIN_SAMPLES = 10
+REF_DROP_MAX_SHARE = 0.05
+REF_DROP_MIN_KEPT_SHARE = 0.5
 # EVA data placed on another version of its assembly (versionMismatch) has to
 # pass stricter checks: a higher REF rate, and most variants must map.
 CROSS_VERSION_MIN_REF_RATE = 99.0
 CROSS_VERSION_MIN_MAPPED_PCT = 90.0
+# A newer version of an assembly can move or flip segments without changing any
+# chrom length; EVA's data on the older version then passes the REF check,
+# because only the variants in those segments are wrong. Deer mouse
+# HU_Pman_2.1.3 (GCF_003704035.1) did that in 435 regions (8 Mb) of
+# HU_Pman_2.1, the assembly of EVA's data, with 0.3% of the variants there.
+# For these targets the two versions are compared base by base (EVA's assembly
+# from the NCBI mirror), and the variants in regions that differ are removed.
+SEQUENCE_DIFF_TARGETS = {"GCF_003704035.1"}
+SEQUENCE_DIFF_MERGE = 100   # differing bases this close make one region
+NCBI_GENOMES_DIR = "/hive/data/outside/ncbi/genomes"
 # For an exact match: a lower share of variants mapping to the assembly means
 # the chrom names did not bridge. Every v9 build mapped at least 99.4%.
 MIN_VARIANTS_MAPPED_PCT = 95.0
@@ -561,11 +597,14 @@ class AssemblyTarget:
         """(alias, chrom) pairs from the native chromAlias table, plus a
         "chr"-less name for every chrom so that legacy dbs whose chromAlias
         lacks bare names (bosTau7 has only RefSeq names) still resolve EVA's
-        "1"/"2"/"X"/"MT". Returns (pairs, set of primary chrom names)."""
+        "1"/"2"/"X"/"MT". Some old dbs (rheMac2) have no chromAlias table;
+        they get the "chr"-less names only. Returns (pairs, set of primary
+        chrom names)."""
         pairs = []
-        for r in hgsqlRows(self.key, "select alias, chrom from chromAlias"):
-            if len(r) >= 2 and r[0] and r[1]:
-                pairs.append((r[0], r[1]))
+        if hgsqlRows(self.key, "show tables like 'chromAlias'"):
+            for r in hgsqlRows(self.key, "select alias, chrom from chromAlias"):
+                if len(r) >= 2 and r[0] and r[1]:
+                    pairs.append((r[0], r[1]))
         primaries = set()
         for r in hgsqlRows(self.key, "select chrom from chromInfo"):
             if r and r[0]:
@@ -616,21 +655,41 @@ class AssemblyTarget:
 
     def getGeneTrack(self):
         if self.kind == "native":
+            # hgVai finds the gene track through trackDb, so a table without
+            # a trackDb row is no use. wuhCor1 has an ncbiGene table, but its
+            # track is the bigGenePred ncbiGeneBGP.
             tables = {r[0] for r in hgsqlRows(self.key, "show tables") if r}
-            for t in GENE_TRACK_PRIORITY:
-                if t in tables:
+            trackTypes = {r[0]: r[1] for r in hgsqlRows(
+                self.key, "select tableName, type from trackDb") if len(r) > 1}
+            # refGene and sgdGene: legacy native fallbacks not in the GenArk
+            # priority list
+            for t in GENE_TRACK_PRIORITY + ["refGene", "sgdGene"]:
+                if t in tables and t in trackTypes:
                     return t
-            # legacy native fallbacks not in the GenArk priority list
-            for t in ("refGene", "sgdGene"):
-                if t in tables:
-                    return t
+                if trackTypes.get(t + "BGP", "").startswith("bigGenePred"):
+                    return t + "BGP"
             return None
-        # contrib: scan bbi/
+        # contrib: scan bbi/. hgVai can only use a bigGenePred gene track;
+        # some hubs have a bigBed 12 one (ensGene on GCA_900108605.1), and
+        # hgVai crashes on it.
         bbiPath = os.path.join(self._hub, "bbi")
         if not os.path.isdir(bbiPath):
             return None
+        trackTypes, track = {}, None
+        tdbPath = os.path.join(self._hub, "trackDb.txt")
+        if os.path.exists(tdbPath):
+            with open(tdbPath) as f:
+                for line in f:
+                    words = line.split(None, 1)
+                    if len(words) < 2:
+                        continue
+                    if words[0] == "track":
+                        track = words[1].strip()
+                    elif words[0] == "type" and track:
+                        trackTypes[track] = words[1].strip()
         for t in GENE_TRACK_PRIORITY:
-            if glob.glob(os.path.join(bbiPath, f"*.{t}.bb")):
+            if (glob.glob(os.path.join(bbiPath, f"*.{t}.bb"))
+                    and trackTypes.get(t) == "bigGenePred"):
                 return t
         return None
 
@@ -1099,8 +1158,8 @@ def enrichChromMapFromVcfContigs(vcfGzPath, chromMap):
 
     Mutates chromMap; returns the ##contig IDs it could not map.
     """
-    contigPattern = re.compile(
-        r'^##contig=<ID=([^,>]+),(?:[^>]*?,)?accession="?([^",>]+)"?')
+    idPattern = re.compile(r'^##contig=<ID=([^,>]+)')
+    accessionPattern = re.compile(r'[<,]accession="?([^",>]+)"?')
     added = 0
     remapped = []
     orphans = []  # ##contig IDs we couldn't bridge via accession
@@ -1110,11 +1169,13 @@ def enrichChromMapFromVcfContigs(vcfGzPath, chromMap):
                 break  # end of header
             if not line.startswith("##contig"):
                 continue
-            m = contigPattern.match(line)
+            m = idPattern.match(line)
             if not m:
                 continue
-            chromId, accession = m.group(1), m.group(2)
-            target = chromMap.get(accession)
+            chromId = m.group(1)
+            # Red flour beetle's MT has no accession: ##contig=<ID=AJ312413.2>
+            acc = accessionPattern.search(line)
+            target = chromMap.get(acc.group(1)) if acc else None
             old = chromMap.get(chromId)
             if target is None:
                 if old is None:
@@ -1132,84 +1193,146 @@ def enrichChromMapFromVcfContigs(vcfGzPath, chromMap):
     if remapped:
         log.warning("  ##contig accessions re-mapped %d IDs that chromAlias "
                     "sent elsewhere: %s", len(remapped), "; ".join(remapped[:10]))
+    # Last, a name that differs only in case. ponAbe2's chromAlias has
+    # Ensembl's "2a" and "2b", while EVA writes "2A" and "2B" with GenBank
+    # accessions that chromAlias lacks. Used only when the name, case
+    # ignored, points to a single chrom.
+    if orphans:
+        byLower = collections.defaultdict(set)
+        for alias, chrom in chromMap.items():
+            byLower[alias.lower()].add(chrom)
+        caseMapped = []
+        stillOrphans = []
+        for chromId in orphans:
+            hits = byLower.get(chromId.lower(), set())
+            if len(hits) == 1:
+                chromMap[chromId] = next(iter(hits))
+                caseMapped.append(f"{chromId} -> {chromMap[chromId]}")
+            else:
+                stillOrphans.append(chromId)
+        if caseMapped:
+            log.info("  mapped %d ##contig IDs ignoring case: %s",
+                     len(caseMapped), "; ".join(caseMapped[:10]))
+        orphans = stillOrphans
     return orphans
 
 
-def bridgeMitochondrialOrphan(vcfGzPath, chromMap, orphans, mitoChrom,
-                              chromSizes, twoBitPath, workDir):
-    """Map a single low-volume orphan ##contig ID to the assembly's mito chrom.
+def bridgeOrganelleOrphans(vcfGzPath, chromMap, orphans, organelles,
+                           chromSizes, twoBitPath, workDir):
+    """Map orphan ##contig IDs to the assembly's organelle sequences.
 
-    EVA periodically uses a mitochondrial accession (e.g. KP263414.1 for
-    sacCer3, AC024175.3 for danRer, X54252.1 for ce11) that doesn't appear in
-    the assembly's chromAlias table. v8 had per-db hardcodes for these.
+    EVA often puts organelle variants on the GenBank record of the organelle,
+    an accession outside the assembly that the chromAlias tables do not have
+    (KP263414.1 for sacCer3, AC024175.3 for danRer, X54252.1 for ce11, and
+    for RefSeq assemblies the record their NC_ organelle was copied from,
+    like AY526085.1 for cattle NC_006853.1). v8 had per-db hardcodes for
+    these.
 
     v9 bridged the largest small orphan whatever it was: felCat8 got
-    chrUn_Scaffold_147 and galGal4 got EVA chromosome 33 on chrM. Now the
-    bridge needs all of: no VCF chrom already maps to the mito chrom, the
-    orphan's positions fit inside it, and its sampled REF alleles match.
+    chrUn_Scaffold_147 and galGal4 got EVA chromosome 33 on chrM. Now an
+    orphan is bridged to an organelle only when no VCF chrom maps to that
+    organelle yet, the orphan's positions fit inside it, and at least
+    REF_DROP_MIN_SAMPLES of its REF alleles (every kind of variant) are
+    checked, with REF_CHROM_MIN_RATE matching. `organelles` comes
+    mitochondria first, and for each one the orphans are tried from the most
+    variants down, so a chloroplast record that fails on the mitochondrion
+    (rice X15901.1) is still tried on the chloroplast. There is no limit on
+    the orphan's share of the variants: for red flour beetle
+    (GCA_000002335.3) EVA has only the MT.
     """
-    if not orphans or not mitoChrom:
+    if not orphans or not organelles:
         return
+    orphanSet = set(orphans)
+    organelleSet = set(organelles)
     counts = collections.Counter()
     maxPos = collections.Counter()
-    totalRows = 0
-    orphanSet = set(orphans)
-    mitoTaken = False
-    with gzip.open(vcfGzPath, "rt") as f:
-        for line in f:
-            if line.startswith("#"):
+    taken = set()
+
+    def orphanLines():
+        with gzip.open(vcfGzPath, "rt") as f:
+            for line in f:
+                if line.startswith("#"):
+                    continue
+                chrom, pos, _ = line.split("\t", 2)
+                if chrom in orphanSet:
+                    counts[chrom] += 1
+                    maxPos[chrom] = max(maxPos[chrom], int(pos))
+                    yield line
+                elif chromMap.get(chrom) in organelleSet:
+                    taken.add(chromMap[chrom])
+
+    samples = _sampleSnvs(orphanLines(), _vcfRef)
+    used = set()
+    for organelle in organelles:
+        if organelle in taken:
+            continue
+        for candidate, n in counts.most_common():
+            if (candidate in used
+                    or maxPos[candidate] > chromSizes.get(organelle, 0)):
                 continue
-            totalRows += 1
-            chrom, pos, _ = line.split("\t", 2)
-            if chrom in orphanSet:
-                counts[chrom] += 1
-                maxPos[chrom] = max(maxPos[chrom], int(pos))
-            elif chromMap.get(chrom) == mitoChrom:
-                mitoTaken = True
-    if not counts or totalRows == 0:
-        return
-    if mitoTaken:
-        log.info("  mito bridge skipped: a VCF chrom already maps to %s",
-                 mitoChrom)
-        return
-    candidate, n = counts.most_common(1)[0]
-    pct = 100.0 * n / totalRows
-    if pct >= 5.0:
-        log.info("  mito bridge skipped: largest orphan %s has %.1f%% of "
-                 "variants (>=5%%) — likely a real chrom, not mito",
-                 candidate, pct)
-        return
-    if maxPos[candidate] > chromSizes.get(mitoChrom, 0):
-        log.info("  mito bridge skipped: %s reaches position %d, past the "
-                 "end of %s", candidate, maxPos[candidate], mitoChrom)
-        return
-
-    def parse(line):
-        snv = _vcfSnv(line)
-        if snv is None or snv[0] != candidate:
-            return None
-        return mitoChrom, snv[1], snv[2]
-
-    with gzip.open(vcfGzPath, "rt") as f:
-        perChrom = _sampleSnvs(f, parse)
-    try:
-        checkRefSample(perChrom, twoBitPath, chromSizes, workDir,
-                       REF_CHROM_MIN_RATE)
-    except RefValidationError as e:
-        log.info("  mito bridge skipped: %s does not match %s (%s)",
-                 candidate, mitoChrom, e)
-        return
-    chromMap[candidate] = mitoChrom
-    log.info("  mito bridge: %s (%d variants, %.2f%%) -> %s",
-             candidate, n, pct, mitoChrom)
+            perChrom = {organelle: samples.get(candidate, [0, []])}
+            try:
+                checkRefSample(perChrom, twoBitPath, chromSizes, workDir,
+                               REF_CHROM_MIN_RATE, mustCheck=True,
+                               minSample=REF_DROP_MIN_SAMPLES)
+            except RefValidationError as e:
+                log.info("  organelle bridge: %s (%d variants) is not %s: %s",
+                         candidate, n, organelle, e)
+                continue
+            chromMap[candidate] = organelle
+            used.add(candidate)
+            log.info("  organelle bridge: %s (%d variants) -> %s",
+                     candidate, n, organelle)
+            break
 
 
-def _findMitoChrom(chromInfoNames):
-    """Return the assembly's mito chrom name (chrM/chrMT/chrMt) or None."""
-    for name in chromInfoNames:
-        if name in ("chrM", "chrMT", "chrMt"):
+NATIVE_ORGANELLE_NAMES = ("chrM", "chrMT", "chrMt", "chrPltd", "chrC", "chrCp",
+                          "chrPt")
+ORGANELLE_TYPES = {"Mitochondrion", "Chloroplast", "Plastid", "Apicoplast",
+                   "Kinetoplast", "Cyanelle", "Chromatophore"}
+
+
+def _reportName(row, isGcf, chromSizes):
+    """The assembly's name for an NCBI assembly report row: its RefSeq or
+    GenBank accession, or the UCSC-style name some GenArk hubs use."""
+    for name in ((row["refseq"] if isGcf else row["genbank"]), row["ucsc"]):
+        if name in chromSizes:
             return name
     return None
+
+
+def organelleChroms(target, chromSizes, chromMap):
+    """The assembly's organelle sequences, mitochondria first. A native db
+    names them chrM, chrPltd and so on; on a GenArk hub NCBI's assembly
+    report says which they are, and without a report the hub's chromAlias
+    "chrM" or "MT" finds the mitochondrion."""
+    if target.kind == "native":
+        return [c for c in NATIVE_ORGANELLE_NAMES if c in chromSizes]
+    isGcf = target.key.startswith("GCF_")
+    found = {}
+    for row in ncbiAssemblyReport(target.key):
+        if row["type"] in ORGANELLE_TYPES:
+            name = _reportName(row, isGcf, chromSizes)
+            if name:
+                found.setdefault(name, row["type"] != "Mitochondrion")
+    if found:
+        return sorted(found, key=lambda c: (found[c], c))
+    for alias in ("chrM", "MT", "chrMT", "M"):
+        if chromMap.get(alias) in chromSizes:
+            return [chromMap[alias]]
+    return []
+
+
+def refseqOwnOrganelles(target, chromSizes):
+    """A RefSeq assembly's organelle sequences that its GenBank twin does not
+    have (RefSeq adds the reference record, NC_..., where GenBank has none
+    or another one)."""
+    if not target.key.startswith("GCF_"):
+        return []
+    return [name for row in ncbiAssemblyReport(target.key)
+            if row["type"] in ORGANELLE_TYPES and row["refseq"] != "na"
+            and (row["genbank"] == "na" or row["relation"] != "=")
+            for name in [_reportName(row, True, chromSizes)] if name]
 
 
 def convertAndDeduplicateVcf(vcfGzPath, chromMap, workDir):
@@ -1287,28 +1410,49 @@ def _vcfSnv(line):
     return None
 
 
-def checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate):
+def _vcfRef(line):
+    """Like _vcfSnv for any kind of variant: its whole REF allele."""
+    if line.startswith("#"):
+        return None
+    fields = line.split("\t", 5)
+    if len(fields) < 5:
+        return None
+    ref = fields[3].upper()
+    if ref and not ref.strip("ACGT"):
+        return fields[0], int(fields[1]), ref
+    return None
+
+
+def checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate,
+                   mustCheck=False, minSample=20, evaLengths=None):
     """Compare sampled REF alleles with the assembly sequence.
 
-    `perChrom` is from _sampleSnvs. Chroms are taken largest first until
-    REF_VALIDATION_SAMPLE samples; every chrom holding at least
-    REF_CHROM_MIN_SHARE of the SNVs is always included. A position past the
-    end of its chrom, or on a chrom the 2bit lacks, counts as a mismatch.
+    `perChrom` is from _sampleSnvs; every chrom's sample is checked. A
+    position past the end of its chrom, or on a chrom the 2bit lacks, counts
+    as a mismatch.
     Raises RefValidationError when the overall rate is below `minRate` or
-    such a chrom matches below REF_CHROM_MIN_RATE.
+    such a chrom matches below REF_CHROM_MIN_RATE. Returns the smaller chroms
+    whose own sample fails (see REF_DROP_MIN_SAMPLES), left out of the overall
+    rate, for the caller to remove. A chrom with too few SNVs to judge that
+    way is removed too when `evaLengths` ({chrom: lengths of the EVA
+    sequences mapped to it}) shows EVA's sequence has another length: honey
+    bee GCF_003254395.2 had 3 variants from EVA's MT, CM009947.2 (16,471 bp),
+    on RefSeq's NC_001566.1 (16,343 bp). With fewer than minSample variants
+    there is nothing to go on: the check is skipped, or with mustCheck (a
+    build from another version of the assembly, or the organelle bridge) it
+    fails.
     """
     if not os.path.exists(twoBitPath):
         raise RuntimeError(f"2bit not found: {twoBitPath}")
     totalSnvs = sum(c for c, _ in perChrom.values())
-    if totalSnvs < 20:
+    if totalSnvs < minSample:
+        if mustCheck:
+            raise RefValidationError(
+                f"only {totalSnvs} variants to check REF alleles with")
         log.warning("  only %d SNVs — skipping ref check", totalSnvs)
         return
-    chosen = []
-    for chrom, (count, samples) in sorted(perChrom.items(),
-                                          key=lambda kv: -kv[1][0]):
-        big = count >= REF_CHROM_MIN_SHARE * totalSnvs
-        if big or len(chosen) < REF_VALIDATION_SAMPLE:
-            chosen.extend((chrom, pos, ref) for pos, ref in samples)
+    chosen = [(chrom, pos, ref) for chrom, (_, samples) in perChrom.items()
+              for pos, ref in samples]
     results = collections.defaultdict(lambda: [0, 0])   # chrom -> [match, n]
     bedPath = os.path.join(workDir, "refCheck.bed")
     faPath = os.path.join(workDir, "refCheck.fa")
@@ -1317,28 +1461,59 @@ def checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate):
         for i, (chrom, pos, ref) in enumerate(chosen):
             size = chromSizes.get(chrom)
             results[chrom][1] += 1
-            if size is None or pos < 1 or pos > size:
+            end = pos - 1 + len(ref)
+            if size is None or pos < 1 or end > size:
                 continue    # counts as a mismatch
             name = f"s{i}"
             queries[name] = (chrom, ref)
-            bed.write(f"{chrom}\t{pos - 1}\t{pos}\t{name}\n")
+            bed.write(f"{chrom}\t{pos - 1}\t{end}\t{name}\n")
     if queries:
         runCmd(f"twoBitToFa -bed={sh(bedPath)} {sh(twoBitPath)} {sh(faPath)}",
                timeout=600)
+        seqs = {}
         name = None
         with open(faPath) as fa:
             for line in fa:
                 line = line.strip()
                 if line.startswith(">"):
                     name = line[1:]
-                elif name in queries:
-                    chrom, ref = queries.pop(name)
-                    if line.upper() == ref:
-                        results[chrom][0] += 1
-                    name = None
+                    seqs[name] = []
+                elif name is not None:
+                    seqs[name].append(line)
+        for name, (chrom, ref) in queries.items():
+            if "".join(seqs.get(name, ())).upper() == ref:
+                results[chrom][0] += 1
     for path in (bedPath, faPath):
         if os.path.exists(path):
             os.remove(path)
+    dropped = [chrom for chrom, (m, n) in sorted(results.items())
+               if perChrom[chrom][0] < REF_CHROM_MIN_SHARE * totalSnvs
+               and n >= REF_DROP_MIN_SAMPLES
+               and 100.0 * m / n < REF_CHROM_MIN_RATE]
+    otherLength = {chrom: sorted(evaLengths[chrom])
+                   for chrom, (_, n) in sorted(results.items())
+                   if evaLengths and n < REF_DROP_MIN_SAMPLES
+                   and any(length != chromSizes.get(chrom)
+                           for length in evaLengths.get(chrom, ()))}
+    dropped += sorted(otherLength)
+    keptSnvs = sum(perChrom[c][0] for c in results if c not in dropped)
+    if (dropped and sum(perChrom[c][0] for c in dropped)
+                    <= REF_DROP_MAX_SHARE * totalSnvs
+            and keptSnvs >= REF_DROP_MIN_KEPT_SHARE * totalSnvs):
+        for chrom in dropped:
+            m, n = results.pop(chrom)
+            if chrom in otherLength:
+                log.warning("  ref validation: removing %s (%d SNVs, too few "
+                            "to check; EVA's sequence is %s bp, the "
+                            "assembly's %d bp)", chrom, perChrom[chrom][0],
+                            " or ".join(str(x) for x in otherLength[chrom]),
+                            chromSizes.get(chrom, 0))
+            else:
+                log.warning("  ref validation: removing %s (%d/%d match, %d "
+                            "SNVs); likely a different sequence", chrom, m, n,
+                            perChrom[chrom][0])
+    else:
+        dropped = []
     match = sum(m for m, _ in results.values())
     total = sum(n for _, n in results.values())
     rate = 100.0 * match / total
@@ -1357,14 +1532,220 @@ def checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate):
                if badChroms else "")
             + ". Likely a version mismatch or a wrong chrom mapping."
         )
+    return dropped
 
 
 def validateRefAlleles(vcfPath, twoBitPath, chromSizes, workDir,
-                       minRate=REF_VALIDATION_MIN_RATE):
-    """REF allele check for a converted VCF; see checkRefSample."""
+                       minRate=REF_VALIDATION_MIN_RATE, mustCheck=False,
+                       evaLengths=None):
+    """REF allele check for a converted VCF; see checkRefSample. Returns the
+    chroms to remove. Some EVA files hold almost no SNVs (mouse
+    GCA_000001635.5: 8,307 variants, none of them SNVs); for those the whole
+    REF allele of every kind of variant is checked."""
     with open(vcfPath) as f:
         perChrom = _sampleSnvs(f, _vcfSnv)
-    checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate)
+    if sum(c for c, _ in perChrom.values()) < 20:
+        with open(vcfPath) as f:
+            perChrom = _sampleSnvs(f, _vcfRef)
+    return checkRefSample(perChrom, twoBitPath, chromSizes, workDir, minRate,
+                          mustCheck=mustCheck, evaLengths=evaLengths)
+
+
+def _dropChromLines(path, chroms):
+    """Remove the data lines on `chroms` from a VCF or BED file, in place."""
+    chroms = set(chroms)
+    tmp = path + ".tmp"
+    removed = 0
+    with open(path) as inf, open(tmp, "w") as outf:
+        for line in inf:
+            if (not line.startswith("#")
+                    and line.split("\t", 1)[0] in chroms):
+                removed += 1
+                continue
+            outf.write(line)
+    os.replace(tmp, path)
+    log.info("  removed %d variants on %s", removed, ", ".join(sorted(chroms)))
+
+
+def _ncbiAsmDir(acc):
+    """The NCBI mirror's directory of assembly `acc`, or None. After NCBI
+    renames an assembly the mirror keeps the old directory too
+    (GCA_002263795.4 is there as ARS-UCD1.3 and as ARS-UCD2.0); the newest
+    one is current."""
+    d = acc[4:13]
+    dirs = glob.glob(os.path.join(NCBI_GENOMES_DIR, acc[:3], d[0:3], d[3:6],
+                                  d[6:9], f"{acc}_*"))
+    return max(dirs, key=os.path.getmtime) if dirs else None
+
+
+_ASM_REPORTS = {}
+
+
+def ncbiAssemblyReport(acc):
+    """The sequences of assembly `acc` from its NCBI assembly report, as dicts
+    with name, type (Chromosome, Mitochondrion, ...), genbank, relation ("="
+    when the GenBank and RefSeq sequences are the same), refseq, length and
+    ucsc names; [] when the mirror does not have it."""
+    if acc not in _ASM_REPORTS:
+        rows = []
+        d = _ncbiAsmDir(acc)
+        paths = glob.glob(os.path.join(d, "*_assembly_report.txt")) if d else []
+        if paths:
+            with open(paths[0], errors="replace") as f:
+                for line in f:
+                    if line.startswith("#") or not line.strip():
+                        continue
+                    v = line.rstrip("\r\n").split("\t")
+                    if len(v) < 9:
+                        continue
+                    rows.append({"name": v[0], "type": v[3], "genbank": v[4],
+                                 "relation": v[5], "refseq": v[6],
+                                 "length": int(v[8]) if v[8].isdigit() else None,
+                                 "ucsc": v[9] if len(v) > 9 else "na"})
+        _ASM_REPORTS[acc] = rows
+    return _ASM_REPORTS[acc]
+
+
+def vcfContigAccessions(vcfGzPath):
+    """{##contig ID: its accession} from a VCF header. An ID without an
+    accession attribute (red flour beetle's MT, AJ312413.2) stands for
+    itself."""
+    idPattern = re.compile(r'^##contig=<ID=([^,>]+)')
+    accessionPattern = re.compile(r'[<,]accession="?([^",>]+)"?')
+    contigs = {}
+    with gzip.open(vcfGzPath, "rt") as f:
+        for line in f:
+            if not line.startswith("##"):
+                break
+            m = idPattern.match(line)
+            if m:
+                acc = accessionPattern.search(line)
+                contigs[m.group(1)] = acc.group(1) if acc else m.group(1)
+    return contigs
+
+
+def evaExtraContigs(evaGca):
+    """The sequences in EVA's downloaded VCFs (vcfCache) for `evaGca` that
+    are not in that assembly, mostly the GenBank records of organelles."""
+    inAssembly = {acc for r in ncbiAssemblyReport(evaGca)
+                  for acc in (r["genbank"], r["refseq"]) if acc != "na"}
+    if not inAssembly:
+        return []   # no NCBI report to tell
+    extra = set()
+    for path in glob.glob(os.path.join(OUTPUT_BASE, "vcfCache", evaGca,
+                                       "*.vcf.gz")):
+        extra.update(acc for acc in vcfContigAccessions(path).values()
+                     if acc not in inAssembly)
+    return sorted(extra)
+
+
+def evaLengthsByChrom(evaGca, vcfGzPath, chromMap):
+    """{assembly chrom: lengths of the EVA sequences mapped to it}, for the
+    EVA sequences whose length EVA's NCBI assembly report gives."""
+    lengths = {}
+    for r in ncbiAssemblyReport(evaGca):
+        for acc in (r["genbank"], r["refseq"]):
+            if acc != "na" and r["length"]:
+                lengths[acc] = r["length"]
+    byChrom = collections.defaultdict(set)
+    for contigId, acc in vcfContigAccessions(vcfGzPath).items():
+        chrom = chromMap.get(contigId)
+        if chrom and acc in lengths:
+            byChrom[chrom].add(lengths[acc])
+    return byChrom
+
+
+def changedRegions(evaGca, vcfGzPath, chromMap, chromSizes, twoBitPath):
+    """Where the assembly's sequence differs from EVA's assembly `evaGca`:
+    {chrom: [(start, end), ...]}, sorted runs of differing bases merged within
+    SEQUENCE_DIFF_MERGE bp. EVA's sequences come from the NCBI mirror's
+    genomic.fna.gz and are matched to the assembly's chroms through the VCF's
+    ##contig accessions. A chrom whose length differs is one region."""
+    asmDir = _ncbiAsmDir(evaGca)
+    fastas = [p for p in (glob.glob(os.path.join(asmDir,
+                                                 f"{evaGca}_*_genomic.fna.gz"))
+                          if asmDir else [])
+              if not re.search(r"_(cds|rna)_from_genomic\.fna\.gz$", p)]
+    if len(fastas) != 1:
+        raise RuntimeError(f"need one genomic.fna.gz for {evaGca} in the NCBI "
+                           f"mirror, found {len(fastas)} in {asmDir}")
+    accToChrom = {}
+    for contigId, acc in vcfContigAccessions(vcfGzPath).items():
+        if contigId in chromMap:
+            accToChrom[contigId] = chromMap[contigId]
+            accToChrom[acc] = chromMap[contigId]
+    regions = {}
+    compared = 0
+
+    def compare(name, parts):
+        nonlocal compared
+        chrom = accToChrom[name]
+        old = "".join(parts).upper()
+        fa, _, _ = runCmd(f"twoBitToFa -seq={sh(chrom)} {sh(twoBitPath)} stdout")
+        new = "".join(fa.split("\n")[1:]).upper()
+        compared += 1
+        if len(old) != len(new):
+            log.warning("  %s (%s) is %d bp in %s and %d bp here; all of it "
+                        "counts as changed", name, chrom, len(old), evaGca,
+                        len(new))
+            regions[chrom] = [(0, len(new))]
+            return
+        runs = []
+        step = 4096
+        for i in range(0, len(old), step):
+            a, b = old[i:i + step], new[i:i + step]
+            if a == b:
+                continue
+            for j, (x, y) in enumerate(zip(a, b)):
+                if x != y:
+                    pos = i + j
+                    if runs and pos - runs[-1][1] <= SEQUENCE_DIFF_MERGE:
+                        runs[-1][1] = pos + 1
+                    else:
+                        runs.append([pos, pos + 1])
+        if runs:
+            regions[chrom] = [(s, e) for s, e in runs]
+
+    with gzip.open(fastas[0], "rt") as f:
+        name, parts = None, None
+        for line in f:
+            if line.startswith(">"):
+                if parts is not None:
+                    compare(name, parts)
+                name = line[1:].split()[0]
+                parts = [] if name in accToChrom else None
+            elif parts is not None:
+                parts.append(line.strip())
+        if parts is not None:
+            compare(name, parts)
+    log.info("  %s vs the assembly: %d of %d sequences with variants compared, "
+             "%d differ in %d regions (%d bp)", evaGca, compared,
+             len(set(accToChrom.values())), len(regions),
+             sum(len(v) for v in regions.values()),
+             sum(e - s for v in regions.values() for s, e in v))
+    return regions
+
+
+def dropRegionLines(path, regions):
+    """Remove the VCF data lines whose REF allele overlaps one of `regions`
+    (from changedRegions), in place. Returns the number removed."""
+    starts = {c: [s for s, _ in v] for c, v in regions.items()}
+    tmp = path + ".tmp"
+    removed = 0
+    with open(path) as inf, open(tmp, "w") as outf:
+        for line in inf:
+            if not line.startswith("#"):
+                chrom, pos, _, ref = line.split("\t", 4)[:4]
+                v = regions.get(chrom)
+                if v:
+                    s = int(pos) - 1
+                    i = bisect.bisect_right(starts[chrom], s + len(ref) - 1) - 1
+                    if i >= 0 and v[i][1] > s:
+                        removed += 1
+                        continue
+            outf.write(line)
+    os.replace(tmp, path)
+    return removed
 
 
 def sortVcf(vcfPath):
@@ -1387,14 +1768,23 @@ def sortVcf(vcfPath):
     os.replace(sortedPath, vcfPath)
 
 
-def bgzipAndTabix(vcfPath, alreadySorted=False):
+def bgzipAndTabix(vcfPath, alreadySorted=False, csi=False):
+    """bgzip and index vcfPath; returns the .gz path. csi is for sequences
+    longer than TBI_MAX_POS. hgVai opens only <file>.tbi
+    (lineFileTabixAndIndexMayOpen), and htslib takes the index type from the
+    file's own header, so the CSI index is linked as .tbi too."""
     if not alreadySorted:
         sortVcf(vcfPath)
     gzPath = vcfPath + ".gz"
-    if os.path.exists(gzPath):
-        os.remove(gzPath)
+    for p in (gzPath, gzPath + ".tbi", gzPath + ".csi"):
+        if os.path.lexists(p):
+            os.remove(p)
     runCmd(f"{BGZIP} {sh(vcfPath)}", timeout=3600)
-    runCmd(f"{TABIX} -p vcf {sh(gzPath)}", timeout=3600)
+    if csi:
+        runCmd(f"{TABIX} -C -p vcf {sh(gzPath)}", timeout=3600)
+        os.symlink(os.path.basename(gzPath) + ".csi", gzPath + ".tbi")
+    else:
+        runCmd(f"{TABIX} -p vcf {sh(gzPath)}", timeout=3600)
     return gzPath
 
 
@@ -1410,6 +1800,11 @@ def vcfToBed(vcfGzPath, workDir):
 
 # --- hgVai ---
 
+def _hgVaiOpt():
+    """vai.pl's --hgVai option when EVASNP_HGVAI names a binary, else ""."""
+    return f" --hgVai={sh(HGVAI_BIN)}" if HGVAI_BIN else ""
+
+
 def probeVaiResolvesNative(target, vcfGzPath, geneTrack):
     """Detect if vai.pl resolves a GenArk accession to a native UCSC db.
 
@@ -1423,7 +1818,7 @@ def probeVaiResolvesNative(target, vcfGzPath, geneTrack):
     stdout, _, _ = runCmd(f"{TABIX} -l {sh(vcfGzPath)}", timeout=300)
     firstChrom = (stdout.split() or ["chr1"])[0]
     cmd = (
-        f"{VAI_PL} --variantLimit=1 --position={firstChrom}:0-1"
+        f"{VAI_PL}{_hgVaiOpt()} --variantLimit=1 --position={firstChrom}:0-1"
         f" --geneTrack={geneTrack}"
         f" --hgvsG=off --hgvsCN=off --hgvsP=on"
         f" {target.hgVaiDb} {sh(vcfGzPath)}"
@@ -1501,7 +1896,7 @@ def _runVai(vcfGzPath, hgVaiDb, geneTrack, env, region=None):
     position = (f" --position={region[0]}:{region[1]}-{region[2]}"
                 if region else "")
     cmd = (
-        f"{VAI_PL} --variantLimit=200000000{position}"
+        f"{VAI_PL}{_hgVaiOpt()} --variantLimit=200000000{position}"
         f" --geneTrack={geneTrack}"
         f" --hgvsG=off --hgvsCN=off --hgvsP=on"
         f" {hgVaiDb} {sh(vcfGzPath)}"
@@ -1551,8 +1946,8 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
     Sequences longer than HGVAI_CHUNK_SIZE are annotated in chunks of that
     size. Shorter ones are batched, up to HGVAI_BATCH_VARIANTS variants per
     run, through a VCF of just those sequences. A chunk or batch that fails
-    is retried in smaller pieces (HGVAI_RETRY_CHUNK_SIZE, or one run per
-    sequence); the output of a failed run is discarded. Whatever still fails
+    is retried in smaller pieces (HGVAI_RETRY_SIZES, after one run per
+    sequence for a batch); the output of a failed run is discarded. Whatever still fails
     is logged as lost; the annotation check in _processOneAttempt decides
     whether the build can stand.
 
@@ -1588,7 +1983,7 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
     lost = []
     with open(outPath, "w") as outf:
 
-        def runRegion(chrom, start, end, pieceSize):
+        def runRegion(chrom, start, end, pieceSizes):
             nonlocal runs, retried
             runs += 1
             out, err = _runVai(vcfGzPath, hgVaiDb, geneTrack, env,
@@ -1596,27 +1991,28 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
             if err is None:
                 outf.write(out)
                 return
-            if pieceSize is None:
+            sizes = [p for p in pieceSizes if p < end - start]
+            if not sizes or retried >= HGVAI_MAX_SPLITS:
                 lost.append(f"{chrom}:{start}-{end}")
                 log.warning("  hgVai lost %s:%d-%d: %s", chrom, start, end, err)
                 return
             retried += 1
-            log.warning("  hgVai failed on %s:%d-%d (%s); retrying in "
-                        "smaller pieces", chrom, start, end, err)
-            for pieceStart in range(start, end, pieceSize):
-                runRegion(chrom, pieceStart, min(pieceStart + pieceSize, end),
-                          None)
+            log.warning("  hgVai failed on %s:%d-%d (%s); retrying in %d bp "
+                        "pieces", chrom, start, end, err, sizes[0])
+            for pieceStart in range(start, end, sizes[0]):
+                runRegion(chrom, pieceStart, min(pieceStart + sizes[0], end),
+                          sizes[1:])
 
         for chrom, size, _ in big:
             for chunkStart in range(0, size, HGVAI_CHUNK_SIZE):
                 runRegion(chrom, chunkStart,
                           min(chunkStart + HGVAI_CHUNK_SIZE, size),
-                          HGVAI_RETRY_CHUNK_SIZE)
+                          HGVAI_RETRY_SIZES)
 
         for i, (chrom, size) in enumerate(single):
             if (i + 1) % 1000 == 0:
                 log.info("  hgVai sequence %d/%d", i + 1, len(single))
-            runRegion(chrom, 0, size, HGVAI_RETRY_CHUNK_SIZE)
+            runRegion(chrom, 0, size, HGVAI_RETRY_SIZES)
 
         batch, batchVariants = [], 0
         batches = []
@@ -1649,7 +2045,7 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
             log.warning("  hgVai failed on a batch of %d sequences (%s); "
                         "retrying one sequence at a time", len(batch), err)
             for chrom, size in batch:
-                runRegion(chrom, 0, size, None)
+                runRegion(chrom, 0, size, HGVAI_RETRY_SIZES)
     log.info("  hgVai done: %d runs, %d retried, %d regions lost%s",
              runs, retried, len(lost),
              (": " + ", ".join(lost[:5])) if lost else "")
@@ -1941,8 +2337,9 @@ def finishBigBed(target, bbTmp):
 
 # Intermediate files of one attempt, removed between candidates and at the end.
 INTERMEDIATES = ("converted.vcf", "converted.vcf.gz", "converted.vcf.gz.tbi",
-                 "converted_ucsc.vcf", "converted_ucsc.vcf.gz",
-                 "converted_ucsc.vcf.gz.tbi", "evaSnp.bed", "evaSnp_final.bed",
+                 "converted.vcf.gz.csi", "converted_ucsc.vcf",
+                 "converted_ucsc.vcf.gz", "converted_ucsc.vcf.gz.tbi",
+                 "converted_ucsc.vcf.gz.csi", "evaSnp.bed", "evaSnp_final.bed",
                  "evaSnp_final.bed.filtered", "evaSnp_sorted.bed",
                  "vep_all.txt", "chrom.sizes", "vaiBatch.vcf", "vaiBatch.vcf.gz",
                  "vaiBatch.vcf.gz.tbi", "refCheck.bed", "refCheck.fa",
@@ -1952,7 +2349,7 @@ INTERMEDIATES = ("converted.vcf", "converted.vcf.gz", "converted.vcf.gz.tbi",
 def _removeIntermediates(workDir):
     for fname in INTERMEDIATES + (f"{TRACK_NAME}.bb.tmp",):
         fpath = os.path.join(workDir, fname)
-        if os.path.exists(fpath):
+        if os.path.lexists(fpath):
             os.remove(fpath)
 
 
@@ -2010,10 +2407,10 @@ def _processOneAttempt(target):
     chromMap = target.loadChromMap()
     log.info("  %d name mappings from assembly", len(chromMap))
     orphans = enrichChromMapFromVcfContigs(vcfGzPath, chromMap)
-    mitoChrom = _findMitoChrom(list(chromSizes))
-    if orphans and mitoChrom:
-        bridgeMitochondrialOrphan(vcfGzPath, chromMap, orphans, mitoChrom,
-                                  chromSizes, target.twoBit, target.workDir)
+    organelles = organelleChroms(target, chromSizes, chromMap)
+    if orphans and organelles:
+        bridgeOrganelleOrphans(vcfGzPath, chromMap, orphans, organelles,
+                               chromSizes, target.twoBit, target.workDir)
     log.info("  %d name mappings after enrichment", len(chromMap))
 
     # 4. convert + dedup, then chrom and variant coverage
@@ -2036,15 +2433,28 @@ def _processOneAttempt(target):
 
     # 4b. ref validation
     log.info("Step 4b: validate ref alleles...")
-    validateRefAlleles(convertedVcf, target.twoBit, chromSizes,
-                       target.workDir,
-                       minRate=(CROSS_VERSION_MIN_REF_RATE
-                                if target.versionMismatch
-                                else REF_VALIDATION_MIN_RATE))
+    refDropped = validateRefAlleles(convertedVcf, target.twoBit, chromSizes,
+                                    target.workDir,
+                                    minRate=(CROSS_VERSION_MIN_REF_RATE
+                                             if target.versionMismatch
+                                             else REF_VALIDATION_MIN_RATE),
+                                    mustCheck=target.versionMismatch,
+                                    evaLengths=evaLengthsByChrom(
+                                        target.evaGca, vcfGzPath, chromMap))
+    if refDropped:
+        _dropChromLines(convertedVcf, refDropped)
+    if target.key in SEQUENCE_DIFF_TARGETS:
+        regions = changedRegions(target.evaGca, vcfGzPath, chromMap,
+                                 chromSizes, target.twoBit)
+        log.info("  removed %d variants in regions that differ from %s",
+                 dropRegionLines(convertedVcf, regions), target.evaGca)
 
     # 5. bgzip + tabix
     log.info("Step 5: bgzip + tabix...")
-    convertedVcfGz = bgzipAndTabix(convertedVcf)
+    csi = max(chromSizes.values()) > TBI_MAX_POS
+    if csi:
+        log.info("  a sequence is longer than %d bp: CSI index", TBI_MAX_POS)
+    convertedVcfGz = bgzipAndTabix(convertedVcf, csi=csi)
 
     # 6. vcfToBed
     log.info("Step 6: vcfToBed...")
@@ -2160,28 +2570,41 @@ def copyBuild(target, source, sourceEvaGca):
     log.info("  using gene track: %s (from %s)", geneTrack, source.key)
 
     targetMap = target.loadChromMap()
+    srcMap = source.loadChromMap()
     srcAliases = collections.defaultdict(set)
-    for alias, chrom in source.loadChromMap().items():
+    for alias, chrom in srcMap.items():
         srcAliases[chrom].add(alias)
     sizes = target.loadChromSizes()
+    srcSizes = source.loadChromSizes()
     translation = {}
+    otherLength = {}    # source chrom -> target chrom of another length
 
     def translate(srcChrom):
         if srcChrom not in translation:
             names = srcAliases.get(srcChrom, set()) | {srcChrom}
             hits = {targetMap[a] for a in names if a in targetMap}
-            translation[srcChrom] = hits.pop() if len(hits) == 1 else None
+            tChrom = hits.pop() if len(hits) == 1 else None
+            # A copy is between the same sequences; one of another length is
+            # another sequence, whatever the names say (a RefSeq assembly's
+            # reference mitochondrion against its GenBank twin's own).
+            if tChrom is not None and srcSizes.get(srcChrom) != sizes.get(tChrom):
+                otherLength[srcChrom] = tChrom
+                tChrom = None
+            translation[srcChrom] = tChrom
         return translation[srcChrom]
 
     finalBed = os.path.join(target.workDir, "evaSnp_final.bed")
     total = kept = annotated = 0
     dropped = collections.Counter()
+    keptOn = collections.Counter()
+    srcRows = collections.Counter()
     proc = subprocess.Popen(["bigBedToBed", srcBb, "stdout"],
                             stdout=subprocess.PIPE, text=True)
     with open(finalBed, "w") as out:
         for line in proc.stdout:
             total += 1
             fields = line.rstrip("\n").split("\t")
+            srcRows[fields[0]] += 1
             tChrom = translate(fields[0])
             if tChrom is None or int(fields[2]) > sizes.get(tChrom, 0):
                 dropped[fields[0]] += 1
@@ -2189,12 +2612,39 @@ def copyBuild(target, source, sourceEvaGca):
             fields[0] = tChrom
             out.write("\t".join(fields) + "\n")
             kept += 1
+            keptOn[tChrom] += 1
             if len(fields) > 13 and fields[13]:
                 annotated += 1
     if proc.wait() != 0:
         raise RuntimeError(f"bigBedToBed failed on {srcBb}")
+    for srcChrom, tChrom in sorted(otherLength.items()):
+        log.warning("  left out %d rows on %s: %s is %d bp in %s, %s is %d bp "
+                    "here; a different sequence", dropped[srcChrom], tChrom,
+                    srcChrom, srcSizes.get(srcChrom, 0), source.key, tChrom,
+                    sizes.get(tChrom, 0))
     pct = 100.0 * kept / max(total, 1)
     log.info("  copied %d of %d rows (%.2f%%)", kept, total, pct)
+    # A RefSeq assembly's own organelle (goat GCF_001704415.1's NC_005044.2)
+    # gets EVA's variants only in a full build, through the organelle
+    # bridge from EVA's record outside its assembly (GU295658.1). Not worth
+    # a full build when the source has organelle rows (EVA's record is that
+    # organelle, and it was not copied because it is another sequence) or
+    # an EVA sequence takes the organelle by name (cattle's "MT").
+    missing = [c for c in refseqOwnOrganelles(target, sizes) if not keptOn[c]]
+    if missing and not any(srcRows[c] for c in
+                           organelleChroms(source, srcSizes, srcMap)):
+        cached = glob.glob(os.path.join(OUTPUT_BASE, "vcfCache",
+                                        sourceEvaGca, "*.vcf.gz"))
+        taken = {targetMap.get(name) for path in cached
+                 for contigId, acc in vcfContigAccessions(path).items()
+                 for name in (contigId, acc)}
+        missing = [c for c in missing if c not in taken]
+        extra = evaExtraContigs(sourceEvaGca) if missing else []
+        if extra:
+            raise CandidateRejected(
+                f"{', '.join(missing)}: RefSeq's own organelle sequence, not "
+                f"in {source.key}, and EVA has sequences outside its assembly "
+                f"({', '.join(extra[:3])}); building in full")
     if pct < COPY_MIN_TRANSLATED_PCT:
         worst = ", ".join(f"{c} {n}" for c, n in dropped.most_common(5))
         raise CandidateRejected(
@@ -2211,8 +2661,17 @@ def copyBuild(target, source, sourceEvaGca):
 
     with open(finalBed) as f:
         perChrom = _sampleSnvs(f, parse)
-    checkRefSample(perChrom, target.twoBit, sizes, target.workDir,
-                   REF_VALIDATION_MIN_RATE)
+    refDropped = checkRefSample(perChrom, target.twoBit, sizes,
+                                target.workDir, REF_VALIDATION_MIN_RATE)
+    if refDropped:
+        _dropChromLines(finalBed, refDropped)
+        kept = annotated = 0
+        with open(finalBed) as f:
+            for line in f:
+                kept += 1
+                fields = line.rstrip("\n").split("\t")
+                if len(fields) > 13 and fields[13]:
+                    annotated += 1
     log.info("  final BED: %d total, %d annotated (%.1f%%)", kept, annotated,
              100.0 * annotated / max(kept, 1))
     if (geneTrack != "none" and kept
@@ -2597,45 +3056,6 @@ def writeBuildReport(targets):
 
 # --- Standalone hub (hub.txt + genomes.txt + documentation.html) ---
 
-ASMHUB_LIST = "/hive/data/genomes/asmHubs/UCSC_GI.assemblyHubList.txt"
-
-
-def _loadGenArkResolver():
-    """Build (accSet, baseIndex) from the live GenArk API for resolving
-    GCA -> GCF when both exist.
-
-    The browser resolves GCA accessions to their GCF equivalents via asmAlias
-    when both are in GenArk, so the standalone hub's `genome` line must use
-    whichever accession GenArk actually serves. The historical static file
-    UCSC_GI.assemblyHubList.txt is stale (2022); the live API has ~50k.
-    """
-    genomes = fetchGenArkAssemblies()
-    accSet = set(genomes.keys())
-    baseIndex = {acc.rsplit(".", 1)[0]: acc for acc in accSet}
-    return accSet, baseIndex
-
-
-def _resolveGenArkAccession(dirAccession, genarkSet, genarkByBase):
-    """Map a per-assembly directory accession to the accession GenArk serves.
-
-    Mirrors buildContribHub.py's resolveGenArkAccession from RM36957: prefer
-    GCF over GCA when both exist, then try same-base alternates.
-    """
-    if dirAccession in genarkSet:
-        if dirAccession.startswith("GCA_"):
-            base = dirAccession.split("_", 1)[1].rsplit(".", 1)[0]
-            gcfBase = "GCF_" + base
-            if gcfBase in genarkByBase:
-                return genarkByBase[gcfBase]
-        return dirAccession
-    base = dirAccession.split("_", 1)[1].rsplit(".", 1)[0]
-    for prefix in ("GCF_", "GCA_"):
-        b = prefix + base
-        if b in genarkByBase:
-            return genarkByBase[b]
-    return None
-
-
 def writeHubTxt():
     path = os.path.join(CONTRIB_DIR, "hub.txt")
     with open(path, "w") as f:
@@ -2651,9 +3071,10 @@ def writeHubTxt():
 
 
 def writeGenomesTxt():
-    """Write genomes.txt — one entry per completed contrib build, with the
-    `genome` line set to the GenArk-resolved accession."""
-    genarkSet, genarkByBase = _loadGenArkResolver()
+    """Write genomes.txt: one entry per completed contrib build whose
+    accession GenArk serves (live GenArk list), with the build's directory
+    name, its accession, as the `genome` line."""
+    genarkSet = set(fetchGenArkAssemblies())
     path = os.path.join(CONTRIB_DIR, "genomes.txt")
     written = 0
     skipped = []
@@ -2728,7 +3149,7 @@ term, UCSC-generated functional effect, or color.
 Mousing over an item shows the ucscClass (consequence per the
 <a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>)
 and the aaChange in HGVS.p form when available. Starting with EVA SNP
-Release {VERSION}, each variant carries the single most-severe consequence
+Release 9, each variant carries the single most-severe consequence
 ranked by Sequence Ontology severity, so ucscClass is one term per variant.
 Earlier releases (3 through 8) listed every overlapping consequence in a
 comma-separated string.
@@ -2761,7 +3182,7 @@ Starting with EVA SNP Release 9, the variant class labels follow the short
 Sequence Ontology names used by modern VCF / dbSNP exports (<b>SNV</b>,
 <b>deletion</b>, <b>insertion</b>, <b>indel</b>, <b>MNV</b>,
 <b>sequence_alteration</b>). Releases 3 through 8 retained their original
-labels (<b>substitution</b>, <b>delins</b>, <b>multipleNucleotideVariant</b>,
+labels (<b>substitution</b>, <b>delins</b>, <b>multipleNucleotideSubstitution</b>,
 etc.). The underlying SO terms and the biology they describe are unchanged.
 </p>
 <ul>
@@ -2868,8 +3289,16 @@ def deployNative(targets, dryRun=False):
             continue
         gbdbDir = os.path.join(GBDB_BASE, t.key, "bbi")
         if not os.path.isdir(gbdbDir):
-            log.warning("  %s does not exist — skipping", gbdbDir)
-            continue
+            # cavPor3, oryCun2 and ponAbe2 had no bbi dir for EVA SNP 10
+            if not os.path.isdir(os.path.dirname(gbdbDir)):
+                log.warning("  %s does not exist — skipping",
+                            os.path.dirname(gbdbDir))
+                continue
+            if dryRun:
+                log.info("  would create %s", gbdbDir)
+            else:
+                os.mkdir(gbdbDir)
+                log.info("  created %s", gbdbDir)
         gbdbLink = os.path.join(gbdbDir, f"{TRACK_NAME}.bb")
         if os.path.islink(gbdbLink) or os.path.exists(gbdbLink):
             existing = (os.path.realpath(gbdbLink) if os.path.islink(gbdbLink)
@@ -3490,7 +3919,9 @@ def loadOrganismNames():
 
 
 def parsePipelineLog(logPath):
-    """Recover the result info dict from a per-assembly pipeline.log."""
+    """Recover the result info dict from a per-assembly pipeline.log. Each
+    "Processing:" line starts an attempt (another EVA candidate, or a full
+    build after a rejected copy), and only the last attempt's lines count."""
     info = {}
     if not os.path.exists(logPath):
         return info
@@ -3498,18 +3929,22 @@ def parsePipelineLog(logPath):
         for line in f:
             m = re.search(r"Processing: \s*\S+\s+(\S+)\s+\(<-(\S+?)\)?\s", line)
             if m:
+                processDate = info.get("processDate")
+                info.clear()
+                if processDate:
+                    info["processDate"] = processDate
                 info["key"] = m.group(1)
                 info["evaGca"] = m.group(2).rstrip(")")
                 info["versionMismatch"] = " MM)" in line
+                c = re.search(r"copied from (\S+)\s*$", line)
+                if c:
+                    info["copiedFrom"] = c.group(1)
             m = re.search(r"by_assembly/GCA_[^/]+/([^/]+)/", line)
             if m:
                 info["species"] = m.group(1).replace("_", " ").capitalize()
             m = re.search(r"(https?://\S+/by_assembly/\S+\.vcf\.gz)\s*$", line)
             if m:
                 info.setdefault("urls", []).append(m.group(1))
-            m = re.search(r"copied from (\S+)\s*$", line)
-            if m and "Processing:" in line:
-                info["copiedFrom"] = m.group(1)
             m = re.search(r"final BED: (\d+) total, (\d+) annotated \(([0-9.]+)%\)",
                           line)
             if m:
@@ -3519,6 +3954,21 @@ def parsePipelineLog(logPath):
             m = re.search(r"using gene track: (\S+)", line)
             if m:
                 info["geneTrack"] = m.group(1)
+            # sequences left out (Step 4b, or a copy), and the regions left
+            # out where the assembly differs from EVA's (SEQUENCE_DIFF_TARGETS)
+            m = (re.search(r"removed (\d+) variants on (\S.*?)\s*$", line)
+                 or re.search(r"left out (\d+) rows on (\S+): ", line))
+            if m and int(m.group(1)):
+                info.setdefault("removedSeqs", []).append(
+                    (int(m.group(1)), m.group(2).split(", ")))
+            m = re.search(r"removed (\d+) variants in regions that differ from "
+                          r"(\S+)", line)
+            if m:
+                info["regionsRemoved"] = (int(m.group(1)), m.group(2))
+            m = re.search(r"vs the assembly: .* differ in (\d+) regions "
+                          r"\((\d+) bp\)", line)
+            if m:
+                info["regionStats"] = (int(m.group(1)), int(m.group(2)))
             m = re.search(r"itemCount: ([0-9,]+)", line)
             if m:
                 info["itemCount"] = m.group(1).replace(",", "")
@@ -3529,6 +3979,27 @@ def parsePipelineLog(logPath):
             if m and "processDate" not in info:
                 info["processDate"] = m.group(1)
     return info
+
+
+def _removedNote(removedSeqs, sourceBuild=None):
+    """The description page's sentence on the sequences whose variants were
+    left out, from parsePipelineLog's removedSeqs; sourceBuild names the
+    build a copy left them out in."""
+    if not removedSeqs:
+        return ""
+    n = sum(count for count, _ in removedSeqs)
+    names = [f"<code>{html.escape(name)}</code>"
+             for _, seqs in removedSeqs for name in seqs]
+    seqs = (names[0] if len(names) == 1
+            else ", ".join(names[:-1]) + " and " + names[-1])
+    one = len(names) == 1
+    why = (f"EVA's data for {'this sequence' if one else 'these sequences'} is "
+           f"on a different version of {'it' if one else 'them'}, so the "
+           f"positions would be wrong")
+    if sourceBuild:
+        return (f"\n<p>{n:,} variants that the {html.escape(sourceBuild)} "
+                f"build left out on {seqs} are left out here too: {why}.</p>")
+    return f"\n<p>{n:,} variants on {seqs} were left out: {why}.</p>"
 
 
 def _renderDescriptionHtml(target, info):
@@ -3564,6 +4035,23 @@ def _renderDescriptionHtml(target, info):
             f"where possible; some variants on version-specific scaffolds may "
             f"have been excluded.</p>"
         )
+    removedNote = _removedNote(info.get("removedSeqs", []))
+    if info.get("copiedFrom"):
+        src = info["copiedFrom"]
+        srcLog = os.path.join(CONTRIB_DIR if src.startswith(("GCA_", "GCF_"))
+                              else OUTPUT_BASE, src, "pipeline.log")
+        removedNote += _removedNote(
+            parsePipelineLog(srcLog).get("removedSeqs", []), src)
+    if info.get("regionsRemoved"):
+        n, regionsGca = info["regionsRemoved"]
+        regions, bp = info.get("regionStats", (0, 0))
+        where = (f"{regions:,} regions ({bp / 1e6:.1f} Mb)" if regions
+                 else "the regions")
+        removedNote += (
+            f"\n<p>{n:,} variants were left out because they lie in {where} "
+            f"where the sequence of this assembly differs from "
+            f"<code>{regionsGca}</code>, the assembly EVA's data is on; their "
+            f"positions there would be wrong.</p>")
 
     return f"""\
 <h2>Build Information</h2>
@@ -3578,7 +4066,7 @@ def _renderDescriptionHtml(target, info):
 <tr><td><b>Processed</b></td><td>{processDate}</td></tr>
 <tr><td><b>EVA Release</b></td><td>{VERSION}</td></tr>
 </table>
-{mismatchNote}
+{mismatchNote}{removedNote}
 
 <h2>Description</h2>
 <p>
@@ -3687,8 +4175,14 @@ def writeContribAssemblyFiles(target, info=None):
     bbFile = os.path.join(asmDir, f"{TRACK_NAME}.bb")
     if not os.path.exists(bbFile):
         return
+    logInfo = parsePipelineLog(os.path.join(asmDir, "pipeline.log"))
     if info is None:
-        info = parsePipelineLog(os.path.join(asmDir, "pipeline.log"))
+        info = logInfo
+    else:
+        # what was left out is known only from the log
+        info = dict(info, **{key: logInfo[key] for key in
+                             ("removedSeqs", "regionsRemoved", "regionStats")
+                             if key in logInfo})
     # Per-assembly trackDb.txt uses the standalone QA hub layout (relative
     # paths). The GenArk stanza is written per hub by deploy contrib.
     _writeIfChanged(os.path.join(asmDir, "trackDb.txt"),
