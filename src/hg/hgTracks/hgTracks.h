@@ -1233,6 +1233,10 @@ void coverageMethods(struct track *tg);
 void cytoBandIdeoMethods(struct track *tg);
 /* Draw ideogram of chromosome. */
 
+char *cytoBandIdeoSpaceChrom();
+/* In a multi-region space, the source chromosome the ideogram shows, or NULL if there is
+ * none.  NULL outside a space.  refs #37788 */
+
 void cytoBandMethods(struct track *tg);
 /* Make track for simple repeats. */
 

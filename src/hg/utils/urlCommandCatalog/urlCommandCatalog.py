@@ -994,11 +994,13 @@ OTHER_CGIS = {
                    "so QA could compare. Retirement candidate."),
             c("hgSeq.maskRepeats", "action", "hg/hgc/hgc.c", verified=False, leaks=True,
               note="Mask repeats in retrieved sequence."),
-            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on|off",
+            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on",
               persists=True, verified=True,
-              note="Get DNA shows the reverse complement. hgTracks.js View DNA "
-                   "sets it in a multi-region space, from the strand the region "
-                   "is drawn on."),
+              note="Get DNA shows the reverse complement. A checkbox: any value, "
+                   "\"off\" included, reads as on, and boolshad.hgSeq.revComp "
+                   "without it reads as off. hgTracks.js View DNA sends one or "
+                   "the other in a multi-region space, from the strand the "
+                   "region is drawn on."),
         ],
     },
     "hgTrackUi": {

@@ -963,15 +963,14 @@ boolean clip = cfgOptionBooleanDefault("quickLiftClipToChains", TRUE);
 return quickLiftBed(bbi, chainHash, bb, clip);
 }
 
-static struct bed *liftIntronOnlyBed(struct hash *chainHash, struct bigBedInterval *bb,
-                                     struct bed *bed)
-/* Lift a bed that clipBedToChains() left with no blocks by its span alone.  Return bed, or
- * NULL if the span does not lift. */
+static struct bed *liftIntronOnlyBed(struct hash *chainHash, void *item, struct bed *bed)
+/* Lift a bed that clipBedToChains() left with no blocks by its span alone.  item is what
+ * the bed was loaded from.  Return bed, or NULL if the span does not lift. */
 {
 char *newChrom = NULL;
 int newStart = 0, newEnd = 0;
 char newStrand = bed->strand[0];
-if (quickLiftRemapRange(chainHash, bb, bed->chrom, bed->chromStart, bed->chromEnd,
+if (quickLiftRemapRange(chainHash, item, bed->chrom, bed->chromStart, bed->chromEnd,
                         bed->strand[0], &newChrom, &newStart, &newEnd, &newStrand) != NULL)
     {
     bedFree(&bed);
@@ -1090,6 +1089,9 @@ if ((error = remapBlockedBed(chainHash, bed, 0.0, 0.1, TRUE, TRUE, NULL, NULL)) 
 return NULL;
 }
 
+static struct bed *liftBedInSpace(struct hash *chainHash, void *item, struct bed *bed,
+                                  boolean clip, boolean keepIntron, boolean *retOutside);
+
 static struct bed *quickLiftBedInSpace(struct bbiFile *bbi, struct hash *chainHash,
                                        struct bigBedInterval *bb, boolean clip,
                                        boolean keepIntron, boolean *retOutside)
@@ -1110,15 +1112,23 @@ bbiCachedChromLookup(bbi, bb->chromId, lastChromId, chromName, sizeof(chromName)
 bigBedIntervalToRow(bb, chromName, startBuf, endBuf, bedRow, ArraySize(bedRow));
 
 struct bed *bed = bedLoadN(bedRow, bbi->definedFieldCount);
-char *error;
 if (bbi->definedFieldCount < 12)
     make12(bed);
+return liftBedInSpace(chainHash, bb, bed, clip, keepIntron, retOutside);
+}
 
+static struct bed *liftBedInSpace(struct hash *chainHash, void *item, struct bed *bed,
+                                  boolean clip, boolean keepIntron, boolean *retOutside)
+/* The lift of quickLiftBedInSpace(), for a bed with blocks that was loaded from item:  a
+ * bigBedInterval, or for a SQL table the bed itself.  item is what chooses the chain with
+ * quickLiftMultiChain. */
+{
+char *error;
 struct hash *allChains = chainHash;
 char *origChrom = cloneString(bed->chrom);
 int origStart = bed->chromStart, origEnd = bed->chromEnd;
 char origStrand = bed->strand[0];
-chainHash = quickLiftChainHashForItem(chainHash, bb);
+chainHash = quickLiftChainHashForItem(chainHash, item);
 if ((retOutside != NULL) && rangeOutsideChains(chainHash, bed->chrom, origStart, origEnd))
     {
     /* Loaded through a padded query range, but no part of it is in the space. */
@@ -1139,13 +1149,13 @@ if (clip)
 if (keepIntron && (bed->blockCount == 0))
     {
     freeMem(origChrom);
-    return liftIntronOnlyBed(allChains, bb, bed);
+    return liftIntronOnlyBed(allChains, item, bed);
     }
 
 if ((error = remapBlockedBed(chainHash, bed, 0.0, 0.1, TRUE, TRUE, NULL, NULL)) == NULL)
     {
     if (keepIntron)
-        widenBedToSpan(allChains, bb, bed, origChrom, origStart, origEnd, origStrand);
+        widenBedToSpan(allChains, item, bed, origChrom, origStart, origEnd, origStrand);
     freeMem(origChrom);
     return bed;
     }
@@ -2749,12 +2759,33 @@ else
     *retTable = trackTable;
 }
 
-struct bed *quickLiftSqlLoadBeds(struct trackDb *tdb, char *trackTable, char *liftDb,
+static struct bed *quickLiftBedsInSpace(struct bed *bedList, struct hash *chainHash)
+/* Lift a list of beds loaded from a SQL table into a multi-region space, the way
+ * quickLiftIntervalsToBedKeepIntron() lifts a bigBed's:  an item that runs out of a region
+ * is clipped to the region rather than dropped.  refs #37788 */
+{
+boolean clip = cfgOptionBooleanDefault("quickLiftClipToChains", TRUE);
+boolean keepIntron = clip && quickLiftMultiChainEnabled();
+struct bed *bed, *nextBed, *liftedList = NULL;
+for (bed = bedList; bed != NULL; bed = nextBed)
+    {
+    nextBed = bed->next;
+    bed->next = NULL;
+    if (bed->blockSizes == NULL)
+        make12(bed);
+    boolean outside;    // not read:  passing it drops an item with no aligned base
+    struct bed *lifted = liftBedInSpace(chainHash, bed, bed, clip, keepIntron, &outside);
+    if (lifted != NULL)
+        slAddHead(&liftedList, lifted);
+    }
+return liftedList;
+}
+
+static struct bed *sqlLoadLiftedBeds(struct trackDb *tdb, char *trackTable, char *liftDb,
     char *chrom, int start, int end, char *extraWhere,
-    ItemLoader2 loader, int numFields, boolean blocked)
-/* Load items from another assembly via quickLift SQL, map them back to the reference,
- * and return the lifted beds that overlap chrom:start-end.  Handles custom track table
- * resolution internally.  Caller provides liftDb from trackDbSetting(tdb, "quickLiftDb"). */
+    ItemLoader2 loader, int numFields, boolean blocked, boolean inSpace)
+/* Load items from another assembly via quickLift SQL, lift them, and return the lifted
+ * beds that overlap chrom:start-end. */
 {
 char *table;
 quickLiftResolveTable(tdb, trackTable, &table, &liftDb);
@@ -2763,7 +2794,8 @@ struct sqlConnection *conn = hAllocConn(liftDb);
 char *quickLiftFile = cloneString(trackDbSetting(tdb, "quickLiftUrl"));
 struct bed *bed = (struct bed *)quickLiftSql(conn, quickLiftFile, table, chrom, start, end,
     NULL, extraWhere, loader, numFields, chainHash);
-struct bed *liftedBeds = quickLiftBeds(bed, chainHash, blocked);
+struct bed *liftedBeds = inSpace ? quickLiftBedsInSpace(bed, chainHash) :
+                                   quickLiftBeds(bed, chainHash, blocked);
 hFreeConn(&conn);
 
 /* the chains are read for a padded window, so a bed can lift to somewhere off screen */
@@ -2776,6 +2808,25 @@ for (bed = liftedBeds; bed != NULL; bed = nextBed)
     }
 slReverse(&inWindow);
 return inWindow;
+}
+
+struct bed *quickLiftSqlLoadBeds(struct trackDb *tdb, char *trackTable, char *liftDb,
+    char *chrom, int start, int end, char *extraWhere,
+    ItemLoader2 loader, int numFields, boolean blocked)
+/* Load items from another assembly via quickLift SQL, map them back to the reference,
+ * and return the lifted beds that overlap chrom:start-end.  Handles custom track table
+ * resolution internally.  Caller provides liftDb from trackDbSetting(tdb, "quickLiftDb"). */
+{
+return sqlLoadLiftedBeds(tdb, trackTable, liftDb, chrom, start, end, extraWhere, loader,
+                         numFields, blocked, FALSE);
+}
+
+struct bed *quickLiftSqlLoadBedsInSpace(struct trackDb *tdb, char *trackTable, char *liftDb,
+    char *chrom, int start, int end, char *extraWhere, ItemLoader2 loader, int numFields)
+/* Like quickLiftSqlLoadBeds, for a multi-region space.  See quickLift.h. */
+{
+return sqlLoadLiftedBeds(tdb, trackTable, liftDb, chrom, start, end, extraWhere, loader,
+                         numFields, TRUE, TRUE);
 }
 
 /* The one-argument loader quickLiftSqlLoadItems was handed;  quickLiftSql wants a loader

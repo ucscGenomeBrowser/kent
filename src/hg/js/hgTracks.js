@@ -6345,7 +6345,7 @@ var rightClick = {
                         // #dnaLink in the View menu is kept current by genomePos.set()
                         // when the view is scrolled without a page reload
                         var dnaHref = $('#dnaLink').attr('href');
-                        if (dnaHref)
+                        if (dnaHref && !hgTracks.inMultiRegionSpace)
                             window.location.href = dnaHref;
                         else
                             gotoGetDnaPage();
@@ -7743,9 +7743,8 @@ function addKeyboardHelpEntries() {
     $('#cartResetMenuLink').after(html);
 }
 
-// A function for the keyboard shortcut:
-// View DNA
-function gotoGetDnaPage() {
+// The hgc Get DNA URL for the view, or null if the position cannot be read.
+function getDnaPageUrl() {
     // hgc's l= is 0-based.  hgTracks.winStart already is; the position box and
     // nonVirtPosition are 1-based, as a user reads them, so take one off those.
     var position = hgTracks.chromName+":"+hgTracks.winStart+"-"+hgTracks.winEnd;
@@ -7764,10 +7763,21 @@ function gotoGetDnaPage() {
         var start = oneBased ? pos.start - 1 : pos.start;
         var url = "hgc?hgsid="+getHgsid()+"&g=getDna&i=mixed&c="+pos.chrom+"&l="+start+"&r="+pos.end+"&db="+getDb();
         // A reversed region of a space is drawn reverse-complemented; show that strand.
+        // hgc reads a checkbox as on whenever it is present, whatever its value, so
+        // "unchecked" is sent as the box's shadow variable alone.
         if (hgTracks.inMultiRegionSpace && hgTracks.nonVirtPosition)
-            url += "&hgSeq.revComp=" + (hgTracks.nonVirtReversed ? "on" : "off");
-        window.location.href = url;
+            url += hgTracks.nonVirtReversed ? "&hgSeq.revComp=on" : "&boolshad.hgSeq.revComp=0";
+        return url;
     }
+    return null;
+}
+
+// A function for the keyboard shortcut:
+// View DNA
+function gotoGetDnaPage() {
+    var url = getDnaPageUrl();
+    if (url)
+        window.location.href = url;
     return false;
 }
 
@@ -10805,6 +10815,18 @@ $(document).ready(function()
                 return postTheForm($(thisForm).attr('name'),this.href);
             }
             return true;
+        });
+    }
+    if ($('#dnaLink').length === 1) {
+        // In a space the menu link names the synthetic sequence and no strand.  Point it at
+        // the source position and the strand the image is drawn in, just before it can be
+        // followed, so a middle-click or "open in new tab" gets the same page.  refs #37788
+        $('#dnaLink').on("mouseenter focus mousedown", function() {
+            if (hgTracks.inMultiRegionSpace) {
+                var url = getDnaPageUrl();
+                if (url)
+                    $(this).attr('href', url);
+            }
         });
     }
 

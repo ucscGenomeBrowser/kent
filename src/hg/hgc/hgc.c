@@ -24410,6 +24410,19 @@ else
 	    bed = bedLoadN(row+rowOffset, ct->fieldCount);
 	    }
 	sqlFreeResult(&sr);
+	if ((bed == NULL) && (ct->fieldCount >= 4))
+	    {
+	    /* A multi-region view links an item that runs out of a region with the part
+	     * that is shown, so fall back to the item of this name that overlaps it.
+	     * refs #37788 */
+	    where = sqlDyStringCreate("name = '%s'", itemName);
+	    sr = hRangeQuery(conn, ct->dbTableName, seqName, start, end,
+			     dyStringContents(where), &rowOffset);
+	    dyStringFree(&where);
+	    if ((row = sqlNextRow(sr)) != NULL)
+		bed = bedLoadN(row+rowOffset, ct->fieldCount);
+	    sqlFreeResult(&sr);
+	    }
 	hFreeConn(&conn);
 	}
     if (ct->fieldCount < 4)

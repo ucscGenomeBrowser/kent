@@ -862,7 +862,18 @@ if(doIdeo)
     ideoTrack->ixColor = hvGfxFindRgb(hvg, &ideoTrack->color);
     ideoTrack->ixAltColor = hvGfxFindRgb(hvg, &ideoTrack->altColor);
     hvGfxSetClip(hvg, 0, gfxBorder, ideoWidth, ideoTrack->height);
-    if (virtMode)
+    /* A space has one window over a synthetic sequence, so its title names the source
+     * chromosome the ideogram shows, and the view, as multi-region view does. */
+    char *spaceChrom = cytoBandIdeoSpaceChrom();
+    if (spaceChrom != NULL)
+        {
+        char *ideoName = chromAliasGetDisplayChrom(database, cart, spaceChrom);
+    	if (!sameString(virtModeShortDescr,""))
+    	    safef(title, sizeof(title), "%s (%s)", ideoName, virtModeShortDescr);
+	else
+    	    safef(title, sizeof(title), "%s", ideoName);
+        }
+    else if (virtMode)
 	{
     	if (!sameString(virtModeShortDescr,""))
     	    safef(title, sizeof(title), "%s (%s)", displayChromName, virtModeShortDescr);
@@ -8512,9 +8523,10 @@ static struct bed *ctDbBeds(struct track *tg, struct customTrack *ct, int fieldC
  * and mapped onto the reference through its chain.  refs #37788 */
 {
 if ((multiRegionSpaceForDb(database) != NULL) && quickLiftIsLifted(tg->tdb))
-    return quickLiftSqlLoadBeds(tg->tdb, tg->table, trackDbSetting(tg->tdb, "quickLiftDb"),
-                                chromName, winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
-                                fieldCount, TRUE);
+    return quickLiftSqlLoadBedsInSpace(tg->tdb, tg->table,
+                                       trackDbSetting(tg->tdb, "quickLiftDb"), chromName,
+                                       winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
+                                       fieldCount);
 
 struct bed *list = NULL;
 int rowOffset;
@@ -10099,6 +10111,13 @@ if ((track->subtracks == NULL) && (track->nameHandler != NULL) &&
 return TRUE;
 }
 
+static boolean isIdeoTrack(struct track *track)
+/* The ideogram is not a track in the image.  makeChromIdeoImage() takes it off the list and
+ * draws the whole source chromosome itself, so it is left out of the space.  refs #37788 */
+{
+return sameString(trackHubSkipHubName(track->track), "cytoBandIdeo");
+}
+
 static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 /* Stamp the tracks that draw with the chain that maps them into the synthetic space,
  * and keep the ones quickLift cannot carry out of the image.
@@ -10117,7 +10136,7 @@ static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 struct track *track;
 for (track = trackList; track != NULL; track = track->next)
     {
-    if (track->visibility == tvHide)
+    if ((track->visibility == tvHide) || isIdeoTrack(track))
         continue;
     if (!liftTrackIntoSpace(track, chainFile))
         noteNotInSpace(track);
@@ -10130,7 +10149,7 @@ static void liftShownTrackIntoSpace(struct track *track)
  * keeps its ordinary loader and reads the SOURCE at SYNTHETIC coordinates.  refs #37788 */
 {
 char *spaceChain = multiRegionSpaceForDb(database);
-if ((spaceChain == NULL) || (track->visibility == tvHide))
+if ((spaceChain == NULL) || (track->visibility == tvHide) || isIdeoTrack(track))
     return;
 char *liftUrl = trackDbSetting(track->tdb, "quickLiftUrl");
 if ((liftUrl != NULL) && sameString(liftUrl, spaceChain))
