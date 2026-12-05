@@ -276,7 +276,18 @@ cgi: ${BROWSER_BINS:%=%.bins} ${BROWSER_LOADERS:%=%.cgi} ${ENCODE_FILES:%=%.cgi}
 #   htdocs is not in BROWSER_BINS: a plain make there installs to the sandbox
 #   and its beta target pushes to hgwbeta, so only alpha names it.  The pages
 #   go out with the CGIs, rather than hgwdev serving pages older than its binaries.
-alpha:	 ${BROWSER_BINS:%=%.alpha} ${BROWSER_LOADERS:%=%.alpha} ${ENCODE_FILES:%=%.alpha} htdocs.alpha
+#   Restricted to hgwdev, because ../makefile's cgi-alpha runs this target and
+#   that is what mirrors run, from product/scripts/kentSrcUpdate.sh and
+#   product/installer/browserSetup.sh.  There it would rsync this tree's htdocs
+#   over the mirror's own pages, including the robots.txt here, which is the
+#   development one and disallows all crawling.  The weekly build runs make
+#   alpha on BOX32 and hgwbeta, which this also excludes.
+ALPHA_HTDOCS =
+ifeq ($(shell uname -n),hgwdev)
+    ALPHA_HTDOCS = htdocs.alpha
+endif
+
+alpha:	 ${BROWSER_BINS:%=%.alpha} ${BROWSER_LOADERS:%=%.alpha} ${ENCODE_FILES:%=%.alpha} ${ALPHA_HTDOCS}
 %.alpha: hgLib
 	cd $* && echo $* && $(MAKE) alpha
 
