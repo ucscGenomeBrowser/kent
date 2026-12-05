@@ -1932,7 +1932,9 @@ export buildDir="$buildDir"
 export liftSpec="$liftSpec"
 export target2bit="\$buildDir/\$asmId.2bit"
 
-if [ $buildDir/\$asmId.2bit -nt \$asmId.ncbiRefSeq.bb ]; then
+# rebuild when the 2bit changed, or when NCBI updated the annotation
+# on this same accession (new gff, unchanged 2bit)
+if [ $buildDir/\$asmId.2bit -nt \$asmId.ncbiRefSeq.bb -o $gffFile -nt \$asmId.ncbiRefSeq.bb ]; then
 
 ~/kent/src/hg/utils/automation/doNcbiRefSeq.pl -toGpWarnOnly -buildDir=`pwd` \\
       -assemblyHub -bigClusterHub=$bigClusterHub -dbHost=$dbHost $liftSpec \\

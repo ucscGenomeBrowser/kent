@@ -871,7 +871,6 @@ else
         hPrintf("Reason: %s", htmlEncode(reason));
     else
         hPrintf("Reason: %s", reason);
-    hPrintf(" See %s for more details. %s", docLink, dataAccess);
     }
 hPrintf("</DIV>");
 }

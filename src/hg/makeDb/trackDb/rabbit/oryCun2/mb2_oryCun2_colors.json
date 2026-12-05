@@ -1,7 +1,7 @@
 {
-    "label": {
-        "Muscle": "#F0C000",
-        "Primary Dermal Fibroblasts": "#FF8838",
-        "Hair Follicles": "#B05020"
+    "tissue": {
+        "muscle": "#F0C000",
+        "ovary": "#FF8838",
+        "skin": "#B05020"
     }
 }
