@@ -322,7 +322,7 @@ char *bigDataUrl = hReplaceGbdb(trackDbSetting(tdb, "bigDataUrl"));
 char *indexUrl = getBigDataIndexName(tdb);
 if (bigDataUrl != NULL)
     {
-    if (primaryIsVariants && sameString("bigGenePred", tdb->type))
+    if (primaryIsVariants && startsWithWord("bigGenePred", tdb->type))
         {
         struct annoStreamer *streamer = annoStreamBigBedNew(bigDataUrl, assembly, maxOutRows);
         grator = annoGratorGpVarNew(streamer);
