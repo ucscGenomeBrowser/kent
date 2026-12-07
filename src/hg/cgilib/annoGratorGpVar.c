@@ -327,11 +327,39 @@ txSeq->size = txLen;
 return txSeq;
 }
 
+static void addPolyAToIncompleteStop(struct dnaSeq *txSeq, struct genbankCds *cds,
+                                     struct geneticCode *code, struct lm *lm)
+/* Mitochondrial genes often end in an incomplete stop codon (T or TA) that is completed by the
+ * poly-A tail of the mRNA.  If cds ends in a partial codon at the end of txSeq, and that codon
+ * completed by A's is a stop codon in code, then append the A's to txSeq so that translation
+ * finds the stop codon.  cds still ends at the partial codon, as GenBank annotates it. */
+{
+int partialLen = (cds->end - cds->start) % 3;
+if (cds->startComplete && cds->end > cds->start && cds->end == txSeq->size && partialLen > 0)
+    {
+    char codon[4] = "AAA";
+    memcpy(codon, txSeq->dna + cds->end - partialLen, partialLen);
+    if (isStopCodonInCode(code, codon))
+        {
+        int addLen = 3 - partialLen;
+        char *dna = lmAlloc(lm, txSeq->size + addLen + 1);
+        memcpy(dna, txSeq->dna, txSeq->size);
+        memset(dna + txSeq->size, 'A', addLen);
+        txSeq->dna = dna;
+        txSeq->size += addLen;
+        }
+    }
+}
+
 struct dnaSeq *translateTx(struct dnaSeq *txSeq, struct genbankCds *cds, struct geneticCode *code)
-/* Translate txSeq into protein sequence using code, including 'X' for stop codon if present. */
+/* Translate txSeq into protein sequence using code, including 'X' for stop codon if present.
+ * For non-standard codes, translate an alternative start codon (e.g. ATT) as M. */
 {
 struct dnaSeq *protSeq = translateSeqNInCode(code, txSeq, cds->start, 0, FALSE);
 aaSeqZToX(protSeq);
+if (code->id != 1 && cds->startComplete && protSeq->size > 0 &&
+    isStartCodonInCode(code, txSeq->dna + cds->start))
+    protSeq->dna[0] = 'M';
 return protSeq;
 }
 
@@ -577,6 +605,8 @@ struct geneticCode *code = hGeneticCodeForChrom(sSelf->assembly->name, pred->chr
 struct genbankCds cds;
 genePredToCds(pred, &cds);
 struct dnaSeq *txSeq = genePredToGenomicSequence(pred, sSelf->assembly, self->lm);
+if (code->id != 1)
+    addPolyAToIncompleteStop(txSeq, &cds, code, self->lm);
 int chromSize = 0;  // unused
 struct psl *psl = genePredToPsl(pred, chromSize, txSeq->size);
 pslRemoveFrameShifts(psl);

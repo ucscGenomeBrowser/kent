@@ -1044,6 +1044,12 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
         dnaSeqFree((struct dnaSeq **)&txTrans);
         return vpPep;
         }
+    // With a non-standard genetic code (e.g. mitochondrial), an alternative start codon such as
+    // ATT is translated as M at position 1 if the reference protein starts with M.
+    boolean startCodonIsM = (vpPep->start == 0 && code->id != 1 && pSeq[0] == 'M' &&
+                             isStartCodonInCode(code, txSeq->dna + cds->start));
+    if (startCodonIsM && txTrans->size > 0)
+        txTrans->dna[0] = 'M';
     vpPep->txMismatch = !sameStringN(txTrans->dna, pSeq+vpPep->start,
                                      vpPep->end - vpPep->start);
     int startPadding = (startInCds - codonStartInCds);
@@ -1091,11 +1097,15 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
         safecpy(altCodons+altCodonsEnd, sizeof(altCodons)-altCodonsEnd, txSeq->dna + txEnd);
         alt = translateString(altCodons, code);
         // But there might not be enough 3'UTR sequence to find a new stop codon...
-        if (endsWith(vpPep->ref, "X") && !endsWith(alt, "X"))
+        // Mitochondrial transcripts often have no 3'UTR at all, so for non-standard codes
+        // keep the alt even if it runs off the end; it is still stop_lost or frameshift_variant.
+        if (endsWith(vpPep->ref, "X") && !endsWith(alt, "X") && code->id == 1)
             {
             vpPep->cantPredict = TRUE;
             }
         }
+    if (startCodonIsM && isStartCodonInCode(code, altCodons))
+        alt[0] = 'M';
     if (! vpPep->cantPredict)
         {
         vpPep->alt = alt;
@@ -1411,6 +1421,10 @@ if (! vpPep->cantPredict)
         else
             fx->soNumber = stop_retained_variant;
         }
+    else if (lastPepRef == 'X' && !endsWith(vpPep->alt, "X"))
+        // Stop codon lost and the new frame runs off the end of the transcript (only for
+        // non-standard genetic codes, see vpTranscriptToProtein)
+        fx->soNumber = stop_lost;
     else if (sameString(vpPep->ref, vpPep->alt))
         fx->soNumber = synonymous_variant;
     else if (pepRefLen > pepAltLen)
