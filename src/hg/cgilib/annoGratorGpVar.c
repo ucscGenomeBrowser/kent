@@ -327,10 +327,10 @@ txSeq->size = txLen;
 return txSeq;
 }
 
-struct dnaSeq *translateTx(struct dnaSeq *txSeq, struct genbankCds *cds)
-/* Translate txSeq into protein sequence, including 'X' for stop codon if present. */
+struct dnaSeq *translateTx(struct dnaSeq *txSeq, struct genbankCds *cds, struct geneticCode *code)
+/* Translate txSeq into protein sequence using code, including 'X' for stop codon if present. */
 {
-struct dnaSeq *protSeq = translateSeq(txSeq, cds->start, FALSE);
+struct dnaSeq *protSeq = translateSeqNInCode(code, txSeq, cds->start, 0, FALSE);
 aaSeqZToX(protSeq);
 return protSeq;
 }
@@ -375,8 +375,8 @@ return seq;
 }
 
 struct dnaSeq *getProtSeq(struct annoGratorGpVar *self, char *protAcc,
-                          struct dnaSeq *txSeq, struct genbankCds *cds)
-/* If protAcc is NULL, translate txSeq+cds; else look up protAcc. */
+                          struct dnaSeq *txSeq, struct genbankCds *cds, struct geneticCode *code)
+/* If protAcc is NULL, translate txSeq+cds using code; else look up protAcc. */
 {
 static struct hash *hash = NULL;
 if (hash == NULL)
@@ -387,7 +387,7 @@ if (isEmpty(protAcc))
     accSeq = hashFindVal(hash, txSeq->name);
     if (accSeq == NULL)
         {
-        accSeq = translateTx(txSeq, cds);
+        accSeq = translateTx(txSeq, cds, code);
         hashAdd(hash, txSeq->name, accSeq);
         }
     }
@@ -475,8 +475,9 @@ return hgvs;
 static struct annoRow *aggvPredict(struct annoGratorGpVar *self, struct variant *variant,
                                    struct psl *psl, struct genbankCds *cds,
                                    struct dnaSeq *txSeq, struct dnaSeq *protSeq,
+                                   struct geneticCode *code,
                                    struct annoRow *inRow, struct lm *callerLm)
-// Project variant through psl onto transcript and predict functional effects.
+// Project variant through psl onto transcript and predict functional effects using code.
 {
 struct annoRow *rowList = NULL;
 char *db = self->grator.streamer.assembly->name;
@@ -490,7 +491,7 @@ for (allele = variant->alleles;  allele != NULL;  allele = allele->next)
     struct vpTx *vpTx = vpGenomicToTranscript(self->gSeqWin, variantBed, alt, psl, txSeq);
     if (!allele->isReference || vpTx->genomeMismatch)
         {
-        struct vpPep *vpPep = vpTranscriptToProtein(vpTx, cds, txSeq, protSeq);
+        struct vpPep *vpPep = vpTranscriptToProtein(vpTx, cds, txSeq, protSeq, code);
         struct hgvsTerms *hgvs = getHgvsTerms(self, chromAcc, psl, cds, txSeq, protSeq,
                                               vpTx, vpPep);
         struct gpFx *fxList = vpTranscriptToGpFx(vpTx, psl, cds, txSeq, vpPep, protSeq, self->lm);
@@ -572,6 +573,7 @@ static struct annoRow *aggvGenRowsGp(struct annoGratorGpVar *self, struct varian
 // put out annoRows for all the gpFx that arise from variant and pred
 {
 struct annoStreamer *sSelf = &(self->grator.streamer);
+struct geneticCode *code = hGeneticCodeForChrom(sSelf->assembly->name, pred->chrom);
 struct genbankCds cds;
 genePredToCds(pred, &cds);
 struct dnaSeq *txSeq = genePredToGenomicSequence(pred, sSelf->assembly, self->lm);
@@ -583,10 +585,11 @@ struct dnaSeq *protSeq = NULL;
 if (cds.end > cds.start)
     {
     //#*** what if cds.startComplete is not true??
-    protSeq = translateTx(txSeq, &cds);
+    protSeq = translateTx(txSeq, &cds, code);
     lookupProtAcc(self, protSeq);
     }
-struct annoRow *rowList = aggvPredict(self, variant, psl, &cds, txSeq, protSeq, inRow, callerLm);
+struct annoRow *rowList = aggvPredict(self, variant, psl, &cds, txSeq, protSeq, code,
+                                      inRow, callerLm);
 pslFree(&psl);
 dnaSeqFree(&protSeq);
 return rowList;
@@ -598,12 +601,14 @@ static struct annoRow *aggvGenRowsPsl(struct annoGratorGpVar *self, struct varia
 {
 char **ppWords = inRow->data;
 struct psl *psl = pslLoad(ppWords);
+struct geneticCode *code = hGeneticCodeForChrom(self->grator.streamer.assembly->name, psl->tName);
 struct genbankCds cds;
 genbankCdsParse(ppWords[PSLPLUS_CDS_IX], &cds);
 struct dnaSeq *txSeq = getCachedSeq(ppWords[PSLPLUS_PATH_IX], atoll(ppWords[PSLPLUS_FILEOFFSET_IX]),
                                     atoll(ppWords[PSLPLUS_FILESIZE_IX]), TRUE);
-struct dnaSeq *protSeq = getProtSeq(self, ppWords[PSLPLUS_PROTACC_IX], txSeq, &cds);
-struct annoRow *rowList = aggvPredict(self, variant, psl, &cds, txSeq, protSeq, inRow, callerLm);
+struct dnaSeq *protSeq = getProtSeq(self, ppWords[PSLPLUS_PROTACC_IX], txSeq, &cds, code);
+struct annoRow *rowList = aggvPredict(self, variant, psl, &cds, txSeq, protSeq, code,
+                                      inRow, callerLm);
 pslFree(&psl);
 return rowList;
 }

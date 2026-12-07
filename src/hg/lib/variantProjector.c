@@ -973,20 +973,22 @@ for (el = *pList; el != NULL; el = next)
 *pList = NULL;
 }
 
-char *translateString(char *codons)
-/* Translate a string of codon DNA into a string of peptide bases.  stop codon is 'X'. */
+char *translateString(char *codons, struct geneticCode *code)
+/* Translate a string of codon DNA into a string of peptide bases using code.  stop codon is 'X'. */
 {
 struct dnaSeq *codonSeq = newDnaSeq(cloneString(codons), strlen(codons), NULL);
-aaSeq *alt = translateSeq(codonSeq, 0, FALSE);
+aaSeq *alt = translateSeqNInCode(code, codonSeq, 0, 0, FALSE);
 aaSeqZToX(alt);
 dnaSeqFree(&codonSeq);
 return dnaSeqCannibalize(&alt);
 }
 
 struct vpPep *vpTranscriptToProtein(struct vpTx *vpTx, struct genbankCds *cds,
-                                    struct dnaSeq *txSeq, struct dnaSeq *protSeq)
+                                    struct dnaSeq *txSeq, struct dnaSeq *protSeq,
+                                    struct geneticCode *code)
 /* Project a coding transcript variant onto a protein sequence, shifting position to the first
- * differing amino acid position.  Return NULL if no cds or incomplete cds. */
+ * differing amino acid position, translating with code.  Return NULL if no cds or incomplete
+ * cds. */
 //#*** This will produce incorrect results for the rare cds with join(...) unless we make a more
 //#*** complicated cds data structure to represent those (basically list of cds's) and use it here.
 {
@@ -1000,6 +1002,7 @@ if (protSeq == NULL)
 struct vpPep *vpPep = NULL;
 AllocVar(vpPep);
 vpPep->name = cloneString(protSeq->name);
+vpPep->code = code;
 uint txStart = vpTx->start.txOffset;
 uint txEnd = vpTx->end.txOffset;
 // If the variant starts and ends within exon(s) and overlaps CDS then predict protein change.
@@ -1019,8 +1022,8 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
     uint codonStartInCds = vpPep->start * 3;
     uint codonEndInCds = vpPep->end * 3;
     uint codonLenInCds = codonEndInCds - codonStartInCds;
-    aaSeq *txTrans = translateSeqN(txSeq, cds->start + codonStartInCds,
-                                   codonLenInCds, FALSE);
+    aaSeq *txTrans = translateSeqNInCode(code, txSeq, cds->start + codonStartInCds,
+                                         codonLenInCds, FALSE);
     aaSeqZToX(txTrans);
     // We need pSeq to end with "X" because vpPep->start can be the stop codon / terminal
     char *pSeq = protSeq->dna;
@@ -1080,13 +1083,13 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
             safencpy(altCodons+altCodonsEnd, sizeof(altCodons)-altCodonsEnd,
                      txSeq->dna + cds->start + endInCds, endPadding);
         }
-    char *alt = translateString(altCodons);
+    char *alt = translateString(altCodons, code);
     if (endsWith(vpPep->ref, "X") && !endsWith(alt, "X"))
         {
         // Stop loss -- recompute alt
         freeMem(alt);
         safecpy(altCodons+altCodonsEnd, sizeof(altCodons)-altCodonsEnd, txSeq->dna + txEnd);
-        alt = translateString(altCodons);
+        alt = translateString(altCodons, code);
         // But there might not be enough 3'UTR sequence to find a new stop codon...
         if (endsWith(vpPep->ref, "X") && !endsWith(alt, "X"))
             {
@@ -1227,15 +1230,15 @@ if (pslQStrand(psl) == '-')
 return dy->string;
 }
 
-static void truncateAtStopCodon(char *codingSeq)
-/* If codingSeq contains a stop codon, truncate any sequence past that. */
+static void truncateAtStopCodon(char *codingSeq, struct geneticCode *code)
+/* If codingSeq contains a stop codon in code, truncate any sequence past that. */
 {
 if (codingSeq == NULL)
     errAbort("truncateAtStopCodon: null input");
 char *p = codingSeq;
 while (p[0] != '\0' && p[1] != '\0' && p[2] != '\0')
     {
-    if (isStopCodon(p))
+    if (isStopCodonInCode(code, p))
 	{
 	p[3] = '\0';
 	break;
@@ -1245,7 +1248,8 @@ while (p[0] != '\0' && p[1] != '\0' && p[2] != '\0')
 }
 
 static void getRefAltCodon(struct vpTx *vpTx, struct genbankCds *cds, struct dnaSeq *txSeq,
-                           struct codingChange *cc, boolean isFrameshift, struct lm *lm)
+                           struct codingChange *cc, boolean isFrameshift,
+                           struct geneticCode *code, struct lm *lm)
 /* Make an in-frame representation of modified CDS sequence. */
 {
 char *txCdsSeq = txSeq->dna + cds->start;
@@ -1288,7 +1292,7 @@ if (basesAfter > 0)
     safencpy(codonNew + basesBefore + cdsAltLen, codonNewSize - basesBefore - cdsAltLen,
              txCdsSeq + cdsEnd, basesAfter);
 if (isFrameshift)
-    truncateAtStopCodon(codonNew);
+    truncateAtStopCodon(codonNew, code);
 cc->codonNew = codonNew;
 }
 
@@ -1353,7 +1357,7 @@ cc->txAlt = lmCloneString(lm, vpTx->txAlt);
 cc->cdsPosition = (txStart > cds->start) ? txStart - cds->start : 0;
 cc->exonNumber = pslBlkIxToExonIx(psl, vpTx->start.aliBlkIx, MIN_INTRON);
 cc->exonCount = pslCountExons(psl, MIN_INTRON);
-getRefAltCodon(vpTx, cds, txSeq, cc, (fx->soNumber == frameshift_variant), lm);
+getRefAltCodon(vpTx, cds, txSeq, cc, (fx->soNumber == frameshift_variant), vpPep->code, lm);
 if (vpPep->cantPredict)
     {
     cc->pepPosition = cc->cdsPosition / 3;

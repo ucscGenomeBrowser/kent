@@ -921,7 +921,7 @@ for (i = 0;  i < gp->exonCount;  i++)
 if (gp->strand[0] == '-')
     reverseComplement(cdsSeq, cdsLen);
 char *seq = needMem(cdsLen+1);
-dnaTranslateSome(cdsSeq, seq, cdsLen+1);
+dnaTranslateSomeInCode(hGeneticCodeForChrom(db, gp->chrom), cdsSeq, seq, cdsLen+1);
 return seq;
 }
 

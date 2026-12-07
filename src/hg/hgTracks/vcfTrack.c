@@ -1137,7 +1137,8 @@ vpExpandIndelGaps(txi->psl, gSeqWin, txi->txSeq);
 txi->protSeq = NULL;
 if (txi->cds->end > txi->cds->start && txi->cds->startComplete)
     {
-    txi->protSeq = translateSeq(txi->txSeq, txi->cds->start, FALSE);
+    struct geneticCode *code = hGeneticCodeForChrom(database, gp->chrom);
+    txi->protSeq = translateSeqNInCode(code, txi->txSeq, txi->cds->start, 0, FALSE);
     aaSeqZToX(txi->protSeq);
     }
 return txi;
@@ -1331,7 +1332,8 @@ if (!trackHubDatabase(database))
             txi->txSeq = hGenBankGetMrna(database, txi->psl->qName, NULL);
             if (txi->cds->end > txi->cds->start && txi->cds->startComplete)
                 {
-                txi->protSeq = translateSeq(txi->txSeq, txi->cds->start, FALSE);
+                struct geneticCode *code = hGeneticCodeForChrom(database, txi->psl->tName);
+                txi->protSeq = translateSeqNInCode(code, txi->txSeq, txi->cds->start, 0, FALSE);
                 aaSeqZToX(txi->protSeq);
                 }
             }
@@ -1457,6 +1459,7 @@ static enum soTerm functionForRecord(struct vcfRecord *rec, struct seqWindow *gS
 struct lm *lm = lmInit(0);
 // Can't use rec->chrom because that might be just "1" instead of "chr1":
 struct bed3 variantBed3 = { NULL, chromName, rec->chromStart, rec->chromEnd };
+struct geneticCode *code = hGeneticCodeForChrom(database, chromName);
 enum soTerm maxImpactTerm = soUnknown;
 struct txInfo *txi;
 for (txi = txiList;  txi != NULL;  txi = txi->next)
@@ -1476,7 +1479,8 @@ for (txi = txiList;  txi != NULL;  txi = txi->next)
             continue;
         struct vpTx *vpTx = vpGenomicToTranscript(gSeqWin, &variantBed3, allele,
                                                   txi->psl, txi->txSeq);
-        struct vpPep *vpPep = vpTranscriptToProtein(vpTx, txi->cds, txi->txSeq, txi->protSeq);
+        struct vpPep *vpPep = vpTranscriptToProtein(vpTx, txi->cds, txi->txSeq, txi->protSeq,
+                                                    code);
         struct gpFx *gpFx = vpTranscriptToGpFx(vpTx, txi->psl, txi->cds, txi->txSeq, vpPep,
                                                txi->protSeq, lm);
         enum soTerm term = gpFx->soNumber;
