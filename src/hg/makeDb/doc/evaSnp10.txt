@@ -1,0 +1,74 @@
+# Track for EVA snp release 10 - https://www.ebi.ac.uk/eva/?RS-Release&releaseVersion=10
+# Tracks built by Lou, RM #38882
+
+# Built with the unversioned pipeline; evaSnp9.py is kept unchanged as the
+# record for release 9:
+#   ~/kent/src/hg/makeDb/scripts/evaSnp/evaSnp.py --release 10 <command>
+# Output:
+#   /hive/data/outside/eva10/<db>/                         native databases
+#   /hive/data/outside/eva10/contributedTracks/<accession>/  GenArk hubs
+# Each build dir holds evaSnp10.bb and pipeline.log; the GenArk ones also
+# hold description.html, trackDb.txt and version.txt.
+
+cd ~/kent/src/hg/makeDb/scripts/evaSnp
+
+# Discovery: match each EVA-10 assembly to native databases and GenArk hubs,
+# using all NCBI GCA/GCF pairings and hgFixed.asmEquivalent. Natives and hubs
+# are matched independently. A hub on another version of an EVA assembly gets
+# a copy of that build when the sequences are the same.
+./evaSnp.py --release 10 classify
+#   Discovery: 62 native, 229 contrib (61 from another version of their
+#   assembly), 55 EVA assemblies unused (of 258 EVA-10)
+
+# Build: download, chromosome names, REF check, hgVai, bigBed. A build whose
+# bigBed exists is skipped, so a rerun picks up the rest.
+./evaSnp.py --release 10 build all -j 8
+#   Logs: <build dir>/pipeline.log, /hive/data/outside/eva10/buildAll*.log
+#   Summary: /hive/data/outside/eva10/buildReport.tsv
+#   Release 10 took six passes. Final: 250 built (51 native, 199 GenArk),
+#   41 failed (11 native, 30 GenArk); the reasons are in buildReport.tsv
+#   and each pipeline.log.
+
+# GenArk description pages (each build writes its own; this rewrites all)
+./evaSnp.py --release 10 pages
+
+# Native: link /gbdb/<db>/bbi/evaSnp10.bb, creating a missing bbi dir, and
+# write /hive/data/outside/eva10/assemblyReleaseList.txt
+./evaSnp.py --release 10 deploy native
+# trackDb: evaSnp10 subtrack in ~/kent/src/hg/makeDb/trackDb/evaSnp.ra, on
+# by default (Release 9 off on hgwdev). Databases without Release 10 keep
+# their newest release on through an override in their trackDb.ra:
+./evaSnp.py --release 10 visibility --write
+cd ~/kent/src/hg/makeDb/trackDb
+make alpha DBS="<the dbs in assemblyReleaseList.txt and the overridden ones>"
+cd ~/kent/src/hg/makeDb/scripts/evaSnp
+
+# GenArk: point evaSnp.bb, description.html and version.txt in each hub's
+# contrib/evaSnp/ at its newest release. Record:
+# /hive/data/outside/eva10/genarkDeploy.tsv
+./evaSnp.py --release 10 deploy contrib
+#   199 hubs: 56 new, 143 moved from release 9
+# Beta and the RR, a day later (the script reads the evening hgwdev listing):
+#   ~/kent/src/hg/utils/otto/genArk/pushContrib.sh evaSnp <redmine #> beta|public
+
+# Check the deployed links and files
+./evaSnp.py --release 10 check
+
+# --- Key v10 changes vs v9 ---
+# 1. One script for every release (--release N). GenArk hubs get one track,
+#    evaSnp, linked to their newest release; its dataVersion comes from
+#    version.txt.
+# 2. All EVA species folders are merged, and an assembly that is the same as
+#    an EVA assembly is copied instead of annotated again.
+# 3. REF check on a sample from every sequence. Sequences whose EVA data is
+#    on another version of the sequence are dropped, e.g. 7,416 variants on
+#    bosTau9 chrM and 373 on panTro3 chrY; the GenArk description pages say
+#    what was left out.
+# 4. EVA's organelle variants on GenBank records that are not part of the
+#    assembly are placed on the RefSeq organelle after a REF check.
+# 5. Amino acid changes from hgVai's protein columns for every gene track,
+#    not only RefSeq. On hubs, hgVai runs one sequence at a time where there
+#    are genes; any hgVai error output counts as a failure, and failed pieces
+#    are retried in smaller pieces. The gene track must be a genePred or
+#    bigGenePred. hgVai fixes found by this build: refs #38887.
+# 6. CSI index for sequences longer than 512 Mb.
