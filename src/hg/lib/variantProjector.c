@@ -1106,8 +1106,19 @@ if (cds->startComplete && (txStart >= cds->start && txStart < cds->end && txEnd 
             trimRefAlt(vpPep->ref, vpPep->alt, &vpPep->start, &vpPep->end, &refLen, &altLen);
             if (altStop)
                 *strchr(vpPep->alt, 'Z') = 'X';
+            if (vpPep->frameshift && refLen == 0)
+                {
+                // A frameshift's ref runs to the end of the protein, so trimming its tail
+                // can leave it empty, e.g. for a variant in the last codon before the stop.
+                // Keep the first changed amino acid.
+                freeMem(vpPep->ref);
+                vpPep->ref = cloneStringZ(pSeq+vpPep->start, 1);
+                vpPep->end = vpPep->start + 1;
+                refLen = 1;
+                }
             }
-        if (indelShiftIsApplicable(refLen, altLen))
+        // Shifting in protein space makes no sense for a frameshift.
+        if (! vpPep->frameshift && indelShiftIsApplicable(refLen, altLen))
             {
             struct seqWindow *pSeqWin = memSeqWindowNew(vpPep->name, pSeq);
             vpPep->rightShiftedBases = indelShift(pSeqWin, &vpPep->start, &vpPep->end,
