@@ -67,7 +67,7 @@ my $stepper = new HgStepManager(
 
 # Option defaults:
 my $dbHost = 'hgwdev';
-my $ramG = '24g';	# minimap2 index + 8 threads on a whole genome needs headroom
+my $ramG = '33g';	# minimap2 index + 8 threads on a whole genome needs headroom
 # minimapPreset is normally left undef and picked automatically by
 # estimateDivergence() (mash distance -> asm5/asm10/asm20); -minimapPreset
 # overrides that and skips the mash run entirely.
