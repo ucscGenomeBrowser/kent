@@ -502,7 +502,7 @@ puts("<BR>");
 boolean isGeneTrack(struct trackDb *tdb, void *filterData)
 /* This is a TdbFilterFunction to get genePred tracks. */
 {
-return (startsWith("genePred", tdb->type) || sameString("bigGenePred", tdb->type));
+return (startsWith("genePred", tdb->type) || startsWithWord("bigGenePred", tdb->type));
 }
 
 char *selectGenes()
@@ -2070,7 +2070,7 @@ if (! fileExists(sampleFile) || forceRebuild)
     {
     struct annoStreamer *geneStream = hAnnoStreamerFromTrackDb(assembly, geneTdb->table, geneTdb,
                                                                NULL, ANNO_NO_LIMIT, NULL);
-    boolean isBig = sameString(geneTdb->type, "bigGenePred");
+    boolean isBig = startsWithWord("bigGenePred", geneTdb->type);
     boolean gotCoding = FALSE, gotNonCoding = FALSE;
     struct genePred *gpList = genesFromPosition(geneStream, isBig, &gotCoding, &gotNonCoding);
     FILE *f = mustOpen(sampleFile, "w");
