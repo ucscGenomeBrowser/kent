@@ -561,9 +561,27 @@ CC_PROG_OPTS = ${COPT} ${CFLAGS} ${HG_DEFS} ${LOWELAB_DEFS} ${HG_WARN} ${HG_INC}
 # because that was the first line of the first .d file.  Setting .DEFAULT_GOAL
 # back to what it was (usually nothing, since common.mk is read before the
 # makefile's own rules) hands the choice back to the makefile.
+#
+# An object that has no .d file was compiled before this was in place, or with
+# DEPGEN turned off.  Make cannot see its headers, so a header change would never
+# rebuild it.  kentObjsWithoutDeps lists those objects, and the rule below makes
+# each of them depend on a phony target, which forces one recompile.  That
+# recompile writes the .d, so the object is tracked from then on and is not
+# forced again.  Only objects with a .c source are listed: C++ objects are not
+# compiled with DEPGEN and would otherwise rebuild on every run.  Its argument is
+# a directory prefix, empty here; lib and hg/lib call it for their
+# subdirectories.  The rules sit inside the goal save and restore for the same
+# reason the include does.
 DEPGEN = -MMD -MP
+kentObjsWithoutDeps = $(filter-out $(patsubst %.d,%.o,$(wildcard $(1)*.d)),\
+    $(filter $(patsubst %.c,%.o,$(wildcard $(1)*.c)),$(wildcard $(1)*.o)))
 kentSavedGoal := $(.DEFAULT_GOAL)
 -include $(wildcard *.d)
+ifneq ($(strip ${DEPGEN}),)
+$(call kentObjsWithoutDeps,): kentForceRebuild
+endif
+.PHONY: kentForceRebuild
+kentForceRebuild:
 .DEFAULT_GOAL := $(kentSavedGoal)
 
 # autodetect UCSC installation of node.js:
