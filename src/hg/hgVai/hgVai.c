@@ -502,7 +502,7 @@ puts("<BR>");
 boolean isGeneTrack(struct trackDb *tdb, void *filterData)
 /* This is a TdbFilterFunction to get genePred tracks. */
 {
-return (startsWith("genePred", tdb->type) || sameString("bigGenePred", tdb->type));
+return (startsWith("genePred", tdb->type) || startsWithWord("bigGenePred", tdb->type));
 }
 
 char *selectGenes()
@@ -783,10 +783,21 @@ if (tagVersions == NULL && !startsWith(hubTrackPrefix, database))
 return slNameCloneList(tagVersions);
 }
 
+static boolean knownGeneIsSqlTrack()
+/* Return TRUE if this database has a knownGene table and the knownGene track reads it.
+ * When the knownGene track is a bigGenePred file, knownToTag and knownCanonical can't be
+ * joined with it. */
+{
+if (! hTableExists(database, "knownGene"))
+    return FALSE;
+struct trackDb *tdb = tdbForTrack(database, "knownGene", &fullTrackList);
+return (tdb == NULL || trackDbSetting(tdb, "bigDataUrl") == NULL);
+}
+
 boolean knownGeneHasGencodeTags()
 /* Return TRUE if this database has knownToTag for knownGene. */
 {
-return hTableExists(database, "knownGene") && hTableExists(database, "knownToTag");
+return knownGeneIsSqlTrack() && hTableExists(database, "knownToTag");
 }
 
 boolean hasGencodeTags()
@@ -834,7 +845,7 @@ boolean hasTxStatus()
 {
 if (hasGencodeTags())
     return TRUE;
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     return TRUE;
 if (hTableExists(database, "refGene") && genbankTableExists(database, refSeqStatusTable))
     return TRUE;
@@ -933,7 +944,7 @@ if (hasGencodeTags())
          "associated with each transcript.<BR>");
     puts("</div>");
     }
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     {
     boolean isVisible = sameString(geneTrack, "knownGene");
     somethingIsVisible |= isVisible;
@@ -2070,7 +2081,7 @@ if (! fileExists(sampleFile) || forceRebuild)
     {
     struct annoStreamer *geneStream = hAnnoStreamerFromTrackDb(assembly, geneTdb->table, geneTdb,
                                                                NULL, ANNO_NO_LIMIT, NULL);
-    boolean isBig = sameString(geneTdb->type, "bigGenePred");
+    boolean isBig = startsWithWord("bigGenePred", geneTdb->type);
     boolean gotCoding = FALSE, gotNonCoding = FALSE;
     struct genePred *gpList = genesFromPosition(geneStream, isBig, &gotCoding, &gotNonCoding);
     FILE *f = mustOpen(sampleFile, "w");
@@ -2692,7 +2703,7 @@ if (cartUsualBoolean(cart, "hgva_txStatus_gencode", FALSE))
         }
     }
 if (cartUsualBoolean(cart, "hgva_txStatus_knownCanonical", FALSE) &&
-    sameString(track, "knownGene") &&
+    sameString(track, "knownGene") && knownGeneIsSqlTrack() &&
     hTableExists(db, "knownCanonical"))
     {
     slAddHead(&txStatusExtras, joinerDtfNew(db, "knownCanonical", "transcript"));

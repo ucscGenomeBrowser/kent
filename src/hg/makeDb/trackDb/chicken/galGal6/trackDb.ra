@@ -37,7 +37,3 @@ html dnaMethylation.html
 include methbase2.ra alpha
 
 include gpnStar.ra alpha
-
-# galGal6 has no EVA release newer than 8, so keep that one on
-track evaSnp8 override
-parent evaSnpContainer on

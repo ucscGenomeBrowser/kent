@@ -79,6 +79,7 @@ struct vpPep
     boolean txMismatch;            // true if translated transcript reference does not match ref
     boolean frameshift;            // true if variant is an indel that causes a frameshift
     boolean cantPredict;           // true if it's just too complicated e.g. exonic+intronic
+    struct geneticCode *code;      // genetic code used to translate the transcript
     // maybe someday:
     // int altStartCodonShift;        // # of transcript bases shifted to find alternate start codon
     // int altStopCodonShift;         // # of transcript bases shifted to find alternate stop codon
@@ -105,10 +106,13 @@ void vpTxFree(struct vpTx **pVt);
 /* Free a vpTx. */
 
 struct vpPep *vpTranscriptToProtein(struct vpTx *vpTx, struct genbankCds *cds,
-                                    struct dnaSeq *txSeq, struct dnaSeq *protSeq);
+                                    struct dnaSeq *txSeq, struct dnaSeq *protSeq,
+                                    struct geneticCode *code);
 /* Project a coding transcript variant onto a protein sequence, shifting position to the first
- * differing amino acid position.  Return NULL if vpTx does not overlap the coding region or
- * if unable to reliably predict the protein change. */
+ * differing amino acid position.  code is the genetic code to translate with (see
+ * hGeneticCodeForChrom); if protSeq is a translation of txSeq, it must use the same code.
+ * Return NULL if vpTx does not overlap the coding region or if unable to reliably predict
+ * the protein change. */
 
 void vpPepFree(struct vpPep **pVp);
 /* Free a vpPep. */

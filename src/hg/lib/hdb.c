@@ -169,7 +169,64 @@ struct dbCodonTable
     {
     struct geneticCode *defaultCode;   /* From "default=N", or NULL if unset. */
     struct hash *seqToCode;            /* seqName -> struct geneticCode *. */
+    struct geneticCode *mitoCode;      /* Code for chrM/chrMT, looked up when first needed. */
     };
+
+struct taxIdMitoCode
+/* The mitochondrial genetic code of a species. */
+    {
+    int taxId;          /* NCBI taxonomy ID, as in dbDb.taxId. */
+    int codeId;         /* NCBI genetic code (transl_table) of its mitochondrial genome. */
+    };
+
+static struct taxIdMitoCode nonVertMitoCodes[] =
+/* Species of native databases with chrM/chrMT whose mitochondrial genetic code is not 2
+ * (vertebrate mitochondrial), from NCBI taxonomy nodes.dmp (2022_10_10). */
+    {
+    {4932, 3},          // Saccharomyces cerevisiae: sacCer1, sacCer2
+    {559292, 3},        // Saccharomyces cerevisiae S288C: sacCer3
+    {1172189, 4},       // Oxytricha trifallax: oxyTri2
+    {6233, 5},          // Panagrellus redivivus: panRed1
+    {6238, 5},          // Caenorhabditis briggsae: cb3, cb4
+    {6239, 5},          // Caenorhabditis elegans: ce2..ce11 (ce5 has no taxId in dbDb)
+    {6253, 5},          // Ascaris suum: ascSuu1
+    {6279, 5},          // Brugia malayi: bruMal1, bruMal2
+    {6282, 5},          // Onchocerca volvulus: oncVol1
+    {6287, 5},          // Dirofilaria immitis: dirImm1
+    {6289, 5},          // Haemonchus contortus: haeCon1, haeCon2
+    {6306, 5},          // Meloidogyne incognita: melInc2
+    {6326, 5},          // Bursaphelenchus xylophilus: burXyl1
+    {6334, 5},          // Trichinella spiralis: triSpi1
+    {6500, 5},          // Aplysia californica: aplCal1
+    {7165, 5},          // Anopheles gambiae: anoGam1
+    {7209, 5},          // Loa loa: loaLoa1
+    {7227, 5},          // Drosophila melanogaster: dm2, dm3, dm6
+    {7240, 5},          // Drosophila simulans: droSim1, droSim2
+    {7245, 5},          // Drosophila yakuba: droYak1, droYak2, droYak3
+    {7370, 5},          // Musca domestica: musDom2
+    {7460, 5},          // Apis mellifera: apiMel4
+    {7739, 5},          // Branchiostoma floridae: braFlo1, braFlo2
+    {37862, 5},         // Heterorhabditis bacteriophora: hetBac1
+    {46245, 5},         // Drosophila pseudoobscura: droPse3
+    {51031, 5},         // Necator americanus: necAme1
+    {54126, 5},         // Pristionchus pacificus: priPac3
+    {68888, 5},         // Trichuris suis: triSui1
+    {180454, 5},        // Anopheles gambiae str. PEST: anoGam3
+    {7668, 9},          // Strongylocentrotus purpuratus: strPur2, strPur3, strPur4
+    {7719, 13},         // Ciona intestinalis: ci3
+    };
+
+static int nativeMitoCodeId(char *db)
+/* Return the genetic code id for the mitochondrial genome of native database db:
+ * from nonVertMitoCodes if db's species is listed there, otherwise 2. */
+{
+int taxId = hTaxId(db);
+int i;
+for (i = 0;  i < ArraySize(nonVertMitoCodes);  i++)
+    if (nonVertMitoCodes[i].taxId == taxId)
+        return nonVertMitoCodes[i].codeId;
+return 2;
+}
 
 static struct dbCodonTable *codonTableForDb(char *db)
 /* Parse (and cache per db) the assembly hub "codonTable" setting, e.g.
@@ -230,15 +287,26 @@ struct geneticCode *hGeneticCodeForChrom(char *db, char *chrom)
 /* Return the genetic code (translation table) to use for chrom in db.  An
  * assembly hub may assign codes per sequence with a genomes.txt line like
  * "codonTable default=1 chrM=2".  For backward compatibility, when no such
- * assignment applies, chrM/chrMT use the vertebrate mitochondrial code and all
- * other sequences use the standard code.  Never returns NULL. */
+ * assignment applies, chrM/chrMT use the vertebrate mitochondrial code (or for a
+ * native database, the species' mitochondrial code) and all other sequences use
+ * the standard code.  Never returns NULL. */
 {
 struct dbCodonTable *ct = codonTableForDb(db);
 struct geneticCode *code = hashFindVal(ct->seqToCode, chrom);
 if (code == NULL)
     code = ct->defaultCode;
+if (code == NULL && isMito(chrom))
+    {
+    // Look up the species only when needed, to spare other chroms a dbDb query.
+    if (ct->mitoCode == NULL)
+        {
+        int id = (db != NULL && !trackHubDatabase(db)) ? nativeMitoCodeId(db) : 2;
+        ct->mitoCode = geneticCodeForId(id);
+        }
+    code = ct->mitoCode;
+    }
 if (code == NULL)
-    code = geneticCodeForId(isMito(chrom) ? 2 : 1);
+    code = geneticCodeForId(1);
 return code;
 }
 
