@@ -4261,12 +4261,12 @@ if (!tdbIsDownloadsOnly(tdb))
         {
         if (tdbIsFacetedComposite(tdb))
             {
-            // A faceted composite's page saves with its own "Save and return
-            // to browser" button next to the table, which clicks this hidden
-            // one: facetedComposite.js hangs the submit logic on #Submit.
-            // Users took a Submit up here for one that saves only the display
-            // mode, and a Cancel only goes back, same as the browser's Back.
-            puts("<input type='submit' name='Submit' id='Submit' value='Submit' hidden>");
+            // facetedComposite.js hangs the submit logic on #Submit, so this
+            // Submit saves the whole page, like the "Save and return to
+            // browser" button next to the table, which clicks it.  No Cancel:
+            // it only went back, same as the browser's own Back.
+            printf("&nbsp;");
+            cgiMakeButton("Submit", "Submit");
             }
         else
             {

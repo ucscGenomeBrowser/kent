@@ -1,0 +1,1119 @@
+#	searching for motif: GGGTTTAGTA, length: 10
+#	allow mismatch 3 bases
+#	type output: bed format
+#	specified sequence: hg19.chrM.fa.gz
+#	sizeof(motifVal): 8
+#	motif: 'GGGTTTAGTA' length 10
+#	rever: 'TACTAAACCC' length 10
+#	processing: chrM
+# misMatch count: 3 position: 19
+#	motif: TACTAAACCC
+#	       ..*...*.*.
+#	match: TATTAACCAC
+# misMatch count: 3 position: 46
+#	motif: GGGTTTAGTA
+#	       .**...*...
+#	match: GCATTTGGTA
+# misMatch count: 3 position: 195
+#	motif: TACTAAACCC
+#	       .......***
+#	match: TACTAAAGTG
+# misMatch count: 3 position: 204
+#	motif: GGGTTTAGTA
+#	       .*...*.*..
+#	match: GTGTTAATTA
+# misMatch count: 2 position: 295
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: CACCAAACCC
+# misMatch count: 2 position: 347
+#	motif: TACTAAACCC
+#	       .*.*......
+#	match: TGCCAAACCC
+# misMatch count: 2 position: 475
+#	motif: TACTAAACCC
+#	       ......*.*.
+#	match: TACTAATCTC
+# misMatch count: 3 position: 490
+#	motif: TACTAAACCC
+#	       ...*.**...
+#	match: TACAACCCCC
+# misMatch count: 2 position: 529
+#	motif: TACTAAACCC
+#	       .*....*...
+#	match: TGCTAACCCC
+# misMatch count: 2 position: 551
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: AACCAAACCC
+# misMatch count: 3 position: 652
+#	motif: GGGTTTAGTA
+#	       *.....*..*
+#	match: AGGTTTGGTC
+# misMatch count: 3 position: 677
+#	motif: GGGTTTAGTA
+#	       .***......
+#	match: GCTCTTAGTA
+# misMatch count: 1 position: 862
+#	motif: TACTAAACCC
+#	       ......*...
+#	match: TACTAACCCC
+# misMatch count: 3 position: 993
+#	motif: TACTAAACCC
+#	       ..**....*.
+#	match: TAAAAAACTC
+# misMatch count: 3 position: 1031
+#	motif: GGGTTTAGTA
+#	       ..*....**.
+#	match: GGCTTTAACA
+# misMatch count: 3 position: 1073
+#	motif: GGGTTTAGTA
+#	       ...*....**
+#	match: GGGATTAGAT
+# misMatch count: 3 position: 1092
+#	motif: TACTAAACCC
+#	       .*..*.*...
+#	match: TGCTTAGCCC
+# misMatch count: 3 position: 1099
+#	motif: TACTAAACCC
+#	       **.......*
+#	match: CCCTAAACCT
+#	overlapping - at: chrM:1102-1109
+# misMatch count: 3 position: 1217
+#	motif: TACTAAACCC
+#	       ***.......
+#	match: CGATAAACCC
+# misMatch count: 3 position: 1272
+#	motif: TACTAAACCC
+#	       *.**......
+#	match: CAGCAAACCC
+# misMatch count: 3 position: 1387
+#	motif: TACTAAACCC
+#	       ...*.*.*..
+#	match: TACGATAGCC
+# misMatch count: 2 position: 1422
+#	motif: GGGTTTAGTA
+#	       ..*.....*.
+#	match: GGATTTAGCA
+# misMatch count: 3 position: 1448
+#	motif: GGGTTTAGTA
+#	       .*.*.....*
+#	match: GTGCTTAGTT
+# misMatch count: 2 position: 1524
+#	motif: TACTAAACCC
+#	       *......*..
+#	match: AACTAAAACC
+# misMatch count: 3 position: 1671
+#	motif: TACTAAACCC
+#	       **.......*
+#	match: AGCTAAACCT
+# misMatch count: 3 position: 1683
+#	motif: TACTAAACCC
+#	       **.*......
+#	match: CCCCAAACCC
+# misMatch count: 3 position: 1776
+#	motif: GGGTTTAGTA
+#	       *.*.*.....
+#	match: AGATATAGTA
+# misMatch count: 2 position: 1832
+#	motif: TACTAAACCC
+#	       *.....*...
+#	match: GACTAACCCC
+# misMatch count: 3 position: 2060
+#	motif: TACTAAACCC
+#	       *..**.....
+#	match: CACAGAACCC
+# misMatch count: 3 position: 2069
+#	motif: TACTAAACCC
+#	       **.....*..
+#	match: CTCTAAATCC
+#	overlapping - at: chrM:2070-2079
+# misMatch count: 3 position: 2227
+#	motif: TACTAAACCC
+#	       ..**...*..
+#	match: TAAAAAATCC
+# misMatch count: 3 position: 2246
+#	motif: TACTAAACCC
+#	       *...*...*.
+#	match: AACTGAACTC
+# misMatch count: 3 position: 2500
+#	motif: TACTAAACCC
+#	       ...*...**.
+#	match: TACCAAAAAC
+# misMatch count: 3 position: 2646
+#	motif: GGGTTTAGTA
+#	       .....*..**
+#	match: GGGTTCAGCT
+# misMatch count: 2 position: 2764
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TAACAAACCC
+# misMatch count: 3 position: 2779
+#	motif: TACTAAACCC
+#	       .*......**
+#	match: TCCTAAACTA
+# misMatch count: 2 position: 2787
+#	motif: TACTAAACCC
+#	       ...*.....*
+#	match: TACCAAACCT
+#	overlapping - at: chrM:2789-2797
+# misMatch count: 2 position: 2883
+#	motif: TACTAAACCC
+#	       .....*..*.
+#	match: TACTATACTC
+# misMatch count: 2 position: 2976
+#	motif: GGGTTTAGTA
+#	       .......**.
+#	match: GGGTTTACGA
+# misMatch count: 2 position: 3197
+#	motif: TACTAAACCC
+#	       ..*..*....
+#	match: TATTATACCC
+# misMatch count: 2 position: 3224
+#	motif: GGGTTTAGTA
+#	       ......**..
+#	match: GGGTTTGTTA
+# misMatch count: 3 position: 3344
+#	motif: TACTAAACCC
+#	       .*....*.*.
+#	match: TTCTAATCGC
+# misMatch count: 2 position: 3440
+#	motif: TACTAAACCC
+#	       .....*.*..
+#	match: TACTACAACC
+# misMatch count: 3 position: 3485
+#	motif: TACTAAACCC
+#	       **.....*..
+#	match: CCCTAAAACC
+# misMatch count: 3 position: 3560
+#	motif: TACTAAACCC
+#	       ..**..*...
+#	match: TATGAACCCC
+# misMatch count: 2 position: 3578
+#	motif: TACTAAACCC
+#	       ...**.....
+#	match: TACCCAACCC
+# misMatch count: 2 position: 3646
+#	motif: TACTAAACCC
+#	       ....*..*..
+#	match: TACTCAATCC
+# misMatch count: 3 position: 3682
+#	motif: TACTAAACCC
+#	       *....**...
+#	match: AACTACGCCC
+# misMatch count: 3 position: 3886
+#	motif: TACTAAACCC
+#	       *..**.....
+#	match: AACCGAACCC
+# misMatch count: 2 position: 4004
+#	motif: TACTAAACCC
+#	       ..*.....*.
+#	match: TAATAAACAC
+# misMatch count: 3 position: 4100
+#	motif: TACTAAACCC
+#	       .*....*.*.
+#	match: TTCTAACCTC
+# misMatch count: 3 position: 4311
+#	motif: TACTAAACCC
+#	       ***.......
+#	match: GCTTAAACCC
+# misMatch count: 3 position: 4384
+#	motif: TACTAAACCC
+#	       ..**.*....
+#	match: TATCACACCC
+# misMatch count: 3 position: 4468
+#	motif: TACTAAACCC
+#	       ..*.*..*..
+#	match: TAATTAATCC
+# misMatch count: 3 position: 4469
+#	motif: TACTAAACCC
+#	       *.*...*...
+#	match: AATTAATCCC
+#	overlapping - at: chrM:4478-4479
+# misMatch count: 3 position: 4497
+#	motif: TACTAAACCC
+#	       ....**...*
+#	match: TACTCTACCA
+# misMatch count: 2 position: 4609
+#	motif: TACTAAACCC
+#	       *.*.......
+#	match: AAATAAACCC
+# misMatch count: 3 position: 4769
+#	motif: GGGTTTAGTA
+#	       ..*.*...*.
+#	match: GGCTATAGCA
+# misMatch count: 3 position: 4873
+#	motif: TACTAAACCC
+#	       *....**...
+#	match: AACTAGCCCC
+# misMatch count: 3 position: 4896
+#	motif: TACTAAACCC
+#	       ...*...*.*
+#	match: TACCAAATCT
+# misMatch count: 3 position: 4912
+#	motif: TACTAAACCC
+#	       *.......**
+#	match: CACTAAACGT
+# misMatch count: 3 position: 4975
+#	motif: TACTAAACCC
+#	       *.*......*
+#	match: GATTAAACCA
+# misMatch count: 2 position: 4980
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: AACCAAACCC
+#	overlapping - at: chrM:4985-4990
+# misMatch count: 3 position: 5122
+#	motif: TACTAAACCC
+#	       ....*...**
+#	match: TACTCAACTT
+# misMatch count: 3 position: 5185
+#	motif: TACTAAACCC
+#	       *.....**..
+#	match: GACTAACACC
+# misMatch count: 3 position: 5329
+#	motif: TACTAAACCC
+#	       .*..*....*
+#	match: TCCTTAACCT
+# misMatch count: 3 position: 5361
+#	motif: TACTAAACCC
+#	       ....**...*
+#	match: TACTCCACCT
+# misMatch count: 3 position: 5377
+#	motif: TACTAAACCC
+#	       *....**...
+#	match: CACTACTCCC
+# misMatch count: 1 position: 5426
+#	motif: TACTAAACCC
+#	       ...*......
+#	match: TACAAAACCC
+# misMatch count: 3 position: 5520
+#	motif: GGGTTTAGTA
+#	       *....*.*..
+#	match: AGGTTAAATA
+# misMatch count: 3 position: 5543
+#	motif: TACTAAACCC
+#	       .*.*..*...
+#	match: TTCAAAGCCC
+# misMatch count: 2 position: 5594
+#	motif: TACTAAACCC
+#	       .*.*......
+#	match: TGCAAAACCC
+# misMatch count: 3 position: 5615
+#	motif: TACTAAACCC
+#	       *...*...*.
+#	match: AACTGAACGC
+# misMatch count: 3 position: 5644
+#	motif: TACTAAACCC
+#	       **....*...
+#	match: AGCTAAGCCC
+# misMatch count: 2 position: 5655
+#	motif: TACTAAACCC
+#	       .....*...*
+#	match: TACTAGACCA
+# misMatch count: 3 position: 5669
+#	motif: TACTAAACCC
+#	       *...*..*..
+#	match: GACTTAAACC
+# misMatch count: 3 position: 5670
+#	motif: TACTAAACCC
+#	       ***.......
+#	match: ACTTAAACCC
+#	overlapping - at: chrM:5679-5680
+# misMatch count: 3 position: 5728
+#	motif: TACTAAACCC
+#	       ....***...
+#	match: TACTTCTCCC
+# misMatch count: 3 position: 5838
+#	motif: TACTAAACCC
+#	       **....*...
+#	match: GCCTAACCCC
+# misMatch count: 3 position: 5888
+#	motif: TACTAAACCC
+#	       ...***....
+#	match: TACCTCACCC
+# misMatch count: 3 position: 5930
+#	motif: TACTAAACCC
+#	       ...*..*.*.
+#	match: TACAAACCAC
+# misMatch count: 3 position: 5953
+#	motif: TACTAAACCC
+#	       *....*...*
+#	match: CACTATACCT
+# misMatch count: 3 position: 6109
+#	motif: TACTAAACCC
+#	       ..*...**..
+#	match: TAGTAATACC
+# misMatch count: 3 position: 6132
+#	motif: GGGTTTAGTA
+#	       ..*...*.*.
+#	match: GGCTTTGGCA
+# misMatch count: 3 position: 6306
+#	motif: TACTAAACCC
+#	       *....**...
+#	match: AACTACTCCC
+# misMatch count: 2 position: 6413
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TATAAAACCC
+# misMatch count: 2 position: 6438
+#	motif: TACTAAACCC
+#	       ...*....*.
+#	match: TACCAAACGC
+# misMatch count: 3 position: 6466
+#	motif: TACTAAACCC
+#	       .*....*.*.
+#	match: TCCTAATCAC
+# misMatch count: 3 position: 6589
+#	motif: TACTAAACCC
+#	       .*...*...*
+#	match: TTCTATACCA
+# misMatch count: 3 position: 6594
+#	motif: TACTAAACCC
+#	       ...*..**..
+#	match: TACCAACACC
+#	overlapping - at: chrM:6599-6604
+# misMatch count: 3 position: 6681
+#	motif: TACTAAACCC
+#	       .....**..*
+#	match: TACTACTCCG
+# misMatch count: 3 position: 6753
+#	motif: GGGTTTAGTA
+#	       .......***
+#	match: GGGTTTATCG
+# misMatch count: 3 position: 6976
+#	motif: TACTAAACCC
+#	       ..**....*.
+#	match: TAGCAAACTC
+# misMatch count: 3 position: 7000
+#	motif: TACTAAACCC
+#	       .....*..**
+#	match: TACTACACGA
+# misMatch count: 3 position: 7107
+#	motif: TACTAAACCC
+#	       **...*....
+#	match: GGCTACACCC
+# misMatch count: 3 position: 7119
+#	motif: TACTAAACCC
+#	       *..*.....*
+#	match: GACCAAACCT
+# misMatch count: 3 position: 7520
+#	motif: GGGTTTAGTA
+#	       ..**....*.
+#	match: GGTATTAGAA
+# misMatch count: 3 position: 7525
+#	motif: TACTAAACCC
+#	       ..**...*..
+#	match: TAGAAAAACC
+# misMatch count: 3 position: 7565
+#	motif: TACTAAACCC
+#	       **.....*..
+#	match: GGCTAAATCC
+# misMatch count: 3 position: 7611
+#	motif: TACTAAACCC
+#	       ...*.*..*.
+#	match: TACAAGACGC
+# misMatch count: 3 position: 7741
+#	motif: TACTAAACCC
+#	       ......***.
+#	match: TACTAACATC
+# misMatch count: 2 position: 7898
+#	motif: TACTAAACCC
+#	       ....*....*
+#	match: TACTGAACCT
+# misMatch count: 3 position: 7950
+#	motif: TACTAAACCC
+#	       ....***...
+#	match: TACTTCCCCC
+# misMatch count: 3 position: 7965
+#	motif: TACTAAACCC
+#	       .*...*.*..
+#	match: TCCTAGAACC
+# misMatch count: 3 position: 8010
+#	motif: TACTAAACCC
+#	       ..*..**...
+#	match: TAGTACTCCC
+# misMatch count: 3 position: 8118
+#	motif: TACTAAACCC
+#	       **.......*
+#	match: GTCTAAACCA
+# misMatch count: 3 position: 8123
+#	motif: TACTAAACCC
+#	       *..*.....*
+#	match: AACCAAACCA
+#	overlapping - at: chrM:8128-8133
+# misMatch count: 2 position: 8154
+#	motif: GGGTTTAGTA
+#	       ....*..*..
+#	match: GGGTATACTA
+# misMatch count: 3 position: 8373
+#	motif: TACTAAACCC
+#	       *......**.
+#	match: AACTAAATAC
+# misMatch count: 3 position: 8400
+#	motif: TACTAAACCC
+#	       ..*.*.*...
+#	match: TAATTACCCC
+# misMatch count: 2 position: 8448
+#	motif: TACTAAACCC
+#	       ..*.....*.
+#	match: TATTAAACAC
+# misMatch count: 3 position: 8478
+#	motif: TACTAAACCC
+#	       *..*...*..
+#	match: CACCAAAGCC
+# misMatch count: 2 position: 8506
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TAACAAACCC
+# misMatch count: 3 position: 8612
+#	motif: TACTAAACCC
+#	       ..*.*.*...
+#	match: TATTGATCCC
+# misMatch count: 3 position: 8648
+#	motif: TACTAAACCC
+#	       *.....*.*.
+#	match: GACTAATCAC
+# misMatch count: 3 position: 8678
+#	motif: TACTAAACCC
+#	       *.....*.*.
+#	match: AACTAACCTC
+# misMatch count: 3 position: 8705
+#	motif: TACTAAACCC
+#	       ...**...*.
+#	match: TACACAACAC
+# misMatch count: 3 position: 8769
+#	motif: TACTAAACCC
+#	       *.....*.*.
+#	match: AACTAACCTC
+# misMatch count: 3 position: 8925
+#	motif: TACTAAACCC
+#	       **...*....
+#	match: ACCTACACCC
+# misMatch count: 3 position: 9176
+#	motif: TACTAAACCC
+#	       ..*...*..*
+#	match: TAGTAAGCCT
+# misMatch count: 2 position: 9235
+#	motif: TACTAAACCC
+#	       ..*....*..
+#	match: TAGTAAAACC
+# misMatch count: 3 position: 9337
+#	motif: TACTAAACCC
+#	       .....**..*
+#	match: TACTAGGCCT
+# misMatch count: 3 position: 9346
+#	motif: TACTAAACCC
+#	       ......*.**
+#	match: TACTAACCAA
+#	overlapping - at: chrM:9347-9356
+# misMatch count: 3 position: 9405
+#	motif: TACTAAACCC
+#	       ...*..**..
+#	match: TACCAAGGCC
+# misMatch count: 3 position: 9574
+#	motif: TACTAAACCC
+#	       **.....*..
+#	match: CGCTAAATCC
+# misMatch count: 2 position: 9598
+#	motif: TACTAAACCC
+#	       .*......*.
+#	match: TCCTAAACAC
+# misMatch count: 3 position: 9720
+#	motif: TACTAAACCC
+#	       ..*.**....
+#	match: TATTTTACCC
+# misMatch count: 3 position: 9932
+#	motif: GGGTTTAGTA
+#	       .**...*...
+#	match: GCATTTTGTA
+# misMatch count: 3 position: 9947
+#	motif: GGGTTTAGTA
+#	       ..*..*.*..
+#	match: GGTTTGACTA
+# misMatch count: 3 position: 9993
+#	motif: GGGTTTAGTA
+#	       ***.......
+#	match: TCTTTTAGTA
+# misMatch count: 3 position: 10057
+#	motif: TACTAAACCC
+#	       ..*.....**
+#	match: TAATAAACTT
+# misMatch count: 3 position: 10081
+#	motif: TACTAAACCC
+#	       ..*.*...*.
+#	match: TAATCAACAC
+# misMatch count: 3 position: 10464
+#	motif: TACTAAACCC
+#	       ...*...**.
+#	match: TACCAAATGC
+# misMatch count: 3 position: 10558
+#	motif: TACTAAACCC
+#	       .....**..*
+#	match: TACTATGCCT
+# misMatch count: 3 position: 10699
+#	motif: TACTAAACCC
+#	       .....**.*.
+#	match: TACTAGTCTC
+# misMatch count: 3 position: 10738
+#	motif: TACTAAACCC
+#	       ...**....*
+#	match: TACATAACCT
+# misMatch count: 3 position: 10744
+#	motif: TACTAAACCC
+#	       **.......*
+#	match: ACCTAAACCT
+#	overlapping - at: chrM:10748-10754
+# misMatch count: 3 position: 10761
+#	motif: TACTAAACCC
+#	       .*.....*.*
+#	match: TGCTAAAACT
+# misMatch count: 3 position: 10941
+#	motif: TACTAAACCC
+#	       ..**..*...
+#	match: TAACAACCCC
+# misMatch count: 3 position: 10959
+#	motif: TACTAAACCC
+#	       ......***.
+#	match: TACTAACTAC
+# misMatch count: 2 position: 11052
+#	motif: TACTAAACCC
+#	       ......*.*.
+#	match: TACTAATCTC
+# misMatch count: 3 position: 11064
+#	motif: TACTAAACCC
+#	       ...*..*.*.
+#	match: TACAAATCTC
+# misMatch count: 3 position: 11123
+#	motif: TACTAAACCC
+#	       .*.*.....*
+#	match: TTCGAAACCA
+# misMatch count: 3 position: 11133
+#	motif: TACTAAACCC
+#	       *...*.*...
+#	match: CACTTATCCC
+# misMatch count: 2 position: 11210
+#	motif: TACTAAACCC
+#	       .*...*....
+#	match: TTCTACACCC
+# misMatch count: 3 position: 11238
+#	motif: TACTAAACCC
+#	       ....*.*.*.
+#	match: TACTCATCGC
+# misMatch count: 3 position: 11261
+#	motif: TACTAAACCC
+#	       *..*.*....
+#	match: CACAACACCC
+# misMatch count: 3 position: 11277
+#	motif: TACTAAACCC
+#	       *.......**
+#	match: CACTAAACAT
+# misMatch count: 3 position: 11289
+#	motif: TACTAAACCC
+#	       .....**.*.
+#	match: TACTACTCAC
+# misMatch count: 3 position: 11316
+#	motif: TACTAAACCC
+#	       ..**....*.
+#	match: TATCAAACTC
+# misMatch count: 3 position: 11407
+#	motif: TACTAAACCC
+#	       **.....*..
+#	match: CCCTAAAGCC
+# misMatch count: 3 position: 11477
+#	motif: GGGTTTAGTA
+#	       ..*.*.*...
+#	match: GGCTATGGTA
+# misMatch count: 3 position: 11482
+#	motif: GGGTTTAGTA
+#	       *...*..*..
+#	match: TGGTATAATA
+#	overlapping + at: chrM:11487-11492
+# misMatch count: 2 position: 11505
+#	motif: TACTAAACCC
+#	       .*..*.....
+#	match: TTCTCAACCC
+# misMatch count: 3 position: 11518
+#	motif: TACTAAACCC
+#	       *..*....*.
+#	match: GACAAAACAC
+# misMatch count: 3 position: 11547
+#	motif: TACTAAACCC
+#	       .....**..*
+#	match: TACTATCCCT
+# misMatch count: 3 position: 11666
+#	motif: TACTAAACCC
+#	       **.*......
+#	match: ATCCAAACCC
+# misMatch count: 3 position: 11667
+#	motif: TACTAAACCC
+#	       .*.*..*...
+#	match: TCCAAACCCC
+#	overlapping - at: chrM:11676-11677
+# misMatch count: 3 position: 11745
+#	motif: TACTAAACCC
+#	       ..**....*.
+#	match: TAGCAAACTC
+# misMatch count: 3 position: 11904
+#	motif: TACTAAACCC
+#	       ..*...*.*.
+#	match: TAGTAACCAC
+# misMatch count: 3 position: 11958
+#	motif: TACTAAACCC
+#	       .....**.*.
+#	match: TACTAGTCAC
+# misMatch count: 3 position: 12034
+#	motif: TACTAAACCC
+#	       *.**......
+#	match: CATAAAACCC
+# misMatch count: 3 position: 12102
+#	motif: TACTAAACCC
+#	       **..*.....
+#	match: CCCTCAACCC
+# misMatch count: 2 position: 12351
+#	motif: TACTAAACCC
+#	       .....*.*..
+#	match: TACTATAACC
+# misMatch count: 3 position: 12404
+#	motif: TACTAAACCC
+#	       .**.*.....
+#	match: TCGTTAACCC
+# misMatch count: 3 position: 12599
+#	motif: TACTAAACCC
+#	       ..*.*.*...
+#	match: TATTCATCCC
+# misMatch count: 3 position: 12719
+#	motif: TACTAAACCC
+#	       ......*.**
+#	match: TACTAATCTT
+chrM	19	29	1	997	-
+chrM	46	56	2	997	+
+chrM	195	205	3	997	-
+chrM	204	214	4	997	+
+chrM	295	305	5	998	-
+chrM	347	357	6	998	-
+chrM	475	485	7	998	-
+chrM	490	500	8	997	-
+chrM	529	539	9	998	-
+chrM	551	561	10	998	-
+chrM	652	662	11	997	+
+chrM	677	687	12	997	+
+chrM	862	872	13	999	-
+chrM	993	1003	14	997	-
+chrM	1031	1041	15	997	+
+chrM	1073	1083	16	997	+
+chrM	1092	1102	17	997	-
+chrM	1099	1109	18	997	-
+chrM	1217	1227	19	997	-
+chrM	1272	1282	20	997	-
+chrM	1387	1397	21	997	-
+chrM	1422	1432	22	998	+
+chrM	1448	1458	23	997	+
+chrM	1524	1534	24	998	-
+chrM	1671	1681	25	997	-
+chrM	1683	1693	26	997	-
+chrM	1776	1786	27	997	+
+chrM	1832	1842	28	998	-
+chrM	2060	2070	29	997	-
+chrM	2069	2079	30	997	-
+chrM	2227	2237	31	997	-
+chrM	2246	2256	32	997	-
+chrM	2500	2510	33	997	-
+chrM	2646	2656	34	997	+
+chrM	2764	2774	35	998	-
+chrM	2779	2789	36	997	-
+chrM	2787	2797	37	998	-
+chrM	2883	2893	38	998	-
+chrM	2976	2986	39	998	+
+chrM	3197	3207	40	998	-
+chrM	3224	3234	41	998	+
+chrM	3344	3354	42	997	-
+chrM	3440	3450	43	998	-
+chrM	3485	3495	44	997	-
+chrM	3560	3570	45	997	-
+chrM	3578	3588	46	998	-
+chrM	3646	3656	47	998	-
+chrM	3682	3692	48	997	-
+chrM	3886	3896	49	997	-
+chrM	4004	4014	50	998	-
+chrM	4100	4110	51	997	-
+chrM	4311	4321	52	997	-
+chrM	4384	4394	53	997	-
+chrM	4468	4478	54	997	-
+chrM	4469	4479	55	997	-
+chrM	4497	4507	56	997	-
+chrM	4609	4619	57	998	-
+chrM	4769	4779	58	997	+
+chrM	4873	4883	59	997	-
+chrM	4896	4906	60	997	-
+chrM	4912	4922	61	997	-
+chrM	4975	4985	62	997	-
+chrM	4980	4990	63	998	-
+chrM	5122	5132	64	997	-
+chrM	5185	5195	65	997	-
+chrM	5329	5339	66	997	-
+chrM	5361	5371	67	997	-
+chrM	5377	5387	68	997	-
+chrM	5426	5436	69	999	-
+chrM	5520	5530	70	997	+
+chrM	5543	5553	71	997	-
+chrM	5594	5604	72	998	-
+chrM	5615	5625	73	997	-
+chrM	5644	5654	74	997	-
+chrM	5655	5665	75	998	-
+chrM	5669	5679	76	997	-
+chrM	5670	5680	77	997	-
+chrM	5728	5738	78	997	-
+chrM	5838	5848	79	997	-
+chrM	5888	5898	80	997	-
+chrM	5930	5940	81	997	-
+chrM	5953	5963	82	997	-
+chrM	6109	6119	83	997	-
+chrM	6132	6142	84	997	+
+chrM	6306	6316	85	997	-
+chrM	6413	6423	86	998	-
+chrM	6438	6448	87	998	-
+chrM	6466	6476	88	997	-
+chrM	6589	6599	89	997	-
+chrM	6594	6604	90	997	-
+chrM	6681	6691	91	997	-
+chrM	6753	6763	92	997	+
+chrM	6976	6986	93	997	-
+chrM	7000	7010	94	997	-
+chrM	7107	7117	95	997	-
+chrM	7119	7129	96	997	-
+chrM	7520	7530	97	997	+
+chrM	7525	7535	98	997	-
+chrM	7565	7575	99	997	-
+chrM	7611	7621	100	997	-
+chrM	7741	7751	101	997	-
+chrM	7898	7908	102	998	-
+chrM	7950	7960	103	997	-
+chrM	7965	7975	104	997	-
+chrM	8010	8020	105	997	-
+chrM	8118	8128	106	997	-
+chrM	8123	8133	107	997	-
+chrM	8154	8164	108	998	+
+chrM	8373	8383	109	997	-
+chrM	8400	8410	110	997	-
+chrM	8448	8458	111	998	-
+chrM	8478	8488	112	997	-
+chrM	8506	8516	113	998	-
+chrM	8612	8622	114	997	-
+chrM	8648	8658	115	997	-
+chrM	8678	8688	116	997	-
+chrM	8705	8715	117	997	-
+chrM	8769	8779	118	997	-
+chrM	8925	8935	119	997	-
+chrM	9176	9186	120	997	-
+chrM	9235	9245	121	998	-
+chrM	9337	9347	122	997	-
+chrM	9346	9356	123	997	-
+chrM	9405	9415	124	997	-
+chrM	9574	9584	125	997	-
+chrM	9598	9608	126	998	-
+chrM	9720	9730	127	997	-
+chrM	9932	9942	128	997	+
+chrM	9947	9957	129	997	+
+chrM	9993	10003	130	997	+
+chrM	10057	10067	131	997	-
+chrM	10081	10091	132	997	-
+chrM	10464	10474	133	997	-
+chrM	10558	10568	134	997	-
+chrM	10699	10709	135	997	-
+chrM	10738	10748	136	997	-
+chrM	10744	10754	137	997	-
+chrM	10761	10771	138	997	-
+chrM	10941	10951	139	997	-
+chrM	10959	10969	140	997	-
+chrM	11052	11062	141	998	-
+chrM	11064	11074	142	997	-
+chrM	11123	11133	143	997	-
+chrM	11133	11143	144	997	-
+chrM	11210	11220	145	998	-
+chrM	11238	11248	146	997	-
+chrM	11261	11271	147	997	-
+chrM	11277	11287	148	997	-
+chrM	11289	11299	149	997	-
+chrM	11316	11326	150	997	-
+chrM	11407	11417	151	997	-
+chrM	11477	11487	152	997	+
+chrM	11482	11492	153	997	+
+chrM	11505	11515	154	998	-
+chrM	11518	11528	155	997	-
+chrM	11547	11557	156	997	-
+chrM	11666	11676	157	997	-
+chrM	11667	11677	158	997	-
+chrM	11745	11755	159	997	-
+chrM	11904	11914	160	997	-
+chrM	11958	11968	161	997	-
+chrM	12034	12044	162	997	-
+chrM	12102	12112	163	997	-
+chrM	12351	12361	164	998	-
+chrM	12404	12414	165	997	-
+chrM	12599	12609	166	997	-
+chrM	12719	1# misMatch count: 3 position: 12771
+#	motif: GGGTTTAGTA
+#	       ...**...*.
+#	match: GGGCGTAGGA
+# misMatch count: 3 position: 12905
+#	motif: TACTAAACCC
+#	       .*...*..*.
+#	match: TCCTACACTC
+# misMatch count: 2 position: 12944
+#	motif: TACTAAACCC
+#	       .*......*.
+#	match: TTCTAAACGC
+# misMatch count: 3 position: 12974
+#	motif: TACTAAACCC
+#	       .....**..*
+#	match: TACTAGGCCT
+# misMatch count: 3 position: 13073
+#	motif: TACTAAACCC
+#	       ....**..*.
+#	match: TACTCCACTC
+# misMatch count: 3 position: 13112
+#	motif: TACTAAACCC
+#	       ....*.*..*
+#	match: TACTCATCCG
+# misMatch count: 3 position: 13148
+#	motif: TACTAAACCC
+#	       *.....*..*
+#	match: CACTAATCCA
+# misMatch count: 3 position: 13421
+#	motif: TACTAAACCC
+#	       ....*..**.
+#	match: TACTCAAAAC
+# misMatch count: 3 position: 13671
+#	motif: TACTAAACCC
+#	       *.*...*...
+#	match: AAATAACCCC
+# misMatch count: 3 position: 13695
+#	motif: TACTAAACCC
+#	       *.*.....*.
+#	match: CATTAAACGC
+# misMatch count: 3 position: 13740
+#	motif: TACTAAACCC
+#	       ......***.
+#	match: TACTAACAAC
+# misMatch count: 3 position: 13852
+#	motif: TACTAAACCC
+#	       ...**....*
+#	match: TACCTAACCA
+# misMatch count: 3 position: 13991
+#	motif: TACTAAACCC
+#	       .*...*...*
+#	match: TCCTAGACCT
+# misMatch count: 3 position: 14065
+#	motif: TACTAAACCC
+#	       **..*.....
+#	match: ACCTCAACCC
+# misMatch count: 3 position: 14123
+#	motif: TACTAAACCC
+#	       .*....*..*
+#	match: TCCTAACCCT
+# misMatch count: 3 position: 14135
+#	motif: TACTAAACCC
+#	       .*....*.*.
+#	match: TCCTAATCAC
+# misMatch count: 3 position: 14215
+#	motif: TACTAAACCC
+#	       ......*.**
+#	match: TACTAATCAA
+# misMatch count: 3 position: 14218
+#	motif: TACTAAACCC
+#	       ..*.*...*.
+#	match: TAATCAACGC
+#	overlapping - at: chrM:14225-14228
+# misMatch count: 2 position: 14237
+#	motif: TACTAAACCC
+#	       ...*..*...
+#	match: TACAAAGCCC
+# misMatch count: 3 position: 14268
+#	motif: TACTAAACCC
+#	       *.*.*.....
+#	match: GAATCAACCC
+# misMatch count: 3 position: 14326
+#	motif: TACTAAACCC
+#	       ...*.*.*..
+#	match: TACCACAACC
+# misMatch count: 3 position: 14383
+#	motif: TACTAAACCC
+#	       **....*...
+#	match: CGCTAACCCC
+# misMatch count: 3 position: 14392
+#	motif: TACTAAACCC
+#	       *......*.*
+#	match: CACTAAAACA
+#	overlapping - at: chrM:14393-14402
+# misMatch count: 3 position: 14411
+#	motif: TACTAAACCC
+#	       **..*.....
+#	match: ACCTCAACCC
+# misMatch count: 3 position: 14458
+#	motif: GGGTTTAGTA
+#	       *.*.*.....
+#	match: CGCTGTAGTA
+# misMatch count: 3 position: 14463
+#	motif: TACTAAACCC
+#	       ..*..*.*..
+#	match: TAGTATATCC
+# misMatch count: 1 position: 14512
+#	motif: TACTAAACCC
+#	       ..*.......
+#	match: TATTAAACCC
+# misMatch count: 3 position: 14550
+#	motif: TACTAAACCC
+#	       ..**.*....
+#	match: TAACACACCC
+# misMatch count: 3 position: 14605
+#	motif: GGGTTTAGTA
+#	       *..*....*.
+#	match: AGGCTTAGAA
+# misMatch count: 3 position: 14613
+#	motif: TACTAAACCC
+#	       *.**......
+#	match: AAGAAAACCC
+# misMatch count: 3 position: 14623
+#	motif: TACTAAACCC
+#	       *..*..*...
+#	match: CACAAACCCC
+# misMatch count: 3 position: 14686
+#	motif: TACTAAACCC
+#	       *....*.*..
+#	match: GACTACAACC
+# misMatch count: 3 position: 14763
+#	motif: TACTAAACCC
+#	       *.*.*.....
+#	match: AAATTAACCC
+# misMatch count: 3 position: 14764
+#	motif: TACTAAACCC
+#	       *.*...*...
+#	match: AATTAACCCC
+#	overlapping - at: chrM:14773-14774
+# misMatch count: 3 position: 14784
+#	motif: TACTAAACCC
+#	       ..*.*....*
+#	match: TAATTAACCA
+# misMatch count: 3 position: 15192
+#	motif: TACTAAACCC
+#	       .....**.*.
+#	match: TACTATCCGC
+# misMatch count: 3 position: 15413
+#	motif: TACTAAACCC
+#	       .....*..**
+#	match: TACTACACAA
+# misMatch count: 3 position: 15509
+#	motif: TACTAAACCC
+#	       *.*..*....
+#	match: AATTATACCC
+# misMatch count: 3 position: 15519
+#	motif: TACTAAACCC
+#	       ..***.....
+#	match: TAGCCAACCC
+# misMatch count: 3 position: 15651
+#	motif: TACTAAACCC
+#	       *.*...*...
+#	match: CAATAATCCC
+# misMatch count: 3 position: 15702
+#	motif: TACTAAACCC
+#	       *.....*..*
+#	match: CACTAAGCCA
+# misMatch count: 3 position: 15813
+#	motif: TACTAAACCC
+#	       .....*..**
+#	match: TACTATACTT
+# misMatch count: 3 position: 15831
+#	motif: TACTAAACCC
+#	       .*....*..*
+#	match: TCCTAATCCT
+# misMatch count: 3 position: 15837
+#	motif: TACTAAACCC
+#	       .*....**..
+#	match: TCCTAATACC
+#	overlapping - at: chrM:15841-15847
+# misMatch count: 3 position: 15905
+#	motif: TACTAAACCC
+#	       ..*..*...*
+#	match: TAATACACCA
+# misMatch count: 3 position: 15918
+#	motif: TACTAAACCC
+#	       .**......*
+#	match: TTGTAAACCG
+# misMatch count: 3 position: 15930
+#	motif: TACTAAACCC
+#	       *..*...*..
+#	match: GACGAAAACC
+# misMatch count: 3 position: 16089
+#	motif: GGGTTTAGTA
+#	       .**...*...
+#	match: GTATTTCGTA
+# misMatch count: 3 position: 16140
+#	motif: TACTAAACCC
+#	       ....**...*
+#	match: TACTTGACCA
+# misMatch count: 3 position: 16165
+#	motif: TACTAAACCC
+#	       *..**.....
+#	match: AACCCAACCC
+# misMatch count: 3 position: 16176
+#	motif: TACTAAACCC
+#	       *.**......
+#	match: CATCAAACCC
+#	found: 27 times + strand, 194 times - strand
+#	% of chromosome: 0.0162935 % + strand 0.117072 % - strand
+2729	167	997	-
+chrM	12771	12781	168	997	+
+chrM	12905	12915	169	997	-
+chrM	12944	12954	170	998	-
+chrM	12974	12984	171	997	-
+chrM	13073	13083	172	997	-
+chrM	13112	13122	173	997	-
+chrM	13148	13158	174	997	-
+chrM	13421	13431	175	997	-
+chrM	13671	13681	176	997	-
+chrM	13685	13695	177	1000	-
+chrM	13695	13705	178	997	-
+chrM	13740	13750	179	997	-
+chrM	13852	13862	180	997	-
+chrM	13991	14001	181	997	-
+chrM	14065	14075	182	997	-
+chrM	14123	14133	183	997	-
+chrM	14135	14145	184	997	-
+chrM	14215	14225	185	997	-
+chrM	14218	14228	186	997	-
+chrM	14237	14247	187	998	-
+chrM	14268	14278	188	997	-
+chrM	14326	14336	189	997	-
+chrM	14383	14393	190	997	-
+chrM	14392	14402	191	997	-
+chrM	14411	14421	192	997	-
+chrM	14458	14468	193	997	+
+chrM	14463	14473	194	997	-
+chrM	14512	14522	195	999	-
+chrM	14550	14560	196	997	-
+chrM	14581	14591	197	1000	-
+chrM	14605	14615	198	997	+
+chrM	14613	14623	199	997	-
+chrM	14623	14633	200	997	-
+chrM	14635	14645	201	1000	-
+chrM	14686	14696	202	997	-
+chrM	14763	14773	203	997	-
+chrM	14764	14774	204	997	-
+chrM	14784	14794	205	997	-
+chrM	15192	15202	206	997	-
+chrM	15413	15423	207	997	-
+chrM	15509	15519	208	997	-
+chrM	15519	15529	209	997	-
+chrM	15651	15661	210	997	-
+chrM	15702	15712	211	997	-
+chrM	15813	15823	212	997	-
+chrM	15831	15841	213	997	-
+chrM	15837	15847	214	997	-
+chrM	15905	15915	215	997	-
+chrM	15918	15928	216	997	-
+chrM	15930	15940	217	997	-
+chrM	16089	16099	218	997	+
+chrM	16140	16150	219	997	-
+chrM	16165	16175	220	997	-
+chrM	16176	16186	221	997	-

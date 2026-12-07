@@ -102,6 +102,8 @@ sub usage {
   # Basic help (for incorrect usage):
   print STDERR "
 usage: $base fromDb toDb
+    (a GenArk fromDb/toDb may be the accession or the full asmId name,
+     only the accession GCx_123456789.1 is used for names and tables)
 options:
 ";
   print STDERR $stepper->getOptionHelp();
@@ -1275,6 +1277,15 @@ sub firstUndoneStep {
 
 &usage(1) if (scalar(@ARGV) != 2);
 ($tDb, $qDb) = @ARGV;
+# A GenArk assembly may be given as the bare accession (GCA_043882185.1)
+# or the full asmId (GCA_043882185.1_mEnhLut1.0.p); always use the bare
+# accession, so build directory names, chain file names and the
+# liftOverChain/quickLiftChain entries are the same either way.  The
+# sequence/sizes lookup (resolveAssemblySeq()) only needs the accession.
+foreach my $db ($tDb, $qDb) {
+  my $accession = &accessionFromPath($db);
+  $db = $accession if ($accession);
+}
 
 &getSeqAndSizes();
 $QDb = ucfirst($qDb);

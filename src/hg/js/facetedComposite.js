@@ -471,8 +471,10 @@ $(function() {
             data: null,
             orderable: false,
             defaultContent: "",
+            // "All" over the checkbox says what the box in the header does
             title: `
-            <label title="Select all visible rows">
+            <label class="select-all-label" title="Select all visible rows">
+            <span>All</span>
             <input type="checkbox" id="select-all"/></label>`,
             // no render function needed
         };
@@ -777,7 +779,8 @@ $(function() {
             // Rows can only be dragged on the "shown in the browser" tab, so
             // each tab names the way the order is changed on it.
             document.getElementById("sortNoteText").textContent = showSelected ?
-                "Drag rows to change the order of tracks in the Genome Browser" :
+                "Drag rows or click columns to change the order of tracks in the " +
+                "Genome Browser." :
                 "Tracks appear in the Genome Browser in the same order as the " +
                 "table below - click a column heading to change the order";
             document.getElementById("sortNote").hidden = false;
@@ -1277,7 +1280,7 @@ $(function() {
 
         const filtersDiv = document.getElementById("filters");
 
-        // "Clear all filters" sits above every facet group and resets every
+        // "Clear all" sits above every facet group and resets every
         // filter in one click: facet checkboxes and the per-column table
         // search boxes alike, since both narrow the table the same way. Built
         // here, before the facets, so it lands first in the sidebar. Only
@@ -1321,7 +1324,7 @@ $(function() {
         });
 
         const clearAllBtn = Object.assign(document.createElement("a"), {
-            href: "#", id: "clear-all-filters", textContent: "Clear all filters",
+            href: "#", id: "clear-all-filters", textContent: "Clear all",
         });
         clearAllBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -1475,7 +1478,7 @@ $(function() {
         // With every column either the primary key, underscored, or holding
         // values too unique to be worth a checkbox, no facet group gets built.
         // The sidebar is a fixed-width column that does not shrink, so an empty
-        // one would sit beside the table as 300px of nothing.  Checked on the
+        // one would sit beside the table as 240px of nothing.  Checked on the
         // element rather than with :empty, which a stray newline in the markup
         // template would quietly defeat.  "Clear all" is only worth having, and
         // is only inserted, once at least one facet group exists to clear.
@@ -1489,9 +1492,26 @@ $(function() {
         saveRow.id = "save-row";
         chips.parentNode.insertBefore(saveRow, chips);
         saveRow.appendChild(saveBtn);
+        // Starts the table over: unticks every row, also those a filter hides,
+        // and removes every filter, whose chips sit right next to it.  The
+        // filters are cleared by the sidebar's own "Clear all".  A save after
+        // it shows none of this composite's tracks.
+        const rowNoun = embeddedData.dataTypes &&
+              Object.keys(embeddedData.dataTypes).length > 0 ? "samples" : "tracks";
+        const unselectAll = Object.assign(document.createElement("a"), {
+            href: "#", id: "unselect-all", textContent: `Clear all ${rowNoun} and filters`,
+            title: `Untick all ${rowNoun} and remove all filters. ` +
+                   "Save to remove their tracks from the browser.",
+        });
+        unselectAll.addEventListener("click", (e) => {
+            e.preventDefault();
+            table.rows().deselect();
+            clearAllBtn.click();
+        });
+        saveRow.appendChild(unselectAll);
         saveRow.appendChild(chips);
         if (filtersDiv.children.length > 0) {
-            // "Clear all filters", "Collapse all" and "Open all" on one line
+            // "Clear all", "Collapse all" and "Open all" on one line
             const linkRow = document.createElement("div");
             linkRow.id = "filter-links";
             linkRow.appendChild(clearAllBtn);
@@ -1512,6 +1532,9 @@ $(function() {
                 linkRow.appendChild(link);
             });
             filtersDiv.insertBefore(linkRow, filtersDiv.firstChild);
+            // a section title over the links and the facet groups
+            filtersDiv.insertBefore(Object.assign(document.createElement("div"),
+                {id: "filters-title", textContent: "Filters"}), linkRow);
         }
         // The search box goes in the table's toolbar, right after the
         // All / shown-in-the-browser tabs, since it narrows that table.
@@ -1778,10 +1801,9 @@ $(function() {
     }
 
     function makeSaveButton() {
-        // hgTrackUi prints no visible Submit for a faceted composite, only a
-        // hidden #Submit.  This button clicks it, so the handler in
-        // initSubmit() stays the one place that sends the selection to the
-        // cart.
+        // A second way to save, next to the table.  It clicks the page's own
+        // #Submit next to "Reset to defaults", so the handler in initSubmit()
+        // stays the one place that sends the selection to the cart.
         const btn = document.createElement("input");
         btn.type = "button";
         btn.id = "save-return";
