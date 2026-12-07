@@ -635,10 +635,111 @@ TRACK_SEARCH = {
           note="Add a metadata criterion row to the search form."),
         c("hgt_tsDelRow", "action", "hg/inc/search.h", verified=True,
           note="Remove a criterion row."),
+        c("hgt_tsEmbed", "action", "hg/hgTracks/searchTracks.c", verified=True,
+          note="Draw the track search page for the Advanced Search tab of "
+               "the Find Tracks dialog (hg.conf trackFinder), which loads it "
+               "in an iframe from trackSearchFacets.js.  The page hides the "
+               "menu bar and leaves out its two Cancel buttons, and result "
+               "links open in the top window.  The search form carries it on as a hidden "
+               "variable.  In hgTracks' excludeVars.  refs #33217"),
         c("hgt.suggest", "action", "hg/hgTracks/hgTracks.c", value="<term>",
           note="Gene-name autocomplete hand-off."),
         c("hgt.suggestTrack", "action", "hg/hgTracks/hgTracks.c",
           value="<track>", note="Track the suggestion came from."),
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
+# hgTracks: My Annotations
+# ---------------------------------------------------------------------------
+
+MY_ANNOTATIONS = {
+    "what": "My Annotations (hg.conf doMyVariants): requests from its dialog, "
+            "its track manager and its download links.  Most are JSON "
+            "endpoints answered in mainMain.c before the cart shell runs.  "
+            "Those handlers write the cart back only after a project is "
+            "created or deleted, and they remove the request's own "
+            "variables first.  The write token myVarToken is in the "
+            "baseline: only a POST is accepted with it, and only the "
+            "user's own pages have it.  myVarShare and myVarShareCmd are "
+            "in hgTracks: everything else.",
+    "cmds": [
+        c("myVarAddAnnotation", "action", "hg/hgTracks/hgTracks.c",
+          verified=True,
+          note="Open the create-annotation dialog when the page loads.  The "
+               "hgTrackUi page of a user with no annotations links here.  "
+               "In hgTracks' excludeVars.  refs #33808"),
+        c("myVarManageTracks", "action", "hg/hgTracks/hgTracks.c",
+          verified=True,
+          note="Open the track manager when the page loads.  The hgTrackUi "
+               "page of a track with nothing on this assembly links here.  "
+               "In hgTracks' excludeVars.  refs #33808"),
+        c("myVarSearchTerm", "action", "hg/hgTracks/hgTracks.c",
+          value="<term>", verified=True,
+          note="The term the position box searched for, sent by its Search "
+               "button so hgTracks can offer to save it as an annotation.  "
+               "Coordinates alone are ignored.  In hgTracks' excludeVars.  "
+               "refs #33808"),
+        c("myVarProjectCmd", "action", "hg/hgTracks/mainMain.c",
+          value="getProjects|createProject|renameProject|deleteProject",
+          verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:2988 and 3044 covers "
+                      "createProject and deleteProject, the two commands that "
+                      "write the cart.  With doMyVariants off the request "
+                      "reaches an ordinary hgTracks page, and nothing removes "
+                      "it there.",
+          note="JSON track manager command, answered by "
+               "myVariantsProjectApiHandler() (myVariantsTrack.c).  All but "
+               "getProjects need a POST with myVarToken.  refs #33808"),
+        c("myVarLabel", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<text>", verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:2989 covers "
+                      "createProject only.  A URL that carries it without "
+                      "myVarProjectCmd, or with doMyVariants off, reaches an "
+                      "ordinary hgTracks page, and nothing removes it there.",
+          note="Name for myVarProjectCmd=createProject or renameProject.  "
+               "refs #33808"),
+        c("projectId", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:3045 covers "
+                      "deleteProject only.  A URL that carries it without "
+                      "myVarProjectCmd, or with doMyVariants off, reaches an "
+                      "ordinary hgTracks page, and nothing removes it there.",
+          note="Project for myVarProjectCmd=renameProject or deleteProject, "
+               "and for myVarShareCmd when no track is named.  refs #33808"),
+        c("myVarLastProject", "setting", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", persists=True, verified=True,
+          note="Id of the project the user last saved into or created.  The "
+               "dialog opens on it, and the quick-add paths, which show no "
+               "dialog, save into it.  Set by the server; removed when that "
+               "project is deleted.  refs #33808"),
+        c("myVarResolveInput", "action", "hg/hgTracks/mainMain.c",
+          value="<term>", verified=True, leaks=True,
+          note="JSON lookup for the dialog: resolve an HGVS term, position or "
+               "gene symbol and return the fields to fill in.  Read-only, "
+               "needs a login and db.  Leaks as myVarDownload does.  "
+               "refs #33808"),
+        c("myVarDownload", "action", "hg/hgTracks/mainMain.c",
+          value="assembly|all", verified=True, leaks=True,
+          note="Download the signed-in user's annotations, for the db in the "
+               "request or for every assembly.  The links are built by the "
+               "track settings page (hgTrackUi.c) and the right-click menu "
+               "(hgTracks.js).  The endpoint exits without saving the cart.  "
+               "But nothing excludes the name, so it is stored when it "
+               "reaches an ordinary hgTracks page, which happens when "
+               "doMyVariants is off.  Adding it to hgTracks' excludeVars "
+               "would end that.  refs #33808"),
+        c("myVarSep", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="tab|csv", verified=True, leaks=True,
+          note="Field separator for myVarDownload.  Default tab.  Leaks as "
+               "myVarDownload does, and also on a URL without myVarDownload.  "
+               "refs #33808"),
+        c("myVarDownloadTrack", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<track>", verified=True, leaks=True,
+          note="Limit myVarDownload to this one track.  Leaks as "
+               "myVarDownload does, and also on a URL without myVarDownload.  "
+               "refs #33808"),
     ],
 }
 
@@ -1496,6 +1597,7 @@ SECTIONS = [
     ("hgTracks: image and output", HGTRACKS_IMAGE),
     ("hgTracks: consumed then dropped", HGTRACKS_TRANSIENT),
     ("hgTracks: track search", TRACK_SEARCH),
+    ("hgTracks: My Annotations", MY_ANNOTATIONS),
     ("hgTracks: everything else", HGTRACKS_MISC),
     ("Loading custom tracks and hubs", DATA_LOADING),
     ("Settings the help page calls URL parameters", SETTINGS_ON_URL),
