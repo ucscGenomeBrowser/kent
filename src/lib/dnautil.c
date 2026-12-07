@@ -291,6 +291,14 @@ boolean isStopCodonInCode(struct geneticCode *code, DNA *dna)
 return lookupCodonInCode(code, dna) == 0;
 }
 
+boolean isStartCodonInCode(struct geneticCode *code, DNA *dna)
+/* Return TRUE if it's a start codon (including alternative starts such as
+ * ATT or GTG) in the given genetic code. */
+{
+int ix = codonIndex(dna);
+return (ix >= 0 && code->starts[ix] == 'M');
+}
+
 boolean isStopCodon(DNA *dna)
 /* Return TRUE if it's a stop codon. */
 {
