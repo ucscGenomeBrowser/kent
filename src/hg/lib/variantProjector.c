@@ -725,7 +725,9 @@ else
 static boolean pslExpandGapRight(struct psl *psl, int ix, uint shiftR, boolean fixBrokenExons)
 /* Expand the gap following block ix by shiftR bases on both t and q, making it a double-sided gap.
  * If shiftR is greater than or equal to the size of the following block then delete that block,
- * extending the double-sided gap into the next gap.  If fixBrokenExons is true then also check
+ * extending the double-sided gap into the next gap -- unless the following block is the final
+ * block, in which case stop at the end of the transcript, leaving a 0-length final block to end
+ * the double-sided gap.  If fixBrokenExons is true then also check
  * to see if the following gap cancels out this gap (i.e. after sliding and considering the next
  * gap, the same number of bases are skipped on t and q); in that case, merge the following
  * block too because the two gaps should not have been introduced. */
@@ -734,9 +736,12 @@ boolean deletedBlocks = FALSE;
 if (ix < 0 || ix >= psl->blockCount - 1)
     errAbort("pslExpandGapRight: invalid ix %d for %s, expecting 0..%d",
              ix, psl->qName, psl->blockCount - 2);
-if (psl->blockSizes[ix+1] > shiftR)
+if (psl->blockSizes[ix+1] > shiftR || ix+1 == psl->blockCount - 1)
     {
-    // Expand gap to the right -- increase {t,q}Starts[ix+1], decrease blockSizes[ix+1]
+    // Expand gap to the right -- increase {t,q}Starts[ix+1], decrease blockSizes[ix+1].
+    // There is no transcript sequence past the final block, so don't shift past its end
+    // (like the limit on shiftL in vpExpandIndelGaps, this can leave a 0-length block).
+    shiftR = min(shiftR, psl->blockSizes[ix+1]);
     psl->tStarts[ix+1] += shiftR;
     psl->qStarts[ix+1] += shiftR;
     psl->blockSizes[ix+1] -= shiftR;
