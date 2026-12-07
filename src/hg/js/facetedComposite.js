@@ -1277,7 +1277,7 @@ $(function() {
 
         const filtersDiv = document.getElementById("filters");
 
-        // "Clear all filters" sits above every facet group and resets every
+        // "Clear all" sits above every facet group and resets every
         // filter in one click: facet checkboxes and the per-column table
         // search boxes alike, since both narrow the table the same way. Built
         // here, before the facets, so it lands first in the sidebar. Only
@@ -1321,7 +1321,7 @@ $(function() {
         });
 
         const clearAllBtn = Object.assign(document.createElement("a"), {
-            href: "#", id: "clear-all-filters", textContent: "Clear all filters",
+            href: "#", id: "clear-all-filters", textContent: "Clear all",
         });
         clearAllBtn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -1475,7 +1475,7 @@ $(function() {
         // With every column either the primary key, underscored, or holding
         // values too unique to be worth a checkbox, no facet group gets built.
         // The sidebar is a fixed-width column that does not shrink, so an empty
-        // one would sit beside the table as 300px of nothing.  Checked on the
+        // one would sit beside the table as 240px of nothing.  Checked on the
         // element rather than with :empty, which a stray newline in the markup
         // template would quietly defeat.  "Clear all" is only worth having, and
         // is only inserted, once at least one facet group exists to clear.
@@ -1491,7 +1491,7 @@ $(function() {
         saveRow.appendChild(saveBtn);
         saveRow.appendChild(chips);
         if (filtersDiv.children.length > 0) {
-            // "Clear all filters", "Collapse all" and "Open all" on one line
+            // "Clear all", "Collapse all" and "Open all" on one line
             const linkRow = document.createElement("div");
             linkRow.id = "filter-links";
             linkRow.appendChild(clearAllBtn);
@@ -1778,10 +1778,9 @@ $(function() {
     }
 
     function makeSaveButton() {
-        // hgTrackUi prints no visible Submit for a faceted composite, only a
-        // hidden #Submit.  This button clicks it, so the handler in
-        // initSubmit() stays the one place that sends the selection to the
-        // cart.
+        // A second way to save, next to the table.  It clicks the page's own
+        // #Submit next to "Reset to defaults", so the handler in initSubmit()
+        // stays the one place that sends the selection to the cart.
         const btn = document.createElement("input");
         btn.type = "button";
         btn.id = "save-return";
