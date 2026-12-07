@@ -190,6 +190,13 @@ a.facet-clear {
 .facet-group:focus-within a.facet-clear {
     visibility: visible;
 }
+/* "Filters" section title, a little larger than the facet headings, kept
+   close to the links under it (the sidebar's 1em gap would set it apart). */
+#filters > #filters-title {
+    font-weight: bold;
+    font-size: 1.15em;
+    margin-bottom: -0.6em;
+}
 /* "Clear all", "Collapse all", "Open all": small links on one line.
    Two ids, to win over the column layout of "#filters > div". */
 #filters > #filter-links {

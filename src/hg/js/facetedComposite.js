@@ -1513,6 +1513,9 @@ $(function() {
                 linkRow.appendChild(link);
             });
             filtersDiv.insertBefore(linkRow, filtersDiv.firstChild);
+            // a section title over the links and the facet groups
+            filtersDiv.insertBefore(Object.assign(document.createElement("div"),
+                {id: "filters-title", textContent: "Filters"}), linkRow);
         }
         // The search box goes in the table's toolbar, right after the
         // All / shown-in-the-browser tabs, since it narrows that table.
