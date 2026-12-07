@@ -471,8 +471,10 @@ $(function() {
             data: null,
             orderable: false,
             defaultContent: "",
+            // "All" over the checkbox says what the box in the header does
             title: `
-            <label title="Select all visible rows">
+            <label class="select-all-label" title="Select all visible rows">
+            <span>All</span>
             <input type="checkbox" id="select-all"/></label>`,
             // no render function needed
         };
@@ -1490,6 +1492,23 @@ $(function() {
         saveRow.id = "save-row";
         chips.parentNode.insertBefore(saveRow, chips);
         saveRow.appendChild(saveBtn);
+        // Starts the table over: unticks every row, also those a filter hides,
+        // and removes every filter, whose chips sit right next to it.  The
+        // filters are cleared by the sidebar's own "Clear all".  A save after
+        // it shows none of this composite's tracks.
+        const rowNoun = embeddedData.dataTypes &&
+              Object.keys(embeddedData.dataTypes).length > 0 ? "samples" : "tracks";
+        const unselectAll = Object.assign(document.createElement("a"), {
+            href: "#", id: "unselect-all", textContent: `Clear all ${rowNoun} and filters`,
+            title: `Untick all ${rowNoun} and remove all filters. ` +
+                   "Save to remove their tracks from the browser.",
+        });
+        unselectAll.addEventListener("click", (e) => {
+            e.preventDefault();
+            table.rows().deselect();
+            clearAllBtn.click();
+        });
+        saveRow.appendChild(unselectAll);
         saveRow.appendChild(chips);
         if (filtersDiv.children.length > 0) {
             // "Clear all", "Collapse all" and "Open all" on one line
