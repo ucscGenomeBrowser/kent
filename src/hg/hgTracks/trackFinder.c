@@ -324,18 +324,41 @@ else
 return tvHide;
 }
 
+static char *trackMetaFile(struct trackDb *tdb)
+/* Return the metaTab or metaDb file a track reads its metadata from, or NULL. */
+{
+if (trackDbSetting(tdb, "meta") == NULL)
+    return NULL;
+char *fileName = trackDbSetting(tdb, "metaTab");
+if (fileName == NULL)
+    fileName = trackDbSetting(tdb, "metaDb");
+return fileName;
+}
+
 static void jsonWriteTrackMetadata(struct jsonWrite *jw, struct trackDb *tdb)
 /* Write the "metadata" object for a track.  If its metadata cannot be read, for
- * example from a dead metaTab url, write it empty so the other tracks still load. */
+ * example from a dead metaTab url, write it empty so the other tracks still load.
+ * A metadata file that failed once is not read again. */
 {
+static struct hash *failedFiles = NULL;
+if (failedFiles == NULL)
+    failedFiles = hashNew(0);
 struct slPair *pairs = NULL;
-struct errCatch *errCatch = errCatchNew();
-if (errCatchStart(errCatch))
-    pairs = trackDbMetaPairs(tdb);
-errCatchEnd(errCatch);
-if (errCatch->gotError)
-    pairs = NULL;
-errCatchFree(&errCatch);
+char *metaFile = trackMetaFile(tdb);
+if (metaFile == NULL || !hashLookup(failedFiles, metaFile))
+    {
+    struct errCatch *errCatch = errCatchNew();
+    if (errCatchStart(errCatch))
+        pairs = trackDbMetaPairs(tdb);
+    errCatchEnd(errCatch);
+    if (errCatch->gotError)
+        {
+        pairs = NULL;
+        if (metaFile != NULL)
+            hashStore(failedFiles, metaFile);
+        }
+    errCatchFree(&errCatch);
+    }
 jsonWriteObjectStart(jw, "metadata");
 struct slPair *pair;
 for (pair = pairs; pair != NULL; pair = pair->next)
