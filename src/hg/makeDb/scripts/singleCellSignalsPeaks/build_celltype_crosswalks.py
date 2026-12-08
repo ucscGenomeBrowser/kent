@@ -145,6 +145,22 @@ for r in clean5:
     bc = norm_class(r["broad_class"], r["canonical_cell_type"])
     clean5_rows.append([r["raw_cell_type"], r["canonical_cell_type"], rgb(bc), "", "", ""])
 
+# Datasets whose decode table carries its own tissue / life_stage / condition columns,
+# one value per row (added 2026-12, refs #37914). Each row's note says whether the
+# mapping is stated by the source (hub labels, the dataset's own metadata, the paper)
+# or inferred from the name.
+#   fetal-lung-atlas             He et al. 2022 Cell
+#   putamen-asd                  autism vs neurotypical putamen, pooled per cell type;
+#                                classes follow the dataset's own Broad_Cell_Type
+#   neuron-activation-multiomics Liang et al. 2026 Science; the KCl time point is the
+#                                condition, so one cell type spans three conditions
+for coll in ("fetal-lung-atlas", "putamen-asd", "neuron-activation-multiomics"):
+    for r in read_tsv("xwalk_%s.tsv" % coll):
+        bc = norm_class(r["broad_class"], r["canonical_cell_type"])
+        rows_by_coll.setdefault(coll, []).append(
+            [r["code"], r["canonical_cell_type"], rgb(bc), r["tissue"],
+             r["life_stage"], r["condition"]])
+
 def write_xwalk(path, rows):
     with open(path, "w") as fh:
         for row in rows:
