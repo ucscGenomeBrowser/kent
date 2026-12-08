@@ -136,7 +136,6 @@ char *spaceUserVirtModeType = NULL;
                                 * user's own choice is kept here and written back to the
                                 * cart, so the next request enters the space again.
                                 * refs #37788 */
-static char spaceNonVirtStrand = '+';  /* Strand of nonVirtPosition in a space. */
 char *coordRulerUrl = NULL;    /* If set (by installMultiRegionSpace()), url of the
                                 * quickLift chain that maps this synthetic assembly back to
                                 * its source.  Makes the main ruler number in source
@@ -13021,16 +13020,22 @@ else if (spaceUserVirtModeType != NULL)
      * which view it is in.  refs #37788 */
     jsonObjectAdd(jsonForClient, "virtModeType", newJsonString(spaceUserVirtModeType));
     /* The client has no hgTracks.windows here, so tell it plainly that the image is a
-     * space:  item links carry source coordinates, and the source position is what
-     * View DNA asks hgc for.  tracksDisplay() set nonVirtPosition before this.  */
+     * space:  item links carry source coordinates, and View DNA asks hgc for the
+     * regions on screen.  tracksDisplay() set nonVirtPosition before this.  */
     jsonObjectAdd(jsonForClient, "inMultiRegionSpace", newJsonBoolean(TRUE));
     char *spaceNonVirtPos = cartOptionalString(cart, "nonVirtPosition");
     if (spaceNonVirtPos != NULL)
-        {
         jsonObjectAdd(jsonForClient, "nonVirtPosition", newJsonString(spaceNonVirtPos));
-        /* A reversed region is drawn reverse-complemented, so View DNA asks for that. */
-        jsonObjectAdd(jsonForClient, "nonVirtReversed",
-            newJsonBoolean(spaceNonVirtStrand == '-'));
+    /* View DNA hands hgc the chain, so hgc can read the regions on screen out of it.
+     * nonVirtPosition is only the span from the first region to the last, and that
+     * includes the bases between them.  refs #37788 */
+    if (coordRulerUrl != NULL)
+        {
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceChain",
+            newJsonString(multiRegionSpaceChainName(coordRulerUrl)));
+        /* The synthetic sequence's own name.  hgTracks.chromName can be "multi" when
+         * it is not:  a space over one source sequence is named after it. */
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceSeq", newJsonString(chromName));
         }
     }
 
@@ -14912,8 +14917,7 @@ lastVirtModeExtraState = cartString(cart, "lastVirtModeExtraState"); // refresh
  * both paths ask hChromSize() about a NULL chromosome.  refs #37788 */
 char *spaceNonVirtPos = NULL;
 if (!virtMode && (spaceUserVirtModeType != NULL) && (coordRulerUrl != NULL))
-    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd,
-	&spaceNonVirtStrand);
+    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd, NULL);
 if (virtMode)
     cartSetString(cart, "nonVirtPosition", nonVirtPositionFromWindows());
 else if (spaceNonVirtPos != NULL)

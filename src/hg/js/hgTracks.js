@@ -7761,12 +7761,17 @@ function getDnaPageUrl() {
     var pos = parsePosition(position);
     if (pos) {
         var start = oneBased ? pos.start - 1 : pos.start;
-        var url = "hgc?hgsid="+getHgsid()+"&g=getDna&i=mixed&c="+pos.chrom+"&l="+start+"&r="+pos.end+"&db="+getDb();
-        // A reversed region of a space is drawn reverse-complemented; show that strand.
-        // hgc reads a checkbox as on whenever it is present, whatever its value, so
-        // "unchecked" is sent as the box's shadow variable alone.
-        if (hgTracks.inMultiRegionSpace && hgTracks.nonVirtPosition)
-            url += hgTracks.nonVirtReversed ? "&hgSeq.revComp=on" : "&boolshad.hgSeq.revComp=0";
+        // The same shape as the View menu link, &o= included, so genomePos.set() can
+        // still rewrite the link after this has replaced it.
+        var url = "hgc?hgsid="+getHgsid()+"&o="+start+"&g=getDna&i=mixed&c="+pos.chrom+
+                  "&l="+start+"&r="+pos.end+"&db="+getDb();
+        // In a space, hgc reads the regions on screen out of the space's chain and gives
+        // each in the strand it is drawn in, rather than the whole source span from the
+        // first region to the last.  refs #37788
+        if (hgTracks.inMultiRegionSpace && hgTracks.multiRegionSpaceChain)
+            url += "&mrSpaceDna=" + encodeURIComponent(hgTracks.multiRegionSpaceChain + ":" +
+                   hgTracks.multiRegionSpaceSeq + ":" + hgTracks.winStart + "-" +
+                   hgTracks.winEnd);
         return url;
     }
     return null;

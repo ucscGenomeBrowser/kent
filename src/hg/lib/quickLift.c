@@ -1163,6 +1163,7 @@ freeMem(origChrom);
 //else
     //printf("bed %s error:%s<BR>", bed->name, error);
 
+bedFree(&bed);	/* dropped, and no caller keeps it */
 return NULL;
 }
 

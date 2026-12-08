@@ -1099,9 +1099,15 @@ OTHER_CGIS = {
               persists=True, verified=True,
               note="Get DNA shows the reverse complement. A checkbox: any value, "
                    "\"off\" included, reads as on, and boolshad.hgSeq.revComp "
-                   "without it reads as off. hgTracks.js View DNA sends one or "
-                   "the other in a multi-region space, from the strand the "
-                   "region is drawn on."),
+                   "without it reads as off. With mrSpaceDna it turns each "
+                   "region's record over instead."),
+            c("mrSpaceDna", "action", "hg/hgc/hgc.c",
+              value="<chain name>:<seq>:<start>-<end>", verified=True,
+              note="Sent by hgTracks.js View DNA in a multi-region space: the "
+                   "space's chain and the window on its synthetic sequence, "
+                   "start 0-based. Get DNA then gives one record per region on "
+                   "screen, in the strand it is drawn in, rather than the span "
+                   "from the first region to the last. In hgc's excludeVars."),
         ],
     },
     "hgTrackUi": {
