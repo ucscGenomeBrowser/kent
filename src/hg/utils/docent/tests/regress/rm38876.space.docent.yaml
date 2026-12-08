@@ -24,6 +24,7 @@ proof:
   - "assertion-only 2026-12-01 -- written with the fix in park 38876"
   - "xfail 2026-12-01 -- fails on genome-test: no gA or bA box, itemA drawn"
   - "sandbox-ab 2026-12-01 -- passes on park 38876 with the fix;  the master build fails the same way as genome-test (curl: no gA or bA box)"
+  - "server-flip 2026-12-08 -- passes on genome-test since the fix (ced0371b31a, f376fd8bdaf) was installed there;  it failed there the same day, before the install"
 
 target: genome-test
 db: hg38

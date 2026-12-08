@@ -18,6 +18,7 @@ proof:
   - "assertion-only 2026-12-01 -- written with the fix in park 38876"
   - "xfail 2026-12-01 -- fails on genome-test after the lift: no gB box, itemB drawn;  the hg38 step passes"
   - "sandbox-ab 2026-12-01 -- by curl on park 38876 (convert made on genome-test): the master hgTracks draws itemB with no gB box on hs1, the fixed one draws both"
+  - "server-flip 2026-12-08 -- passes on genome-test since the fix (ced0371b31a, f376fd8bdaf) was installed there;  it failed there the same day, before the install"
 
 target: genome-test
 db: hg38
