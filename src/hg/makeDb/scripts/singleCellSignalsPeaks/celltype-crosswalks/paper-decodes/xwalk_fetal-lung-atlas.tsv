@@ -1,0 +1,68 @@
+code	canonical_cell_type	broad_class	tissue	life_stage	condition	note
+AT1/AT2	Alveolar type 1/2 epithelial cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Adventitial fibro	Adventitial fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Aerocyte	Aerocyte capillary endothelial cell	Endothelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Airway SMC	Airway smooth muscle cell	Mural	lung	Fetal	Healthy	smooth muscle -> Mural, table convention; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Airway fibro	Airway fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Alveolar fibro	Alveolar fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Arterial endo	Arterial endothelial cell	Endothelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Basal	Basal epithelial cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD16+ NK	CD16+ NK cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD4 T	CD4 T cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD56bright NK	CD56bright NK cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD5- mature B	CD5- mature B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD5+ mature B	CD5+ mature B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CD8 T	CD8 T cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+CX3CR1+ mac	CX3CR1+ macrophage	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Ciliated	Ciliated epithelial cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Club	Club cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+DC1	Conventional dendritic cell 1	Immune	lung	Fetal	Healthy	DC1 = cDC1 (inferred from standard nomenclature); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+DC2	Conventional dendritic cell 2	Immune	lung	Fetal	Healthy	DC2 = cDC2 (inferred from standard nomenclature); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Def. ery.	Definitive erythrocyte	Erythroid	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Deuterosomal	Deuterosomal cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Early fibro	Early fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Early meso	Early mesothelial cell	Epithelial	lung	Fetal	Healthy	meso = mesothelial (inferred); mesothelial -> Epithelial, table convention; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Early tip/stalk/a	Early tip/stalk/airway progenitor	Epithelial	lung	Fetal	Healthy	hub shortLabel truncated at 17 chars; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+GHRL+ NE	GHRL+ neuroendocrine cell	Epithelial	lung	Fetal	Healthy	neuroendocrine -> Epithelial, table convention; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+ILC2	Group 2 innate lymphoid cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+ILC3/Th17	ILC3/Th17 cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+ILCP	Innate lymphoid cell progenitor	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Immature B	Immature B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Interm fibro	Intermediate fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Interm lymphatic	Intermediate lymphatic endothelial cell	Endothelial	lung	Fetal	Healthy	hub shortLabel truncated; json 'Interm lymphatic endo'; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Large pre-B	Large pre-B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Late airway proge	Late airway progenitor	Epithelial	lung	Fetal	Healthy	hub shortLabel truncated at 17 chars; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Late cap	Late capillary endothelial cell	Endothelial	lung	Fetal	Healthy	cap = capillary endothelium (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Late pre-B	Late pre-B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Late pro-B	Late pro-B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Late tip	Late tip progenitor	Epithelial	lung	Fetal	Healthy	tip = distal epithelial tip progenitor (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Lymphatic endo	Lymphatic endothelial cell	Endothelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+MUC 16+ ciliated	MUC16+ ciliated cell	Epithelial	lung	Fetal	Healthy	source label 'MUC_16+ Ciliated'; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Megk	Megakaryocyte	Erythroid	lung	Fetal	Healthy	megakaryocyte -> Erythroid, table convention; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid airway progen	Mid airway progenitor	Epithelial	lung	Fetal	Healthy	hub shortLabel truncated at 17 chars; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid cap	Mid capillary endothelial cell	Endothelial	lung	Fetal	Healthy	cap = capillary endothelium (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid fibro	Mid fibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid/late meso	Mid/late mesothelial cell	Epithelial	lung	Fetal	Healthy	meso = mesothelial (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid stalk	Mid stalk progenitor	Epithelial	lung	Fetal	Healthy	stalk = epithelial stalk progenitor (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Mid tip	Mid tip progenitor	Epithelial	lung	Fetal	Healthy	tip = distal epithelial tip progenitor (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Monocyte	Monocyte	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Myelocyte-like	Myelocyte-like cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Myofibro	Myofibroblast	Stromal	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+NKT	Natural killer T	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Neuron	Neuron	Other neuron	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Neutrophil	Neutrophil	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Pericyte	Pericyte	Mural	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Pri. ery.	Primitive erythrocyte	Erythroid	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Pro-B	Pro-B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Pulmonary NE	Pulmonary neuroendocrine cell	Epithelial	lung	Fetal	Healthy	neuroendocrine -> Epithelial, table convention; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+SCG3+ lymphatic e	SCG3+ lymphatic endothelial cell	Endothelial	lung	Fetal	Healthy	hub shortLabel truncated at 17 chars; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+SPP1+ mac	SPP1+ macrophage	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Schwann	Schwann cell	Other	lung	Fetal	Healthy	peripheral glia -> Other, earlier decision; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Secretory	Secretory 1/2 cell	Epithelial	lung	Fetal	Healthy	source 'Secretory 1/2'; build stripped the '1/2'; He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Small pre-B	Small pre-B cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Squamous	Squamous epithelial cell	Epithelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Treg	Regulatory T cell	Immune	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Vascular SMC	Vascular smooth muscle cell	Mural	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Venous endo	Venous endothelial cell	Endothelial	lung	Fetal	Healthy	He et al. 2022 Cell; full name from hub/atac_celltypes.json
+ADC	Activated dendritic cell	Immune	lung	Fetal	Healthy	source label 'aDC'; activated DC (inferred); He et al. 2022 Cell; full name from hub/atac_celltypes.json
+Lung ATAC merged	All cell types	Aggregate	lung	Fetal	Healthy	merged peak set across all cell types (hub longLabel); He et al. 2022 Cell; full name from hub/atac_celltypes.json

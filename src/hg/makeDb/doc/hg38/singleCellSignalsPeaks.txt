@@ -75,8 +75,8 @@
 #   allen-brain-science/seaad_MTG/bw/ADNC0Astro.bw ).
 # The served subpath is preserved on purpose: 18 peak-file basenames repeat
 # across datasets (cortex-atac), so a flat directory would clobber them.
-#   929 files total (bigWig + bigBed/bigNarrowPeak), ~274 GB as the copy script
-#   counts it (256 GiB; du reports 511 G because of GPFS block allocation).
+#   1089 files total (bigWig + bigBed/bigNarrowPeak), ~306 GB as the copy script
+#   counts it. Was 929 / ~274 GB before the 2026-12 additions (section 6).
 #
 # copySingleCellSignalsPeaksFiles.py skips files already up to date (same size and
 # a destination no older than its source), so a re-run after new data lands moves
@@ -157,13 +157,14 @@
 ##############################################################################
 # Counts
 ##############################################################################
-# 929 subtracks across 9 datasets: human-enhancer-atlas (444),
-# sea-ad-brain-atac (184), cortex-atac (81), retina (69), neuro-degen-atac (65),
-# multiomic-human-heart (40), cardiogenesis-atac (19), olg-eae-ms (18),
-# brainvar (9). Mislabeled interaction bigBeds (cortex-atac interact.old/) are
+# 1089 subtracks across 12 datasets: human-enhancer-atlas (444),
+# sea-ad-brain-atac (184), fetal-lung-atlas (131), cortex-atac (81), retina (69),
+# neuro-degen-atac (65), multiomic-human-heart (40), putamen-asd (20),
+# cardiogenesis-atac (19), olg-eae-ms (18), brainvar (9),
+# neuron-activation-multiomics (9). Mislabeled interaction bigBeds (cortex-atac interact.old/) are
 # reclassified to the interact composite and QC clusters are dropped before the
 # .ra is written. Facet metadata rows match the subtracks 1:1.
-# All 929 longLabels are unique; shortLabels are <=22 chars with no underscores.
+# All 1089 longLabels are unique; shortLabels are <=22 chars with no underscores.
 # Every subtrack has a broad cell class and a palette color (0 unclassified).
 # One track legitimately shows class "Unknown": neuro-degen-atac's cluster whose
 # source label is literally "Unannotated". That is a real palette class, not a
@@ -188,3 +189,76 @@
 # filenames). The submitters confirmed 100 bp on 2026-09-05, so the 1 kb in their
 # methods text is an error and the description page's 100 bp is right. No change
 # needed to the page or the data.
+
+##############################################################################
+# 6. Three datasets added  (2026-12-06, refs #37914)
+##############################################################################
+# build_manifest.py reuses <build>/discovery.pkl unless run with --refresh, and the
+# Aug 28 manifest had been built from the Aug 24 walk, so datasets that gained a
+# hub.txt after that were never seen. A refreshed walk found three hg38 ones:
+#
+#   fetal-lung-atlas              131 (66 signal, 65 peak incl. the merged set)
+#                                 He et al. 2022 Cell
+#   putamen-asd (human)            20 signal   Yuan et al. 2025 bioRxiv
+#   neuron-activation-multiomics    9 signal   Liang et al. 2026 Science
+#                                 (its eQTL/caQTL/ASoC bigBeds go to the hub's
+#                                 annotation composite, not this track)
+#
+#   cd $HOME/cellBrowser/ucsc/allTracksHub
+#   CBHUB_OUT=/hive/data/inside/cells/all-tracks-hub-build \
+#   HUB_BASE_URL=https://cells-test.gi.ucsc.edu python3 build_manifest.py --refresh
+#   CBHUB_OUT=... HUB_BASE_URL=... python3 build_stanzas.py
+#   python3 $scriptDir/makeSingleCellSignalsPeaksRa.py --assembly hg38 \
+#       --stanzas $CBHUB_OUT/stanzas/hg38.trackDb.txt \
+#       --out $HOME/kent/src/hg/makeDb/trackDb/human/hg38/singleCellSignalsPeaks.ra
+#   python3 $scriptDir/copySingleCellSignalsPeaksFiles.py --assembly hg38
+#
+# Cell types: one decode table per dataset in
+# celltype-crosswalks/paper-decodes/xwalk_<dataset>.tsv, columns code,
+# canonical_cell_type, broad_class, tissue, life_stage, condition, note; the note
+# says whether each mapping is stated by the source or inferred.
+# build_celltype_crosswalks.py turns them into celltype-crosswalks/<dataset>.tsv
+# (registered in hub_config.json collection_celltype_colors) and 65 new
+# canonical -> class rows went into celltype-class.tsv. The fetal lung hub
+# shortLabels are cut at 17 characters; full names come from the hub's
+# atac_celltypes.json. Inferred names (DC1/DC2 = conventional DC1/DC2, meso =
+# mesothelial, cap = capillary endothelium, tip/stalk = epithelial progenitors,
+# aDC = activated DC, putamen Vasculature -> Endothelial) were checked against the
+# Cell Ontology (EBI OLS) and the He 2022 full text. Class conventions follow the
+# existing rows: mesothelial -> Epithelial, pre/pro-B -> Immune, committed OPC ->
+# Oligodendrocyte precursor.
+#
+# Facet values new to this track:
+#   Tissue      putamen; iPSC-derived neurons
+#   Life_stage  In vitro (neuron-activation)
+#   Condition   KCl 0 hr (unstimulated) / KCl 1 hr / KCl 6 hr (neuron-activation);
+#               "Autism,Neurotypical" (putamen)
+# The putamen tracks pool autistic and neurotypical donors per cell subtype, so
+# their Condition cell holds both values comma-separated. facetedComposite.js
+# splits cells on commas (parseCellIds) for filtering and counts, so each track
+# is listed under both. This is the first multi-value facet cell in the track.
+# build_stanzas.py condition_label() keeps the longLabel as "Autism and
+# neurotypical".
+#
+# Build fixes made at the same time (cellBrowser allTracksHub):
+#   - build_stanzas expand_acronym_from_label no longer reads '<X> - <assay
+#     phrase>' longLabels (e.g. 'AT1/AT2 - scATAC-seq signal') as an acronym
+#     expansion; it had given 251 new tracks the cell type "ScATAC-seq signal".
+#   - build_manifest resolves an orphan file's assembly from its sibling hub
+#     tracks before the dataset's cellbrowser.conf: brain-spatial-omics gained a
+#     human subdataset (ucscDb hg38) and 5 mouse histone bigWigs had moved to hg38.
+#     They are hub-only, so this track is unaffected.
+#   - opc-dev/fragments.bw added to exclude_track_paths (not in any hub).
+#
+# Checks: the existing 929 subtracks are unchanged apart from priority (labels,
+# colors, URLs, types identical; none removed); existing metadata rows unchanged;
+# mm10 .ra regenerated byte-identical (587). All 1089 bigDataUrls resolve.
+# The putamen bigWigs are large (~1.2 GB each, 24 GB for 20).
+
+##############################################################################
+# 7. Cell type keeps the study's own subtype name  (2026-12-08, refs #37914)
+##############################################################################
+# The Cell type column and longLabels now use the fine cell-type name instead of the
+# rolled-up one ("Interneuron" -> "LAMP5 interneuron", "Interneuron (CCK)",
+# "Smooth muscle (Colon)"); shortLabels, Cell class and colors are unchanged. 263 hg38
+# longLabels changed. Details in doc/mm10/singleCellSignalsPeaks.txt section 4e.

@@ -433,3 +433,68 @@ VPIA2	Unknown	187,187,187
 VPIA3	Unknown	187,187,187
 Zona fasciculata cortical	Epithelial	17,119,51
 Zona glomerulosa cortical	Epithelial	17,119,51
+Alveolar type 1/2 epithelial cell	Epithelial	17,119,51
+Adventitial fibroblast	Stromal	153,79,0
+Aerocyte capillary endothelial cell	Endothelial	136,204,238
+Airway smooth muscle cell	Mural	221,204,119
+Airway fibroblast	Stromal	153,79,0
+Alveolar fibroblast	Stromal	153,79,0
+Basal epithelial cell	Epithelial	17,119,51
+CD16+ NK cell	Immune	238,102,119
+CD4 T cell	Immune	238,102,119
+CD56bright NK cell	Immune	238,102,119
+CD5- mature B cell	Immune	238,102,119
+CD5+ mature B cell	Immune	238,102,119
+CD8 T cell	Immune	238,102,119
+CX3CR1+ macrophage	Immune	238,102,119
+Conventional dendritic cell 1	Immune	238,102,119
+Conventional dendritic cell 2	Immune	238,102,119
+Definitive erythrocyte	Erythroid	170,68,153
+Deuterosomal cell	Epithelial	17,119,51
+Early fibroblast	Stromal	153,79,0
+Early mesothelial cell	Epithelial	17,119,51
+Early tip/stalk/airway progenitor	Epithelial	17,119,51
+GHRL+ neuroendocrine cell	Epithelial	17,119,51
+Group 2 innate lymphoid cell	Immune	238,102,119
+ILC3/Th17 cell	Immune	238,102,119
+Innate lymphoid cell progenitor	Immune	238,102,119
+Immature B cell	Immune	238,102,119
+Intermediate fibroblast	Stromal	153,79,0
+Intermediate lymphatic endothelial cell	Endothelial	136,204,238
+Large pre-B cell	Immune	238,102,119
+Late airway progenitor	Epithelial	17,119,51
+Late capillary endothelial cell	Endothelial	136,204,238
+Late pre-B cell	Immune	238,102,119
+Late tip progenitor	Epithelial	17,119,51
+MUC16+ ciliated cell	Epithelial	17,119,51
+Mid airway progenitor	Epithelial	17,119,51
+Mid capillary endothelial cell	Endothelial	136,204,238
+Mid fibroblast	Stromal	153,79,0
+Mid/late mesothelial cell	Epithelial	17,119,51
+Mid stalk progenitor	Epithelial	17,119,51
+Mid tip progenitor	Epithelial	17,119,51
+Myelocyte-like cell	Immune	238,102,119
+Myofibroblast	Stromal	153,79,0
+Primitive erythrocyte	Erythroid	170,68,153
+Pro-B cell	Immune	238,102,119
+SCG3+ lymphatic endothelial cell	Endothelial	136,204,238
+SPP1+ macrophage	Immune	238,102,119
+Secretory 1/2 cell	Epithelial	17,119,51
+Small pre-B cell	Immune	238,102,119
+Squamous epithelial cell	Epithelial	17,119,51
+Regulatory T cell	Immune	238,102,119
+Activated dendritic cell	Immune	238,102,119
+Astrocyte (AQP4+)	Astrocyte	0,158,115
+Astrocyte (AQP4+ GFAP+)	Astrocyte	0,158,115
+D1 matrix medium spiny neuron	Medium spiny neuron	230,159,0
+D1 striosome medium spiny neuron	Medium spiny neuron	230,159,0
+D1/D2 hybrid medium spiny neuron	Medium spiny neuron	230,159,0
+D2 matrix medium spiny neuron	Medium spiny neuron	230,159,0
+D2 striosome medium spiny neuron	Medium spiny neuron	230,159,0
+D2 striosome/matrix hybrid medium spiny neuron	Medium spiny neuron	230,159,0
+Oligodendrocyte (OPALIN+)	Oligodendrocyte	204,121,167
+Oligodendrocyte (PLEKHG1+)	Oligodendrocyte	204,121,167
+Unassigned	Unknown	187,187,187
+Vasculature	Endothelial	136,204,238
+NEFM+ glutamatergic neuron	Excitatory neuron	0,114,178
+NEFM- glutamatergic neuron	Excitatory neuron	0,114,178
