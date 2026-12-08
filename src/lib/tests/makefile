@@ -12,7 +12,7 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest bbiZoomCapTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -46,6 +46,14 @@ hmacTest: hmacTest.o ${MYLIBS} mkdirs
 	${STRIP} ${BIN_DIR}/hmacTest${EXE}
 	${BIN_DIR}/hmacTest > output/hmacTest
 	diff expected/hmacTest output/hmacTest
+
+# Converting a label from UTF-8 for FreeType or PostScript text reads no byte past the
+# label and writes none past the buffer, also when it skips bytes that are not UTF-8.
+# refs #38872
+utf8LabelTest: utf8LabelTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/utf8LabelTest utf8LabelTest.o ${MYLIBS} ${L}
+	${BIN_DIR}/utf8LabelTest > output/utf8LabelTest
+	diff expected/utf8LabelTest output/utf8LabelTest
 
 htmlEncodeTest: htmlEncodeTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)
