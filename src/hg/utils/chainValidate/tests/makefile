@@ -5,7 +5,7 @@ chainValidate = ${DESTBINDIR}/chainValidate
 
 all:: test
 
-test:: goodTest badTest sizesTest bad2Test sizes2Test bad3Test sizes3Test \
+test:: goodTest badTest joinableTest sizesTest bad2Test sizes2Test bad3Test sizes3Test \
 	pipeTest bigGoodTest bigBadTest bigArgTest bigMinusTest bigMinusBadTest \
 	bigSizeTest
 
@@ -14,9 +14,14 @@ goodTest: mkout
 	${chainValidate} input/good.chain > output/$@.out
 	diff expected/$@.out output/$@.out
 
-# One chain for each problem, including chains that should be joined on each strand.
-# The exit status must be 1.
+# One chain for each problem, including chains that could be joined on each strand,
+# reported with -joinable.  The exit status must be 1.
 badTest: mkout
+	if ${chainValidate} -joinable input/bad.chain > output/$@.out; then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# The same file without -joinable: the chains that could be joined are not reported.
+joinableTest: mkout
 	if ${chainValidate} input/bad.chain > output/$@.out; then exit 1; fi
 	diff expected/$@.out output/$@.out
 
@@ -52,7 +57,8 @@ sizes3Test: mkout
 
 # A chain file read from a pipe must give the same problems as the file itself.
 pipeTest: mkout
-	if cat input/bad.chain | ${chainValidate} /dev/stdin > output/$@.out; then exit 1; fi
+	if cat input/bad.chain | ${chainValidate} -joinable /dev/stdin > output/$@.out; \
+	    then exit 1; fi
 	sed 's|/dev/stdin|input/bad.chain|' output/$@.out | diff expected/badTest.out -
 
 # The bigChain test files are made from the .txt files next to them:
@@ -73,9 +79,9 @@ bigGoodTest: mkout
 # the chain start, links with no chain, links on a chromosome with no chains, two chains
 # on one chromosome with the same ID, and a target size that differs from the file's
 # chromosome list.  Also overlapping links, a block sum mismatch, a duplicate ID on
-# another chromosome and two chains that should be one.
+# another chromosome and two chains that could be one (with -joinable).
 bigBadTest: mkout
-	if ${chainValidate} input/bad.bigChain.bb input/bad.bigLink.bb > output/$@.out; \
+	if ${chainValidate} -joinable input/bad.bigChain.bb input/bad.bigLink.bb > output/$@.out; \
 	    then exit 1; fi
 	diff expected/$@.out output/$@.out
 

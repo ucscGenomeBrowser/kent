@@ -70,6 +70,12 @@ void psMoveTo(struct psGfx *ps, double x, double y);
 void psTextAt(struct psGfx *ps, double x, double y, char *text);
 /* Output text in current font at given position. */
 
+size_t psUtf8ToWindows1252(char *text, unsigned char *buffer, size_t bufSize);
+/* Convert the UTF-8 string text to Windows-1252 in buffer, which holds bufSize bytes,
+ * and zero-terminate it.  A byte that is not valid UTF-8, or a character cut off at the
+ * end of text, becomes '?'.  The result is cut short if buffer is full.  Returns the
+ * number of bytes written, not counting the terminating zero. */
+
 void psTextBox(struct psGfx *ps, double x, double y, char *text);
 /* Fill a box the size of the text at the given position*/
 
