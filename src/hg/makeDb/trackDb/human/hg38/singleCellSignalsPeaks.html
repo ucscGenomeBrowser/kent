@@ -54,14 +54,13 @@ The subtracks come from these datasets:
   </li>
   <li>
     <b><a href="https://cells.ucsc.edu/?ds=brainvar+gene-activity" target="_blank">BrainVar</a></b>:
-    gene-activity signal from 10x Multiome of human prefrontal cortex across
-    119 donors, sampling the frontal cerebral wall prenatally and the
-    dorsolateral prefrontal cortex postnatally. Tracks are given separately for
+    gene-activity signal from 10x Multiome of human dorsolateral prefrontal
+    cortex from 115 donors, prenatal and postnatal. The study also has
+    whole-genome sequencing and bulk RNA-seq, for 231 donors aged 6
+    post-conception weeks to 92 years in all. Tracks are given separately for
     the prenatal and postnatal subsets; progenitors are present in the prenatal
-    subset only. 9 signal subtracks. The BrainVar cohort was described by
-    Werling et al. 2020, which paired whole-genome sequencing with bulk RNA-seq
-    of the same developmental window; the single-nucleus data shown here extend
-    that resource to single-cell resolution and were not part of that paper.
+    subset only. 9 signal subtracks (Rohani et al. 2026, preprint). The BrainVar
+    cohort was first described by Werling et al. 2020.
   </li>
   <li>
     <b><a href="https://cells.ucsc.edu/?ds=sea-ad-mtg+cohort" target="_blank">SEA-AD Brain ATAC</a></b>:
@@ -223,7 +222,7 @@ The table summarizes each dataset; see the linked publication for details.
   <tr>
     <td>BrainVar</td>
     <td>10x Multiome (single-nucleus ATAC-seq with snRNA-seq)</td>
-    <td>Nuclei from 119 postmortem donors processed with ArchR, which computed per-gene activity scores from local chromatin accessibility; cells were integrated with Harmony and annotated by label transfer from the paired snRNA-seq. Signal tracks are pseudobulk coverage built with the ArchR getGroupBW() function, one per broad cell type per developmental stage, using 100 bp tiles and at most 10,000 cells per group, normalized by ReadsInTSS.</td>
+    <td>Nuclei from 119 postmortem specimens (115 donors after quality control) processed with ArchR 1.0, which computed per-gene activity scores from local chromatin accessibility; cells were integrated with Harmony, and cell types were matched to the paired snRNA-seq annotations through the shared nuclei. Signal tracks are pseudobulk coverage built with the ArchR getGroupBW() function, one per broad cell type per developmental stage, using 100 bp tiles and at most 10,000 cells per group, normalized by ReadsInTSS.</td>
   </tr>
   <tr>
     <td>SEA-AD Brain ATAC</td>
@@ -380,6 +379,15 @@ susceptibility</a>.
 <em>Neuron</em>. 2022 Apr 6;110(7):1193-1210.e13.
 PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/35093191" target="_blank">35093191</a>; PMC: <a
 href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9810341/" target="_blank">PMC9810341</a>
+</p>
+
+<p>
+Rohani N, Kovner R, Liu Y, Garcia Guerra A, Markati T, Kim SW, Kim Y, Xu Q, Wigdor EM, Weiss J
+<em>et al</em>.
+<a href="https://www.biorxiv.org/content/10.64898/2026.11.15.766341v1" target="_blank">
+Brain disorder mechanisms and therapeutic targets identified from developmental, cell-specific
+gene regulation</a>.
+<em>bioRxiv</em>. 2026 Nov 17.
 </p>
 
 <p>

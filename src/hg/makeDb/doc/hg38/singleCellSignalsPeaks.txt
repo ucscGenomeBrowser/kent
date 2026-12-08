@@ -262,3 +262,10 @@
 # rolled-up one ("Interneuron" -> "LAMP5 interneuron", "Interneuron (CCK)",
 # "Smooth muscle (Colon)"); shortLabels, Cell class and colors are unchanged. 263 hg38
 # longLabels changed. Details in doc/mm10/singleCellSignalsPeaks.txt section 4e.
+#
+# BrainVar now has its own paper: Rohani et al. 2026, bioRxiv
+# 10.64898/2026.11.15.766341 (posted 2026-11-17), linked from the Cell Browser
+# brainvar desc.conf. The description page cites it for the BrainVar tracks and keeps
+# Werling et al. 2020 for the cohort. Counts follow the preprint's methods: 119
+# multiome specimens, 115 donors with multiome after QC, 231 donors in the study
+# overall (the page previously said 119 donors). hg38 page: 14 references.
