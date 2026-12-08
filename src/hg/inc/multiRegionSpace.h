@@ -177,12 +177,15 @@ struct dnaSeq *multiRegionSpaceDna(char *chainFile, char *sourceTwoBit,
 
 
 struct multiRegionSpan *multiRegionSpaceSourceRanges(char *chainFile, char *chrom,
-                                                     int start, int end);
+                                                     int start, int end, char *sourceDb);
 /* The source ranges a window of the synthetic sequence shows, in the order they are
  * laid out, with strand '-' for a range drawn reverse-complemented.  Neighbouring
  * pieces are merged only when they are contiguous on the source as well.  Reads the
- * chain only, so it works without a space installed, as in hgc.  Unlike the rest of
- * struct multiRegionSpan, each chrom here is a clone the caller owns.  refs #37788 */
+ * chain only, so it works without a space installed, as in hgc.  If sourceDb is not
+ * NULL, returns NULL unless every source sequence the window reaches is in sourceDb
+ * with the size the chain gives it;  do not pass a db that is in a space, where sizes
+ * are synthetic.  Unlike the rest of struct multiRegionSpan, each chrom here is a clone
+ * the caller owns.  refs #37788 */
 
 
 /* ---- Drawing in a space ---- */

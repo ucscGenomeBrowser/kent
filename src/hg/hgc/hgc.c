@@ -5871,7 +5871,9 @@ int start = (int)min((long)size, atol(range));
 int end = (int)min((long)size, atol(dash));
 if (start >= end)
     return NULL;
-rangeList = multiRegionSpaceSourceRanges(chainFile, chrom, start, end);
+/* Passing database makes it check that the chain describes this assembly:  a link from
+ * another tab, or an edited db=, can pair it with another. */
+rangeList = multiRegionSpaceSourceRanges(chainFile, chrom, start, end, database);
 return rangeList;
 }
 
@@ -24351,14 +24353,29 @@ if (startsWith("ct_blat", tdb->track) && !sameString(item,"PrintAllSequences"))
     }
 }
 
-static boolean bedHoldsClippedItem(struct bed *bed, char *chrom, char *name, int start,
+static struct bed *bestClippedItem(struct bed *bedList, char *chrom, char *name, int start,
                                    int end)
-/* Is this the item a multi-region view linked with only the part it shows?  Such a link
- * carries the clipped start and end, so the item is the one of that name that holds the
- * whole of start..end.  refs #37788 */
+/* The item a multi-region view linked with only the part it shows, or NULL.  Such a link
+ * carries the clipped start and end, so the item holds the whole of start..end, and has
+ * this name if name is not NULL.  An item clipped at one end only still matches at the
+ * other, so one that does wins over one that merely holds the range.  refs #37788 */
 {
-return sameString(chrom, bed->chrom) && (bed->name != NULL) && sameString(name, bed->name)
-    && (bed->chromStart <= start) && (bed->chromEnd >= end);
+struct bed *bed, *best = NULL;
+int bestScore = -1;
+for (bed = bedList; bed != NULL; bed = bed->next)
+    {
+    if (!sameString(chrom, bed->chrom) || (bed->chromStart > start) || (bed->chromEnd < end))
+        continue;
+    if ((name != NULL) && ((bed->name == NULL) || !sameString(name, bed->name)))
+        continue;
+    int score = (bed->chromStart == start) + (bed->chromEnd == end);
+    if (score > bestScore)
+        {
+        best = bed;
+        bestScore = score;
+        }
+    }
+return best;
 }
 
 void hgCustom(char *trackId, char *fileItem)
@@ -24508,19 +24525,29 @@ else
 	    bed = bedLoadN(row+rowOffset, ct->fieldCount);
 	    }
 	sqlFreeResult(&sr);
-	if ((bed == NULL) && (ct->fieldCount >= 4) && clippedLinkOk)
+	if ((bed == NULL) && clippedLinkOk)
 	    {
 	    /* A multi-region view links an item that runs out of a region with the part
-	     * that is shown, so fall back to the item of this name that holds it.
-	     * refs #37788 */
-	    where = sqlDyStringCreate("name = '%s' and chromStart <= %d and chromEnd >= %d",
-				      itemName, start, end);
+	     * that is shown, so fall back to the item that holds it.  refs #37788 */
+	    where = sqlDyStringCreate("chromStart <= %d and chromEnd >= %d", start, end);
+	    if (ct->fieldCount >= 4)
+		sqlDyStringPrintf(where, " and name = '%s'", itemName);
 	    sr = hRangeQuery(conn, ct->dbTableName, seqName, start, end,
 			     dyStringContents(where), &rowOffset);
 	    dyStringFree(&where);
-	    if ((row = sqlNextRow(sr)) != NULL)
-		bed = bedLoadN(row+rowOffset, ct->fieldCount);
+	    struct bed *candidates = NULL;
+	    while ((row = sqlNextRow(sr)) != NULL)
+		slAddHead(&candidates, bedLoadN(row+rowOffset, ct->fieldCount));
 	    sqlFreeResult(&sr);
+	    slReverse(&candidates);
+	    struct bed *best = bestClippedItem(candidates, seqName,
+					       (ct->fieldCount >= 4) ? itemName : NULL, start, end);
+	    if (best != NULL)
+		{
+		slRemoveEl(&candidates, best);
+		bed = best;
+		}
+	    bedFreeList(&candidates);
 	    }
 	hFreeConn(&conn);
 	}
@@ -24531,6 +24558,8 @@ else
 	    for (bed = ct->bedList; bed != NULL; bed = bed->next)
 		if (bed->chromStart == start && sameString(seqName, bed->chrom))
 		    break;
+	    if ((bed == NULL) && clippedLinkOk)
+		bed = bestClippedItem(ct->bedList, seqName, NULL, start, end);
 	    }
 	if (bed)
 	    printPos(bed->chrom, bed->chromStart, bed->chromEnd, NULL,
@@ -24549,12 +24578,7 @@ else
 		    if (bed->name == NULL || sameString(itemName, bed->name) )
 			break;
 	    if ((bed == NULL) && clippedLinkOk)
-		{
-		int end = cartInt(cart, "t");
-		for (bed = ct->bedList; bed != NULL; bed = bed->next)
-		    if (bedHoldsClippedItem(bed, seqName, itemName, start, end))
-			break;
-		}
+		bed = bestClippedItem(ct->bedList, seqName, itemName, start, end);
 	    }
 	}
     if (bed == NULL)

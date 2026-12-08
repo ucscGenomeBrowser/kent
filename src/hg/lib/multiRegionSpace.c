@@ -678,7 +678,7 @@ return seq;
 }
 
 struct multiRegionSpan *multiRegionSpaceSourceRanges(char *chainFile, char *chrom,
-                                                     int start, int end)
+                                                     int start, int end, char *sourceDb)
 /* The source ranges a window of the synthetic sequence shows.  See multiRegionSpace.h. */
 {
 if (start >= end)
@@ -687,15 +687,27 @@ struct chain *chainList = NULL;
 struct cBlock *block, *blockList = windowBlocks(chainFile, chrom, start, end, &chainList);
 struct multiRegionSpan *span = NULL, *spanList = NULL;
 int lastTEnd = -1;
+int filled = start;	/* as in multiRegionSpaceDna():  no synthetic base twice */
 for (block = blockList;  block != NULL;  block = block->next)
     {
-    int bStart = max(block->tStart, start);
+    int bStart = max(block->tStart, filled);
     int bEnd = min(block->tEnd, end);
     if (bStart >= bEnd)
         continue;
     int qStart = block->qStart + (bStart - block->tStart);
     int qEnd = qStart + (bEnd - bStart);
     struct chain *blockChain = block->data;
+    if (sourceDb != NULL)
+        {
+        /* A chain built over another assembly names sequences this one may also have,
+         * but not with the same sizes. */
+        struct chromInfo *ci = hGetChromInfo(sourceDb, blockChain->qName);
+        if ((ci == NULL) || (ci->size != blockChain->qSize))
+            {
+            slFreeList(&spanList);	/* leaves the chrom clones:  small, once a request */
+            break;
+            }
+        }
     char strand = (blockChain->qStrand == '-') ? '-' : '+';
     if (strand == '-')
         {
@@ -725,6 +737,9 @@ for (block = blockList;  block != NULL;  block = block->next)
         slAddHead(&spanList, span);
         }
     lastTEnd = bEnd;
+    filled = bEnd;
+    if (filled >= end)
+        break;
     }
 slReverse(&spanList);
 slFreeList(&blockList);
