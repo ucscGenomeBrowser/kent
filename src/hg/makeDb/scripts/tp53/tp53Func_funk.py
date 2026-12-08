@@ -30,9 +30,10 @@ LOF_THRESHOLD = 0.0
 HGVS_P_RE = re.compile(r'^p\.([A-Z])(\d+)([A-Z])$')
 HGVS_G_SNV_RE = re.compile(r'^NC_000017\.11:g\.(\d+)([ACGT])>([ACGT])$')
 
+# Hub palette (tp53FuncLib, VCEP QC item 10): red for LOF, blue for no LOF.
 CLASSES = {
-    'LOF':   ("180,0,0",    "LOF"),
-    'noLOF': ("200,200,200", "noLOF"),
+    'LOF':   (lib.COLOR_P_MODERATE, "LOF"),
+    'noLOF': (lib.COLOR_B_MODERATE, "noLOF"),
 }
 
 AUTOSQL = """table TP53FuncFunk

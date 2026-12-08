@@ -1,5 +1,5 @@
 ##############################################################################
-# TP53 VCEP Track Hub — build documentation
+# TP53 VCEP Track Hub: build documentation
 #
 # Redmine: #37399
 # CSpec:   GN009 v2.4.0 (released 2025-11-20)
@@ -12,6 +12,8 @@
 # tables uniformly use .6. We use .6 throughout. NM_000546.5 and .6 are
 # coding-identical so source files keyed on .5 (NCI TP53 DB R21, FLOSSIES)
 # can be reused without re-mapping.
+#
+# Counts below are from the 2026-12-08 rebuild (Claude lrnassar).
 ##############################################################################
 
 
@@ -22,25 +24,31 @@
 # Working directory:                 /hive/users/lrnassar/claude/RM37399/
 #     hub.txt, genomes.txt
 #     hg38/trackDb.txt, hg19/trackDb.txt
-#     tp53.html                     (shared description page)
-#     tp53_downloads/               (source XLSX/CSV from CSpec + papers)
-#     provisionalClass/             (NON-FINAL Provisional Classification — Tavtigian point-sum)
+#     tp53.html                     (master description page, the hub descriptionUrl)
+#     desc/                         (one description page per top-level track)
+#     tp53_downloads/               (source XLSX/CSV/VCF from CSpec, papers, gnomAD)
+#     provisionalClass/             (NON-FINAL Provisional Classification, Tavtigian point sum)
 #     flossies/                     (FLOSSIES BS2 evidence subtrack)
 #     bioinformaticDel/             (Single-aa in-frame del subtrack)
-#     clinDomains/                  (PM1 domains + hotspot codons)
-#     cancerHotspots/               (cancerhotspots.org PM1 subtrack)
-#     pvs1/                         (PVS1 Regions)
+#     clinDomains/                  (CSpec PVS1 domains, context only)
+#     cancerHotspots/               (PM1 track and the cancerhotspots.org snapshot)
+#     pvs1/                         (PVS1 Stop Zones)
 #     pvs1Splice/                   (PVS1 splice-site subtrack)
+#     pvs1Variants/                 (PVS1 Null Variants)
+#     pvs1ExonDel/                  (PVS1 Exon Deletions)
 #     afFrequencies/                (BA1/BS1/PM2_Supporting from gnomAD v4.1)
 #     bioinformatic/                (PP3/BP4 from VCEP Table S2)
 #     functionalAssays/prelim/      (VCEP preliminary PS3/BS3 from Table S3)
 #     functionalAssays/{kato,giacomelli,kawaguchi,funk}/  (per-paper subtracks)
-#     vcepCuratedVars/              (VCEP final from EvRepo)
+#     vcepCuratedVars/              (VCEP classifications: EvRepo + ClinVar expert-panel records)
+#     ps1pm5/                       (PS1/PM5 helper, built from vcepCuratedVars/)
 #     flossies_tp53.json            (FLOSSIES window.table_variants extract)
 #
 # Build scripts:                     ~/kent/src/hg/makeDb/scripts/tp53/
-#     tp53FuncLib.py                (shared: transcript info, AA->genomic, ASCII safety,
-#                                    per-paper raw-score loader)
+#     tp53FuncLib.py                (shared: transcript info and sequence, AA->genomic,
+#                                    ASCII safety, per-paper raw-score loader, code
+#                                    names, points and colors, Table S2 and
+#                                    cancerhotspots.org loaders, PM1 rule)
 #     tp53AFfrequencies.py
 #     tp53Flossies.py
 #     tp53Bioinformatic.py
@@ -49,17 +57,20 @@
 #     tp53ClinDomains.py
 #     tp53PVS1.py
 #     tp53PVS1Splice.py
+#     tp53PVS1Variants.py
+#     tp53PVS1ExonDel.py
 #     tp53FuncPrelim.py
 #     tp53Func_kato.py
 #     tp53Func_giacomelli.py
 #     tp53Func_kawaguchi.py
 #     tp53Func_funk.py
 #     tp53VCEPClinVar.py
+#     tp53PS1PM5.py
 #     tp53ProvisionalClass.py
+#     tp53DescPages.py              (per-track description pages, Phase C)
 #
-# Otto cron staging dir:             /hive/data/outside/otto/tp53/
-#     doUpdate.sh, checkTP53ClinVar.sh (mirrors InSiGHT pattern)
-#     log/                          (weekly run logs)
+# Otto job:                          not installed; to be set up from
+#                                    ~/kent/src/hg/utils/otto/tp53/ (Phase E)
 
 
 ##############################################################################
@@ -67,32 +78,68 @@
 ##############################################################################
 #
 # Most source files are checked into tp53_downloads/ and rebuilt from there.
-# Two sources are pulled live during build:
+# Sources outside tp53_downloads/:
 #
-#   - VCEP Curated Variants:  EvRepo REST API (variantInterpretations endpoint,
-#                             gene=TP53), pulled fresh each weekly otto run
-#                             with ClinVar VCV backfill for unlinked records.
-#   - cancerhotspots.org PM1: Live JSON pull each rebuild; cached snapshot
-#                             at cancerHotspots/cancerhotspots_single.json
-#                             as fallback if the API is down.
+#   - VCEP Curated Variants:  EvRepo API (classifications endpoint, gene=TP53), pulled
+#                             fresh each run and saved as vcepCuratedVars/evrepo_tp53.json;
+#                             p. changes and missing expert-panel records from UCSC's
+#                             ClinVar bigBed (/gbdb/{hg38,hg19}/bbi/clinvar/clinvarMain.bb,
+#                             kept current by the ClinVar otto job).
+#   - cancerhotspots.org PM1: snapshot of the cancerhotspots.org v2 single-residue
+#                             API at cancerHotspots/cancerhotspots_single.json,
+#                             retrieved 2026-04-21 (date kept in
+#                             cancerhotspots_single.date). Shared input of the PM1
+#                             and Provisional tracks. tp53CancerHotspots.py --refresh
+#                             compares it with the live API and replaces it (and the
+#                             date) only when the TP53 content changed; unchanged on
+#                             2026-12-08.
+#   - SpliceAI indels:        /gbdb/{hg38,hg19}/bbi/spliceAIindels.bb, Illumina's
+#                             precomputed indel scores, unmasked (Track 3b).
+#   - gnomAD v4.1 VCFs:       /hive/data/outside/gnomAD.4/v4.1/exomes/
+#                             gnomad.exomes.v4.1.sites.chr17.vcf.bgz and the genomes
+#                             equivalent, read only for the VEP HGVS names on
+#                             ENST00000269305 (Track 2a).
+#   - CSpec flowcharts:       rule sources, encoded in the scripts; CSpec "Files &
+#                             Images" attachments on the CSpec page above:
+#                               PVS1-Flowchart.pdf (PVS1 decision tree, Track 6)
+#                               Flowchart-for-application-of-PP3,-BP4,-and-BP7.pdf
+#                               (PP3/BP4 for single-aa in-frame deletions and
+#                               splicing PP3, Track 3b)
+#                             Copies as of 2026-12-08: tp53_downloads/PVS1-Flowchart.pdf
+#                             and tp53_downloads/PP3_BP4_BP7_flowchart.pdf
 #
-# CSpec supplementary tables (Tables S1, S2, S3) are downloaded to
-# tp53_downloads/ from the CSpec PDF supplementary file:
+# CSpec supplementary tables (Tables S1, S2, S3) and the single-aa BayesDel sheet
+# are CSpec "Files & Images" attachments, saved in tp53_downloads/ (the CSpec
+# file name, where different, in brackets; the copies are byte-identical):
 #
 #   bioinformatic_worksheet.xlsx     CSpec §PP3/BP4 (Table S2; 2,569 missense)
+#                                    [PP3-BP4-codes.xlsx]
 #   Functional-worksheet.xlsx        CSpec §PS3/BS3 (Table S3; 4,193 missense)
 #   splicing_worksheet.xlsx          CSpec §PVS1   (Table S1; 1,061 splice rows
 #                                                  → 120 canonical ±1/±2 SNVs)
+#                                    [PVS1-Splicing-Worksheet.xlsx]
 #   PVS1-Splicing-Worksheet_2026-11.xlsx  VCEP's updated Table S1, from Megan
 #                                    Frone 2026-11 (RM #37399 attachment). Used
 #                                    by tp53PVS1Splice.py in place of
 #                                    splicing_worksheet.xlsx. Only change:
 #                                    c.74+1G>C PVS1_Strong -> PVS1.
-#   single_aa_bayesdel.xlsx          VCEP single-aa deletion BayesDel (415 rows)
+#   single_aa_bayesdel.xlsx          VCEP single-aa deletion BayesDel scores
+#                                    (sheet VICTOR.ann.del, 421 rows)
+#                                    [TP53-single-amino-acid-deletions-BayesDel-scores-(1).xlsx]
+#
+# gnomAD v4.1 joint (exomes + genomes) sites, TP53 slice chr17:7668402-7687550
+# (Track 2a). /cluster/bin tabix lacks https, so bcftools reads the remote file;
+# it saves the remote index in the current directory.
+mkdir -p /data/tmp/tp53build_af/jointFetch
+cd /data/tmp/tp53build_af/jointFetch
+/cluster/bin/x86_64/bcftools view --no-version -r chr17:7668402-7687550 -Oz \
+  -o /hive/users/lrnassar/claude/RM37399/tp53_downloads/gnomad.joint.v4.1.sites.TP53.vcf.bgz \
+  https://storage.googleapis.com/gcp-public-data--gnomad/release/4.1/vcf/joint/gnomad.joint.v4.1.sites.chr17.vcf.bgz
+/cluster/bin/x86_64/tabix -p vcf /hive/users/lrnassar/claude/RM37399/tp53_downloads/gnomad.joint.v4.1.sites.TP53.vcf.bgz
 #
 # Per-paper functional source files (PMC + NCI):
 #
-#   kato_FunctionIshioka_r21.csv      NCI TP53 DB R21 — Kato 2003 + Kawaguchi
+#   kato_FunctionIshioka_r21.csv      NCI TP53 DB R21: Kato 2003 + Kawaguchi
 #                                     oligomerization (Oligomerisation_yeast col)
 #   giacomelli_ZScores_suppT3.xlsx    PMID:30224644 supplement (PMC PoW required)
 #   funk_suppT1_11.xlsx               PMID:39774325 supplement (PMC PoW required)
@@ -124,112 +171,258 @@
 # Phase B: Per-track build commands
 ##############################################################################
 #
-# All scripts accept --db (repeat for hg38, hg19) and --output-dir arguments.
+# All track scripts accept --db (repeat for hg38, hg19) and --output-dir arguments.
+# Shared code is in tp53FuncLib.py: code names (display_code: no suffix at the
+# CSpec default strength), points (code_points), the hub color palette (ColorBrewer
+# RdBu, readable with red-green color blindness; code_color, CLASS_COLORS), load_s2,
+# load_cancerhotspots, pm1_code_and_points, s3_reference_key/CODON72_NOTE,
+# translate/get_transcript_sequence.
 # IMPORTANT BUILD ORDER (data dependencies):
 #   1. Per-paper functional subtracks (Kato/Giacomelli/Kawaguchi/Funk) MUST
-#      run BEFORE tp53FuncPrelim.py — FuncPrelim reads their bed files to
+#      run BEFORE tp53FuncPrelim.py: FuncPrelim reads their bed files to
 #      enrich the combined mouseover with raw scores.
 #   2. tp53AFfrequencies.py and tp53Flossies.py MUST run BEFORE
-#      tp53ProvisionalClass.py — Provisional reads both bed files to apply
-#      AF (BA1/BS1/PM2_Supporting) and BS2 codes to its point sum.
-#   3. tp53CancerHotspots.py runs before tp53ProvisionalClass.py — Provisional
-#      reads cancerhotspots_single.json for PM1.
+#      tp53ProvisionalClass.py: Provisional reads TP53AF_{db}.bed,
+#      TP53AF_presentValues_{db}.tsv and TP53Flossies_{db}.bed to apply AF
+#      (BA1/BS1/PM2_Supporting) and BS2 codes to its point sum.
+#   3. tp53CancerHotspots.py --refresh, when used, runs before
+#      tp53ProvisionalClass.py: both read cancerhotspots_single.json for PM1.
+#   4. tp53VCEPClinVar.py MUST run BEFORE tp53PS1PM5.py, which reads
+#      vcepCuratedVars/tp53_vcep_clinvar_variants.tsv.
 
 # -----------------------------------------------------------------------------
 # Track 1: NON-FINAL Provisional Classification (NEW vs InSiGHT)
 # -----------------------------------------------------------------------------
 # Sums Tavtigian points from PM1 + PS3/BS3 + PP3/BP4 + AF (BA1/BS1/PM2_Sup) +
 # BS2 (FLOSSIES) per missense protein change. Applies SpliceAI >=0.2 ->
-# splicing PP3 rule; BA1 forces class=Benign. NOT a VCEP classification —
-# warning is in every mouseover. Depends on tp53AFfrequencies and tp53Flossies
-# having run first (reads the AF and FLOSSIES bedfiles).
+# splicing PP3 rule; BA1 forces class=Benign. NOT a ClinGen classification:
+# the warning is in every mouseover.
+# Rows: Table S3 protein changes (codon 72 re-keyed to P72X via
+# tp53FuncLib.s3_reference_key, S3 R72P dropped) plus Table S2 changes missing
+# from S3 (only P72R). PM1 from tp53FuncLib.pm1_code_and_points (same function
+# as the PM1 track). Table S3 codes are resolved per nucleotide change for the
+# 24 protein changes S3 lists once per nucleotide change; the 6 whose codes
+# differ get no protein-level PS3/BS3 and a "Functional" per-nt flag. AF from
+# the tp53AFfrequencies.py outputs (TP53AF_{db}.bed,
+# TP53AF_presentValues_{db}.tsv), BS2 from TP53Flossies_{db}.bed. CSpec -1
+# caveat applied (at least 2 benign codes and PM2_Supporting the only
+# pathogenic code -> Likely benign).
 cd /hive/users/lrnassar/claude/RM37399/provisionalClass
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53ProvisionalClass.py --db hg38 --db hg19
-# Output: TP53ProvisionalClass{Hg38,Hg19}.bb  (~4,200 items per assembly)
-# Class distribution: Benign 17, LB 1375, VUS 2498, LP 317, P 0
+# Output: TP53ProvisionalClass{Hg38,Hg19}.bb (bed9+16; extra indexes name, hgvsp,
+#   _cIndex1-3): 4,157 protein changes, 4,207 rows per assembly (split codons
+#   drawn twice)
+# Classes: Likely pathogenic 360, VUS 2,631, Likely benign 1,156 (48 via the -1
+#   caveat, which is skipped when a code in the sum is path-dependent: S106R), Benign 10;
+#   per-nt flags SpliceAI 9, gnomAD AF 6, Functional 6.
 # (Pathogenic unreachable without clinical-observation evidence.)
 
 # -----------------------------------------------------------------------------
-# Track 2: AF Evidence composite (BA1 / BS1 / PM2_Supporting + FLOSSIES BS2)
+# Track 2: Allele Frequencies container (BA1 / BS1 / PM2_Supporting + FLOSSIES BS2)
 # -----------------------------------------------------------------------------
-# 2a: gnomAD v4.1 exomes filtered to TP53, classified per CSpec §BA1/BS1/PM2.
-#     hg38 is native; hg19 via liftOver.
+# 2a: gnomAD v4.1 joint (exomes + genomes) TP53 slice (Phase A) over the
+#     NM_000546.6 transcript region, classified per CSpec BA1/BS1/PM2_Supporting
+#     with the non-founder groups (afr, amr, eas, nfe, sas). A joint FILTER of
+#     PASS uses the joint values, EXOMES_FILTERED the genomes values,
+#     GENOMES_FILTERED the exomes values; BOTH_FILTERED sites are skipped.
+#     PM2_Supporting also applies after the CSpec low-VAF recount (carriers with
+#     allele balance 0.35-0.65). hg38 is native; hg19 via liftOver.
 cd /hive/users/lrnassar/claude/RM37399/afFrequencies
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53AFfrequencies.py --db hg38 --db hg19
-# Output: TP53AF{Hg38,Hg19}.bb  (~2,200 items per assembly: BA1 72, BS1 21,
-#         PM2_Supporting 2,155 on hg38)
+# Output: TP53AF{Hg38,Hg19}.bb (bed9+16), plus TP53AF_present_{db}.txt and
+#   TP53AF_presentValues_{db}.tsv (every variant with a PASS record; the .tsv is
+#   read by tp53ProvisionalClass.py)
+# 11,423 joint VCF records in the transcript region: 132 failed gnomAD filters in
+#   both datasets and 4,993 have no carriers in a passing dataset; 6,298 variants
+#   kept. 4,990 items per assembly: BA1 344, BS1 171, PM2_Supporting 4,475 (16 of
+#   them from the low-VAF recount); 39 BA1/BS1 items carry the low allele-balance
+#   caution.
 
-# 2b: FLOSSIES BS2 evidence (healthy women >70 cohort, ~4,942 women)
+# 2b: FLOSSIES BS2 evidence (healthy women >70 cohort, ~4,942 women). BS2 by
+#     carrier count: 2-3 BS2_Supporting, 4-7 BS2_Moderate, 8+ BS2. FLOSSIES counts
+#     intron 1 as exonic for 12 exon-1 5'UTR names; the script recomputes them
+#     from the coordinates (c.-10825G>A is c.-71G>A).
 cd /hive/users/lrnassar/claude/RM37399/flossies
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53Flossies.py --db hg38 --db hg19
-# Output: TP53Flossies{Hg38,Hg19}.bb  (118 items per assembly; 28 BS2-applicable)
+# Output: TP53Flossies{Hg38,Hg19}.bb  (118 items per assembly: BS2 2, BS2_Moderate 4,
+#   BS2_Supporting 1, Observed 21 (missense, 1 carrier), Informational 90 (UTR,
+#   intronic, silent))
 
 # -----------------------------------------------------------------------------
-# Track 3: Bioinformatic Predictions composite (PP3 / BP4)
+# Track 3: In Silico Predictors container (PP3 / BP4); track IDs keep the
+# older tp53Bioinformatic* names
 # -----------------------------------------------------------------------------
 # 3a: Missense PP3/BP4 from VCEP Table S2 (Align-GVGD + BayesDel + SpliceAI).
 #     Splicing PP3 rule: SpliceAI >=0.2 flagged as splicing PP3 (overrides
 #     missense BP4 in the mouseover; filterable via splicePP3Flag = Yes).
+#     Colors and code names come from tp53FuncLib (display_code, code_color).
 cd /hive/users/lrnassar/claude/RM37399/bioinformatic
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53Bioinformatic.py --db hg38 --db hg19
 # Output: TP53Bioinformatic{Hg38,Hg19}.bb  (2,569 items per assembly;
 #   60 BP4 rows have splicing PP3 override flag.)
 
-# 3b: Single-amino-acid in-frame deletion PP3/BP4
-#     BayesDel-only thresholds (Align-GVGD not applicable to deletions).
-#     Source: VCEP-provided single_aa_bayesdel.xlsx (in tp53_downloads/).
+# 3b: Single amino acid in-frame deletion PP3/BP4 (CSpec GN009 v2.4, Supporting only)
+#     Source: the VCEP's single-aa BayesDel spreadsheet
+#     (tp53_downloads/single_aa_bayesdel.xlsx, sheet VICTOR.ann.del, 421 rows; the
+#     same file as the CSpec attachment, see Phase A).
+#     Kept: the 377 rows whose protein change deletes exactly one amino acid (from the
+#     NP_000537.3:p. ID, or the p. in Func_Detail for the 53 ClinVar-named rows). Two
+#     ClinVar rows that VICTOR names as a delins are kept because translating them shows
+#     the loss of one residue: c.324_326del (p.Phe109del) and c.495_497del (p.Ser166del).
+#     Dropped: 44 rows (34 deletions of more than one amino acid, 10 delins).
+#     Rule (CSpec text and the PP3/BP4/BP7 flowchart): PP3 if BayesDel >= 0.16; PP3 if
+#     BayesDel < 0.16 and SpliceAI >= 0.2 (splicePP3Flag Yes); BP4 if BayesDel < 0.16
+#     and SpliceAI < 0.2.
+#     SpliceAI: largest of the four delta scores for the exact deletion (VCF POS, REF,
+#     ALT) in /gbdb/{hg38,hg19}/bbi/spliceAIindels.bb (Illumina precomputed, unmasked).
+#     That file keeps scores >= 0.02, so a deletion that is not listed is below 0.02.
+#     Codes are computed on hg38 and used on hg19 (hg19 scores are only compared).
+#     Coordinates come from NM_000546.6 on each assembly; on hg19 they must reproduce
+#     the sheet's POS/REF/ALT. Codons 25, 187, 261, 307 and 367 are split across two
+#     exons: drawn as two blocks over the codon, no SpliceAI, PP3 if BayesDel >= 0.16,
+#     otherwise "Not assessed (splicing)".
 cd /hive/users/lrnassar/claude/RM37399/bioinformaticDel
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53BioinformaticDel.py --db hg38 --db hg19
-# Output: TP53BioinformaticDel{Hg38,Hg19}.bb  (415 items per assembly)
-# Distribution: PP3_Mod 254, BP4_Mod 123, BP4 15, PP3 7, No evidence 16
+# Output: TP53BioinformaticDel{Hg38,Hg19}.bb  (377 items per assembly, bed12+7,
+#   extra indexes on name and hgvsc)
+# Codes: PP3 230 (7 from SpliceAI alone), BP4 144, Not assessed (splicing) 3
 
 # -----------------------------------------------------------------------------
-# Track 4: VCEP Curated Variants (from ClinGen EvRepo)
+# Track 4: VCEP Curated Variants (ClinGen Evidence Repository + ClinVar)
 # -----------------------------------------------------------------------------
-# Source: ClinGen EvRepo REST API (variantInterpretations endpoint),
-# affiliation 50013 (TP53 VCEP). Records that come through without a
-# ClinVar var_id are backfilled by querying ClinVar esearch with the HGVSc
-# string (recovers protein-change annotation too). Auto-updated weekly via
-# otto cron (see Phase E).
+# Source: ClinGen Evidence Repository (EvRepo) API, all TP53 VCEP classifications with
+# their met and not-met codes:
+#   https://erepo.genome.network/evrepo/api/classifications?gene=TP53&matchLimit=2000&format=json
+# UCSC's ClinVar bigBed (/gbdb/{hg38,hg19}/bbi/clinvar/clinvarMain.bb, kept current by
+# the ClinVar otto job), TP53 records over NM_000546.6 +/- 10 kb, is used for:
+#   - the p. change of each coding variant, from the ClinVar title, matched on the
+#     ClinVar variation ID or the c. change (repeat and del/dup notation normalized,
+#     e.g. c.85_87AAC[1] = ClinVar c.85AAC[1]); EvRepo records without a variation ID
+#     get it the same way;
+#   - TP53 "reviewed by expert panel" records with no EvRepo match. They are added with
+#     their ClinVar classification and last-evaluated date, no evidence codes, and the
+#     note "Evidence codes not available in the ClinGen Evidence Repository"; their
+#     positions are those of the ClinVar bigBed on each assembly.
+# EvRepo items are placed with their NC_000017.11 / NC_000017.10 g. change.
+# EvRepo writes BP4 without a strength: BP4 becomes BP4_Moderate where VCEP Table S2
+# (tp53_downloads/bioinformatic_worksheet.xlsx) gives the same c. change BP4_Moderate.
+# Every coding SNV's reference base and p. change are checked against NM_000546.6 /
+# NP_000537.3; the script stops on any mismatch or a coding item without a p. change.
 cd /hive/users/lrnassar/claude/RM37399/vcepCuratedVars
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53VCEPClinVar.py -o .
-# Output: TP53VCEPCuratedVars{Hg38,Hg19}.bb  (182 items as of 2026-04-27;
-#   ClinVar has 184 expert-panel records but 2 are not yet publishing
-#   through to EvRepo; otto cron will pick them up when they propagate.)
+# Output: TP53VCEPCuratedVars{Hg38,Hg19}.bb (bed9+13; extra indexes name, hgvsp, pShort),
+#   TP53VCEPCuratedVars_{hg38,hg19}.bed, TP53VCEPCuratedVars.as,
+#   tp53_vcep_clinvar_variants.tsv (columns listed in TSV_COLUMNS in the script),
+#   evrepo_tp53.json (the EvRepo download used).
+# Item name = c. change; hgvsp = three-letter p., pShort = one-letter p. (empty for the
+#   11 intronic/UTR variants).
+# 2026-12-08: 191 items = 189 EvRepo + 2 ClinVar-only (c.215C>G p.Pro72Arg Benign,
+#   VCV000012351; c.1118del p.Lys373fs Uncertain significance, VCV001052297).
+#   Pathogenic 49, Likely pathogenic 28, Uncertain significance 35, Likely benign 53,
+#   Benign 26.
 
 # -----------------------------------------------------------------------------
-# Track 5: PM1 Evidence (composite)
+# Track 4b: PS1/PM5 helper (one item per residue, display only)
 # -----------------------------------------------------------------------------
-# 5a: Clinical Domains + hardcoded PM1_Moderate hotspot codons
-cd /hive/users/lrnassar/claude/RM37399/clinDomains
-python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53ClinDomains.py --db hg38 --db hg19
-# Output: TP53clinDomains{Hg38,Hg19}.bb  (20 items per assembly:
-#   7 domains + 6 hotspot codons, some split across exon boundaries)
+# Reads vcepCuratedVars/tp53_vcep_clinvar_variants.tsv, so run it after Track 4.
+# Missense = p.Xxx#Yyy with Yyy not Ter and not the wild type; the wild type is checked
+# against NP_000537.3. One item (bed12, the codon; two blocks for a split codon) per
+# residue with a VCEP P/LP missense change, colored by the strongest PM5 a new missense
+# change there could get. A P/LP change counts if its met codes, summed with
+# tp53FuncLib.code_points without any PM5 code, still reach >= 6 (BA1 = Benign); an LP
+# change also needs PS2, PS4 or PP1. PM5_Strong >= 2 counted P amino acid changes,
+# PM5 1, PM5_Supporting 1 counted LP; a counted change applies only if the new change's
+# Grantham score is >= its own. Codes the current CSpec does not use (PM6 in older
+# curations) are scored by their ACMG strength.
+# Grantham (1974) Table 2 is embedded in the script: copied from AAindex2 entry
+# GRAR740104 (https://www.genome.jp/ftp/db/community/aaindex/aaindex2) and compared with
+# the R package grantham 0.1.4 (github.com/patterninstitute/grantham,
+# data-raw/grantham_distance_matrix.csv): all 190 values agree.
+cd /hive/users/lrnassar/claude/RM37399/ps1pm5
+python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PS1PM5.py -o . \
+    --curated-tsv ../vcepCuratedVars/tp53_vcep_clinvar_variants.tsv
+# Output: TP53PS1PM5{Hg38,Hg19}.bb (bed12+8; extra index name), TP53PS1PM5_{hg38,hg19}.bed,
+#   TP53PS1PM5.as
+# 2026-12-08: 168 VCEP missense changes at 116 residues; 42 residues with a P/LP one:
+#   PM5_Strong 7, PM5 27, PM5_Supporting 6, no PM5 2.
 
-# 5b: cancerhotspots.org per-AA-change occurrences (hidden by default)
+# -----------------------------------------------------------------------------
+# Track 5: PM1 (top-level track tp53CancerHotspots; the PM1 Evidence container
+# was dropped 2026-12)
+# -----------------------------------------------------------------------------
+# One item per missense change that meets CSpec PM1: all 19 missense changes at
+# codons 175, 245, 248, 249, 273, 282 (PM1), plus every other cancerhotspots.org
+# missense change with >= 10 (PM1) or 2-9 (PM1_Supporting) somatic occurrences of
+# the same amino acid change. Codes come from tp53FuncLib.pm1_code_and_points(),
+# which the Provisional track also uses. c. changes come from Table S2; the script
+# checks that Table S2 lists exactly the single-nucleotide changes for each item.
 cd /hive/users/lrnassar/claude/RM37399/cancerHotspots
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53CancerHotspots.py --db hg38 --db hg19
-# Output: TP53CancerHotspots{Hg38,Hg19}.bb  (~351 items per assembly:
-#   PM1_Moderate 129, PM1_Supporting 222)
+# Add --refresh to compare the snapshot with the live API first.
+# Output: TP53CancerHotspots{Hg38,Hg19}.bb, 434 items per assembly:
+#   PM1 223 (114 at the six codons, 109 with >= 10 occurrences), PM1_Supporting 211;
+#   82 items need 2 or more nucleotide changes (no Table S2 c. change).
+#   Extra indexes: name (R175H), hgvsP (p.Arg175His), _cIndex1-3 (c. changes).
 
 # -----------------------------------------------------------------------------
-# Track 6: PVS1 Evidence (composite)
+# Track 6: PVS1 Evidence (container)
 # -----------------------------------------------------------------------------
-# 6a: PVS1 Regions (NMD / PVS1_Strong / PVS1_Moderate zones)
+# Sources: CSpec PVS1 text and the VCEP's PVS1 flowchart (CSpec attachment
+# PVS1-Flowchart.pdf, Phase A); the CSpec says to apply PVS1 with the flowchart.
+
+# 6a: PVS1 Stop Zones: initiation codon (p.Met1, PVS1) and the nonsense/
+#     frameshift zones by where the premature stop codon falls: p.2-350 PVS1,
+#     p.351-355 PVS1_Strong, p.356-393 (or past the natural stop) PVS1_Moderate.
 cd /hive/users/lrnassar/claude/RM37399/pvs1
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PVS1.py --db hg38 --db hg19
-# Output: TP53PVS1{Hg38,Hg19}.bb  (12 items per assembly)
+# Output: TP53PVS1{Hg38,Hg19}.bb  (4 items, 13 rows split at exon boundaries)
 
-# 6b: PVS1 Splice Sites from VCEP Table S1 (hidden by default)
+# 6b: PVS1 Splice Sites from the VCEP's updated Table S1 (2026-11): 120 canonical
+#     +/-1,2 SNVs. The strength (column P) and rationale (column Q) cells are merged over
+#     the rows of a position or of a whole splice site (e.g. P4:P9 covers c.-29+1 and
+#     c.-29+2); the script copies each merged value to every row it covers, so all 120
+#     calls come from the worksheet.
 cd /hive/users/lrnassar/claude/RM37399/pvs1Splice
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PVS1Splice.py --db hg38 --db hg19
-# Output: TP53PVS1Splice{Hg38,Hg19}.bb  (120 items per assembly)
+# Output: TP53PVS1Splice{Hg38,Hg19}.bb  (120 items: PVS1 40, PVS1 (RNA) 56,
+#   PVS1_Moderate 9, PVS1_Moderate (RNA) 3, PVS1_N/A 12)
+
+# 6c: PVS1 Null Variants: every nonsense and start-loss SNV and every 1-nt and 2-nt
+#     deletion and duplication of coding bases (c.1-c.1182) that changes the
+#     protein, with the flowchart's PVS1 strength: start loss PVS1, otherwise by
+#     where the new stop codon falls (zones as in 6a; read-through, with the new
+#     stop past the natural one or none, PVS1_Moderate). HGVS names follow the 3'
+#     rule; each assembly is built from its own copy of NM_000546.6 (no liftOver).
+cd /hive/users/lrnassar/claude/RM37399/pvs1Variants
+python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PVS1Variants.py --db hg38 --db hg19
+# Output: TP53PVS1Variants{Hg38,Hg19}.bb, 3,538 items each: 129 nonsense, 15 start loss,
+#   3,382 frameshift, 12 read-through (PVS1 3,103, PVS1_Strong 2, PVS1_Moderate 433).
+#   Left out: 16 exon-end G del/dup (HGVS c.X+1del/dup), 18 2-nt events spanning two
+#   exons, 4 with no protein change (c.1dup and c.1_2dup leave the ATG and the coding
+#   sequence intact; c.1182dup, c.1181_1182dup).
+
+# 6d: PVS1 Exon Deletions: one item per NM_000546.6 exon with the flowchart's call
+#     for deleting that exon alone. The script checks each call's premise on the
+#     transcript sequence (exon 1 non-coding; start codon in exon 2 and p.Met40 in
+#     exon 4; reading frame and NMD for exons 3-10; exon 11 under 10% of the protein)
+#     and stops on a mismatch.
+mkdir -p /hive/users/lrnassar/claude/RM37399/pvs1ExonDel
+cd /hive/users/lrnassar/claude/RM37399/pvs1ExonDel
+python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PVS1ExonDel.py --db hg38 --db hg19
+# Output: TP53PVS1ExonDel{Hg38,Hg19}.bb  (11 items: PVS1 9, PVS1_Moderate 1, PVS1_N/A 1)
+
+# 6e: CSpec Domains (moved here from PM1): the seven domains/motifs defined in the
+#     CSpec PVS1 section, context only, no points.
+cd /hive/users/lrnassar/claude/RM37399/clinDomains
+python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53ClinDomains.py --db hg38 --db hg19
+# Output: TP53clinDomains{Hg38,Hg19}.bb  (7 domains, 14 rows split at exon boundaries)
 
 # -----------------------------------------------------------------------------
-# Track 7: Functional Evidence (composite)
+# Track 7: Functional Evidence (container)
 # -----------------------------------------------------------------------------
 # Per-paper subtracks must build BEFORE FuncPrelim (which reads them for
-# raw-score mouseover enrichment).
+# raw-score mouseover enrichment). Per-paper colors follow the hub palette
+# (loss of function moderate red, partial loss light red, functional moderate blue).
 
 # 7a: Kato 2003 yeast transactivation (NCI TP53 Database R21)
 cd /hive/users/lrnassar/claude/RM37399/functionalAssays/kato
@@ -239,7 +432,9 @@ python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53Func_kato.py --db hg38 --db hg19
 # 7b: Giacomelli 2018 A549 Z-scores (PMC PoW once for source download)
 cd /hive/users/lrnassar/claude/RM37399/functionalAssays/giacomelli
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53Func_giacomelli.py --db hg38 --db hg19
-# Output: TP53FuncGiacomelli{Hg38,Hg19}.bb (~8,363 rows)
+# Output: TP53FuncGiacomelli{Hg38,Hg19}.bb (7,562 rows for 7,467 missense changes,
+#   split codons drawn twice; synonymous "B", stop "Z" and codon-394 stop-loss rows
+#   left out; Giacomelli 2018 Online Methods define B = synonymous, Z = stop)
 
 # 7c: Kawaguchi 2005 oligomerization (NCI TP53 DB R21, OD aa 323-356 only)
 cd /hive/users/lrnassar/claude/RM37399/functionalAssays/kawaguchi
@@ -251,14 +446,17 @@ cd /hive/users/lrnassar/claude/RM37399/functionalAssays/funk
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53Func_funk.py --db hg38 --db hg19
 # Output: TP53FuncFunk{Hg38,Hg19}.bb (~3,448 rows, exons 5-8)
 
-# 7e: Kotler 2018 — deferred. Mol Cell (Elsevier), no PMC copy. Kotler class
+# 7e: Kotler 2018: deferred. Mol Cell (Elsevier), no PMC copy. Kotler class
 # is still surfaced in VCEP Table S3 and shown in FuncPrelim mouseover.
 
 # 7f: VCEP Preliminary PS3/BS3 from Table S3 (combined; visible by default)
 #     Reads per-paper bed files for raw-score mouseover enrichment.
 cd /hive/users/lrnassar/claude/RM37399/functionalAssays/prelim
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53FuncPrelim.py --db hg38 --db hg19
-# Output: TP53FuncPrelim{Hg38,Hg19}.bb  (~4,244 items per assembly)
+# Output: TP53FuncPrelim{Hg38,Hg19}.bb  (4,243 rows per assembly from the 4,192
+#   Table S3 rows used, the 51 at split codons drawn twice; codon 72 R72A/H/L/S/T
+#   shown as P72A/H/L/S/T, S3 R72P dropped; the 24 protein changes S3 lists once
+#   per nucleotide change show that change in the mouseover)
 
 
 ##############################################################################
@@ -266,15 +464,16 @@ python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53FuncPrelim.py --db hg38 --db hg19
 ##############################################################################
 
 cd /hive/users/lrnassar/claude/RM37399
-# Order matters: AF + FLOSSIES + per-paper functional must build BEFORE
-# Provisional (which reads AF and FLOSSIES bed files) and BEFORE FuncPrelim
-# (which reads per-paper bed files for raw-score mouseover enrichment).
+# Order matters: AF + FLOSSIES must build BEFORE Provisional (which reads their
+# outputs), per-paper functional BEFORE FuncPrelim (raw-score mouseover
+# enrichment), and tp53VCEPClinVar BEFORE tp53PS1PM5 (reads the curated TSV).
 for script in tp53ClinDomains tp53CancerHotspots tp53PVS1 tp53PVS1Splice \
+              tp53PVS1Variants tp53PVS1ExonDel \
               tp53AFfrequencies tp53Flossies \
               tp53Bioinformatic tp53BioinformaticDel \
               tp53Func_kato tp53Func_giacomelli tp53Func_kawaguchi tp53Func_funk \
               tp53FuncPrelim \
-              tp53VCEPClinVar tp53ProvisionalClass; do
+              tp53VCEPClinVar tp53PS1PM5 tp53ProvisionalClass; do
     echo "=== $script ==="
     python3 ~/kent/src/hg/makeDb/scripts/tp53/${script}.py --db hg38 --db hg19 || break
 done
@@ -285,17 +484,35 @@ done
 ##############################################################################
 
 # All metadata files are in /hive/users/lrnassar/claude/RM37399/ and have
-# already been written. Key choices versus InSiGHT:
-#   - Composite tracks group related subtracks (AF Evidence, Bioinformatic,
-#     PM1 Evidence, PVS1 Evidence, Functional Evidence); default view shows
-#     one or two subtracks per composite.
+# already been written. Top-level tracks (hg38 and hg19 trackDb.txt, in
+# priority order):
+#   tp53ProvisionalClass        NON-FINAL Provisional Classification
+#   tp53AFEvidence              container "Allele Frequencies": tp53AF, tp53Flossies
+#   tp53BioinformaticEvidence   container "In Silico Predictors": tp53Bioinformatic,
+#                               tp53BioinformaticDel
+#   tp53VCEPCuratedVars         VCEP Curated Variants
+#   tp53PS1PM5                  PS1/PM5 Helper
+#   tp53CancerHotspots          PM1 (the PM1 Evidence container is gone)
+#   tp53PVS1Evidence            container: tp53PVS1, tp53PVS1Splice, tp53PVS1Variants,
+#                               tp53PVS1ExonDel, tp53ClinDomains
+#   tp53FuncEvidence            container: tp53FuncPrelim, tp53FuncKato,
+#                               tp53FuncGiacomelli, tp53FuncKawaguchi, tp53FuncFunk
+# Key choices versus InSiGHT:
 #   - filterValues is enabled on every ACMG-code field to let users filter
-#     by strength (e.g., "show only PS3_Strong").
-#   - Every mouseover leads with "Preliminary — VCEP Table SX" OR "Final —
-#     VCEP ClinVar submission" to prevent confusion.
+#     by strength (e.g., "show only PS3").
+#   - Mouseovers of the Table S2/S3 tracks mark their codes as preliminary;
+#     VCEP Curated Variants mouseovers give the classification, its date and
+#     its source (EvRepo or ClinVar).
 #   - The NON-FINAL Provisional Classification track is priority 1 (topmost)
 #     so clinicians see the one-row answer first; every mouseover carries the
-#     red "NOT a VCEP classification" warning header.
+#     red "NOT a ClinGen classification" warning header.
+#
+# Description pages: tp53.html is the master (the hub descriptionUrl). Each
+# top-level track's sections are wrapped in BEGIN/END TRACK markers. After any
+# edit of tp53.html run:
+python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53DescPages.py
+# It writes desc/<trackId>.html, one page per top-level track; each top-level
+# stanza has html ../desc/<trackId>.
 
 
 ##############################################################################
@@ -312,6 +529,7 @@ hubCheck https://hgwdev-lrnassar.gi.ucsc.edu/~lrnassar/track_hubs/tp53Hub/hub.tx
 cd /hive/users/lrnassar/claude/RM37399
 for track in clinDomains/TP53clinDomains cancerHotspots/TP53CancerHotspots \
              pvs1/TP53PVS1 pvs1Splice/TP53PVS1Splice \
+             pvs1Variants/TP53PVS1Variants pvs1ExonDel/TP53PVS1ExonDel \
              afFrequencies/TP53AF flossies/TP53Flossies \
              bioinformatic/TP53Bioinformatic bioinformaticDel/TP53BioinformaticDel \
              functionalAssays/prelim/TP53FuncPrelim \
@@ -319,7 +537,8 @@ for track in clinDomains/TP53clinDomains cancerHotspots/TP53CancerHotspots \
              functionalAssays/giacomelli/TP53FuncGiacomelli \
              functionalAssays/kawaguchi/TP53FuncKawaguchi \
              functionalAssays/funk/TP53FuncFunk \
-             vcepCuratedVars/TP53VCEPCuratedVars provisionalClass/TP53ProvisionalClass; do
+             vcepCuratedVars/TP53VCEPCuratedVars ps1pm5/TP53PS1PM5 \
+             provisionalClass/TP53ProvisionalClass; do
     base=$(basename "$track")
     h38=$(bigBedInfo "${track}Hg38.bb" | awk '/itemCount/ {print $2}')
     h19=$(bigBedInfo "${track}Hg19.bb" | awk '/itemCount/ {print $2}')
@@ -329,18 +548,26 @@ done
 # ASCII safety: UCSC hgTracks renders mouseovers through a pipeline that
 # does not always preserve raw UTF-8 (em-dashes show up as 'â€"' mojibake).
 # All mouseovers must use HTML numeric entities (&#8212; etc.). Verify:
-for bb in /hive/users/lrnassar/claude/RM37399/{flossies,bioinformaticDel,provisionalClass,bioinformatic,functionalAssays/prelim,vcepCuratedVars}/*.bb; do
+hub=/hive/users/lrnassar/claude/RM37399
+for bb in $hub/{provisionalClass,afFrequencies,flossies,bioinformatic,bioinformaticDel}/*.bb \
+          $hub/{vcepCuratedVars,ps1pm5,cancerHotspots,pvs1,pvs1Splice,pvs1Variants}/*.bb \
+          $hub/{pvs1ExonDel,clinDomains,functionalAssays/*}/*.bb; do
     bigBedToBed "$bb" stdout 2>/dev/null | grep -qP '[^\x00-\x7f]' && echo "FAIL $bb"
 done
 
 # Spot-check known variants on hg38:
-#   R175H: chr17:7675087-7675088 (single-base variant)  - LP via PM1+PS3+PP3+PM2_Sup
+#   R175H: chr17:7675087-7675088 (single-base variant)  - LP via PM1+PS3+PP3+PM2_Sup (8 pts)
 #   R248Q: chr17:7674219-7674220
 #   R273H: chr17:7673801-7673802
 #   R282W: chr17:7673775-7673776  (NOT in VCEP Curated; visible in Provisional/FuncPrelim)
-#   S106R c.318C>G: chr17:7676005  - VUS via splicing PP3 override (SpliceAI 1.00)
-#   G374R: BS2 from FLOSSIES → Benign (-10 pts)
-#   P72R / R72H: codon 72 R72 haplotype caveat in mouseover
+#   S106R c.318C>G: chr17:7676050-7676051  - Provisional Likely benign (-1 caveat) with
+#     the SpliceAI per-nt flag (c.318C>G SpliceAI 1.00, the other S106R changes < 0.2);
+#     VCEP Curated: Pathogenic
+#   N235S: BS2_Moderate from FLOSSIES (4 carriers) -> Benign (-8 pts)
+#   G374R: one FLOSSIES carrier (Observed, no BS2) -> Likely benign (-6 pts)
+#   P72H: Table S3's R72H row, shown as P72H (BS3) with the codon 72 note
+#   P72R c.215C>G: Provisional Benign (BA1); VCEP Curated from a ClinVar
+#     expert-panel record (Benign, no EvRepo codes)
 
 # After a build, generate an audit report alongside the data:
 #   /hive/users/lrnassar/claude/RM37399/audit_report_YYYY-MM-DD.md
@@ -349,44 +576,25 @@ done
 
 
 ##############################################################################
-# Phase E: Otto cron (weekly EvRepo update)
+# Phase E: Otto job (weekly EvRepo + ClinVar update of Tracks 4 and 4b)
 ##############################################################################
 
-# Otto directory structure:
-mkdir -p /hive/data/outside/otto/tp53/log
-
-# doUpdate.sh (invoked by crontab):
-cat > /hive/data/outside/otto/tp53/doUpdate.sh <<'EOF'
-#!/bin/bash
-set -o errexit -o pipefail
-umask 002
-export PATH=/cluster/bin/x86_64:$PATH
-cd /hive/data/outside/otto/tp53
-./checkTP53ClinVar.sh 2>&1 | tee -a log/tp53.$(date +%F).log
-EOF
-chmod +x /hive/data/outside/otto/tp53/doUpdate.sh
-
-# checkTP53ClinVar.sh: fetch fresh EvRepo data, build into dated directory,
-# item-count validation with 10% tolerance, atomic swap, silent on no-change.
-# Mirrors InSiGHT's /hive/data/outside/otto/insight/checkInsightClinVar.sh
-# exactly, with paths and script names substituted (tp53VCEPClinVar.py
-# replaces insightClinVar.py).
-
-# Crontab entry (add to ~/kent/src/hg/utils/otto/otto.crontab):
-#   # TP53 VCEP EvRepo curated variants weekly update
-#   15 03 * * 2 umask 002; /hive/data/outside/otto/tp53/doUpdate.sh
-# (Offset 5 min from InSiGHT to avoid simultaneous NCBI hammering.)
-
-# Activation: ssh otto@hgwdev; crontab ~lrnassar/kent/src/hg/utils/otto/otto.crontab
+# Installed: (pending)
+# The weekly job is to be set up from the kent tree (~/kent/src/hg/utils/otto/tp53/).
+# It will run, in this order ($SCRIPTS holds both scripts and tp53FuncLib.py):
+#   python3 $SCRIPTS/tp53VCEPClinVar.py --output-dir $BUILDDIR
+#   python3 $SCRIPTS/tp53PS1PM5.py --curated-tsv $BUILDDIR/tp53_vcep_clinvar_variants.tsv \
+#       --output-dir $BUILDDIR/ps1pm5
+# and copy the outputs into vcepCuratedVars/ and ps1pm5/ when
+# tp53_vcep_clinvar_variants.tsv differs from the installed copy.
 
 
 ##############################################################################
 # Phase F: hgdownload deployment (after Megan signs off)
 ##############################################################################
 
-# Symlink the working dir into the public hgdownload tree:
-sudo ln -s /hive/users/lrnassar/claude/RM37399 \
-           /usr/local/apache/htdocs-hgdownload/hubs/tp53
+# The working dir is to be linked into the public hgdownload tree as
+# /usr/local/apache/htdocs-hgdownload/hubs/tp53.
 
 # Public URL (post-deploy):
 #   https://hgdownload.soe.ucsc.edu/hubs/tp53/hub.txt
@@ -400,7 +608,7 @@ sudo ln -s /hive/users/lrnassar/claude/RM37399 \
 
 # Create RTS sessions on dev:
 #   https://hgwdev.gi.ucsc.edu/cgi-bin/hgSession
-# Save a session for hg38 and another for hg19 with all 7 logical tracks
+# Save a session for hg38 and another for hg19 with all 8 top-level tracks
 # visible and the hub loaded. Add to the RTS menu alongside InSiGHT.
 
 # NOTE: Provisional Classification is currently labeled "NON-FINAL" per Megan's
@@ -423,11 +631,7 @@ sudo ln -s /hive/users/lrnassar/claude/RM37399 \
 # Open items
 ##############################################################################
 #
-# - Awaiting Megan's response to v3 update email (sent 2026-04-27): NON-FINAL
-#   label, AF + BS2 inclusion in Provisional sum, splicing PP3 rule, single-aa
-#   in-frame del subtrack, FLOSSIES BS2 track, per-paper raw scores in
-#   FuncPrelim mouseover.
-# - Activate otto cron (manual step on hgwdev as the otto user).
+# - Reply to the VCEP QC email of 2026-12-04 (Megan Frone, 11 points) with the
+#   changes built 2026-12-08.
+# - Set up the weekly otto job from ~/kent/src/hg/utils/otto/tp53/ (Phase E).
 # - Deploy to hgdownload + create hg38/hg19 RTS sessions after sign-off.
-# - 2 EvRepo non-publishing variants (Stanford team working on it) — otto
-#   cron will pick them up automatically when they propagate.

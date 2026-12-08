@@ -112,6 +112,11 @@ MAILTO=lrnassar@ucsc.edu,otto-group@ucsc.edu
 MAILTO=lrnassar@ucsc.edu,otto-group@ucsc.edu
 23 05 * * 4 umask 002; /hive/data/outside/otto/mavemd/mavemdOtto.py
 
+# TP53 VCEP hub (RM #37399): curated variants and the PS1/PM5 helper - weekly, silent
+# unless the Evidence Repository or ClinVar changed a TP53 VCEP classification, or the
+# run failed. Placed here to share the MAILTO line above.
+08 06 * * 4 umask 002; /hive/data/outside/otto/tp53/doUpdate.sh
+
 # VCEP hub spec version notifier (RM #37795) - monthly, silent unless one of our
 # VCEP hub description pages is behind the ClinGen CSpec registry
 MAILTO=otto-group@ucsc.edu

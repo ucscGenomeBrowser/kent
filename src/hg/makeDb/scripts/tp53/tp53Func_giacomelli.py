@@ -5,7 +5,8 @@ A549 saturation mutagenesis Z-scores.
 
 Source: Giacomelli 2018 Supp Table 3 (Z-scores) &#8212; `giacomelli_ZScores_suppT3.xlsx`,
 PMID 30224644. The VCEP uses the A549_p53NULL_Etoposide_Z-score column with
-threshold <= -0.21 = LOF (loss-of-function).
+threshold <= -0.21 = LOF (loss-of-function). Missense changes only: the table's
+synonymous ("B") and stop codon ("Z") rows are left out.
 
 bigBed 9+6; hidden by default under the Functional Evidence composite.
 """
@@ -13,6 +14,7 @@ bigBed 9+6; hidden by default under the Functional Evidence composite.
 import argparse
 import os
 import sys
+from collections import Counter
 
 import openpyxl
 
@@ -24,10 +26,25 @@ DEFAULT_SRC = "/hive/users/lrnassar/claude/RM37399/tp53_downloads/giacomelli_ZSc
 
 LOF_THRESHOLD = -0.21
 
+# Hub palette (tp53FuncLib, VCEP QC item 10): red for LOF, blue for no LOF.
 CLASSES = {
-    'LOF':   ("180,0,0",    "LOF"),         # dark red
-    'noLOF': ("200,200,200", "noLOF"),     # gray
+    'LOF':   (lib.COLOR_P_MODERATE, "LOF"),
+    'noLOF': (lib.COLOR_B_MODERATE, "noLOF"),
 }
+
+# Supp. Table 3 also lists the screen's control alleles under two extra letters. Online
+# Methods, "TP53-MITE library screen data analysis": "In the attached data files,
+# synonymous variants are represented by the amino acid letter "B" and stop codons are
+# represented by the letter "Z"." AA_wt "Z" is codon 394, the stop codon itself (Z394A
+# etc. are stop-loss changes). The VCEP's Z-score threshold and Table S3 cover missense
+# changes only, so this subtrack shows missense changes only; the other rows are counted
+# and left out.
+NON_MISSENSE_ALT = {'B': 'synonymous', 'Z': 'nonsense'}
+
+# Giacomelli's codon 72 is Arg72, while NP_000537.3 has Pro72 (VCEP QC item 8).
+CODON72_NOTE = (
+    "Giacomelli names codon 72 changes from Arg72: R72H is the same protein as P72H "
+    "on the reference, and R72P is the reference Pro72 protein.")
 
 AUTOSQL = """table TP53FuncGiacomelli
 "TP53 Giacomelli et al. 2018 A549 p53-NULL etoposide Z-scores (saturation mutagenesis)"
@@ -67,10 +84,20 @@ def classify(z):
     return 'LOF' if z <= LOF_THRESHOLD else 'noLOF'
 
 
-def mouseover(name, codon, cls, z_etop, z_nutlin_wt, z_nutlin_null):
+def mouseover(name, codon, alt, cls, z_etop, z_nutlin_wt, z_nutlin_null):
+    variant = "p.{} (NP_000537.3, codon {})".format(name, codon)
+    note = ""
+    if codon == 72:
+        # Giacomelli's R72X is not a valid name on NP_000537.3 (Pro72)
+        if alt == 'P':
+            ref_change = "no change from NP_000537.3, which has Pro72"
+        else:
+            ref_change = "{} on NP_000537.3".format(lib.protein_change_three('P', 72, alt))
+        variant = "{} as named by Giacomelli ({})".format(name, ref_change)
+        note = "<br><b>Codon 72:</b> " + CODON72_NOTE
     return (
         "<b>Giacomelli 2018 A549 saturation mutagenesis (Z-scores)</b>"
-        "<br><b>Variant:</b> p.{name} (NP_000537.3, codon {codon})"
+        "<br><b>Variant:</b> {variant}"
         "<br><b>Class:</b> {cls} (VCEP threshold: Etoposide Z &le; &minus;0.21)"
         "<br><b>Etoposide Z-score:</b> {z_etop}"
         "<br><b>p53-WT Nutlin-3 Z:</b> {z_nw}"
@@ -78,16 +105,19 @@ def mouseover(name, codon, cls, z_etop, z_nutlin_wt, z_nutlin_null):
         "<br><b>Source:</b> "
         "<a href=\"https://pubmed.ncbi.nlm.nih.gov/30224644/\" target=\"_blank\">Giacomelli et al. 2018 (PMID:30224644)</a>, "
         "Supp Table 3"
-    ).format(name=name, codon=codon, cls=cls,
+        "{note}"
+    ).format(variant=variant, cls=cls, note=note,
              z_etop="{:.3f}".format(z_etop) if z_etop is not None else "N/A",
              z_nw="{:.3f}".format(z_nutlin_wt) if z_nutlin_wt is not None else "N/A",
              z_nn="{:.3f}".format(z_nutlin_null) if z_nutlin_null is not None else "N/A")
 
 
 def load_variants(src_xlsx):
+    """Return (missense variants, Counter of the other rows left out, by reason)."""
     wb = openpyxl.load_workbook(src_xlsx, data_only=True)
     ws = wb.active
     out = []
+    skipped = Counter()
     for row in ws.iter_rows(min_row=3, values_only=True):
         allele = row[0]
         wt_aa = row[1]
@@ -101,11 +131,18 @@ def load_variants(src_xlsx):
             codon = int(pos)
         except (ValueError, TypeError):
             continue
+        if alt_aa in NON_MISSENSE_ALT:
+            skipped[NON_MISSENSE_ALT[alt_aa]] += 1
+            continue
+        if wt_aa == 'Z':
+            skipped['stop-loss (codon 394)'] += 1
+            continue
         z_etop = safe_float(row[6])  # A549_p53NULL_Etoposide_Z-score
         z_nutlin_wt = safe_float(row[4])
         z_nutlin_null = safe_float(row[5])
         cls = classify(z_etop)
         if cls is None:
+            skipped['no etoposide Z-score'] += 1
             continue
         out.append({
             'wt': wt_aa,
@@ -117,7 +154,7 @@ def load_variants(src_xlsx):
             'z_nutlin_null': z_nutlin_null,
             'class': cls,
         })
-    return out
+    return out, skipped
 
 
 def generate_bed(variants, tx):
@@ -128,7 +165,7 @@ def generate_bed(variants, tx):
         segs = lib.aa_codon_genomic(v['codon'], tx)
         if not segs:
             continue
-        mo = mouseover(v['name'], v['codon'], label,
+        mo = mouseover(v['name'], v['codon'], v['alt'], label,
                        v['z_etop'], v['z_nutlin_wt'], v['z_nutlin_null'])
         for g_start, g_end, _ex in segs:
             lines.append("\t".join([
@@ -150,9 +187,9 @@ def build(db, outdir, src_xlsx):
     print("=== {} ===".format(db))
     os.makedirs(outdir, exist_ok=True)
     tx = lib.get_transcript_info(db)
-    variants = load_variants(src_xlsx)
-    print("  {} Giacomelli variants parsed".format(len(variants)))
-    from collections import Counter
+    variants, skipped = load_variants(src_xlsx)
+    print("  {} Giacomelli missense variants parsed".format(len(variants)))
+    print("  left out (not missense, or no Z-score): {}".format(dict(skipped)))
     print("  LOF/noLOF: {}".format(Counter(v['class'] for v in variants)))
     bed_lines = generate_bed(variants, tx)
     print("  {} BED rows".format(len(bed_lines)))

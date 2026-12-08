@@ -224,6 +224,10 @@ OTTO = {
             "updates a hub rather than a trackDb track: insightClinVar and "
             "pms2clParalogVars, on hg19 and hg38",
             ["hg19","hg38"]),
+ "tp53":("TP53 VCEP hub","hub",
+         "updates a hub rather than a trackDb track: tp53VCEPCuratedVars and "
+         "tp53PS1PM5, on hg19 and hg38",
+         ["hg19","hg38"]),
  "malacards":("MalaCards","table",
               "loads the hg38 malacards table; no track shows it, but the gene "
               "details page uses it for the MalaCards disease links",
