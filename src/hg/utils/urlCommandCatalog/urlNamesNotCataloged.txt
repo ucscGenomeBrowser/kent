@@ -163,6 +163,7 @@ hgLogin_password2                  # hg/hgLogin/hgLogin.c
 hgLogin_sendMailContain            # hg/hgLogin/hgLogin.c
 hgLogin_sendMailTo                 # hg/hgLogin/hgLogin.c
 hgLogin_userName                   # hg/hgLogin/hgLogin.c
+hgS_cartFingerprint                # hg/lib/cart.c
 hgS_delete_                        # hg/hgSession/hgSession.c
 hgS_do                             # hg/hgSession/hgSession.c
 hgS_doDownload_                    # hg/hgSession/hgSession.c
@@ -175,7 +176,6 @@ hgS_oldSessionName                 # hg/hgSession/hgSession.c
 hgS_otherUserSessionLabel          # hg/hgTracks/hgTracks.c
 hgS_prevViewOf                     # hg/lib/cart.c
 hgS_saveLocalBackupFileName        # hg/hgSession/backup.c
-hgS_sessionViewMark                # hg/lib/cart.c
 hgS_share_                         # hg/hgSession/hgSession.c
 hgS_showDownload_                  # hg/hgSession/hgSession.c
 hgSeq.casing                       # hg/cgilib/hgSeq.c
