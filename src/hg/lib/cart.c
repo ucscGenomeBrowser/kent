@@ -2619,23 +2619,60 @@ cgiDecode(val, val, strlen(val));
 return val;
 }
 
-static char *cartPositionLocus(char *db, char *position)
+static struct sqlConnection *locusNameConn(struct hash *dbConns, char *db)
+/* Return a connection to db if it has a locusName table, else NULL.  Most copies on the list
+ * are of the same assembly, so each db is checked and connected to only once: dbConns keeps
+ * the connection, or NULL, per db.  Free them with locusNameConnsFree. */
+{
+struct hashEl *hel = hashLookup(dbConns, db);
+if (hel != NULL)
+    return hel->val;
+struct sqlConnection *conn = NULL;
+if (!trackHubDatabase(db) && sqlDatabaseExists(db))
+    {
+    conn = hAllocConn(db);
+    if (!sqlTableExists(conn, "locusName"))
+        hFreeConn(&conn);
+    }
+hashAdd(dbConns, db, conn);
+return conn;
+}
+
+static void locusNameConnsFree(struct hash **pDbConns)
+/* Give back the connections of locusNameConn and free the hash. */
+{
+struct hashEl *el, *list = hashElListHash(*pDbConns);
+for (el = list; el != NULL; el = el->next)
+    {
+    struct sqlConnection *conn = el->val;
+    hFreeConn(&conn);
+    }
+hashElFreeList(&list);
+hashFree(pDbConns);
+}
+
+static char *cartPositionLocus(struct hash *dbConns, char *db, char *position)
 /* Return the gene or locus at position in db, from the locusName table, as shown on the Sessions
  * page ("intron STON2"), or NULL if there is none or the region is too large to name its genes.
  * Free the result. */
 {
-if (isEmpty(db) || isEmpty(position) || trackHubDatabase(db) || !sqlDatabaseExists(db))
+if (isEmpty(db) || isEmpty(position))
+    return NULL;
+struct sqlConnection *conn = locusNameConn(dbConns, db);
+if (conn == NULL)
     return NULL;
 char *chrom = NULL;
 int start = 0, end = 0;
-if (!hgParseChromRange(NULL, position, &chrom, &start, &end) || end - start > 10000000)
+char *locus = NULL;
+if (hgParseChromRange(NULL, position, &chrom, &start, &end) && end - start <= 10000000)
     {
-    freeMem(chrom);
-    return NULL;
+    // hLocusName without its table check: locusNameConn did that once for the db
+    struct sqlResult *sr = hRangeQuery(conn, "locusName", chrom, start, end, NULL, 0);
+    char **row = sqlNextRow(sr);
+    if (row != NULL)
+        locus = hLocusNameExpand(row[4]);
+    sqlFreeResult(&sr);
     }
-struct sqlConnection *conn = hAllocConn(db);
-char *locus = hLocusName(conn, chrom, start, end);
-hFreeConn(&conn);
 freeMem(chrom);
 return locus;
 }
@@ -2652,6 +2689,7 @@ struct sqlConnection *conn = cartDefaultConnector();
 struct jsonWrite *jw = jsonWriteNew();
 int count = 0;
 time_t now = time(NULL);
+struct hash *dbConns = hashNew(4);
 jsonWriteListStart(jw, NULL);
 for (struct slPair *el = recent; el != NULL; el = el->next)
     {
@@ -2671,7 +2709,7 @@ for (struct slPair *el = recent; el != NULL; el = el->next)
         }
     char *db = cartContentsVal(cdb->contents, "db");
     char *position = cartContentsVal(cdb->contents, "position");
-    char *locus = cartPositionLocus(db, position);
+    char *locus = cartPositionLocus(dbConns, db, position);
     jsonWriteObjectStart(jw, NULL);
     jsonWriteString(jw, "hgsid", el->name);
     jsonWriteString(jw, "db", db);
@@ -2691,6 +2729,7 @@ for (struct slPair *el = recent; el != NULL; el = el->next)
 jsonWriteListEnd(jw);
 char *json = cloneString(jw->dy->string);
 jsonWriteFree(&jw);
+locusNameConnsFree(&dbConns);
 cartDefaultDisconnector(&conn);
 slPairFreeValsAndList(&recent);
 if (retCount != NULL)
