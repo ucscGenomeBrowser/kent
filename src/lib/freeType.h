@@ -13,6 +13,13 @@ extern FT_Face       face;
 
 int ftInitialize();
 
+size_t ftUtf8ToUnicode(char *text, unsigned short *buffer, size_t bufSize);
+/* Convert the UTF-8 string text to 16-bit Unicode in buffer, which holds bufSize bytes.
+ * A byte that is not valid UTF-8, a character cut off at the end of text, or a character
+ * beyond U+FFFF becomes one '?' per byte.  The result is cut short if buffer is full;
+ * strlen(text) units always fit.  Returns the number of 16-bit units written.  Safe to
+ * call from several threads. */
+
 void ftText(struct memGfx *mg, int x, int y, Color color, 
 	MgFont *font, char *text);
 

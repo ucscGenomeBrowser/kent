@@ -257,37 +257,46 @@ ps->fontHeight = size*0.8;
 
 static iconv_t ourIconv; // convert context UTF-8 > Windows 1252
 
-static size_t utf8ToWindows1252(char *text, unsigned char *buffer, size_t nLength)
-/* Convert UTF-8 string to Unicode string. */
+size_t psUtf8ToWindows1252(char *text, unsigned char *buffer, size_t bufSize)
+/* Convert the UTF-8 string text to Windows-1252 in buffer, which holds bufSize bytes,
+ * and zero-terminate it.  A byte that is not valid UTF-8, or a character cut off at the
+ * end of text, becomes '?'.  The result is cut short if buffer is full.  Returns the
+ * number of bytes written, not counting the terminating zero. */
 {
+if (bufSize == 0)
+    errAbort("psUtf8ToWindows1252: no room in buffer");
 if (ourIconv == NULL)
     {
     ourIconv = iconv_open("WINDOWS-1252//TRANSLIT", "UTF-8");
-        
-    if (ourIconv == NULL)
+    if (ourIconv == (iconv_t)-1)
         errAbort("iconv problem errno %d\n",errno);
     }
+iconv(ourIconv, NULL, NULL, NULL, NULL);   // start from the initial state
 
 size_t length = strlen(text);
 char *newText = (char *)buffer;
-
-// loop calling iconv until we get through the whole string
-int ret;
-while((ret = iconv(ourIconv, &text, &length, &newText,  &nLength)) < 0)
+size_t room = bufSize - 1;   // keep a byte for the terminating zero
+while (iconv(ourIconv, &text, &length, &newText, &room) == (size_t)-1)
     {
-    if (errno == EILSEQ)  // this means we hit an illegal character.  Skip it and put a '?' there, then go back into iconv
+    // EILSEQ is an illegal character, EINVAL a character cut off at the end of text.
+    // Either way skip one byte, put a '?' there, and go on.
+    if ((errno == EILSEQ) || (errno == EINVAL))
         {
+        if (room == 0)
+            break;
         text++;
+        length--;
         *newText++ = '?';
+        room--;
         }
+    else if (errno == E2BIG)   // buffer is full: keep what fits
+        break;
     else
         errAbort("iconv problem errno %d\n",errno);
     }
 
-// null terminate that puppy
-int newLength = newText - (char *)buffer;
-buffer[newLength] = 0;
-return newLength;
+*newText = 0;
+return newText - (char *)buffer;
 }
 
 void psTextOutEscaped(struct psGfx *ps, char *text)
@@ -295,9 +304,9 @@ void psTextOutEscaped(struct psGfx *ps, char *text)
  * Notice that ps uses escaping similar to C itself.*/
 {
 size_t length = strlen(text);
-unsigned char buff[length * 4];  // should be way too much
+unsigned char buff[length * 4 + 1];  // room for transliteration, and the zero
 
-length = utf8ToWindows1252(text, buff, sizeof(buff));
+length = psUtf8ToWindows1252(text, buff, sizeof(buff));
 
 text = (char *)buff;
 char c;
