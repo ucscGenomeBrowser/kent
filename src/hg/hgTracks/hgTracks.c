@@ -10877,8 +10877,16 @@ struct liftedItemKey *some = hel->val;
 for (; hel != NULL; hel = hashLookupNext(hel))
     {
     struct liftedItemKey *lik = hel->val;
-    if (sameString(lik->chrom, lifted->chrom)
-        && (lik->start <= (int)lifted->chromEnd) && ((int)lifted->chromStart <= lik->end))
+    if (!sameString(lik->chrom, lifted->chrom))
+        continue;
+    int start = lifted->chromStart, end = lifted->chromEnd;
+    /* A copy that only touches the decoration does not hold it, or one at the edge
+     * between two copies in adjacent regions could go to either.  A zero-length
+     * decoration or copy is a point, and counts if it falls inside or on an end. */
+    boolean overlaps = ((start == end) || (lik->start == lik->end)) ?
+        ((lik->start <= end) && (start <= lik->end)) :
+        ((lik->start < end) && (start < lik->end));
+    if (overlaps)
         return lik;
     }
 return some;
