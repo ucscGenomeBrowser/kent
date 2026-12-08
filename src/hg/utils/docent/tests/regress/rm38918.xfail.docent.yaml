@@ -1,0 +1,65 @@
+# #38918 -- a hub that turns on thousands of tracks at once.  hgTracks fetched data for all
+# of them before the 32,000-pixel image limit hid most, so the page sat out the 45-second
+# fetch timeout, and the user had no easy way to turn the tracks off again.
+#
+# Commits: a54fe064d21 (merged as 090cbe552dd) and the follow-up that stops the timeout
+# warning from showing on every page with "The data for 0 tracks did not arrive".
+#
+# GATED.  Everything here is behind the hg.conf setting browser.heightCapBeforeFetch, off
+# by default.  A cart variable of the same name overrides hg.conf, and this script sets it
+# on the URL both ways, so the result does not depend on the server's hg.conf:
+#     grep heightCapBeforeFetch /usr/local/apache/cgi-bin*/hg.conf
+#
+# The fixture, ~braney/docentFixtures/rm38918/hub.txt, is one composite with 1,500 bigWig
+# subtracks on, 32 px each, every one a symlink to the same small file under its own name
+# (one shared file name serializes the fetches on one udc lock).  That is past the limit.
+#
+# What is asserted, and why:
+#   * Setting off: the old page.  The height limit warning is there and the new link and the
+#     "unloaded" timing line are not.  This proves the gate, and that the hub really loaded.
+#   * Setting on: measureTiming says tracks were left unloaded, the warning ends with
+#     "Hide all tracks from <hub>", and no timeout warning is shown (none timed out).
+#   * The link: after it, the hub's rows are gone and so is the height warning.
+#
+# NOT asserted: the number of tracks left unloaded (506 on hg38 today) -- it moves with the
+# font and the center label height, so the check is on the sentence only.  Nor the timeout
+# warning with a real timeout: this fixture loads in well under a second, and a remote hub
+# slow enough to time out is not something a nightly test should depend on.  That case was
+# checked by hand on the PsychENCODE hub (see the ticket log).
+proof:
+  - "assertion-only 2026-12-08 -- written with the fix"
+  - "release-ab 2026-12-08 -- fails on hgwbeta (v507, without the change) at step 8: no 'tracks unloaded' line and no 'Hide all tracks from' link; passes on park 38918 (port 48126) built from master with the follow-up fix"
+  - "xfail 2026-12-08 -- red on genome-test at step 8 (page contains 'did not arrive within': the empty timeout warning) until the follow-up fix reaches genome-test"
+
+target: genome-test
+db: hg38
+position: chr1:1000000-1100000
+reset: true
+fast: true
+steps:
+  - hub: {url: "https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm38918/hub.txt", db: hg38}
+  - go: chr1:1000000-1100000
+
+  # Setting off: every track fetched, the old warning, no link.
+  - goto: "/cgi-bin/hgTracks?browser.heightCapBeforeFetch=off&measureTiming=1&pix=1100"
+  - wait: "#imgTbl"
+  - expect:
+      text: "Image is over 32,000 pixels high"
+      has: '[id$="_rm38918w0"]'
+      noText: ["tracks unloaded past the image height limit", "Hide all tracks from"]
+
+  # Setting on: the tracks past the limit are left unloaded, and the warning has the link.
+  - goto: "/cgi-bin/hgTracks?browser.heightCapBeforeFetch=on&measureTiming=1&pix=1100"
+  - wait: "#imgTbl"
+  - expect:
+      text: ["tracks unloaded past the image height limit", "Hide all tracks from rm38918 many bigWigs"]
+      has: ['[id$="_rm38918w0"]', 'a[href*="hgt.hideHub=hub_"]']
+      noText: "did not arrive within"
+
+  # The link hides every track of the hub, and with them the reason for the warning.
+  - click: 'a[href*="hgt.hideHub=hub_"]'
+  - wait: "#imgTbl"
+  - expect:
+      has: '#imgTbl'
+      noHas: '[id$="_rm38918w0"]'
+      noText: ["Image is over 32,000 pixels high", "Hide all tracks from"]

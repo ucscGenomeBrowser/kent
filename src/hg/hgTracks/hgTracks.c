@@ -11408,8 +11408,9 @@ static void warnTimedOutTracks()
 /* After all tracks are loaded, say how many ran out of fetch time.  If any were from a
  * track hub, add a link that hides the hub with the most of them.  refs #38918 */
 {
-if (timedOutTracks == NULL || !heightCapBeforeFetchEnabled())
-    return;
+if (timedOutTracks == NULL || hashNumEntries(timedOutTracks) == 0 ||
+    !heightCapBeforeFetchEnabled())
+    return;   // the list is made on every fetch, so it is often empty
 int count = 0, most = 0;
 char *mostTrack = NULL;
 struct hash *byHub = hashNew(0);
