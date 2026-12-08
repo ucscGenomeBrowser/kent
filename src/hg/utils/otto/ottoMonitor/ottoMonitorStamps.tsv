@@ -34,6 +34,7 @@ gwas	-	6	blind: the dated dir is created only after the change check
 dbVar	/hive/data/outside/otto/dbVar/2???-??-??	12	the dated dir is made before any check
 orphanet	/hive/data/outside/otto/orphanet/2???-??-??	12	the dated dir is made in the wrapper before any check
 insight	/hive/data/outside/otto/insight/log/insight.*.log	8	one log per run, kept even when the build dir is deleted
+tp53	/hive/data/outside/otto/tp53/log/tp53.*.log	8	one log per run, kept even when the build dir is deleted
 omim	/hive/data/outside/otto/omim/2???-??-??	8	the dated dir is made before the md5 compare
 lovd	/hive/data/outside/otto/lovd/2???-??-??	8	the dated dir is made at the top of download.sh
 mitoMap	/hive/data/outside/otto/mitoMap	8	dir mtime: the .latest.tsv files are written then removed
