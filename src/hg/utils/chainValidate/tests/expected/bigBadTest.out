@@ -1,0 +1,13 @@
+input/bad.bigChain.bb item 3 chain 3: chain has no links in the link file
+input/bad.bigChain.bb item 4 chain 4: first link starts at target 410 and query 410, the chain starts at target 400 and query 400
+input/bad.bigChain.bb item 5 chain 5: negative gap (target -10, query 0)
+input/bad.bigChain.bb item 6 chain 6: another chain on chrA has this ID, so the links cannot tell the two apart; links not checked
+input/bad.bigChain.bb item 7 chain 7: target size of chrA is 999, the bigChain chromosome list says 1000
+input/bad.bigChain.bb item 7 chain 7: target size of chrA is 999, an earlier chain said 1000
+input/bad.bigChain.bb item 8 chain 6: another chain on chrA has this ID, so the links cannot tell the two apart; links not checked
+input/bad.bigChain.bb item 9 chain 8: blocks end at query 1000, the header says 990
+input/bad.bigLink.bb chain 99: 1 link on chrA, starting at chrA:200, but no chain on chrA has this ID
+input/bad.bigLink.bb: 1 link on chrD, which has no chains in input/bad.bigChain.bb
+input/bad.bigChain.bb item 10 chain 1: duplicate chain ID, first used on item 1
+input/bad.bigChain.bb item 8 chain 6: duplicate chain ID, first used on item 6
+input/bad.bigChain.bb item 2 chain 2: starts where chain 1 (item 1) ends, at target chrA:100 and query chrB:100 (+ strand); they should be one chain
