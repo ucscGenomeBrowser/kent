@@ -1,0 +1,71 @@
+# #38872 (from the user report #38866) -- a Greek letter in an item label was left out of
+# the track image. The user's bigGenePred custom track named a pseudogene "His2AΨ:000007";
+# the image drew "His2A :000007".
+#
+# WHY. The labels are drawn with FreeType, which decodes the UTF-8 name correctly, but the
+# default font is URW Helvetica (n019003l.pfb), which has no Greek letters, so FreeType
+# finds no glyph for Ψ and draws nothing. Two commits fix it:
+#   4bb54d99185  the Arimo font (same letter widths as Helvetica, with Greek) in the Font menu
+#   bdddabb425f  a letter the chosen font lacks is drawn with a fallback font, DejaVu Sans
+#                (then Noto Sans SC), so the default Helvetica now draws the Ψ too.
+# bdddabb425f is the one that fixes the user's case, since the user never picked a font.
+#
+# INSTALL, NOT HG.CONF: since 23cbe30f78f Arimo is offered wherever its files are in
+# freeTypeDir (htdocs/urw-fonts); the hg.conf gate freeTypeArimo is gone. The files are not
+# in git, so on a server without them the first check below fails, and that is an install
+# answer, not a regression:
+#     ls /usr/local/apache/htdocs/urw-fonts/Arimo-*
+# Re-run 2026-12-01 on hgwdev-max with 23cbe30f78f and freeTypeArimo=off: passes, so Arimo
+# is offered without the setting.
+#
+# The fixture is ~/public_html/docentFixtures/rm38872/: a bigBed with one item,
+# chr1:901-1000, named with twelve Ψ and nothing else, so the label is a wide strip of the
+# one letter that matters. It is loaded as a custom track, like the user's.
+#
+# WHAT IS ASSERTED, and why pixels: the missing letter changes nothing in the page -- same
+# rows, same height, same item name in the map box. Only the image shows it.
+#
+#   1. The configure page offers Arimo. Without this check a build before 23cbe30f78f that
+#      lacks Arimo passes step 3: it falls back to the bitmap font, which draws each byte of
+#      Ψ as its own letter ("Î¨"), and that puts ink in the same column. Since 23cbe30f78f a
+#      missing font falls back to Helvetica instead, which inks nothing there.
+#   2. With Arimo, the label column is inked: Arimo's own Ψ. Sampled at x 700 of the data
+#      image, inside the label and left of the item box.
+#   3. With Helvetica, the same column is inked: the fallback font's Ψ. This is the user's
+#      case and the one that shows the bug. Without bdddabb425f Helvetica draws no Ψ and the
+#      check fails with "nothing is drawn".
+#   Measured 2026-12-01. Before bdddabb425f: Arimo inked x 637-735, Helvetica nothing left of
+#   x 737 where the item box starts, the bitmap font from x 667. With bdddabb425f (ftWidth
+#   now measures by UTF-8 character, so the label sits a little further left): Arimo inks
+#   from x 607, Helvetica from x 617. x 700 is inside the label in every case.
+#
+#   Step 4 can no longer fail on its own: with the fallback, a Ψ missing from Arimo would be
+#   drawn by DejaVu Sans. It stays as the check that Arimo itself renders.
+#
+# NOT asserted: the MySQL half of #38872 (a plain-text BED custom track is stored in a latin1
+# table and read back double-encoded as "Î¨"). That is hg.conf db.binaryCharset, #38874.
+proof:
+  - "assertion-only 2026-12-01 -- written with the fix"
+  - "xfail 2026-12-01 -- genome-test fails step 2: no Arimo in the Font menu, 4bb54d99185 not built there yet"
+  - "sandbox-ab 2026-12-01 -- hgwdev-max (with 4bb54d99185, freeTypeArimo=on) passes; the same script with textFont=Helvetica fails step 4: nothing is drawn in ct_rm38872psi_*"
+  - "sandbox-ab 2026-12-01 -- Helvetica case (steps 5-6): genome-test without bdddabb425f fails, nothing is drawn in ct_rm38872psi_*; hgwdev-max with bdddabb425f passes"
+  - "server-flip 2026-12-02 -- passes on genome-test since #38872 (4bb54d99185 and bdddabb425f) was pushed and installed there; the 2026-12-02 nightly was its first run there"
+
+target: genome-test
+db: hg38
+position: chr1:1-1000
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&hgTracksConfigPage=configure"
+  - expect: {has: "select[name='textFont'] option[value='Arimo']"}
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr1:1-1000&textFont=Arimo&textSize=12&hgt.customText=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~max%2FdocentFixtures%2Frm38872%2Frm38872psi.ct.txt"
+  - expect:
+      noText: "Unable to open"
+      color: {track: "ct_rm38872psi_*", x: 700, wide: 10, is: "0,0,0"}
+
+  # The user's case: the default font, which has no Ψ of its own.
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr1:1-1000&textFont=Helvetica&textSize=12"
+  - expect:
+      color: {track: "ct_rm38872psi_*", x: 700, wide: 10, is: "0,0,0"}

@@ -25,19 +25,30 @@
    them, so box them off. */
 /* A tinted band rather than a black frame, so the data type checkboxes stand
    out from the page.  Same blue family as the table header (lightblue), only
-   paler, and enough space below to stay clear of the sidebar Submit.  The
-   border: none also overrides the blue left bar from HGStyle.css. */
+   paler.  It sits at the top of the table column, right above the table whose
+   rows it applies to.  The border: none also overrides the colored left bar
+   from HGStyle.css. */
 #dataTypeSelector {
     border: none;
     background-color: #dcebf7;
     padding: 0.5em 0.8em;
-    margin-bottom: 1.2em;
+    margin: 0 0 0.6em 0;
 }
-/* A little more room between the band and the Submit / Cancel buttons above.
-   Padding on the wrapper, not a margin on the band: that margin would merge
-   with the larger one above it and add nothing. */
-#myTag {
-    padding-top: 3px;
+/* No data types: no band, and no gap above the table either (HGStyle.css
+   gives an empty one a margin, which made sense when it sat above the page). */
+#dataTypeSelector:empty {
+    margin: 0;
+}
+/* Save was clicked with rows selected but no data type, and the dialog about
+   it was closed: a red outline until a type is ticked, and one flash of the
+   background to draw the eye.  An outline rather than a border, so the page
+   does not shift. */
+#dataTypeSelector.dt-missing {
+    outline: 3px solid #c00000;
+    animation: dt-flash 0.6s ease-in-out 1;
+}
+@keyframes dt-flash {
+    50% { background-color: #f4c6c6; }
 }
 
 #container {
@@ -49,15 +60,17 @@
 }
 /* Hidden by facetedComposite.js when no column produced any checkboxes.  It is
    a fixed-width, non-shrinking flex column, so an empty one would otherwise
-   leave 300px of blank space beside the table. */
+   leave 240px of blank space beside the table. */
 #filters.no-facets {
     display: none;
 }
+/* Narrow, to leave the table the room: wide enough for the three links at
+   the top and most facet values on one line; a very long value wraps. */
 #filters {
     display: flex;
     flex-direction: column;
     gap: 1em;
-    width: 300px;
+    width: 240px;
     flex-shrink: 0;
     /* ADS: the lines below are for vertical scrolling if needed */
     /* max-height: 80vh; */
@@ -150,6 +163,7 @@ table.dataTable tbody tr:hover {
     display: inline-block;
     width: 1em;
     height: 1em;
+    flex-shrink: 0;     /* a long value name must not squeeze it away */
     vertical-align: middle;
     /* background-color set dynamically in JS */
 }
@@ -157,6 +171,80 @@ table.dataTable tbody tr:hover {
 .facet-heading {
     cursor: pointer;
     user-select: none;
+}
+/* Facet heading and its small "Clear" link on one line */
+#filters > div > .facet-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8em;
+}
+/* A facet's "Clear" link shows only while the pointer is over that facet
+   group, or keyboard focus is in it, so the sidebar is a plain list of
+   headings otherwise.  visibility rather than display, so nothing moves when
+   it appears. */
+a.facet-clear {
+    font-size: 0.85em;
+    visibility: hidden;
+}
+.facet-group:hover a.facet-clear,
+.facet-group:focus-within a.facet-clear {
+    visibility: visible;
+}
+/* "Filters" section title, a little larger than the facet headings, kept
+   close to the links under it (the sidebar's 1em gap would set it apart). */
+#filters > #filters-title {
+    font-weight: bold;
+    font-size: 1.15em;
+    margin-bottom: -0.6em;
+}
+/* "Clear all", "Collapse all", "Open all": small links on one line.
+   Two ids, to win over the column layout of "#filters > div". */
+#filters > #filter-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.8em;
+    font-size: 0.85em;
+}
+/* "Search all columns of the table", in the toolbar right after the
+   All / shown-in-the-browser tabs and their info icon. */
+#global-search {
+    box-sizing: border-box;
+    padding: 3px 5px;
+    width: 16em;
+    margin-left: 1em;
+}
+/* "Save and return to browser" and the filter chips share one line above the
+   table; the chips drop their own separator line and spacing there. */
+#save-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1em;
+    margin: 0 0 0.6em 0;
+}
+/* small "Clear all" (untick every row) right after the save button */
+a#unselect-all {
+    font-size: 0.85em;
+}
+/* "All" over the select-all checkbox in the table header */
+label.select-all-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8em;
+}
+#save-row > #active-filters {
+    border-top: none;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    flex: 1 1 auto;
+}
+/* The toolbar with the All / shown-in-the-browser tabs starts the table
+   column, level with the save button that starts the sidebar.  DataTables
+   gives every layout row a top margin, which would push it lower. */
+#theMetaDataTable_wrapper > .dt-layout-row:first-child {
+    margin-top: 0;
 }
 .facet-heading::after {
     content: "  ❯";
@@ -277,13 +365,13 @@ a.facet-only:focus {
     white-space: nowrap;
 }
 /* "Show N more" link under a track finder facet's top values, and the
-   "More... (N)" link under a faceted composite facet's */
+   "All... (N)" link under a faceted composite facet's */
 a.facet-more {
     font-size: 0.85em;
     align-self: flex-start;
 }
 
-/* "More..." dialog: every value of one faceted composite facet, in a
+/* "All..." dialog: every value of one faceted composite facet, in a
    scrolling grid.
    Anchored near the top rather than centered, so that as the filter box
    narrows the list the dialog shrinks from the bottom and the box stays put
@@ -447,11 +535,10 @@ a.facet-more {
     color: #c00;
 }
 
+/* Sits right under the All / shown-in-the-browser tabs it describes */
 #sortNote {
     color: #555;            /* same muted grey as the loading indicator */
-    padding-bottom: 0.6em;
-    border-bottom: 1px solid #ddd;
-    margin-bottom: 0.75em;
+    margin: 0.3em 0 0.6em 0;
 }
 
 /* "Group by" tabs, shown next to the All/Active tabs when the composite has
@@ -467,10 +554,6 @@ a.facet-more {
 #group-by > span {
     color: #333;
     font-size: 0.9em;
-}
-/* Second Submit, after the grouping tabs (see makeExtraSubmit()) */
-#toolbar-submit {
-    margin-left: 0.8em;
 }
 
 /* Drag handle column for manual row ordering, shown only on the "shown in the

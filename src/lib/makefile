@@ -76,3 +76,6 @@ tags:
 # of the file so the rules it brings in cannot become the default goal.
 # refs #36621
 -include $(wildcard font/*.d)
+ifneq ($(strip ${DEPGEN}),)
+$(call kentObjsWithoutDeps,font/): kentForceRebuild
+endif

@@ -105,7 +105,8 @@
 #   jobs. Of 40 tracks corpus-wide sitting in it: 14 real glia with nowhere else to
 #   go, 14 peripheral glia deliberately placed there (Schwann / enteric -- left
 #   alone), 5 that are not cell types at all (All cell types / All cells /
-#   Neuronal and glial -- aggregate peak calls, a separate defect NOT addressed),
+#   Neuronal and glial -- aggregate peak calls, left in Other here and moved
+#   to their own "All cells (pooled)" class later, see 4d),
 #   and 6 genuinely other. The new class takes the glial aggregate labels (Glia,
 #   Glial), olfactory ensheathing cells, and the five fly glia subtypes; Schwann and
 #   enteric glia stay under "Other". Named for symmetry with the existing
@@ -295,6 +296,67 @@
 # the parent, so the intent was lost in transit -- 232 subtracks corpus-wide had no range,
 # no autoScale and no viewLimits, and BrainVar (max ~6) drew as a flat line against
 # hgTracks' built-in 0:127.
+
+##############################################################################
+# 4d. Pooled peak tracks get their own class; peak subtracks default to dense
+#     (2026-12-02, Matt Speir, Claude)
+#
+# Four peak tracks are called on pooled cells, not one cell type: hg38 "All cell types"
+# in cortex-atac and neuro-degen-atac, mm10 "All cells" and "Neuronal and glial" in
+# mouse-lvcp-multiome. They were classed "Other", so filtering the Cell class facet for
+# Other mixed them in with melanocytes and peripheral glia. New broad class
+# "All cells (pooled)" = 72,72,72 (dark grey: dE 31 from Microglia black and 33 from
+# Other grey, above the palette's own closest pair, Other vs Unknown at 12.7).
+#
+#   build_celltype_crosswalks.py   PALETTE entry; NORM maps decode class "Aggregate" to it
+#   paper-decodes/xwalk_clean5.tsv "Neuronal and glial": "Other neural" -> "Aggregate"
+#   paper-decodes/hg38_ct_class.tsv and celltype-class.tsv: the three keys moved over
+#   cd ~/kent/src/hg/makeDb/scripts/singleCellSignalsPeaks
+#   python3 build_celltype_crosswalks.py   # only palette + clean5.tsv change
+#
+# Peak subtracks now carry "visibility dense" (build_stanzas.py render_child, faceted
+# composites, Data_type peaks only; 322 hg38 + 6 mm10). In full or pack mode hgTracks
+# labels each peak with its bigBed item name, a meaningless id like "peak_379046", and
+# the left margin fills with those. Dense shows the subtrack label. Verified on hgwdev
+# that a subtrack-level visibility is honored inside the faceted composite.
+#
+# Also pinned dataset_labels "brainvar": "BrainVar" in hub_config.json. Its
+# cellbrowser.conf shortLabel became "Human Brain Development (BrainVar)", which nested
+# inside the "(dataset)" suffix of all 9 BrainVar longLabels.
+#
+# Rebuild: build_stanzas.py (HUB_BASE_URL=https://cells-test.gi.ucsc.edu), then
+# makeSingleCellSignalsPeaksRa.py and copySingleCellSignalsPeaksFiles.py for hg38 and
+# mm10 (the copy step refreshes the metadata TSV and colors JSON), then
+# make alpha DBS="hg38 mm10".
+
+##############################################################################
+# 4e. Cell type keeps the study's own subtype name  (2026-12-08, Matt Speir, Claude)
+#
+# The rollup (rollup_celltype: strip "(qualifier)" and trailing subtype numbers, then
+# celltype_rollup_overrides such as "VIP interneurons" -> "Interneuron") dates from
+# when Cell type was a facet and had to stay short. Cell class has since replaced it
+# as the facet; Cell type is only a table column ("_Cell_type") and the head of the
+# longLabel, so the rollup was only throwing detail away.
+#
+# build_stanzas.py harmonize_celltype now returns two names:
+#   fine    -> _Cell_type column and the longLabel ("LAMP5 interneuron",
+#              "Smooth muscle (Colon)", "Interneuron (CCK)", "Diffuse bipolar 3a")
+#   legacy  -> the old rolled-up name, still used for the shortLabel, the broad class
+#              and color lookup, and the interact composite labels, so none of those
+#              change (shortLabels are ~22 chars; the fine name gets cut to fragments)
+# apply_fine_long_labels swaps the longLabels in after disambiguate_labels and re-adds
+# the source cluster code only where fine labels still collide.
+#
+# Also: the final cleanup stripped any trailing all-caps parenthetical, meant for
+# "(OPC)"/"(COP)", which also removed marker genes and layers ("Interneuron (CCK)",
+# "Cortical IT excitatory neuron (L5)"). strip_redundant_acronym now drops it only when
+# it abbreviates the name. Fine names are singularized (not "All ..." or "X and Y"),
+# and the spelling fixes gained Cilliated -> Ciliated, sk muscle -> skeletal muscle.
+#
+# Result: only longLabel lines changed in the .ra files (hg38 263, mm10 15) and only
+# _Name/_Cell_type in the metadata; Cell class, colors and shortLabels identical, 0
+# duplicate longLabels. hg38 hub-only composites also changed (cCRE 22, and on mm10
+# histone 37). Rebuild as in 4d.
 
 ##############################################################################
 # 5. Redundant allen-brain-science copies removed

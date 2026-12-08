@@ -358,12 +358,14 @@ if (anyFilter())
 if (anyIntersection())
     {
     char *vars[] = {hgtaIntersectGroup, hgtaIntersectTrack, hgtaIntersectTable,
-        hgtaIntersectOp, hgtaMoreThreshold, hgtaLessThreshold, hgtaInvertTable,
-        hgtaInvertTable2};
+        hgtaIntersectOp, hgtaMoreThreshold, hgtaLessThreshold};
+    char *boolVars[] = {hgtaInvertTable, hgtaInvertTable2};
     int i;
     addHubUrlForTable(&args, hubsDone, cartString(cart, hgtaIntersectTable));
     for (i = 0; i < ArraySize(vars); i++)
         addCartArg(&args, vars[i]);
+    for (i = 0; i < ArraySize(boolVars); i++)
+        addCartBoolArg(&args, boolVars[i]);
     }
 if (anySubtrackMerge(database, curTable))
     addSubtrackMergeArgs(&args);

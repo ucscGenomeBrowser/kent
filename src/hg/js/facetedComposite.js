@@ -6,7 +6,7 @@ $(function() {
     //     e.preventDefault(); e.returnValue = ""; });
     const DEFAULT_MAX_CHECKBOXES = 10;  // ADS: without default, can get crazy
 
-    // The "More..." dialog shows a facet's values in a scrolling grid this many
+    // The "All..." dialog shows a facet's values in a scrolling grid this many
     // columns wide, filled across each row and then down.
     const FACET_DIALOG_COLS = 4;
 
@@ -203,7 +203,7 @@ $(function() {
 
     // Set by initFilters(), which owns the table the facets filter.  Replaces
     // one facet's selected values (a Set of lowercased ids) and brings the
-    // sidebar, the chips, the "More..." dialog and the table up to date.  The
+    // sidebar, the chips, the "All..." dialog and the table up to date.  The
     // chips and the dialog are built outside initFilters() and call it.
     let setFacetSelection = () => {};
 
@@ -303,10 +303,10 @@ $(function() {
         const container = document.createElement("div");
         container.id = "myTag";
         container.innerHTML = `
-        <div id="dataTypeSelector"></div>
         <div id="container">
             <div id="filters"></div>
             <div id="tableColumn">
+                <div id="dataTypeSelector"></div>
                 <div id="sortNote" class="smallText"></div>
                 <table id="theMetaDataTable">
                     <thead></thead>
@@ -321,13 +321,14 @@ $(function() {
         // The table's row order drives the order tracks are drawn in the browser
         // image.  That's easy to miss (the classic composite UI never says so
         // either), so state it in one line and put the details in the hover.
+        // The text depends on the tab and is set by updateSelectedText(),
+        // which also moves the line under the tabs once they exist.
         // The icon is appended as a node because createInfoIcon() returns an
         // element that already has its mouseover listeners attached.
         const note = document.getElementById("sortNote");
-        note.appendChild(document.createTextNode(
-            "Tracks appear in the Genome Browser in the same order as the table " +
-            "below - click a column heading to re-sort or drag individual rows " +
-            "to change the order"));
+        note.hidden = true;  // until the table is there to describe
+        note.appendChild(Object.assign(document.createElement("span"),
+                                       {id: "sortNoteText"}));
         note.appendChild(createInfoIcon(SORT_ORDER_HELP));
     }
 
@@ -470,8 +471,10 @@ $(function() {
             data: null,
             orderable: false,
             defaultContent: "",
+            // "All" over the checkbox says what the box in the header does
             title: `
-            <label title="Select all visible rows">
+            <label class="select-all-label" title="Select all visible rows">
+            <span>All</span>
             <input type="checkbox" id="select-all"/></label>`,
             // no render function needed
         };
@@ -701,9 +704,15 @@ $(function() {
         toggleCheckbox.style.display = "none";
         toggleWrapper.appendChild(toggleCheckbox);
         const allTab = Object.assign(document.createElement("button"),
-            {type: "button", className: "filter-tab"});
+            {type: "button", className: "filter-tab",
+             title: `All ${itemLabel} of this track collection. Check a row to ` +
+                    `show ${hasDataTypes ? "its tracks" : "the track"} in the ` +
+                    "Genome Browser."});
         const selectedTab = Object.assign(document.createElement("button"),
-            {type: "button", className: "filter-tab"});
+            {type: "button", className: "filter-tab",
+             title: `Only the checked ${itemLabel}, in the order they appear in ` +
+                    "the Genome Browser. Drag a row to move it up or down, or " +
+                    "uncheck it to remove it from the browser."});
         toggleWrapper.appendChild(allTab);
         toggleWrapper.appendChild(selectedTab);
         // Outside the buttons, so clicking the icon does not switch tabs.
@@ -751,14 +760,6 @@ $(function() {
         // Read by the submit handler, which lives in a different function.
         getGroupBy = () => (hasDataTypes ? groupBy : null);
 
-        // A second Submit at the end of the toolbar, so that after picking
-        // rows the user does not have to scroll back up to the one at the top.
-        // It goes right after the grouping tabs, inside their wrapper: as a
-        // separate toolbar item, the row's space-between pushes it far away.
-        const toolbarSubmit = makeExtraSubmit();
-        toolbarSubmit.id = "toolbar-submit";
-        (document.getElementById("group-by") || lengthDiv).appendChild(toolbarSubmit);
-
         // Refresh the tab labels and the active-tab highlight. Counts are grand
         // totals (default search:'none'), independent of the facet/search
         // filters, so "Selected" never misleadingly reads 0 when tracks are
@@ -775,6 +776,14 @@ $(function() {
             const showSelected = toggleCheckbox.checked;
             allTab.classList.toggle("active", !showSelected);
             selectedTab.classList.toggle("active", showSelected);
+            // Rows can only be dragged on the "shown in the browser" tab, so
+            // each tab names the way the order is changed on it.
+            document.getElementById("sortNoteText").textContent = showSelected ?
+                "Drag rows or click columns to change the order of tracks in the " +
+                "Genome Browser." :
+                "Tracks appear in the Genome Browser in the same order as the " +
+                "table below - click a column heading to change the order";
+            document.getElementById("sortNote").hidden = false;
         }
         updateSelectedText();
 
@@ -868,6 +877,15 @@ $(function() {
         activeFiltersDiv.style.display = "none";
         const tableEl = document.getElementById("theMetaDataTable");
         tableEl.parentNode.insertBefore(activeFiltersDiv, tableEl);
+        // The sort-order line belongs to the tabs, so it goes right under the
+        // toolbar that holds them, ahead of the filter chips.
+        tableEl.parentNode.insertBefore(document.getElementById("sortNote"),
+                                        activeFiltersDiv);
+        // The data type band goes under the toolbar too, between it and the
+        // sort-order line.  That leaves the tabs as the first thing in the
+        // table column, level with the save button that starts the sidebar.
+        tableEl.parentNode.insertBefore(document.getElementById("dataTypeSelector"),
+                                        document.getElementById("sortNote"));
 
         // define inputs for search functionality for each column in the table.
         // DataTables does not manage this row, so hiding a column does not
@@ -1002,12 +1020,22 @@ $(function() {
 
     // Which values are ticked in each facet.  This is the one record of facet
     // selections: the row filter, the counts, the sidebar checkboxes, the chip
-    // bar and the "More..." dialog all read it, and setFacetSelection() is the
+    // bar and the "All..." dialog all read it, and setFacetSelection() is the
     // only thing that changes it after start-up.  A value can be selected with
     // no checkbox for it anywhere on the page, so nothing may read the
     // selection back off the checkboxes.
     const checkboxFilters = new Map();  // colName -> Set<string> (lowercase ids)
     const textFilters = new Map();      // colName -> lowercase string
+    // The words typed into the "Search all columns of the table" box, lowercased.  A row
+    // passes when every word occurs somewhere in it, in any column and in any
+    // order.  rowSearchText holds each row's columns, joined and lowercased,
+    // by row index; initFilters() builds it once.  Done here rather than with
+    // DataTables' own global search, so that updateFacetCounts() can apply the
+    // same test and the facet counts follow the search.
+    let globalSearchWords = [];
+    let rowSearchText = [];
+    const matchesGlobalSearch = i =>
+        globalSearchWords.every(w => rowSearchText[i].includes(w));
 
     // Every value of each facet: colName -> Map<lowerId, {id, display, count}>,
     // where count is over the whole table.  Filled in by initFilters().
@@ -1021,7 +1049,7 @@ $(function() {
     // colName -> Map<lowerId, count>.  Missing until the first count, and then
     // the whole-table counts in facetValues stand in.
     const facetCounts = new Map();
-    // Each facet's sidebar pieces: colName -> {body, anchor, moreLink, labels},
+    // Each facet's sidebar pieces: colName -> {body, moreLink, labels},
     // where labels is Map<lowerId, {label, checkbox, span}>.  A value's label
     // is built the first time it is listed and kept, so ticking a box does not
     // rebuild the list underneath the pointer.
@@ -1056,11 +1084,14 @@ $(function() {
         // (excluding this facet's own checkbox filter). This way, unchecked
         // values show how many rows would be added if you checked them.  It
         // also means a facet's counts do not move while values in that same
-        // facet are ticked, which keeps the "More..." dialog from reshuffling
+        // facet are ticked, which keeps the "All..." dialog from reshuffling
         // under the user.
         for (const facetCol of facetOrder) {
             const counts = new Map();  // lowercased id -> count
-            for (const row of metadata) {
+            for (let i = 0; i < metadata.length; i++) {
+                const row = metadata[i];
+                if (!matchesGlobalSearch(i))
+                    continue;
                 let passes = true;
                 for (const [col, idSet] of checkboxFilters) {
                     if (col === facetCol) continue;
@@ -1111,6 +1142,9 @@ $(function() {
             if (id in facetColorMap[key]) {
                 colorBox.style.backgroundColor = facetColorMap[key][id];
             }
+            else {
+                colorBox.style.backgroundColor = "#D3D3D3";
+            }
             label.appendChild(colorBox);
         }
         label.appendChild(document.createTextNode(`${display} `));
@@ -1141,7 +1175,7 @@ $(function() {
 
     // Lay out one facet's sidebar list from the current selection: the most
     // common values first, then any ticked value that is not among them (most
-    // common first), so a value ticked in the "More..." dialog can be seen and
+    // common first), so a value ticked in the "All..." dialog can be seen and
     // unticked from the sidebar too.  Labels already in the right place are
     // left where they are rather than re-inserted, which would take the
     // keyboard focus off a checkbox the user just toggled.
@@ -1155,7 +1189,7 @@ $(function() {
         const extras = [...selected]
             .filter(id => !topSet.has(id) && values.has(id))
             .sort((a, b) => values.get(b).count - values.get(a).count);
-        let node = ui.anchor.nextSibling;
+        let node = ui.body.firstChild;
         for (const idLower of [...top, ...extras]) {
             if (!ui.labels.has(idLower))
                 ui.labels.set(idLower, makeFacetLabel(key, idLower));
@@ -1165,7 +1199,7 @@ $(function() {
             else
                 ui.body.insertBefore(label, node);
         }
-        // Whatever is left before the "More..." link (or the end) is a value
+        // Whatever is left before the "All..." link (or the end) is a value
         // that was ticked and no longer is, and is not one of the top ones.
         while (node && node !== ui.moreLink) {
             const next = node.nextSibling;
@@ -1246,17 +1280,56 @@ $(function() {
 
         const filtersDiv = document.getElementById("filters");
 
-        // "Clear all filters" sits above every facet group and resets every
+        // "Clear all" sits above every facet group and resets every
         // filter in one click: facet checkboxes and the per-column table
         // search boxes alike, since both narrow the table the same way. Built
         // here, before the facets, so it lands first in the sidebar. Only
         // actually inserted into the DOM once we know at least one facet group
         // got built (see below), matching the "no-facets" check that hides the
         // whole sidebar otherwise.
-        const clearAllBtn = document.createElement("button");
-        clearAllBtn.textContent = "Clear all filters";
-        clearAllBtn.type = "button";
-        clearAllBtn.addEventListener("click", () => {
+        // Which facet groups are open is kept in localStorage, so the sidebar
+        // comes back the way it was left.  Written on every open or close.
+        const savedOpenFacets = loadUiState().openFacets;
+        const saveOpenFacets = () => saveUiState({
+            openFacets: [...filtersDiv.querySelectorAll(".facet-group")]
+                .filter(g => !g.querySelector(".facet-body").classList.contains("collapsed"))
+                .map(g => g.dataset.facet),
+        });
+
+        // One search box over every column.  It narrows the table like the
+        // facets do, and is put back from the last visit like the per-column
+        // search boxes.
+        rowSearchText = metadata.map(row =>
+            colNames.map(c => row[c] ?? "").join("\t").toLowerCase());
+        const globalSearch = Object.assign(document.createElement("input"), {
+            type: "search", id: "global-search", placeholder: "Search all columns of the table",
+        });
+        const setGlobalSearch = text => {
+            globalSearchWords = text.toLowerCase().split(/\s+/).filter(Boolean);
+        };
+        const savedGlobal = loadUiState().globalSearch;
+        if (typeof savedGlobal === "string" && savedGlobal !== "") {
+            globalSearch.value = savedGlobal;
+            setGlobalSearch(savedGlobal);
+        }
+        let globalSearchTimer = null;
+        globalSearch.addEventListener("input", () => {
+            // Wait for a pause in the typing: each redraw recounts every facet.
+            clearTimeout(globalSearchTimer);
+            globalSearchTimer = setTimeout(() => {
+                setGlobalSearch(globalSearch.value);
+                saveUiState({globalSearch: globalSearch.value});
+                table.draw();
+            }, 200);
+        });
+
+        const clearAllBtn = Object.assign(document.createElement("a"), {
+            href: "#", id: "clear-all-filters", textContent: "Clear all",
+        });
+        clearAllBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            globalSearch.value = "";
+            setGlobalSearch("");
             checkboxFilters.clear();
             facetOrder.forEach(renderFacetSidebar);
             $("#theMetaDataTable thead input[type='text']").each(function () {
@@ -1264,7 +1337,7 @@ $(function() {
             });
             textFilters.clear();
             table.columns().search("");
-            saveUiState({facets: {}, searches: {}});
+            saveUiState({facets: {}, searches: {}, globalSearch: ""});
             table.draw();
             updateActiveFilters();
         });
@@ -1286,7 +1359,7 @@ $(function() {
             sortedPossibleVals.sort((a, b) => b.count - a.count);
 
             // The sidebar always lists the 'maxCheckboxes' most frequent
-            // values; the rest are in the "More..." dialog.  A column whose
+            // values; the rest are in the "All..." dialog.  A column whose
             // values are too unique to be worth a facet is the track author's
             // to hide, with a leading "_" on its name.
             let topToShow = sortedPossibleVals.slice(0, maxCheckboxes);
@@ -1306,6 +1379,7 @@ $(function() {
             // --- Build the facet group with collapsible structure ---
             const facetDiv = document.createElement("div");
             facetDiv.classList.add("facet-group");
+            facetDiv.dataset.facet = key;  // read by saveOpenFacets()
 
             // Clickable heading that toggles collapse
             const heading = Object.assign(document.createElement("strong"), {
@@ -1320,20 +1394,24 @@ $(function() {
                 icon.addEventListener("click", e => e.stopPropagation());
                 heading.appendChild(icon);
             }
-            facetDiv.appendChild(heading);
+            // The heading and a small "Clear" link share one line.  The link
+            // sits beside the heading, not inside it, so a click on it does
+            // not also collapse the group.
+            const clearBtn = Object.assign(document.createElement("a"), {
+                href: "#", className: "facet-clear", textContent: "Clear",
+            });
+            const headRow = document.createElement("div");
+            headRow.className = "facet-head";
+            headRow.appendChild(heading);
+            headRow.appendChild(clearBtn);
+            facetDiv.appendChild(headRow);
 
-            // Collapsible body: holds Clear button + all checkboxes
+            // Collapsible body: all checkboxes
             const facetBody = document.createElement("div");
             facetBody.classList.add("facet-body");
 
-            // Clear button — built here so it lives inside the collapsible body
-            const clearBtn = document.createElement("button");
-            clearBtn.textContent = "Clear";
-            clearBtn.type = "button";
-            facetBody.appendChild(clearBtn);
-
-            // The value labels go between the Clear button and the "More..."
-            // link; renderFacetSidebar() builds and orders them.  The link is
+            // The value labels go before the "All..." link;
+            // renderFacetSidebar() builds and orders them.  The link is
             // only there when some value is not in the top list, and its
             // count is every distinct value in the column, "NA" included,
             // since the dialog lists them all.
@@ -1342,7 +1420,7 @@ $(function() {
                 moreLink = document.createElement("a");
                 moreLink.href = "#";
                 moreLink.className = "facet-more";
-                moreLink.textContent = `More… (${values.size})`;
+                moreLink.textContent = `All… (${values.size})`;
                 moreLink.addEventListener("click", e => {
                     e.preventDefault();
                     openFacetDialog(key);
@@ -1350,7 +1428,7 @@ $(function() {
                 facetBody.appendChild(moreLink);
             }
             facetSidebar.set(key, {
-                body: facetBody, anchor: clearBtn, moreLink, labels: new Map()
+                body: facetBody, moreLink, labels: new Map()
             });
 
             facetDiv.appendChild(facetBody);
@@ -1360,6 +1438,7 @@ $(function() {
             heading.addEventListener("click", () => {
                 const isCollapsed = facetBody.classList.toggle("collapsed");
                 heading.classList.toggle("collapsed", isCollapsed);
+                saveOpenFacets();
             });
 
             // --- Wire up checkbox filtering ---
@@ -1378,32 +1457,95 @@ $(function() {
             }
             renderFacetSidebar(key);
 
+            // Groups open as they were left (see saveOpenFacets()).  On a first
+            // visit they start collapsed, so the sidebar is a short list of
+            // headings, except one with values ticked, so the ticks that
+            // filter the table can be seen.
+            const startCollapsed = Array.isArray(savedOpenFacets) ?
+                  !savedOpenFacets.includes(key) : !checkboxFilters.has(key);
+            if (startCollapsed) {
+                facetBody.classList.add("collapsed");
+                heading.classList.add("collapsed");
+            }
+
             // --- Wire up Clear button ---
-            clearBtn.addEventListener("click", () =>
-                setFacetSelection(key, new Set(), false));
+            clearBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                setFacetSelection(key, new Set(), false);
+            });
         });  // done creating collapsible checkbox filters for each column
 
         // With every column either the primary key, underscored, or holding
         // values too unique to be worth a checkbox, no facet group gets built.
         // The sidebar is a fixed-width column that does not shrink, so an empty
-        // one would sit beside the table as 300px of nothing.  Checked on the
+        // one would sit beside the table as 240px of nothing.  Checked on the
         // element rather than with :empty, which a stray newline in the markup
         // template would quietly defeat.  "Clear all" is only worth having, and
         // is only inserted, once at least one facet group exists to clear.
+        // The page's only visible save button goes in the table column, under
+        // the data types and the sort-order note, on one line with the filter
+        // chips, right above the table whose selection it saves.  The chips
+        // hide themselves when no filter is set; the button stays.
+        const saveBtn = makeSaveButton();
+        const chips = document.getElementById("active-filters");
+        const saveRow = document.createElement("div");
+        saveRow.id = "save-row";
+        chips.parentNode.insertBefore(saveRow, chips);
+        saveRow.appendChild(saveBtn);
+        // Starts the table over: unticks every row, also those a filter hides,
+        // and removes every filter, whose chips sit right next to it.  The
+        // filters are cleared by the sidebar's own "Clear all".  A save after
+        // it shows none of this composite's tracks.
+        const rowNoun = embeddedData.dataTypes &&
+              Object.keys(embeddedData.dataTypes).length > 0 ? "samples" : "tracks";
+        const unselectAll = Object.assign(document.createElement("a"), {
+            href: "#", id: "unselect-all", textContent: `Clear all ${rowNoun} and filters`,
+            title: `Untick all ${rowNoun} and remove all filters. ` +
+                   "Save to remove their tracks from the browser.",
+        });
+        unselectAll.addEventListener("click", (e) => {
+            e.preventDefault();
+            table.rows().deselect();
+            clearAllBtn.click();
+        });
+        saveRow.appendChild(unselectAll);
+        saveRow.appendChild(chips);
         if (filtersDiv.children.length > 0) {
-            filtersDiv.insertBefore(clearAllBtn, filtersDiv.firstChild);
-            // and a Submit above it, the first thing in the sidebar
-            const sidebarSubmit = makeExtraSubmit();
-            sidebarSubmit.id = "sidebar-submit";
-            sidebarSubmit.value = "Submit and show on browser";
-            filtersDiv.insertBefore(sidebarSubmit, clearAllBtn);
+            // "Clear all", "Collapse all" and "Open all" on one line
+            const linkRow = document.createElement("div");
+            linkRow.id = "filter-links";
+            linkRow.appendChild(clearAllBtn);
+            const setAllCollapsed = (collapse) => {
+                filtersDiv.querySelectorAll(".facet-body").forEach(body =>
+                    body.classList.toggle("collapsed", collapse));
+                filtersDiv.querySelectorAll(".facet-heading").forEach(head =>
+                    head.classList.toggle("collapsed", collapse));
+            };
+            [["Collapse all", true], ["Open all", false]].forEach(([text, collapse]) => {
+                const link = Object.assign(document.createElement("a"),
+                                           {href: "#", textContent: text});
+                link.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    setAllCollapsed(collapse);
+                    saveOpenFacets();
+                });
+                linkRow.appendChild(link);
+            });
+            filtersDiv.insertBefore(linkRow, filtersDiv.firstChild);
+            // a section title over the links and the facet groups
+            filtersDiv.insertBefore(Object.assign(document.createElement("div"),
+                {id: "filters-title", textContent: "Filters"}), linkRow);
         }
+        // The search box goes in the table's toolbar, right after the
+        // All / shown-in-the-browser tabs, since it narrows that table.
+        document.getElementById("selected-filter").appendChild(globalSearch);
         filtersDiv.classList.toggle("no-facets", filtersDiv.children.length === 0);
 
         // Custom search extension: filter rows by parsed cell ids vs checkboxFilters.
         // Replaces the old per-column regex search so that id-based collapsing works
         // (e.g. "CD8+T" and "CD8+T|CD8+ T Cells" both match the same facet entry).
         $.fn.dataTable.ext.search.push(function(_, __, dataIndex) {
+            if (!matchesGlobalSearch(dataIndex)) return false;
             const rowData = table.row(dataIndex).data();
             for (const [col, idSet] of checkboxFilters) {
                 if (!parseCellIds(rowData[col]).some(id => idSet.has(id))) return false;
@@ -1419,7 +1561,7 @@ $(function() {
         // now that every column has been through the loop.  This comes after
         // the two hooks above so that the draw applies the restored facets and
         // the counts reflect them.
-        if (checkboxFilters.size || textFilters.size) {
+        if (checkboxFilters.size || textFilters.size || globalSearchWords.length) {
             table.draw();
             updateActiveFilters();
         } else {
@@ -1435,7 +1577,7 @@ $(function() {
         container.innerHTML = "";
 
         // Built from the selection itself rather than from the ticked boxes,
-        // since a value picked in the "More..." dialog need not have a box.
+        // since a value picked in the "All..." dialog need not have a box.
         // One group per facet, in sidebar order.
         let any = false;
         facetOrder.forEach(key => {
@@ -1466,7 +1608,7 @@ $(function() {
         container.style.display = any ? "flex" : "none";
     }
 
-    // --- "More..." dialog: every value of one facet, in a scrolling grid ---
+    // --- "All..." dialog: every value of one facet, in a scrolling grid ---
 
     // One dialog serves every facet; it is built the first time it is wanted.
     // key is the facet it is showing, or null while it is closed.
@@ -1603,6 +1745,8 @@ $(function() {
                 colorBox.classList.add("color-box");
                 if (entry.id in colors)
                     colorBox.style.backgroundColor = colors[entry.id];
+                else
+                    colorBox.style.backgroundColor = "lightgrey";
                 item.appendChild(colorBox);
             }
             const name = document.createElement("span");
@@ -1656,16 +1800,14 @@ $(function() {
         fd.filterInput.focus();
     }
 
-    function makeExtraSubmit() {
-        // Another Submit button for this long page.  It only clicks the
-        // page's own #Submit, so the handler in initSubmit() stays the one
-        // place that sends the selection to the cart.  An <input>, not a
-        // <button>: the .filter-tab corners use :first/last-of-type, which a
-        // <button> next to the grouping tabs would throw off.
+    function makeSaveButton() {
+        // A second way to save, next to the table.  It clicks the page's own
+        // #Submit next to "Reset to defaults", so the handler in initSubmit()
+        // stays the one place that sends the selection to the cart.
         const btn = document.createElement("input");
         btn.type = "button";
-        btn.className = "extra-submit";
-        btn.value = "Submit";
+        btn.id = "save-return";
+        btn.value = "Save and return to browser";
         btn.addEventListener("click", () => {
             document.getElementById("Submit").click();
         });
@@ -1673,7 +1815,7 @@ $(function() {
     }
 
     function initBackToBrowserWarning() {
-        // The selection on this page is only stored on Submit.  "Back to Genome
+        // The selection on this page is only stored on Save.  "Back to Genome
         // Browser" in the menu bar looks like the way out but drops it, so once
         // the user has touched anything in the form, ask first.
         const backLink = document.getElementById("backToGenomeBrowser");
@@ -1693,15 +1835,14 @@ $(function() {
             ev.preventDefault();
             const dlg = document.createElement("div");
             dlg.textContent = "If you leave this page now, the tracks you selected " +
-                "and the settings you changed here will be lost. Click Submit to " +
-                "apply them and go back to the Genome Browser.";
+                "and the settings you changed here will be lost.";
             $(dlg).dialog({
                 title: "Leave without saving?",
                 modal: true,
                 width: 450,
                 close: function() { $(this).dialog("destroy").remove(); },
                 buttons: {
-                    "Submit": function() {
+                    "Save and return to browser": function() {
                         $(this).dialog("close");
                         document.getElementById("Submit").click();
                     },
@@ -1719,6 +1860,44 @@ $(function() {
         const { mdid, primaryKey } = embeddedData;  // mdid: metadata identifier
         const hasDataTypes = embeddedData.dataTypes &&
                              Object.keys(embeddedData.dataTypes).length > 0;
+
+        // Rows selected but no data type ticked draws nothing.  The data type
+        // band is easy to overlook, so on save a dialog says so, and once it
+        // is closed the band is made hard to miss until a type is ticked.
+        const dataTypeBand = document.getElementById("dataTypeSelector");
+        const dataTypeMissing = () => hasDataTypes &&
+            table.rows({selected: true}).count() > 0 &&
+            !document.querySelector("input.cbgroup:checked");
+        const highlightDataTypes = () => {
+            dataTypeBand.scrollIntoView({behavior: "smooth", block: "center"});
+            dataTypeBand.classList.remove("dt-missing");
+            void dataTypeBand.offsetWidth;  // restart the flash animation
+            dataTypeBand.classList.add("dt-missing");
+        };
+        const warnDataTypeMissing = () => {
+            const dlg = document.createElement("div");
+            dlg.textContent = "Under \"Data types shown in the browser\": Please " +
+                "tick at least one data type here, otherwise the selected " +
+                "samples will not be shown in the browser.";
+            $(dlg).dialog({
+                title: "No data type selected",
+                modal: true,
+                width: 450,
+                buttons: { "OK": function() { $(this).dialog("close"); } },
+                close: function() {
+                    $(this).dialog("destroy").remove();
+                    highlightDataTypes();
+                },
+            });
+        };
+        if (hasDataTypes) {
+            document.querySelectorAll("input.cbgroup").forEach(cb =>
+                cb.addEventListener("change", () => {
+                    if (cb.checked)
+                        dataTypeBand.classList.remove("dt-missing");
+                }));
+        }
+
         document.getElementById("Submit").addEventListener("click", (submitBtnEvent) => {
             submitBtnEvent.preventDefault();  // hold the submit button event
 
@@ -1730,9 +1909,9 @@ $(function() {
                         currentDataTypes.push(cb.value);
                     }
                 });
-                // Require at least one data type when the selector exists
-                if (currentDataTypes.length === 0) {
-                    alert("Please select at least one data type.");
+                // Selected rows need at least one data type to show anything.
+                if (dataTypeMissing()) {
+                    warnDataTypeMissing();
                     return;  // abort submission
                 }
             }

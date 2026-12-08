@@ -6,7 +6,8 @@ single-cell ATAC-seq datasets in the
 dataset it shows the read-coverage signal (bigWig) and, where the study
 reported them, the accessible-region peak calls (bigBed and narrowPeak), split
 out by cell type. The datasets cover several human tissues, including brain,
-heart, and retina.
+heart, lung, and retina, as well as neurons grown from induced pluripotent stem
+cells.
 </p>
 <p>
 The subtracks come from these datasets:
@@ -53,21 +54,43 @@ The subtracks come from these datasets:
   </li>
   <li>
     <b><a href="https://cells.ucsc.edu/?ds=brainvar+gene-activity" target="_blank">BrainVar</a></b>:
-    gene-activity signal from 10x Multiome of human prefrontal cortex across
-    119 donors, sampling the frontal cerebral wall prenatally and the
-    dorsolateral prefrontal cortex postnatally. Tracks are given separately for
+    gene-activity signal from 10x Multiome of human dorsolateral prefrontal
+    cortex from 115 donors, prenatal and postnatal. The study also has
+    whole-genome sequencing and bulk RNA-seq, for 231 donors aged 6
+    post-conception weeks to 92 years in all. Tracks are given separately for
     the prenatal and postnatal subsets; progenitors are present in the prenatal
-    subset only. 9 signal subtracks. The BrainVar cohort was described by
-    Werling et al. 2020, which paired whole-genome sequencing with bulk RNA-seq
-    of the same developmental window; the single-nucleus data shown here extend
-    that resource to single-cell resolution and were not part of that paper.
+    subset only. 9 signal subtracks (Rohani et al. 2026, preprint). The BrainVar
+    cohort was first described by Werling et al. 2020.
   </li>
   <li>
-    <b><a href="https://cells.ucsc.edu/?ds=sea-ad-mtg+cohort" target="_blank">SEA-AD Brain ATAC</a></b>:
+    <b><a href="https://cells.ucsc.edu/?ds=sea-ad+regions+mtg" target="_blank">SEA-AD Brain ATAC</a></b>:
     chromatin accessibility per cell subclass across the spectrum of Alzheimer's
     disease neuropathological change, from middle temporal gyrus and prefrontal
     cortex. 184 signal subtracks
     (Gabitto et al. 2024; Hawrylycz et al. 2024).
+  </li>
+  <li>
+    <b><a href="https://cells.ucsc.edu/?ds=fetal-lung-atlas" target="_blank">Human Fetal Lung Atlas</a></b>:
+    accessibility in the developing human lung from 5 to 22 post-conception
+    weeks, part of a cell atlas that also used single-cell RNA-seq and spatial
+    transcriptomics. 66 signal and 65 peak subtracks, one of which is the peak
+    set merged across all cell types (He et al. 2022).
+  </li>
+  <li>
+    <b><a href="https://cells.ucsc.edu/?ds=putamen-asd+human" target="_blank">Autism Difference In Putamen</a></b>:
+    10x Multiome of human putamen from autistic and neurotypical donors aged 1
+    to 49 years. Each subtrack pools the nuclei of one cell subtype from all
+    donors, so it shows that cell subtype's accessibility, not a difference
+    between the two groups; the condition facet lists both. 20 signal subtracks
+    (Yuan et al. 2025, preprint).
+  </li>
+  <li>
+    <b><a href="https://cells.ucsc.edu/?ds=neuron-activation-multiomics+atac" target="_blank">Neuronal Activation Multiomics in iPSC-derived Neurons</a></b>:
+    glutamatergic and GABAergic neurons derived from induced pluripotent stem
+    cells of up to 100 donors, grown with rat astrocytes and profiled 0, 1, and
+    6 hours after KCl depolarization, a model of neuronal activation. The time
+    point is given in the condition facet. 9 signal subtracks, three cell types
+    at three time points (Liang et al. 2026).
   </li>
 </ul>
 
@@ -75,9 +98,12 @@ The subtracks come from these datasets:
 <p>
 This is a faceted collection, so the subtracks are chosen with filter menus
 rather than a long checkbox list. Use the facets on the track configuration
-page to narrow the subtracks by dataset, tissue, life stage, condition, data
-type, assay, and cell type, then turn on the ones you want. Signal subtracks draw
-as coverage graphs and peak subtracks draw as boxes. Each subtrack links back to
+page to narrow the subtracks by dataset, cell class, tissue, life stage,
+condition, and data type, then turn on the ones you want. The table also gives
+each subtrack's specific cell type as named by its study, and the search box
+matches it. Signal subtracks draw
+as coverage graphs. Peak subtracks draw as boxes in dense mode, one row per subtrack,
+so the row is labeled with the subtrack name. Each subtrack links back to
 its source dataset in the Cell Browser.
 </p>
 
@@ -141,6 +167,8 @@ Subtracks are colored by broad cell-type class, so the same class is shown in th
       <td>Epithelial: epithelial cells of many tissues, such as airway, gut, kidney tubule, and secretory epithelia</td></tr>
   <tr><th style="background-color:rgb(153,79,0);width:2em">&nbsp;</th>
       <td>Stromal: fibroblasts, mesenchymal, and other stromal cells</td></tr>
+  <tr><th style="background-color:rgb(72,72,72);width:2em">&nbsp;</th>
+      <td>All cells (pooled): peaks called on all the cells of a dataset together, or on a pooled group such as neurons and glia, rather than on one cell type</td></tr>
   <tr><th style="background-color:rgb(153,153,153);width:2em">&nbsp;</th>
       <td>Other: mixed types, and types that fit none of the classes above, such as peripheral glia (Schwann and enteric) and melanocytes</td></tr>
   <tr><th style="background-color:rgb(187,187,187);width:2em">&nbsp;</th>
@@ -194,12 +222,27 @@ The table summarizes each dataset; see the linked publication for details.
   <tr>
     <td>BrainVar</td>
     <td>10x Multiome (single-nucleus ATAC-seq with snRNA-seq)</td>
-    <td>Nuclei from 119 postmortem donors processed with ArchR, which computed per-gene activity scores from local chromatin accessibility; cells were integrated with Harmony and annotated by label transfer from the paired snRNA-seq. Signal tracks are pseudobulk coverage built with the ArchR getGroupBW() function, one per broad cell type per developmental stage, using 100 bp tiles and at most 10,000 cells per group, normalized by ReadsInTSS.</td>
+    <td>Nuclei from 119 postmortem specimens (115 donors after quality control) processed with ArchR 1.0, which computed per-gene activity scores from local chromatin accessibility; cells were integrated with Harmony, and cell types were matched to the paired snRNA-seq annotations through the shared nuclei. Signal tracks are pseudobulk coverage built with the ArchR getGroupBW() function, one per broad cell type per developmental stage, using 100 bp tiles and at most 10,000 cells per group, normalized by ReadsInTSS.</td>
   </tr>
   <tr>
     <td>SEA-AD Brain ATAC</td>
     <td>single-nucleus ATAC-seq</td>
     <td>Pseudobulk accessibility per cell subclass across donors spanning the full range of Alzheimer's disease neuropathological change, from middle temporal gyrus and prefrontal cortex.</td>
+  </tr>
+  <tr>
+    <td>Human Fetal Lung Atlas</td>
+    <td>10x single-cell ATAC-seq</td>
+    <td>Nuclei processed with ArchR; cell types assigned by integration with the matched scRNA-seq annotations, with doublet clusters left out. Signal tracks are pseudobulk coverage in 100 bp tiles, normalized by reads in transcription start sites. Peak tracks are reproducible peaks called per cell type, plus one set merged across cell types.</td>
+  </tr>
+  <tr>
+    <td>Autism Difference In Putamen</td>
+    <td>10x Multiome (single-nucleus ATAC-seq with snRNA-seq)</td>
+    <td>Frozen putamen from Autism BrainNet donors, with equal amounts of tissue from each donor pooled before nuclei isolation. Nuclei were annotated into cell subtypes, and ATAC signal was aggregated per cell subtype across all donors.</td>
+  </tr>
+  <tr>
+    <td>Neuronal Activation Multiomics in iPSC-derived Neurons</td>
+    <td>10x Multiome (single-nucleus ATAC-seq with snRNA-seq)</td>
+    <td>Each library pooled cells from 3 or 4 donor lines, sampled at 0, 1, and 6 hours after KCl stimulation. Reads were processed with Cell Ranger ARC 2.0.2 and aligned to a combined human and mouse reference to remove the rodent astrocytes. Signal is aggregated per cell type and time point, pooled across donor lines.</td>
   </tr>
 </table>
 <p>
@@ -299,11 +342,32 @@ href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11577961/" target="_blank">PM
 </p>
 
 <p>
+He P, Lim K, Sun D, Pett JP, Jeng Q, Polanski K, Dong Z, Bolt L, Richardson L, Mamanova L <em>et
+al</em>.
+<a href="https://doi.org/10.1016/j.cell.2022.11.005" target="_blank">
+A human fetal lung cell atlas uncovers proximal-distal gradients of differentiation and key
+regulators of epithelial fates</a>.
+<em>Cell</em>. 2022 Dec 8;185(25):4841-4860.e25.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/36493756" target="_blank">36493756</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7618435/" target="_blank">PMC7618435</a>
+</p>
+
+<p>
 Li J, Wang J, Ibarra IL, Cheng X, Luecken MD, Lu J, Monavarfeshani A, Yan W, Zheng Y, Zuo Z <em>et
 al</em>.
 <a href="https://www.biorxiv.org/content/10.1101/2023.11.07.566105v1" target="_blank">
 Integrated multi-omics single cell atlas of the human retina</a>.
 <em>bioRxiv</em>. 2023 Nov 8.
+</p>
+
+<p>
+Liang L, Zhang S, Wang Z, Zhang H, Li C, Thapa C, Oh EK, Sirkin D, Sun X, Barishman A <em>et
+al</em>.
+<a href="https://doi.org/10.1126/science.adw3949" target="_blank">
+Single-cell multiomics of neuron activation reveals context-specific genetics of brain
+disorders</a>.
+<em>Science</em>. 2026 Jun 25;392(6805):eadw3949.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/42348686" target="_blank">42348686</a>
 </p>
 
 <p>
@@ -318,6 +382,15 @@ href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9810341/" target="_blank">PMC
 </p>
 
 <p>
+Rohani N, Kovner R, Liu Y, Garcia Guerra A, Markati T, Kim SW, Kim Y, Xu Q, Wigdor EM, Weiss J
+<em>et al</em>.
+<a href="https://www.biorxiv.org/content/10.64898/2026.11.15.766341v1" target="_blank">
+Brain disorder mechanisms and therapeutic targets identified from developmental, cell-specific
+gene regulation</a>.
+<em>bioRxiv</em>. 2026 Nov 17.
+</p>
+
+<p>
 Werling DM, Pochareddy S, Choi J, An JY, Sheppard B, Peng M, Li Z, Dastmalchi C, Santpere G, Sousa
 AMM <em>et al</em>.
 <a href="https://linkinghub.elsevier.com/retrieve/pii/S2211-1247(20)30407-9" target="_blank">
@@ -326,6 +399,14 @@ Human Prefrontal Cortex</a>.
 <em>Cell Rep</em>. 2020 Apr 7;31(1):107489.
 PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/32268104" target="_blank">32268104</a>; PMC: <a
 href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7295160/" target="_blank">PMC7295160</a>
+</p>
+
+<p>
+Yuan G, Suresh V, Wigdor E, Hao Y, Leonard R, Steyert M, Griffiths M, Evans C, Rohani N, Weiss J
+<em>et al</em>.
+<a href="https://doi.org/10.1101/2025.11.05.686845" target="_blank">
+Disruption of Cell-Type-Specific Molecular Programs of Medium Spiny Neurons in Autism</a>.
+<em>bioRxiv</em>. 2025 Nov 7.
 </p>
 
 <p>

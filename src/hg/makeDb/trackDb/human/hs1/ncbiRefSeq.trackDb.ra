@@ -7,7 +7,7 @@ visibility pack
 type bigBed
 dragAndDrop subTracks
 allButtonPair on
-dataVersion NCBI Homo sapiens Updated Annotation Release 110 (2022-04-12)
+dataVersion NCBI Homo sapiens Updated Annotation Release (2025-08)
 html html/GCA_009914755.4_T2T-CHM13v2.0.refSeqComposite
 priority 2
 

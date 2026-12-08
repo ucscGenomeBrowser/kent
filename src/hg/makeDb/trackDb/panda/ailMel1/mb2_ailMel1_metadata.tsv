@@ -1,4 +1,4 @@
-accession	label	cell_type	tissue	_source_name	_study	__sample	__bsrate	__meth	__depth	__mapping	__uniq	__sites	__hmr_size	__hmr_count	__pmd_size	__pmd_count
-SRX18115389	Liver	NA	liver	NA	SRP405758	SRS15617724	0.986	0.679	16.887	0.764	0.727	0.979	1229.46	46692	201807.59	2992
-SRX18115390	Skeletal Muscle	NA	skeleton muscle	NA	SRP405758	SRS15617725	0.989	0.676	12.080	0.822	0.826	0.975	1141.44	55139	17567.85	1831
-SRX18115403	Skeletal Muscle	NA	skeleton muscle	NA	SRP405758	SRS15617725	0.990	0.696	5.172	0.889	0.754	0.959	1379.18	52023	40455.4	806
+accession	tissue	_study	__sample	__bsrate	__meth	__depth	__mapping	__uniq	__sites	__hmr_size	__hmr_count	__amr_size	__amr_count
+SRX18115389	liver	SRP405758	SRS15617724	0.99	0.68	16.9	0.76	0.73	0.98	1229	46692	898	1438
+SRX18115390	muscle	SRP405758	SRS15617725	0.99	0.68	12.1	0.82	0.83	0.97	1141	55139	896	2231
+SRX18115403	muscle	SRP405758	SRS15617725	0.99	0.70	5.2	0.89	0.75	0.96	1379	52023	NA	NA

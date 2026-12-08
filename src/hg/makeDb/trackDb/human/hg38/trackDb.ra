@@ -907,6 +907,8 @@ track dnaMethylation override
 
 include methbase2.ra alpha
 
+include dnaStructure.ra alpha
+
 include fiberSeq.ra
 
 include encodeE2g.ra alpha
@@ -936,3 +938,5 @@ include chainCompare.trackDb.ra alpha
 include drugTargets.ra alpha
 
 include sscv.ra alpha
+
+include dnaInstability.ra alpha

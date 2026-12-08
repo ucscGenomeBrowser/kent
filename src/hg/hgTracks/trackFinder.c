@@ -23,10 +23,17 @@
 #include "errCatch.h"
 #include "trackHub.h"
 #include "recTrackSets.h"
+#include "udc.h"
+#include "trashDir.h"
 #include "hgTracks.h"
 
 #define TRACK_FACETS_RA "trackFacets.ra"
 #define TRACK_FACETS_RA_GBDB "/gbdb/hgFixed/trackFacets.ra"
+
+/* Most distinct values kept from one metaDataUrl column, and most subtrack labels kept */
+#define SUBTRACK_TERMS_MAX 200
+/* Largest metaDataUrl file read for subtrack terms */
+#define METADATA_MAX_SIZE (64 * 1024 * 1024)
 
 struct trackFacetDef
 /* A track finder facet from trackFacets.ra.  Tracks give values with facet.<name>. */
@@ -317,23 +324,206 @@ else
 return tvHide;
 }
 
+static char *trackMetaFile(struct trackDb *tdb)
+/* Return the metaTab or metaDb file a track reads its metadata from, or NULL. */
+{
+if (trackDbSetting(tdb, "meta") == NULL)
+    return NULL;
+char *fileName = trackDbSetting(tdb, "metaTab");
+if (fileName == NULL)
+    fileName = trackDbSetting(tdb, "metaDb");
+return fileName;
+}
+
 static void jsonWriteTrackMetadata(struct jsonWrite *jw, struct trackDb *tdb)
 /* Write the "metadata" object for a track.  If its metadata cannot be read, for
- * example from a dead metaTab url, write it empty so the other tracks still load. */
+ * example from a dead metaTab url, write it empty so the other tracks still load.
+ * A metadata file that failed once is not read again. */
 {
+static struct hash *failedFiles = NULL;
+if (failedFiles == NULL)
+    failedFiles = hashNew(0);
 struct slPair *pairs = NULL;
-struct errCatch *errCatch = errCatchNew();
-if (errCatchStart(errCatch))
-    pairs = trackDbMetaPairs(tdb);
-errCatchEnd(errCatch);
-if (errCatch->gotError)
-    pairs = NULL;
-errCatchFree(&errCatch);
+char *metaFile = trackMetaFile(tdb);
+if (metaFile == NULL || !hashLookup(failedFiles, metaFile))
+    {
+    struct errCatch *errCatch = errCatchNew();
+    if (errCatchStart(errCatch))
+        pairs = trackDbMetaPairs(tdb);
+    errCatchEnd(errCatch);
+    if (errCatch->gotError)
+        {
+        pairs = NULL;
+        if (metaFile != NULL)
+            hashStore(failedFiles, metaFile);
+        }
+    errCatchFree(&errCatch);
+    }
 jsonWriteObjectStart(jw, "metadata");
 struct slPair *pair;
 for (pair = pairs; pair != NULL; pair = pair->next)
     jsonWriteString(jw, pair->name, (char *)pair->val);
 jsonWriteObjectEnd(jw);
+}
+
+static boolean addTerm(struct hash *seen, struct slName **terms, char *term)
+/* Add term to terms unless it is empty or already there, ignoring case.
+ * Return TRUE if we added the term. */
+{
+boolean ret = FALSE;
+if (isEmpty(term))
+    return ret;
+char *lower = cloneString(term);
+tolowers(lower);
+if (!hashLookup(seen, lower))
+    {
+    hashAdd(seen, lower, NULL);
+    slNameAddHead(terms, term);
+    ret = TRUE;
+    }
+freeMem(lower);
+return ret;
+}
+
+static void addSubGroupTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
+/* Add the titles of a composite's subGroup members that have subtracks, views left out. */
+{
+membersForAll_t *membersForAll = membersForAllSubGroupsGet(tdb, NULL);
+int ix;
+for (ix = 0; ix < membersForAll->dimMax; ix++)
+    {
+    members_t *members = membersForAll->members[ix];
+    if (members == NULL || sameOk(members->groupTag, "view"))
+        continue;
+    int i;
+    for (i = 0; i < members->count; i++)
+        addTerm(seen, terms, members->titles[i]);
+    }
+}
+
+static void addMetaDataTerms(struct trackDb *tdb, struct hash *seen, struct slName **terms)
+/* Add the distinct values in a faceted composite's metaDataUrl table.  Columns whose names
+ * start with an underscore, the primaryKey column, numeric columns and columns with more
+ * than SUBTRACK_TERMS_MAX distinct values are left out. */
+{
+if (!tdbIsFacetedComposite(tdb))
+    return;
+char *url = trackDbSetting(tdb, "metaDataUrl");
+if (url == NULL || (url[0] != '/' && !isRemoteUrl(url)))
+    return;
+char *primaryKey = trackDbSetting(tdb, "primaryKey");
+size_t size;
+char *text = udcFileReadAll(hReplaceGbdb(url), NULL, METADATA_MAX_SIZE, &size);
+struct lineFile *lf = lineFileOnString(url, TRUE, text);
+char *line;
+if (!lineFileNext(lf, &line, NULL))
+    {
+    lineFileClose(&lf);
+    return;
+    }
+if (line[0] == '#')
+    line++;
+char *headerLine = cloneString(line);
+int colCount = chopByChar(headerLine, '\t', NULL, 0);
+char **header, **row;
+AllocArray(header, colCount);
+AllocArray(row, colCount);
+chopByChar(headerLine, '\t', header, colCount);
+struct hash **values;
+boolean *numeric;
+AllocArray(values, colCount);
+AllocArray(numeric, colCount);
+int i;
+for (i = 0; i < colCount; i++)
+    {
+    values[i] = hashNew(0);
+    numeric[i] = TRUE;
+    }
+while (lineFileNext(lf, &line, NULL))
+    {
+    int fieldCount = chopByChar(line, '\t', row, colCount);
+    for (i = 0; i < fieldCount; i++)
+        {
+        char *val = trimSpaces(row[i]);
+        if (isEmpty(val))
+            continue;
+        if (values[i]->elCount <= SUBTRACK_TERMS_MAX && !hashLookup(values[i], val))
+            hashAdd(values[i], val, NULL);
+        if (numeric[i] && !isNumericString(val))
+            numeric[i] = FALSE;
+        }
+    }
+for (i = 0; i < colCount; i++)
+    {
+    char *name = trimSpaces(header[i]);
+    int count = values[i]->elCount;
+    if (name[0] != '_' && !sameOk(name, primaryKey) && !numeric[i]
+        && count > 0 && count <= SUBTRACK_TERMS_MAX)
+        {
+        struct hashEl *el, *elList = hashElListHash(values[i]);
+        slSort(&elList, hashElCmp);
+        for (el = elList; el != NULL; el = el->next)
+            addTerm(seen, terms, el->name);
+        hashElFreeList(&elList);
+        }
+    hashFree(&values[i]);
+    }
+freeMem(values);
+freeMem(numeric);
+freeMem(header);
+freeMem(row);
+freeMem(headerLine);
+lineFileClose(&lf);
+}
+
+static void addSubtrackLabelTerms(struct trackDb *tdb, struct hash *seen,
+                                  struct slName **terms)
+/* Add the distinct short labels of a composite's subtracks, at most SUBTRACK_TERMS_MAX. */
+{
+struct slRef *ref, *leaves = trackDbListGetRefsToDescendantLeaves(tdb->subtracks);
+int remainingTerms = SUBTRACK_TERMS_MAX - slCount(*terms);
+for (ref = leaves; ref != NULL && remainingTerms > 0; ref = ref->next)
+    {
+    struct trackDb *sub = ref->val;
+    if (addTerm(seen, terms, sub->shortLabel))
+        remainingTerms--;
+    }
+slFreeList(&leaves);
+}
+
+static void jsonWriteSubtrackTerms(struct jsonWrite *jw, struct trackDb *tdb)
+/* Write "subtrackTerms" for a composite: the values that describe its subtracks, such as
+ * tissues and cell types, so the text search finds the composite by them.  They come from
+ * the subGroup settings and a faceted composite's metaDataUrl table, or if neither has
+ * any, from the subtrack short labels. */
+{
+struct hash *seen = hashNew(0);
+struct slName *terms = NULL;
+struct errCatch *errCatch = errCatchNew();
+if (errCatchStart(errCatch))
+    {
+    addSubGroupTerms(tdb, seen, &terms);
+    addMetaDataTerms(tdb, seen, &terms);
+    }
+errCatchEnd(errCatch);
+if (errCatch->gotError)
+    {
+    eraseTrailingSpaces(errCatch->message->string);
+    // internal logging only, so fprintf instead of warn/errAbort
+    fprintf(stderr, "error retrieving subtrack terms for track '%s'. error: '%s'\n",
+        tdb->track, errCatch->message->string);
+    }
+errCatchFree(&errCatch);
+if (terms == NULL)
+    addSubtrackLabelTerms(tdb, seen, &terms);
+slReverse(&terms);
+jsonWriteListStart(jw, "subtrackTerms");
+struct slName *term;
+for (term = terms; term != NULL; term = term->next)
+    jsonWriteString(jw, NULL, term->name);
+jsonWriteListEnd(jw);
+slFreeList(&terms);
+hashFree(&seen);
 }
 
 static void jsonWriteFinderTrack(struct jsonWrite *jw, struct cart *cart, char *db,
@@ -371,6 +561,8 @@ if (isComposite)
 else if (isSuperTrack)
     subCount = slCount(superChildList);
 jsonWriteNumber(jw, "subtrackCount", subCount);
+if (isComposite)
+    jsonWriteSubtrackTerms(jw, tdb);
 
 if (viewing)
     {
@@ -476,6 +668,37 @@ if (!trackHubDatabase(db))
 jsonWriteListEnd(jw);
 }
 
+/* Longest search text written to the log, plus the terminating null */
+#define SEARCH_LOG_MAX 256
+
+static boolean searchLogOn()
+/* Return TRUE if hg.conf turns on logging of Find Tracks searches. */
+{
+return cfgOptionBooleanDefault("trackFinderSearchLog", FALSE);
+}
+
+static void logTrackFinderSearch(struct cartJson *cj, struct hash *paramHash)
+/* Write a Find Tracks search and its number of matching tracks to stderr. */
+{
+if (!searchLogOn())
+    return;
+char *search = cartJsonOptionalParam(paramHash, "search");
+char *count = cartJsonOptionalParam(paramHash, "count");
+if (isEmpty(search) || isEmpty(count))
+    return;
+unsigned matches = sqlUnsigned(count);
+char buf[SEARCH_LOG_MAX];
+safencpy(buf, sizeof(buf), search, min(strlen(search), sizeof(buf) - 1));
+char *s;
+for (s = buf; *s != 0; s++)
+    {
+    if ((unsigned char)*s < ' ' || *s == 0x7f)
+        *s = ' ';
+    }
+fprintf(stderr, "trackFinderSearch %s %s %u %s\n", cartUsualString(cj->cart, "db", "none"),
+        cartSessionId(cj->cart), matches, buf);
+}
+
 static void getTrackFinderData(struct cartJson *cj, struct hash *paramHash)
 /* Write the "trackFinderData" object for the db param, or the cart's db if there is no
  * db param.  Visibility, recent and related tracks, track sets and position are only
@@ -500,6 +723,7 @@ struct finderGroup *fgList = groupTracks(tdbList, grpList, superChildren);
 jsonWriteObjectStart(jw, "trackFinderData");
 jsonWriteString(jw, "db", db);
 jsonWriteBoolean(jw, "viewing", viewing);
+jsonWriteBoolean(jw, "logSearches", searchLogOn());
 
 jsonWriteListStart(jw, "groups");
 struct finderGroup *fg;
@@ -583,6 +807,7 @@ else
     {
     struct cartJson *cj = cartJsonNew(cart);
     cartJsonRegisterHandler(cj, "getTrackFinderData", getTrackFinderData);
+    cartJsonRegisterHandler(cj, "logTrackFinderSearch", logTrackFinderSearch);
     cartJsonExecute(cj);
     }
 errCatchFree(&errCatch);

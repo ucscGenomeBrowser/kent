@@ -8,6 +8,7 @@ var trackSearchFacets = (function() {
     const FACET_TOP_VALUES = 8;       // values shown before the "more" link
     const MIN_METADATA_TRACKS = 5;    // only show metadata keys present in this many tracks
     const SEARCH_DEBOUNCE_MS = 200;   // wait this long after the last keystroke to search
+    const SEARCH_LOG_MS = 2000;       // log a search once typing has stopped this long
 
     // Assemblies the finder can also search, by the assembly being viewed
     const BROWSE_DBS = {
@@ -59,6 +60,10 @@ var trackSearchFacets = (function() {
     let sessionId = "";
     // The first load of the dialog, while it runs
     let loadingPromise = null;
+    // Searches go to the server log when hg.conf trackFinderSearchLog is on
+    let logSearches = false;
+    let lastLoggedSearch = "";
+    let searchLogTimer = null;
 
     const rowKey = (db, track) => db + " " + track;
 
@@ -102,6 +107,8 @@ var trackSearchFacets = (function() {
             .then(function(resp) {
                 if (resp.error)
                     throw new Error(resp.error);
+                if (resp.trackFinderData.logSearches)
+                    logSearches = true;
                 return resp.trackFinderData;
             })
             .catch(function(err) {
@@ -356,6 +363,7 @@ var trackSearchFacets = (function() {
                 visibility: track.visibility || "hide",
                 ownVisibility: track.ownVisibility || "hide",
                 tags: track.tags || [],
+                subtrackTerms: track.subtrackTerms || [],
                 superParent: null,
                 superChildren: []
             };
@@ -740,18 +748,12 @@ var trackSearchFacets = (function() {
     }
 
     function initTable(tableData, facets, keepSelected) {
-        // Only rows of the viewed assembly get a checkbox
-        var selectRender = DataTable.render.select();
         var columns = [
             {
                 data: null,
                 orderable: false,
                 width: "30px",
-                render: function(data, type, row, meta) {
-                    if (!row.viewing)
-                        return "";
-                    return selectRender(data, type, row, meta);
-                }
+                render: DataTable.render.select()
             },
             {
                 data: "shortLabel",
@@ -849,9 +851,10 @@ var trackSearchFacets = (function() {
             });
         });
 
-        // Hidden columns so the text search finds tags and trackFacets.ra
-        // values.  Their facets filter on the row lists, not these columns.
-        var listFields = ["tags"].concat(allFacetDefs.map(function(def) {
+        // Hidden columns so the text search finds tags, the values that describe a
+        // composite's subtracks, and trackFacets.ra values.  Their facets filter on
+        // the row lists, not these columns.
+        var listFields = ["tags", "subtrackTerms"].concat(allFacetDefs.map(function(def) {
             return "facet_" + def.name;
         }));
         listFields.forEach(function(field) {
@@ -882,10 +885,12 @@ var trackSearchFacets = (function() {
             lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
             dom: 'lrtip',
             language: { lengthMenu: "Show _MENU_ tracks" },
+            // Only rows of the viewed assembly get a checkbox
             select: {
                 items: 'row',
                 selector: 'td',
-                style: 'multi+shift'
+                style: 'multi+shift',
+                selectable: function(row) { return row.viewing; }
             }
         });
 
@@ -1115,8 +1120,26 @@ var trackSearchFacets = (function() {
                 refreshGrouping();
                 dataTable.draw();
                 updateFacetCounts(facetList);
+                clearTimeout(searchLogTimer);
+                searchLogTimer = setTimeout(logSearch, SEARCH_LOG_MS);
             }, SEARCH_DEBOUNCE_MS);
         });
+    }
+
+    function logSearch() {
+        // Send the search text and its number of matching tracks to the server log
+        clearTimeout(searchLogTimer);
+        searchLogTimer = null;
+        if (!logSearches || !dataTable)
+            return;
+        var text = dataTable.search().trim();
+        if (!text || text === lastLoggedSearch)
+            return;
+        lastLoggedSearch = text;
+        var count = dataTable.rows({search: "applied"}).count();
+        var cmd = JSON.stringify({logTrackFinderSearch: {search: text, count: String(count)}});
+        var body = new URLSearchParams({hgsid: getHgsid(), cjCmd: cmd});
+        navigator.sendBeacon("../cgi-bin/hgTracks", body);
     }
 
     function pendingVisFor(row) {
@@ -1237,13 +1260,20 @@ var trackSearchFacets = (function() {
         var cartVars = [], cartVals = [];
         var hideList = Object.keys(changes).filter(function(t) { return changes[t] === "hide"; });
         var drawnList = hideList.filter(function(t) { return hgTracks.trackDb[t]; });
-        var family = tdbFindChildless(hgTracks.trackDb, drawnList);
-        family.loneParents.forEach(function(lp) {
-            cartVars.push(lp[0]);
+        var plan = tdbHidePlan(hgTracks.trackDb, drawnList);
+        Object.keys(plan.parents).forEach(function(parent) {
+            // A subtrack's own visibility would turn the composite back on
+            plan.parents[parent].forEach(function(child) {
+                if (tdbIsSubtrack(hgTracks.trackDb[child])) {
+                    cartVars.push(child);
+                    cartVals.push("[]");
+                }
+            });
+            cartVars.push(parent);
             cartVals.push("hide");
-            changes[lp[0]] = "hide";
+            changes[parent] = "hide";
         });
-        family.others.forEach(function(t) { cartHideAnyTrack(t, cartVars, cartVals); });
+        plan.tracks.forEach(function(t) { cartHideAnyTrack(t, cartVars, cartVals); });
         Object.keys(changes).forEach(function(t) {
             if (changes[t] !== "hide") {
                 cartVars.push(t);
@@ -1305,6 +1335,17 @@ var trackSearchFacets = (function() {
         tbody.style.outline = 'none';
 
         var searchInput = document.getElementById('facetTextSearch');
+
+        // Keyboard help next to the "Show N tracks" menu
+        var lengthDiv = document.querySelector('#theMetaDataTable_wrapper .dt-length');
+        if (lengthDiv) {
+            var keyHelp = document.createElement('span');
+            keyHelp.textContent = "Keys: ↑/↓ move, Space selects, Tab to OK";
+            keyHelp.style.color = "#777";
+            keyHelp.style.marginLeft = "1em";
+            lengthDiv.style.justifyContent = "flex-start";
+            lengthDiv.appendChild(keyHelp);
+        }
 
         // Tab or Down Arrow from search bar moves focus into the table
         if (searchInput) {
@@ -1782,6 +1823,8 @@ var trackSearchFacets = (function() {
                 modal: true,
                 resizable: true,
                 closeOnEscape: true,
+                // Log a search made less than SEARCH_LOG_MS before closing
+                close: logSearch,
                 buttons: {
                     // On the Advanced Search tab, OK sends that tab's picks
                     // and reloads the page

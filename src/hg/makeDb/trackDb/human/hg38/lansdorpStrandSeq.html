@@ -1,0 +1,127 @@
+<h2>Description</h2>
+<p>
+These tracks are part of the <a href="hgTrackUi?g=dnaInstability">DNA Instability</a>
+collection. They show Strand-seq data of four single cells of the Genome in a Bottle
+sample HG002, received from the lab of Peter Lansdorp. Each track counts the
+sequencing reads of one cell on the Watson (minus) and the Crick (plus) strand of the
+reference in 200 kb bins. Each cell was sequenced at low coverage, less than 5% of the genome.
+The cells were not treated with pyridostatin ("nopyri" in the cell names), a drug that
+stabilizes G-quadruplex DNA structures and causes DNA breaks, so they serve as untreated
+controls.
+</p>
+<p>
+Strand-seq sequences only the template strands that a cell inherited from its parent cell:
+the cells divide once in the presence of BrdU, and the newly made strands are removed before
+sequencing. For every chromosome, the two homologs each contribute reads of one strand, so a
+region of a chromosome has one of three states: only Watson reads (WW), only Crick reads (CC)
+or both (WC). A change of state along a chromosome in one cell marks a sister chromatid
+exchange (SCE) in that cell. A change that is found at the same position in all cells is an
+inversion or another rearrangement of the HG002 genome relative to the reference. chrX and
+chrY are present in one copy in this male sample, so they show either Watson or Crick
+reads, never both.
+</p>
+
+<h2>Display Conventions</h2>
+<p>
+Each cell is one track that overlays two bar graphs, as in the plots made by BreakPointR:
+Watson reads are drawn above the axis, Crick reads below. The value of a bin is the number of
+unique reads that start in that bin. The vertical scale is fixed to 80 reads per strand, so
+the cells can be compared; it can be changed on the track settings page.
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#E04B00;width:2em">&nbsp;</th>
+      <td>Orange: reads on the Watson (minus) strand, drawn upward</td></tr>
+  <tr><th style="background-color:#00779E;width:2em">&nbsp;</th>
+      <td>Teal: reads on the Crick (plus) strand, drawn downward</td></tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+Strand-seq libraries were made from single HG002 cells
+(<a href="https://pubmed.ncbi.nlm.nih.gov/23042453/" target="_blank">Falconer et al. 2012</a>)
+and sequenced with paired-end 81 bp reads. Reads were trimmed and aligned with bowtie2
+2.3.5.1 to hg38 without the alternate haplotypes. Unmapped reads, supplementary alignments,
+reads with a mapping quality below 10 and reads outside of chr1-22, chrX, chrY and chrM were
+removed with samtools 1.10, mate information was fixed with samtools fixmate, only reads
+flagged as paired were kept, and duplicates were marked with Picard MarkDuplicates.
+</p>
+<p>
+The four BAM files were received directly from Peter Lansdorp in December 2026. For each cell,
+we counted every fragment once, by its first read, in the same way as the R package
+<a href="https://bioconductor.org/packages/breakpointR/" target="_blank">BreakPointR</a>
+(<a href="https://pubmed.ncbi.nlm.nih.gov/31504176/" target="_blank">Porubsky et al. 2020</a>)
+does for paired-end data: only the first read of a proper pair was used and reads marked as
+duplicates were skipped. A first read on the plus strand of the reference counts as a Crick
+read, one on the minus strand as a Watson read. The fragment was assigned to the 200 kb bin
+that contains the leftmost aligned base of the first read. Bins start at the beginning of
+each chromosome, which gives 15,454 bins. The counts were converted to one bigWig file per
+cell and strand. The number of fragments counted per cell was:
+</p>
+<table class="stdTbl">
+  <tr><th>Cell</th><th>Watson</th><th>Crick</th><th>Total</th></tr>
+  <tr><td>hg002-24hr-nopyri-r04-c38</td><td>489,999</td><td>367,518</td><td>857,517</td></tr>
+  <tr><td>hg002-24hr-nopyri-r04-c39</td><td>409,605</td><td>370,401</td><td>780,006</td></tr>
+  <tr><td>hg002-24hr-nopyri-r05-c42</td><td>505,209</td><td>321,269</td><td>826,478</td></tr>
+  <tr><td>hg002-24hr-nopyri-r09-c42</td><td>285,124</td><td>263,223</td><td>548,347</td></tr>
+</table>
+<p>
+About 4.5% of the first reads in the BAM files that were not duplicates were left out because
+they were not part of a proper pair. The commands are documented in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/dnaInstability.txt"
+target="_blank">makeDoc file</a>, the scripts are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/dnaInstability"
+target="_blank">kent source tree</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-separated tables. Each strand of each cell is its own track, named
+<tt>strandSeq_</tt>, followed by the cell name with underscores instead of dashes and
+<tt>_watson</tt> or <tt>_crick</tt>. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu" target="_blank">API</a>, for example
+track=<i>strandSeq_hg002_24hr_nopyri_r04_c38_watson</i>.
+</p>
+<p>
+For automated download and analysis, the bigWig files can be downloaded from
+<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/dnaInstability/strandSeq/"
+target="_blank">our download server</a>. There are two files per cell, named
+<tt>&lt;cell&gt;.watson.bw</tt> and <tt>&lt;cell&gt;.crick.bw</tt>. Crick counts are stored
+as negative numbers. Individual regions or the whole genome can be obtained with our tool
+<tt>bigWigToBedGraph</tt>, which can be compiled from the source code or downloaded as a
+precompiled binary for your system. Instructions for downloading source code and binaries
+can be found
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
+The tool can also be used to obtain the values in a given range, e.g.
+<tt>bigWigToBedGraph http://hgdownload.soe.ucsc.edu/gbdb/hg38/dnaInstability/strandSeq/hg002-24hr-nopyri-r04-c38.watson.bw
+-chrom=chr21 -start=0 -end=10000000 stdout</tt>
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Peter Lansdorp and his lab for providing the data.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Falconer E, Hills M, Naumann U, Poon SS, Chavez EA, Sanders AD, Zhao Y, Hirst M, Lansdorp PM.
+<a href="https://www.nature.com/articles/nmeth.2206" target="_blank">
+DNA template strand sequencing of single-cells maps genomic rearrangements at high resolution</a>.
+<em>Nat Methods</em>. 2012 Nov;9(11):1107-12.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/23042453" target="_blank">23042453</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3580294/" target="_blank">PMC3580294</a>
+</p>
+
+<p>
+Porubsky D, Sanders AD, Taudt A, Colomé-Tatché M, Lansdorp PM, Guryev V.
+<a href="https://academic.oup.com/bioinformatics/article-lookup/doi/10.1093/bioinformatics/btz681"
+target="_blank">
+breakpointR: an R/Bioconductor package to localize strand state changes in Strand-seq data</a>.
+<em>Bioinformatics</em>. 2020 Feb 15;36(4):1260-1261.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31504176" target="_blank">31504176</a>
+</p>
+

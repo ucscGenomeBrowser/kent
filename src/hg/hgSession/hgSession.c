@@ -827,7 +827,7 @@ cartRemove(cart, hgsNewSessionDescription);
 }
 
 static char *sessionJustLoadedVars[] = {hgsSessionJustLoaded, hgsOtherUserSessionName,
-                                        hgsOtherUserName};
+                                        hgsOtherUserName, hgsCartFingerprint};
 
 static struct slPair *setAsideSessionJustLoadedMarker(struct cart *cart)
 /* A pending "session just loaded" marker (and the name/owner it refers to) belongs to the

@@ -2192,14 +2192,26 @@ group genes
 visibility hide
 shortLabel RefSeq 10/2023
 
+track censatT2T
+mouseOverField name
+type bigBed 9
+longLabel Centromeric Satellite Annotation
+superTrack on show
+priority 20
+compositeTrack on
+html html/censat.html
+group rep
+visibility dense
+shortLabel CenSat
+
 track censatAnn
 type bigBed 9
 longLabel Centromeric Satellite Annotation
-parent censat
+parent censatT2T
 bigDataUrl /gbdb/hs1/contrib/T2TPrimates/censat_v2.1.bb
 itemRgb on
 priority 20.1
-html /gbdb/hs1/contrib/T2TPrimates/censat.html
+html html/censat.html
 group varRep
 shortLabel CenSat
 visibility dense
@@ -2207,11 +2219,11 @@ visibility dense
 track censatStrand
 type bigBed 9
 longLabel Centromeric Satellite Strand Annotation
-parent censat
+parent censatT2T
 bigDataUrl /gbdb/hs1/contrib/T2TPrimates/censatStrand_v2.1.bb
 itemRgb on
 priority 20.2
-html /gbdb/hs1/contrib/T2TPrimates/censat.html
+html html/censat.html
 group varRep
 shortLabel CenSat Strand
 visibility hide

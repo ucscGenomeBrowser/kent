@@ -41,25 +41,34 @@ DEFAULT_ALERT_EMAIL = "browserqa-group@ucsc.edu"
 GMAIL_TOKEN_PATH = os.path.expanduser("~/.gmail_token.json")
 GMAIL_CREDS_PATH = os.path.expanduser("~/.gmail_credentials.json")
 CLAUDE_CLI = os.path.expanduser('~/.local/bin/claude')
+# Every review runs on the latest Opus at extra-high effort (the levels are low, medium,
+# high, xhigh, max).  'opus' is an alias that moves to each new Opus release; the model
+# that actually ran is recorded in the USAGE line logged after every call.
+CLAUDE_MODEL = 'opus'
+CLAUDE_EFFORT = 'xhigh'
 # Daily reviews get a timeout scaled to the batch size. A flat 600s limit timed
 # out repeatedly on 8-11 commit days, and since the retry reused the same limit
 # those authors' commits went unreviewed with no later window to catch them.
-# The floor keeps small batches at the old flat 600s rather than shrinking them.
-DAILY_TIMEOUT_BASE = 300
-DAILY_TIMEOUT_PER_COMMIT = 120
-DAILY_TIMEOUT_MIN = 600
-DAILY_TIMEOUT_MAX = 2400
+# The floor keeps a small batch from getting less time than one costly commit needs.
+# These four, and the split budgets below, were doubled when the reviews moved to Opus
+# at xhigh effort.  Replaying one night (24 commits, 7 authors) took 2.1x as long as the
+# account default it replaced: 2.2-2.8x for batches of 4-12 commits, about 1x for tiny
+# ones.  The COST lines in the nightly logs show how close each review comes.
+DAILY_TIMEOUT_BASE = 600
+DAILY_TIMEOUT_PER_COMMIT = 240
+DAILY_TIMEOUT_MIN = 1200
+DAILY_TIMEOUT_MAX = 4800
 # A timeout is never retried on the same budget - that just burns the same wall
 # clock to fail the same way.  Instead a batch that times out is split into
 # per-commit reviews (which also hands the one expensive commit a budget it no
 # longer shares with the rest), and a batch too small or too large to split gets
 # one attempt at an escalated timeout.
 TIMEOUT_ESCALATION = 2.0
-SPLIT_PER_COMMIT_TIMEOUT = 600
+SPLIT_PER_COMMIT_TIMEOUT = 1200
 SPLIT_MAX_COMMITS = 15
 # Ceiling on one author's split.  Commits left over when it runs out are reported as
 # not reviewed rather than silently dropped.
-SPLIT_TOTAL_BUDGET = 3600
+SPLIT_TOTAL_BUDGET = 7200
 # Deadline for STARTING another author.  Authors are reviewed one after another, so
 # without this a bad night could still be going when the next midnight cron starts, and
 # the cron takes no lock.  It is a start deadline, not a ceiling: the author already
@@ -80,7 +89,7 @@ SPLIT_FOOTER_MARKER = "reviewed individually after the batch timed out"
 
 def scaled_timeout(num_commits):
     """Timeout in seconds for reviewing a batch of num_commits commits together.
-    The floor keeps small batches at the old flat 600s rather than shrinking them."""
+    The floor keeps a small batch from getting less than DAILY_TIMEOUT_MIN."""
     return min(DAILY_TIMEOUT_MAX,
                max(DAILY_TIMEOUT_MIN,
                    DAILY_TIMEOUT_BASE + DAILY_TIMEOUT_PER_COMMIT * num_commits))
@@ -715,7 +724,194 @@ def detect_cli_failure(response, validator):
             return f"Claude CLI authentication failure: {first_line.strip()[:300]}"
     return f"Invalid or incomplete review output: {msg}"
 
-def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None):
+# Standing instructions on HOW to review, appended to the CLI's system prompt for every
+# review in every mode.  Distilled from the team's exhaustive-code-review and c-code-review
+# skills and the kent conventions in edit-kent-code, keeping only what fits an unattended,
+# read-only review.  The skills are not loaded as they stand: they also say to build with
+# sanitizers, post Textile to Redmine and review only C and JavaScript, and their report
+# format would break the verdict parsing in this file.  Each mode's prompt owns the output
+# format, so nothing here may prescribe one.  A review rule added to those skills later
+# reaches the nightly review only if it is copied in here.
+REVIEW_GUIDE = """\
+# Reviewing commits in the UCSC Genome Browser kent tree
+
+This tells you how to review. The task prompt says which commits to review and gives the
+output format. Follow that format exactly: a script reads the verdicts out of it.
+
+You run unattended on hgwdev, and nobody can answer a question during the review.
+
+## Reading the code
+
+The repository is the bare clone /data/git/kent.git. These read-only commands cover most
+needs:
+
+  git --git-dir=/data/git/kent.git show <hash>                      the commit's diff
+  git --git-dir=/data/git/kent.git show <hash>^:src/path            a file before it
+  git --git-dir=/data/git/kent.git show HEAD:src/path               a file as it is now
+  git --git-dir=/data/git/kent.git grep -n 'pattern' HEAD -- src/   callers, other copies
+  git --git-dir=/data/git/kent.git log --oneline <hash>..HEAD -- src/path   later changes
+
+The review is read-only. Never run a git command that writes to the repository (worktree,
+fetch, gc, tag, branch, commit, push, config). Do not build the tree or run its tests.
+Write no files, apart from small throwaway checks under /data/tmp.
+
+## Scope
+
+Review every commit you are given, whatever it touches: C, JavaScript, Python, shell,
+makefiles, trackDb, HTML, documentation. Makedocs and the track-building scripts under
+src/hg/makeDb/ are mostly run by hand by their author, so look there for mistakes that
+would give wrong data or a wrong description, not for robustness or style. A script that
+an automated job runs (an otto updater, any cron) is shared code: review it in full.
+
+## How to review
+
+1. Learn the intent first: the commit message, any ticket it references, and the code
+   around the change. Read whole functions, not only the changed lines.
+2. Decide which of these passes the change needs, then do each one separately, with only
+   its questions in mind:
+   - Correctness, almost always. Does the change do what its message says, and nothing
+     the message does not mention? Check boundaries and off-by-one errors, empty or
+     missing input, error paths, overflow in size or coordinate arithmetic, and comments
+     that no longer match the code.
+   - Security and memory, for C, CGIs and anything that reads outside input. Use the kent
+     rules below. For each finding, say where the untrusted value comes from and where it
+     ends up.
+   - Performance, when the change adds work to a busy path: a loop over genome-scale
+     data, a query or file open inside a loop, a full trackDb load per item.
+   - Concurrency, only when threads are involved. Most kent code is single-threaded;
+     otherwise skip this pass and say nothing about it.
+   - Maintainability, at the lowest priority: misleading names, copied logic that will
+     drift apart, dead code or debug output left in.
+3. Check each finding before you report it. If it depends on code elsewhere, read that
+   code. If a later commit already fixed it at HEAD, say so and do not count it. A
+   confident wrong finding costs the author more than a missed nit.
+
+Your time is limited. On a very large commit, spend it on the riskiest code first (C,
+JavaScript, anything that reads outside input) and say which files you only skimmed.
+
+## Kent rules worth checking
+
+- SQL is built only with sqlSafef() or sqlDyStringPrintf(), never safef() or a plain
+  dyString printf. Values go inside quotes as '%s', identifiers outside quotes as %s, and
+  %-s only takes a string that already came out of sqlSafef().
+- Strings use safef(), safecpy(), safecat() or a dyString, never sprintf, strcpy or
+  strcat.
+- Memory comes from needMem() or AllocVar(), which zero it and abort on failure, and is
+  freed with freeMem() or freez(). Kent code aborts on error with errAbort() on purpose:
+  do not ask for NULL checks, fallbacks or error handling that the surrounding code does
+  not use. Do flag an error path made weaker (errAbort turned into warn, or into silence)
+  and a push*Handler() without its pop*Handler().
+- A small memory leak in a CGI does not matter, because the process exits after one
+  request. A leak in a loop over many items, or in a long-running program, does.
+- A struct used in a linked list keeps next as its first member. A list built with
+  slAddHead() is reversed until slReverse() is called.
+- Treat as attacker input: every cart variable (any of them can be set from the URL), CGI
+  parameters, track hubs (hub.txt, their trackDb, their description HTML), custom tracks
+  and uploads, and the contents of bigBed, bigWig, VCF and BAM files. CGI and AJAX
+  endpoints generally have no CSRF guard, so assume a request can be a plain GET from
+  anywhere. Text from those sources printed into a page must be encoded: htmlPrintf() and
+  its siblings encode %s (%s|url|, %s|attr|, %s|js|, %s|css| for those contexts, and
+  %s|none| only for text that is already encoded), htmlEncode() for text,
+  attributeEncode() for an attribute value, jsonStringEscape() for both the keys and the
+  values of hand-built JSON. Untrusted text is never a format string: errAbort("%s", s),
+  not errAbort(s).
+- Never turn caller-supplied text into a pointer. Range-check an index before it is
+  stored in a narrower type, and check an index read from a file against the array size
+  that file gave. char is unsigned on some platforms kent builds for, so a -1 sentinel
+  needs signed char.
+- When a commit adds escaping to some copies of a pattern, grep the tree for the same raw
+  expression and report the copies that are still raw, as pre-existing.
+- HTML written by a CGI has no inline event handlers (onclick= and the like), because the
+  Content Security Policy blocks them. Use jsInlineF() with addEventListener.
+- Cart variable names live on in saved sessions and bookmarked URLs, so renaming one
+  breaks them. Code that starts rejecting or reinterpreting a stored cart value can break
+  saved sessions, and needs a count against the session dumps before it ships.
+- The string that cartString(), cartOptionalString() or cartUsualString() returns belongs
+  to the cart: cartRemove() or cartSetString() on that variable frees it.
+- A cart variable that names a file must pass a check from hg/lib/trashDir.c.
+- Never freez() a string hanging off a struct trackDb from hTrackDb(): with the trackDb
+  cache on, as on the public site, it is not malloc'd memory. hTrackDbForTrack() inside a
+  loop can load the whole trackDb on every call. At most 16 hAllocConn() connections can
+  be open at once, so holding one per database across a loop fails for some users.
+- C code that opens a /gbdb file wraps the path in hReplaceGbdb().
+- trimSpaces() returns the trimmed pointer and does not trim in place. lineFileNeedNum()
+  stops at the first non-digit; coordinates need lineFileNeedFullNum(). errCatchEnd()
+  must only run after errCatchStart().
+- Links between CGIs are relative, never https://host/...
+- JavaScript runs jQuery 3: read and set checked, selected and selectedIndex with
+  .prop(), not .attr().
+- A new user-visible feature is normally behind an hg.conf setting that is off by
+  default. If one is not, ask whether it should be.
+- A commit message, code comment or test file must never describe a security hole: the
+  tree is mirrored to public GitHub within minutes.
+- Text people read on the site (help pages, track description pages, news, labels and
+  messages in the interface) never says "superTrack" or "composite" and never shows
+  0-based coordinates.
+
+## Patterns past reviews found
+
+- A comment or docstring that states a rule nothing enforces, such as "callers must pass
+  a non-empty name" when a caller passes an empty string. The code should enforce it, or
+  the comment should say what the code really does.
+- A check that compares a total with its own parts, so it can never fail.
+- A save keyed by a name that arrives with the request, into rows owned by a shared
+  reserved user (all anonymous sessions belong to one): it can overwrite someone else's
+  row.
+- An interface that reports a success it never checked, such as "Copied" set without
+  looking at what document.execCommand('copy') returned.
+- A click or state change fired from an XHR or fetch callback. The browser may refuse it,
+  and the user may have moved on, so a "still open?" guard and a busy flag are usually
+  missing.
+- A sanitizer that checks the raw text while the browser acts on the decoded text (HTML
+  character references, URL encoding).
+- A cart fix that holds only for the request carrying a one-time URL flag. Trace the next
+  ordinary request (zoom, drag) as well.
+- Tests added to make test that read live databases, which breaks automated builds when
+  the data changes.
+
+## Deciding the verdict
+
+Give each finding a severity:
+- blocking: wrong results, a crash or abort on input anyone can send, memory corruption,
+  a security hole, lost data, a broken page or build.
+- important: a real but narrower bug; missing error handling that matters; a noticeable
+  slowdown on a busy path; a shared script or cron that runs code from, or writes into,
+  one person's own checkout or home directory; a typo, wrong word or broken HTML in text
+  people read on the site.
+- minor: style, naming, clarity, a typo in a code comment, an optional improvement.
+
+The verdict is FEEDBACK only when at least one blocking or important finding still exists
+at HEAD. Minor findings can be listed briefly, but on their own they mean APPROVED. A
+problem in code the commit did not change is labeled pre-existing and does not make the
+verdict FEEDBACK, unless it is a security problem in code the commit touches or copies. A
+question you could not settle yourself makes the verdict FEEDBACK only if its answer
+could reveal a blocking problem.
+
+For each finding give file:line, the problem in one sentence, the input or sequence of
+requests that triggers it, and a concrete fix or the question to answer. Say how sure you
+are when you are not certain. If a commit is clean, say so in a sentence or two and stop:
+a long review is not a more thorough one.
+"""
+
+def cli_result_text(stdout):
+    """Return the review text from the CLI's '--output-format json' result - the same text
+    '--output-format text' used to print - and log the rest of that result (model, tokens,
+    cost, turns, credential expiry) as one USAGE line, so token use can be mined from the
+    logs.
+
+    Output that does not parse as a JSON object comes back unchanged, so an error the CLI
+    printed as plain text still reaches detect_cli_failure()'s authentication check."""
+    try:
+        data = json.loads(stdout)
+    except ValueError:
+        return stdout
+    if not isinstance(data, dict):
+        return stdout
+    usage = {key: value for key, value in data.items() if key != 'result'}
+    print(f"  USAGE {json.dumps(usage, separators=(',', ':'))}")
+    return data.get('result') or ''
+
+def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None, cwd=None):
     """Call Claude Code CLI with a prompt and return the response.
 
     A timeout is NOT retried.  The prompt hands the CLI a set of commit hashes and
@@ -728,7 +924,12 @@ def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None):
 
     If 'diag' is a dict it is filled in with 'timed_out', 'elapsed' and 'attempts'.
     Note 'elapsed' covers every attempt, so compare it against 'attempts' before
-    reading it as the cost of one run."""
+    reading it as the cost of one run.
+
+    'cwd' is the directory the CLI starts in: OUTPUT_DIR unless given, and the daily
+    mode passes its log directory.  It must not be inside the cron user's home.  The CLI
+    loads every CLAUDE.md from its starting directory up to /, and the one in that home
+    is general context for other sessions; the review gets REVIEW_GUIDE instead."""
     if validator is None:
         validator = validate_review_output
     if diag is None:
@@ -743,11 +944,18 @@ def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None):
             diag['attempts'] = attempt + 1
             try:
                 result = subprocess.run(
-                    [CLAUDE_CLI, '-p', prompt, '--output-format', 'text',
+                    [CLAUDE_CLI, '-p', prompt, '--output-format', 'json',
+                     '--model', CLAUDE_MODEL, '--effort', CLAUDE_EFFORT,
+                     '--append-system-prompt', REVIEW_GUIDE,
                      '--allowedTools', 'Bash,Read,Glob,Grep,Agent'],
                     capture_output=True,
                     text=True,
-                    timeout=timeout
+                    timeout=timeout,
+                    cwd=cwd or OUTPUT_DIR,
+                    # Each review starts from REVIEW_GUIDE alone.  With auto-memory on,
+                    # notes one session saves are loaded into every later session that
+                    # starts in the same directory.
+                    env=dict(os.environ, CLAUDE_CODE_DISABLE_AUTO_MEMORY='1')
                 )
 
                 if result.returncode != 0:
@@ -755,7 +963,7 @@ def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None):
                     if result.stderr:
                         print(f"  stderr: {result.stderr[:500]}")
 
-                response = result.stdout
+                response = cli_result_text(result.stdout)
 
                 # Check if response is valid (not empty/trivial)
                 is_valid, msg = validator(response)
@@ -776,16 +984,17 @@ def call_claude_cli(prompt, timeout=600, retries=1, validator=None, diag=None):
                 # and measured: with '--output-format text' the CLI buffers and writes
                 # nothing until it finishes, so both e.stdout and e.stderr come back
                 # empty (verified at timeout=25s against a real per-commit prompt).
+                # '--output-format json' is the same by design: one object, written at
+                # the end.
                 #
                 # The way to get partial output is '--output-format stream-json', which
                 # emits one NDJSON event per turn as the run proceeds - tool calls,
                 # their results, and assistant text.  Tailing that stream would show
                 # exactly which files a stuck run kept reading.  It is not done here
-                # because it changes the success path for every mode: the response is
-                # no longer plain text on stdout, so each caller would have to parse
-                # NDJSON and concatenate the assistant text events (and '--verbose' is
-                # required alongside it for the per-turn detail to appear).  Worth doing
-                # as its own change, with the validators updated to match.
+                # because cli_result_text() would then have to read NDJSON events and
+                # concatenate the assistant text instead of reading one JSON object
+                # (and '--verbose' is required alongside it for the per-turn detail to
+                # appear).  Worth doing as its own change.
                 print(f"  WARNING: Claude CLI timed out after {timeout}s")
                 diag['timed_out'] = True
                 return None
@@ -1090,7 +1299,8 @@ def review_single_commit(commit, ticket_data):
     print(f"  Prompt saved to: {prompt_file}")
     print(f"  Calling Claude CLI...")
 
-    response = call_claude_cli(prompt, timeout=300)
+    # The same budget as a one-commit daily review.
+    response = call_claude_cli(prompt, timeout=scaled_timeout(1))
 
     if response:
         response_file = os.path.join(OUTPUT_DIR, f".last_commit_response_{commit['short_hash']}.txt")
@@ -1319,7 +1529,8 @@ def review_standalone_commit(commit, referenced_issues):
     print(f"  Prompt saved to: {prompt_file}")
     print(f"  Calling Claude CLI...")
 
-    response = call_claude_cli(prompt, timeout=300)
+    # The same budget as a one-commit daily review.
+    response = call_claude_cli(prompt, timeout=scaled_timeout(1))
 
     if response:
         response_file = os.path.join(OUTPUT_DIR, f".last_commit_response_{commit['short_hash']}.txt")
@@ -2129,7 +2340,8 @@ def review_daily_author(author_name, commits, log_dir,
     print(f"  Calling Claude CLI (timeout {timeout}s for {len(commits)} commit(s))...")
     diag = {}
     raw_response = call_claude_cli(prompt, timeout=timeout,
-                                   validator=validate_daily_review_output, diag=diag)
+                                   validator=validate_daily_review_output, diag=diag,
+                                   cwd=log_dir)
     error = detect_cli_failure(raw_response, validate_daily_review_output)
 
     # Record what the batch cost alongside every candidate predictor of that cost.
@@ -2168,7 +2380,7 @@ def review_daily_author(author_name, commits, log_dir,
         retry_diag = {}
         raw_response = call_claude_cli(prompt, timeout=retry_timeout, retries=0,
                                        validator=validate_daily_review_output,
-                                       diag=retry_diag)
+                                       diag=retry_diag, cwd=log_dir)
         error = detect_cli_failure(raw_response, validate_daily_review_output)
         print(f"  COST elapsed={retry_diag.get('elapsed', 0):.0f}s "
               f"timeout={retry_timeout}s attempts={retry_diag.get('attempts', 0)} "
@@ -2237,7 +2449,8 @@ def review_daily_author_split(author_name, commits, log_dir, safe_name, suffix):
         files, added, removed, binary = commit_stats(commit['hash'])
         diag = {}
         raw = call_claude_cli(prompt, timeout=SPLIT_PER_COMMIT_TIMEOUT,
-                              validator=validate_daily_commit_output, diag=diag)
+                              validator=validate_daily_commit_output, diag=diag,
+                              cwd=log_dir)
         print(f"      COST elapsed={diag.get('elapsed', 0):.0f}s "
               f"timeout={SPLIT_PER_COMMIT_TIMEOUT}s attempts={diag.get('attempts', 0)} "
               f"split=True commit={commit['short_hash']} files={files} "
@@ -2258,7 +2471,7 @@ def review_daily_author_split(author_name, commits, log_dir, safe_name, suffix):
                 retry_diag = {}
                 raw = call_claude_cli(prompt, timeout=escalated, retries=0,
                                       validator=validate_daily_commit_output,
-                                      diag=retry_diag)
+                                      diag=retry_diag, cwd=log_dir)
                 print(f"      COST elapsed={retry_diag.get('elapsed', 0):.0f}s "
                       f"timeout={escalated}s attempts={retry_diag.get('attempts', 0)} "
                       f"split=True escalated=True commit={commit['short_hash']} "

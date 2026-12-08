@@ -4,19 +4,20 @@ parent dnaMethylation
 metaDataUrl /gbdb/xenTro10/methBase2/mb2_xenTro10_metadata.tsv
 colorSettingsUrl /gbdb/xenTro10/methBase2/mb2_xenTro10_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_SRX1002598_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916536/SRX1002598/SRX1002598.hmr.bb
 type bigBed
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002598
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells SRX1002598 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
@@ -26,8 +27,8 @@ visibility dense
 track Methbase_SRX1002598_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916536/SRX1002598/SRX1002598.sym_counts.bw
 type bigWig
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002598
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells SRX1002598 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -41,9 +42,8 @@ visibility full
 track Methbase_SRX1002598_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916536/SRX1002598/SRX1002598.sym_coverage.bw
 type bigWig
-shortLabel Whole Embryo Reads
-longLabel Whole Embryo Reads SRX1002598
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells SRX1002598 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -51,13 +51,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00003
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX1002599_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916535/SRX1002599/SRX1002599.hmr.bb
 type bigBed
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002599
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells SRX1002599 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00004
@@ -67,8 +66,8 @@ visibility dense
 track Methbase_SRX1002599_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916535/SRX1002599/SRX1002599.sym_counts.bw
 type bigWig
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002599
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells SRX1002599 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -82,9 +81,8 @@ visibility full
 track Methbase_SRX1002599_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916535/SRX1002599/SRX1002599.sym_coverage.bw
 type bigWig
-shortLabel Whole Embryo Reads
-longLabel Whole Embryo Reads SRX1002599
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells SRX1002599 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -92,13 +90,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00006
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX1002600_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916534/SRX1002600/SRX1002600.hmr.bb
 type bigBed
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002600
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells SRX1002600 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00007
@@ -108,8 +105,8 @@ visibility dense
 track Methbase_SRX1002600_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916534/SRX1002600/SRX1002600.sym_counts.bw
 type bigWig
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002600
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells SRX1002600 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -123,9 +120,8 @@ visibility full
 track Methbase_SRX1002600_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916534/SRX1002600/SRX1002600.sym_coverage.bw
 type bigWig
-shortLabel Whole Embryo Reads
-longLabel Whole Embryo Reads SRX1002600
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells SRX1002600 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -133,13 +129,12 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00009
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX1002601_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916533/SRX1002601/SRX1002601.hmr.bb
 type bigBed
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002601
+shortLabel stem/embryonic cells (hmr)
+longLabel stem/embryonic cells SRX1002601 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00010
@@ -149,8 +144,8 @@ visibility dense
 track Methbase_SRX1002601_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916533/SRX1002601/SRX1002601.sym_counts.bw
 type bigWig
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002601
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells SRX1002601 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
@@ -164,9 +159,8 @@ visibility full
 track Methbase_SRX1002601_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916533/SRX1002601/SRX1002601.sym_coverage.bw
 type bigWig
-shortLabel Whole Embryo Reads
-longLabel Whole Embryo Reads SRX1002601
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells SRX1002601 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -174,455 +168,403 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00012
 onlyVisibility full
-visibility hide
-
-track Methbase_SRX1002602_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916532/SRX1002602/SRX1002602.hmr.bb
-type bigBed
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002602
-color 56,113,193
-parent Methbase off
-priority 0.00013
-onlyVisibility dense
-visibility dense
 
 track Methbase_SRX1002602_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916532/SRX1002602/SRX1002602.sym_counts.bw
 type bigWig
-shortLabel Whole Embryo
-longLabel Whole Embryo SRX1002602
+shortLabel stem/embryonic cells (levels)
+longLabel stem/embryonic cells SRX1002602 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00014
+priority 0.00013
 onlyVisibility full
 visibility full
 
 track Methbase_SRX1002602_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS916532/SRX1002602/SRX1002602.sym_coverage.bw
 type bigWig
-shortLabel Whole Embryo Reads
-longLabel Whole Embryo Reads SRX1002602
-color 0,0,0
+shortLabel stem/embryonic cells (reads)
+longLabel stem/embryonic cells SRX1002602 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00015
+priority 0.00014
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX1162705_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS1043924/SRX1162705/SRX1162705.hmr.bb
 type bigBed
-shortLabel Brain
-longLabel Brain SRX1162705
+shortLabel brain (hmr)
+longLabel brain SRX1162705 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00016
+priority 0.00015
 onlyVisibility dense
 visibility dense
 
 track Methbase_SRX1162705_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS1043924/SRX1162705/SRX1162705.sym_counts.bw
 type bigWig
-shortLabel Brain
-longLabel Brain SRX1162705
+shortLabel brain (levels)
+longLabel brain SRX1162705 (levels)
 color 176,80,32
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00017
+priority 0.00016
 onlyVisibility full
 visibility full
 
 track Methbase_SRX1162705_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP057505/SRS1043924/SRX1162705/SRX1162705.sym_coverage.bw
 type bigWig
-shortLabel Brain Reads
-longLabel Brain Reads SRX1162705
-color 0,0,0
+shortLabel brain (reads)
+longLabel brain SRX1162705 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00018
+priority 0.00017
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837001_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268966/SRX18837001/SRX18837001.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837001
+shortLabel other (hmr)
+longLabel other SRX18837001 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00019
+priority 0.00018
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837001_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268966/SRX18837001/SRX18837001.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837001
+shortLabel other (levels)
+longLabel other SRX18837001 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00020
+priority 0.00019
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837001_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268966/SRX18837001/SRX18837001.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837001
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837001 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00021
+priority 0.00020
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837002_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268967/SRX18837002/SRX18837002.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837002
+shortLabel other (hmr)
+longLabel other SRX18837002 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00022
+priority 0.00021
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837002_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268967/SRX18837002/SRX18837002.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837002
+shortLabel other (levels)
+longLabel other SRX18837002 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00023
+priority 0.00022
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837002_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268967/SRX18837002/SRX18837002.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837002
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837002 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00024
+priority 0.00023
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837003_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268968/SRX18837003/SRX18837003.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837003
+shortLabel other (hmr)
+longLabel other SRX18837003 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00025
+priority 0.00024
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837003_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268968/SRX18837003/SRX18837003.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837003
+shortLabel other (levels)
+longLabel other SRX18837003 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00026
+priority 0.00025
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837003_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268968/SRX18837003/SRX18837003.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837003
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837003 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00027
+priority 0.00026
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837004_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268969/SRX18837004/SRX18837004.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837004
+shortLabel other (hmr)
+longLabel other SRX18837004 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00028
+priority 0.00027
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837004_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268969/SRX18837004/SRX18837004.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837004
+shortLabel other (levels)
+longLabel other SRX18837004 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00029
+priority 0.00028
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837004_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268969/SRX18837004/SRX18837004.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837004
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837004 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00030
+priority 0.00029
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837005_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268970/SRX18837005/SRX18837005.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837005
+shortLabel other (hmr)
+longLabel other SRX18837005 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00031
+priority 0.00030
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837005_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268970/SRX18837005/SRX18837005.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837005
+shortLabel other (levels)
+longLabel other SRX18837005 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00032
+priority 0.00031
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837005_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268970/SRX18837005/SRX18837005.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837005
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837005 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00033
+priority 0.00032
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837006_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268971/SRX18837006/SRX18837006.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837006
+shortLabel other (hmr)
+longLabel other SRX18837006 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00034
+priority 0.00033
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837006_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268971/SRX18837006/SRX18837006.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837006
+shortLabel other (levels)
+longLabel other SRX18837006 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00035
+priority 0.00034
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837006_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268971/SRX18837006/SRX18837006.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837006
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837006 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00036
+priority 0.00035
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837007_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268972/SRX18837007/SRX18837007.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837007
+shortLabel other (hmr)
+longLabel other SRX18837007 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00037
+priority 0.00036
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837007_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268972/SRX18837007/SRX18837007.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837007
+shortLabel other (levels)
+longLabel other SRX18837007 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00038
+priority 0.00037
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837007_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268972/SRX18837007/SRX18837007.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837007
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837007 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00039
+priority 0.00038
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837008_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268973/SRX18837008/SRX18837008.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837008
+shortLabel other (hmr)
+longLabel other SRX18837008 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00040
+priority 0.00039
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837008_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268973/SRX18837008/SRX18837008.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837008
+shortLabel other (levels)
+longLabel other SRX18837008 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00041
+priority 0.00040
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837008_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268973/SRX18837008/SRX18837008.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837008
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837008 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00042
+priority 0.00041
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837009_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268974/SRX18837009/SRX18837009.hmr.bb
 type bigBed
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837009
+shortLabel other (hmr)
+longLabel other SRX18837009 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00043
+priority 0.00042
 onlyVisibility dense
-visibility hide
 
 track Methbase_SRX18837009_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268974/SRX18837009/SRX18837009.sym_counts.bw
 type bigWig
-shortLabel Hindlimb Webbing
-longLabel Hindlimb Webbing SRX18837009
+shortLabel other (levels)
+longLabel other SRX18837009 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00044
+priority 0.00043
 onlyVisibility full
-visibility hide
 
 track Methbase_SRX18837009_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP414632/SRS16268974/SRX18837009/SRX18837009.sym_coverage.bw
 type bigWig
-shortLabel Hindlimb Webbing Reads
-longLabel Hindlimb Webbing Reads SRX18837009
-color 0,0,0
+shortLabel other (reads)
+longLabel other SRX18837009 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00045
+priority 0.00044
 onlyVisibility full
-visibility hide

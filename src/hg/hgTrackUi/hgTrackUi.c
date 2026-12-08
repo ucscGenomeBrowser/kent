@@ -3209,14 +3209,10 @@ if (hasDataTypes)
     for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
         {
         char toMatch[token_size];
-        boolean selected = FALSE;
         safef(toMatch, token_size, "%s_*_%s_sel", metaDataId, thisType->name);
         // Easy case - check if there's a defaultOn track still active with this track type
         if (hashItemExistsLike(defaultOn, toMatch))
-            {
             slNameAddHead(&selectedDataTypes, thisType->name);
-            selected = TRUE;
-            }
         else
             {
             // Now we have to check for any cart variables that turn on a track with this data type
@@ -3227,13 +3223,22 @@ if (hasDataTypes)
                 if (cartBoolean(cart, this_var->name))
                     {
                     slNameAddHead(&selectedDataTypes, thisType->name);
-                    selected = TRUE;
                     break;
                     }
                 this_var = this_var->next;
                 }
             slPairFreeList(&dt_vars);
             }
+        }
+    // With no track of any data type on, as on a first visit, no data type box
+    // would be ticked, and samples ticked then would show nothing.  So tick the
+    // first type of the 'dataTypes' setting: the trackDb picks the default by
+    // the order it lists the types in.
+    if (selectedDataTypes == NULL)
+        slNameAddHead(&selectedDataTypes, dataTypes->name);
+    for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
+        {
+        boolean selected = slNameInList(selectedDataTypes, thisType->name);
         char *label = htmlEncode(stripEnclosingDoubleQuotes(thisType->val));
         jsonWriteObjectStart(jw, thisType->name);
         jsonWriteNumber(jw, "active", selected ? 1 : 0);
@@ -3854,8 +3859,7 @@ if (!tdb->parent)
 // show super-track info
 struct trackDb *tdbParent = tdb->parent;
 
-printf("<b>Configure track container: "
-           "<img height=12 src='../images/ab_up.gif'>"
+printf("<b class='smallText'>Part of track container: "
             "<a href='%s?%s=%s&db=%s&c=%s&g=%s'>%s </a></b>",
             hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
             database, chromosome, cgiEncode(tdbParent->track), tdbParent->longLabel);
@@ -4111,12 +4115,7 @@ else
     // Add a description link if there is one.  Only for faceted composites for now.
     if (isNotEmpty(tdb->html) && tdbIsFacetedComposite(tdb))
         {
-        char *downArrow = "&dArr;";
-        enum browserType browser = cgiBrowser();
-        if (browser == btIE || browser == btFF)
-            downArrow = "&darr;";
-        printf("&nbsp;&nbsp;(<A HREF='#TRACK_HTML' TITLE='Jump to description section of page'>"
-               "Description%s</A>)", downArrow);
+        printf("&nbsp;&nbsp;(<A HREF='#TRACK_HTML'>Jump to track documentation</A>)");
         }
 
     }
@@ -4157,10 +4156,14 @@ if (!ajax)
 
     }
 
-puts("<BR><BR>");
-
 if (tdbIsSuperTrackChild(tdb))
+    {
+    // the small "Part of track container" line goes right under the title
+    puts("<BR>");
     showSupertrackInfo(tdb);
+    }
+else
+    puts("<BR><BR>");
 
 if (ct && sameString(tdb->type, "maf"))
     tdb->canPack = TRUE;
@@ -4185,10 +4188,8 @@ if (!tdbIsDownloadsOnly(tdb))
         {
         printf("<B>Maximum&nbsp;display&nbsp;mode:&nbsp;</B>");
         if (isFaceted)
-            printInfoIcon("This is the most detailed display mode any track in this "
-                          "container may use. Tracks that ask for a less detailed mode of "
-                          "their own will keep it, and changing this maximum does not "
-                          "discard those settings.");
+            printInfoIcon("No track shown below can use a more detailed display mode "
+                          "than this one.");
         }
     else if (tdbIsSuper(tdb))
         {
@@ -4258,13 +4259,25 @@ if (!tdbIsDownloadsOnly(tdb))
 
     if (!ajax)
         {
-        printf("&nbsp;");
-        cgiMakeButton("Submit", "Submit");
-        // Offer cancel button always?    // composites and multiTracks (not standAlones or supers)
-        if (tdbIsContainer(tdb))
+        if (tdbIsFacetedComposite(tdb))
+            {
+            // facetedComposite.js hangs the submit logic on #Submit, so this
+            // Submit saves the whole page, like the "Save and return to
+            // browser" button next to the table, which clicks it.  No Cancel:
+            // it only went back, same as the browser's own Back.
+            printf("&nbsp;");
+            cgiMakeButton("Submit", "Submit");
+            }
+        else
             {
             printf("&nbsp;");
-            cgiMakeOnClickButton("htui_cancel", "window.history.back();","Cancel");
+            cgiMakeButton("Submit", "Submit");
+            // Offer cancel button always?    // composites and multiTracks (not standAlones or supers)
+            if (tdbIsContainer(tdb))
+                {
+                printf("&nbsp;");
+                cgiMakeOnClickButton("htui_cancel", "window.history.back();","Cancel");
+                }
             }
 
         if (tdbIsComposite(tdb) || tdbIsSuperTrack(tdb))

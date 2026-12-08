@@ -11320,7 +11320,7 @@ var sessionLoadDialog = {
                 'Replaced by</th>' +
                 '<th title="When the copy was made">Date</th>' +
                 '<th title="Genome assembly of the copy">Assembly</th>' +
-                '<th title="Position shown in the copy">Position</th>' +
+                '<th title="Gene and position shown in the copy">Position</th>' +
                 '<th></th></tr></thead><tbody>';
 
         for (var i = 0; i < sorted.length; i++) {
@@ -11329,7 +11329,8 @@ var sessionLoadDialog = {
             html += '<td>' + this.replacedBy(s) + '</td>';
             html += '<td class="nowrap">' + this.formatTimestamp(s.timestamp) + '</td>';
             html += '<td>' + htmlEncode(s.db || '(unknown)') + '</td>';
-            html += '<td class="nowrap">' + htmlEncode(s.position || '(unknown)') + '</td>';
+            html += '<td class="nowrap">' + (s.locus ? '<b>' + htmlEncode(s.locus) + '</b> ' : '') +
+                    htmlEncode(s.position || '(unknown)') + '</td>';
             html += '<td><button type="button" class="recentViewOpen" data-url="' +
                     this.openUrl(s) + '" title="Open these tracks and settings in a new tab">' +
                     'Open</button></td>';

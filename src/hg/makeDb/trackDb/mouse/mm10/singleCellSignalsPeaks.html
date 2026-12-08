@@ -67,9 +67,12 @@ The subtracks come from these datasets:
 <p>
 This is a faceted collection, so the subtracks are chosen with filter menus
 rather than a long checkbox list. Use the facets on the track configuration
-page to narrow the subtracks by dataset, tissue, life stage, condition, data
-type, assay, and cell type, then turn on the ones you want. Signal subtracks draw
-as coverage graphs and peak subtracks draw as boxes. Each subtrack links back to
+page to narrow the subtracks by dataset, cell class, tissue, life stage,
+condition, and data type, then turn on the ones you want. The table also gives
+each subtrack's specific cell type as named by its study, and the search box
+matches it. Signal subtracks draw
+as coverage graphs. Peak subtracks draw as boxes in dense mode, one row per subtrack,
+so the row is labeled with the subtrack name. Each subtrack links back to
 its source dataset in the Cell Browser.
 </p>
 
@@ -126,6 +129,8 @@ Subtracks are colored by broad cell-type class, so the same class is shown in th
       <td>Epithelial: epithelial cells of many tissues, such as airway, gut, kidney tubule, and secretory epithelia</td></tr>
   <tr><th style="background-color:rgb(153,79,0);width:2em">&nbsp;</th>
       <td>Stromal: fibroblasts, mesenchymal, and other stromal cells</td></tr>
+  <tr><th style="background-color:rgb(72,72,72);width:2em">&nbsp;</th>
+      <td>All cells (pooled): peaks called on all the cells of a dataset together, or on a pooled group such as neurons and glia, rather than on one cell type</td></tr>
   <tr><th style="background-color:rgb(153,153,153);width:2em">&nbsp;</th>
       <td>Other: mixed types, and types that fit none of the classes above, such as peripheral glia (Schwann and enteric) and melanocytes</td></tr>
   <tr><th style="background-color:rgb(187,187,187);width:2em">&nbsp;</th>

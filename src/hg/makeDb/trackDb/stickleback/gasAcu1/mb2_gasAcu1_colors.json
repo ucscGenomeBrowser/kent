@@ -1,6 +1,5 @@
 {
-    "label": {
-        "Gill": "#F0C000",
-        "Whole Animal": "#FF8838"
+    "tissue": {
+        "other": "#F0C000"
     }
 }

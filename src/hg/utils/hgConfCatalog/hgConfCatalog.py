@@ -874,6 +874,17 @@ RELEASE_GATES = {
                "never enters a saved session.  Off, nothing is recorded and "
                "no dialog is offered.  Commented out of hgwdev's hg.conf "
                "as of 2026-10-17."),
+        h("trackFinder", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          role="gate", verified=True, ticket="33217",
+          note="The Find Tracks dialog in hgTracks.  Read in "
+               "trackFinderEnabled() (hgTracks.c).  On, the hgt.findTracks "
+               "button and the 'f t' and 't s' keys open the dialog, "
+               "mainMain.c answers its cartJson requests, hgTracks keeps the "
+               "list of recently used tracks (updateRecentTracks), and the "
+               "old track search, where the assembly supports it, becomes "
+               "its Advanced Search tab.  Off, hgTracks shows the old Track "
+               "Search button where the assembly supports it.  On in "
+               "hgwdev's hg.conf."),
         h("browser.mafFastCodons", "flag", "hg/hgTracks/wigMafTrack.c",
           default="FALSE", role="gate", verified=True, ticket="38756",
           note="A faster codon display on a multiz track zoomed in to the "
@@ -1432,6 +1443,13 @@ LIMITS = {
                "tables than this holds only the selected table, and gets the rest from the "
                "server as the user types.  A big hub collection can have tens of thousands, "
                "which made the page megabytes long.  Read in tableAjaxMin() (mainPage.c)."),
+        h("myVariants.maxProjects", "limit", "hg/lib/myVariants.c",
+          default="50", verified=True, ticket="33808",
+          note="The most My Annotations projects one user may have.  Read in "
+               "myVariantsMaxProjects() (hg/lib/myVariants.c).  A request "
+               "that would make one more is refused with a message that names "
+               "the limit.  A value that is not all digits, or is longer than "
+               "9 digits, gets the default of 50 (MYVARIANTS_MAX_PROJECTS_DEFAULT)."),
         h("maxMem", "limit", "hg/lib/hgConfig.c", public=True,
           verified=True,
           note="Address-space cap applied by cfgSetMaxMem() at CGI startup.  "
@@ -1619,6 +1637,13 @@ LOGGING = {
                "the log analysis relies on."),
         h("trackLog", "debug", "hg/hgTracks/hgTracks.c", default='"off"',
           verified=True, note="Log which tracks were drawn per request."),
+        h("trackFinderSearchLog", "flag", "hg/hgTracks/trackFinder.c",
+          default="FALSE", role="knob", verified=True, ticket="33217",
+          note="Log each Find Tracks search to the error log: a "
+               "trackFinderSearch line with db, session id, the match count "
+               "the dialog reports, and the first 255 characters of the "
+               "search text, control characters blanked.  Read in searchLogOn() (trackFinder.c).  "
+               "Off, nothing is logged.  On in hgwdev's hg.conf."),
         h("noSqlInj.level", "internal", "hg/lib/cart.c",
           default='"abort"', verified=True, family="noSqlInj",
           note="What to do when the SQL injection guard fires: abort, warn or "
@@ -2072,19 +2097,6 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
-        h("myVariants.maxProjects", "unreviewed", "hg/lib/myVariants.c",
-          note="Written down by --auto-register, not yet reviewed by a "
-               "person.  Read with cfgOption in hg/lib/myVariants.c.  Needs a "
-               "kind, a description, and a section to live in."),
-        h("trackFinder", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
-          ticket="33217",
-          note="Written down by --auto-register, not yet reviewed by a "
-               "person.  Read with cfgOptionBooleanDefault in "
-               "hg/hgTracks/hgTracks.c.  Came in at b41624f97e8, Track "
-               "finder: Find Tracks dialog in hgTracks behind the trackFinder "
-               "hg.conf setting, with the old track search as an Advanced "
-               "Search tab, recommended track set loading moved to hg/lib, "
-               "refs #33217.  Needs a description and a gate or knob call."),
     ],
 }
 
