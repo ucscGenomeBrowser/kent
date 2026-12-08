@@ -35,10 +35,8 @@ errAbort(
 "   - a sequence size that differs between chains, or from a chrom.sizes file\n"
 "   - block lines that do not add up to the start and end in the header\n"
 "   - a block size that is not positive, or a negative gap\n"
-"   - a duplicate chain ID\n"
-"   - a chain that starts exactly where another chain ends on both assemblies,\n"
-"     on the same strand.  Such chains should be one chain.\n"
-"The last two are reported after all the others, once the whole file is read.\n"
+"   - a duplicate chain ID.  This is reported after all the others, once the whole\n"
+"     file is read.\n"
 "A bigChain file is checked as the chain file it was made from, with each chain's\n"
 "links in place of its block lines.  Problems are given by item number in the\n"
 "bigChain file, in the order bigBedToBed lists them.  Also reported for a bigChain:\n"
@@ -52,12 +50,17 @@ errAbort(
 "options:\n"
 "   -tSizes=target.chrom.sizes - check target sequence sizes against this file\n"
 "   -qSizes=query.chrom.sizes - check query sequence sizes against this file\n"
+"   -joinable - also report a chain that starts exactly where another chain ends on\n"
+"      both assemblies, on the same strand.  Such chains could be one chain.  Most chain\n"
+"      files have some, so they are not reported unless this is given.  They are\n"
+"      reported last, once the whole file is read.\n"
 );
 }
 
 static struct optionSpec options[] = {
     {"tSizes", OPTION_STRING},
     {"qSizes", OPTION_STRING},
+    {"joinable", OPTION_BOOLEAN},
     {NULL, 0},
 };
 
@@ -111,6 +114,9 @@ static struct chainRec *recs = NULL;   /* Array of all kept chain records. */
 static size_t recCount = 0, recAlloced = 0;
 
 static int problemCount = 0;
+
+/* Report chains that could be joined (the -joinable option). */
+static boolean joinable = FALSE;
 
 /* What a location number counts: a line of a chain file, or a chain item of a
  * bigChain file, in the order the file lists them. */
@@ -585,7 +591,7 @@ while (s < recCount && e < goodCount)
             formatId(idBuf, sizeof idBuf, start->id);
             formatId(prevIdBuf, sizeof prevIdBuf, prev->id);
             problem(fileName, start->line, idBuf, "starts where chain %s (%s %lld) ends, at target "
-                "%s:%lld and query %s:%lld (%c strand); they should be one chain",
+                "%s:%lld and query %s:%lld (%c strand); they could be one chain",
                 prevIdBuf, placeWord, prev->line, tSeen->names[start->tIx], start->tStart,
                 qSeen->names[start->qKey / 2], start->qStart,
                 (start->qKey & 1) ? '-' : '+');
@@ -907,7 +913,8 @@ if (linkFile != NULL)
 else
     chainFileRead(inFile, tSizes, qSizes, &tSeen, &qSeen, lm);
 checkDuplicateIds(inFile);
-checkAbutting(inFile, &tSeen, &qSeen);
+if (joinable)
+    checkAbutting(inFile, &tSeen, &qSeen);
 verbose(1, "%lld chains, %d problems\n", chainCount, problemCount);
 freez(&recs);
 }
@@ -931,6 +938,7 @@ int main(int argc, char *argv[])
 /* Process command line. */
 {
 optionInit(&argc, argv, options);
+joinable = optionExists("joinable");
 if (argc != 2 && argc != 3)
     usage();
 if (argc == 2 && startsWithBigBedSig(argv[1]))

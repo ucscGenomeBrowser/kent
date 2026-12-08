@@ -10,4 +10,4 @@ input/bad.bigLink.bb chain 99: 1 link on chrA, starting at chrA:200, but no chai
 input/bad.bigLink.bb: 1 link on chrD, which has no chains in input/bad.bigChain.bb
 input/bad.bigChain.bb item 10 chain 1: duplicate chain ID, first used on item 1
 input/bad.bigChain.bb item 8 chain 6: duplicate chain ID, first used on item 6
-input/bad.bigChain.bb item 2 chain 2: starts where chain 1 (item 1) ends, at target chrA:100 and query chrB:100 (+ strand); they should be one chain
+input/bad.bigChain.bb item 2 chain 2: starts where chain 1 (item 1) ends, at target chrA:100 and query chrB:100 (+ strand); they could be one chain
