@@ -111,6 +111,9 @@ struct track
 
     void *items;               /* Some type of slList of items. */
     struct decoratorGroup *decoratorGroup;   /* Some type of slList of decoration sets for items. */
+    struct hash *liftedItemKeys;  /* A quickLifted track with decorators:  how a decoration
+                                   * file names an item, "chrom:start-end:name" in the other
+                                   * assembly, to a struct liftedItemKey for each copy drawn. */
 
     char *(*itemName)(struct track *tg, void *item);
     /* Return name of one of an item to display on left side. */
@@ -1834,6 +1837,18 @@ TrackHandler lookupTrackHandlerClosestToHome(struct trackDb *tdb);
 
 boolean liftedInSpace(struct track *tg);
 /* Is this track lifted into a multi-region space? */
+
+int tdbHasDecorators(struct track *track);
+/* Does the track's trackDb have any decorator settings? */
+
+struct liftedItemKey
+/* One drawn copy of a quickLifted item, as a decoration has to name it. */
+    {
+    struct liftedItemKey *next;
+    char *key;          /* "chrom:start-end:name" in the coordinates it is drawn in */
+    char *chrom;        /* The sequence it is drawn on. */
+    int start, end;     /* Its drawn extent. */
+    };
 
 boolean applyTrackHandler(struct track *track, TrackHandler handler);
 /* Run the name handler on track and remember it, so that a multi-region space can run
