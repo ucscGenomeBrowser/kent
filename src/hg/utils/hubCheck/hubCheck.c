@@ -1257,6 +1257,100 @@ hashFree(&seenHash);
 hashFree(&visHash);
 }
 
+/* More tracks than this coming up at once makes the browser slow: each one is a separate
+ * remote file to fetch, and the image height limit (32,000 pixels) hides the rows past it
+ * anyway.  refs #38918 */
+#define MAX_TRACKS_SHOWN 100
+
+static boolean subtrackOnByDefault(struct trackDb *tdb)
+/* Return FALSE if the subtrack's parent line has "off" in it, the way
+ * subtrackFourStateChecked() decides.  A subtrack's own visibility does not matter: the
+ * browser shows a checked subtrack at its composite's visibility. */
+{
+char *setting = trackDbLocalSetting(tdb, "parent");
+return (setting == NULL || findWordByDelimiter("off", ' ', setting) == NULL);
+}
+
+static int countTracksShown(struct trackDb *tdb)
+/* Return the number of data tracks that come up when tdb is turned on with its default
+ * settings.  A composite counts the subtracks that are not marked off, skipping views that
+ * are hidden. */
+{
+if (tdb->subtracks == NULL)
+    return 1;
+int count = 0;
+struct trackDb *child;
+for (child = tdb->subtracks; child != NULL; child = child->next)
+    {
+    if (tdbIsCompositeView(child))
+        {
+        if (child->visibility == tvHide)
+            continue;
+        }
+    else if (!subtrackOnByDefault(child))
+        continue;
+    count += countTracksShown(child);
+    }
+return count;
+}
+
+static void checkTracksShownAtOnce(struct trackDb *tdbList)
+/* Warn about each composite or superTrack that turns on more than MAX_TRACKS_SHOWN tracks
+ * at once with its default settings.  refs #38918 */
+{
+struct hash *superCount = hashNew(0);
+struct slRef *superList = NULL;
+struct trackDb *tdb;
+for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
+    {
+    if (tdbIsSuperTrack(tdb))
+        continue;
+    int count = countTracksShown(tdb);
+    if (tdbIsComposite(tdb) && count > MAX_TRACKS_SHOWN)
+        warn("warning: composite \"%s\" shows %d tracks when it is turned on. More than %d "
+            "tracks at once makes the browser slow, and a long list is cut off at the image "
+            "height limit. "
+            "Turn most subtracks off by default by adding 'off' to the end of their "
+            "'parent' line, and let users turn on the ones they want.",
+            trackHubSkipHubName(tdb->track), count, MAX_TRACKS_SHOWN);
+
+    /* Add the count to each superTrack above this track, for as long as each level is
+     * shown when its parent is. */
+    struct trackDb *child = tdb, *parent;
+    for (parent = child->parent; parent != NULL && tdbIsSuperTrack(parent);
+         child = parent, parent = parent->parent)
+        {
+        boolean childShown = tdbIsSuperTrack(child) ? child->isShow
+                                                    : (child->visibility != tvHide);
+        if (!childShown)
+            break;
+        struct hashEl *hel = hashLookup(superCount, parent->track);
+        if (hel == NULL)
+            {
+            hel = hashAddInt(superCount, parent->track, 0);
+            refAdd(&superList, parent);
+            }
+        hel->val = ((char *)hel->val) + count;   // the way hashIncInt() stores a number
+        }
+    }
+slReverse(&superList);
+struct slRef *ref;
+for (ref = superList; ref != NULL; ref = ref->next)
+    {
+    struct trackDb *super = ref->val;
+    int count = hashIntVal(superCount, super->track);
+    if (count > MAX_TRACKS_SHOWN)
+        warn("warning: superTrack \"%s\" shows %d tracks when it is turned on. More than %d "
+            "tracks at once makes the browser slow, and a long list is cut off at the image "
+            "height limit. "
+            "Give most of its tracks 'visibility hide', or turn most subtracks of its "
+            "composites off by default.", trackHubSkipHubName(super->track), count,
+            MAX_TRACKS_SHOWN);
+    }
+slFreeList(&superList);
+hashFree(&superCount);
+}
+
 int hubCheckGenome(struct trackHub *hub, struct trackHubGenome *genome,
                 struct trackHubCheckOptions *options, struct dyString *errors)
 /* Check out genome within hub. */
@@ -1313,6 +1407,7 @@ if (errCatchStart(errCatch))
     tdbList = trackDbPolishAfterLinkupKeepAll(tdbList);
     checkTrackNamesForDots(tdbList);
     checkShownSuperTracks(tdbList);
+    checkTracksShownAtOnce(tdbList);
     trackHubPolishTrackNames(hub, tdbList);
     }
 errCatchEnd(errCatch);
