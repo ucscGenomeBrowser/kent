@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-TP53 VCEP PVS1 Regions track generator.
+TP53 VCEP PVS1 zones track (initiation codon plus nonsense/frameshift zones).
 
-Builds bigBed 9+4 for the three PVS1 decision-tree zones defined in
-ClinGen CSpec GN009 v2.4.0 &#167;PVS1 for TP53 (NM_000546.6, chr17 minus strand):
+Builds a bigBed 9+6 from the CSpec GN009 v2.4 PVS1 text and the VCEP's PVS1 flowchart
+(CSpec attachment "PVS1-Flowchart.pdf"), NM_000546.6, chr17 minus strand:
 
-    NMD         aa 1-350   PVS1            (+8 pts)  dark red
-    PVS1_Strong aa 351-355 PVS1_Strong     (+4 pts)  red
-    PVS1_Moderate aa 356-393 PVS1_Moderate (+2 pts)  orange
+    PVS1           p.Met1 (c.1-c.3)  initiation codon: "PVS1 may be applied"
+    PVS1           aa 2-350           stop before p.Lys351, NMD predicted
+    PVS1_Strong    aa 351-355         stop in p.Lys351-p.Ala355, not NMD, >10% removed
+    PVS1_Moderate  aa 356-393         stop in p.Gly356-p.Asp393 (or a frameshift whose stop
+                                      falls past the natural stop), not NMD, <10% removed
 
-(Unlike the MMR genes in the InSiGHT hub, there is no trailing PVS1_n.a.
- region for TP53 &#8212; the entire coding region is PVS1-relevant.)
+The zones say where the premature stop codon falls. Per the flowchart, the strength of a
+nonsense or frameshift variant is set by where its new stop codon falls, not by where the
+variant starts. Canonical splice sites (tp53PVS1Splice.py) and exon deletions
+(tp53PVS1ExonDel.py) are separate tracks.
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,61 +26,92 @@ import tp53FuncLib as lib
 
 DEFAULT_OUTDIR = "/hive/users/lrnassar/claude/RM37399/pvs1"
 
-# (zone_label, aa_start, aa_end, acmg_code, points, color, rationale)
+CAVEATS = ("PS3 should not be applied at any strength if PVS1 is applied at full strength. "
+           "PP3 should not be used in combination with PVS1.")
+NULL_ONLY = ("For nonsense and frameshift variants only. Not for missense, in-frame, "
+             "synonymous or other intronic variants; those can get PVS1 only from RNA "
+             "evidence. Canonical splice sites (+/-1,2) are in the PVS1 Splice Sites track.")
+START_ONLY = "For initiation codon variants only (changes to c.1-c.3, p.Met1)."
+STOP_RULE = ("Strength is set by where the new stop codon falls, per the flowchart: a "
+             "frameshift that starts in one zone and stops in another gets the strength of "
+             "the zone where it stops.")
+OTHER_TRACKS = ("Canonical +/-1,2 splice-site variants: see PVS1 Splice Sites. Exon deletions: "
+                "see PVS1 Exon Deletions.")
+
+# (code, first aa, last aa, variants it applies to, where the premature stop codon falls,
+#  flowchart wording)
 ZONES = [
-    ("NMD",           1,   350, "PVS1",          "+8", "180,0,0",
-     "Predicted NMD (PTC upstream of p.Lys351)"),
-    ("PVS1_Strong",   351, 355, "PVS1_Strong",   "+4", "210,0,0",
-     "Not NMD but >10% of protein removed (p.Lys351-p.Ala355)"),
-    ("PVS1_Moderate", 356, 393, "PVS1_Moderate", "+2", "204,102,0",
-     "Not NMD, <10% removed, C-terminal role unknown (p.Gly356-p.Asp393)"),
+    ("PVS1", 1, 1, "Initiation codon variants", "",
+     "PVS1 may be applied to initiation codon variants"),
+    ("PVS1", 2, 350, "Nonsense and frameshift variants", "Before p.Lys351 (p.2-p.350)",
+     "Predicted to undergo NMD (PTC not in exon 11 or in the 3'-most 50 nt of exon 10): "
+     "nonsense upstream of p.Lys351, or frameshift-induced premature termination codon "
+     "(PTC) upstream of p.Lys351"),
+    ("PVS1_Strong", 351, 355, "Nonsense and frameshift variants", "In p.Lys351-p.Ala355",
+     "Not predicted to undergo NMD (nonsense downstream of p.Leu350, or frameshift-induced "
+     "PTC in exon 11 or in the 3'-most 50 nt of exon 10); variant removes >10% of protein: "
+     "nonsense (or frameshift-induced PTC) located in the p.Lys351-p.Ala355 range"),
+    ("PVS1_Moderate", 356, 393, "Nonsense and frameshift variants",
+     "In p.Gly356-p.Asp393, or past the natural stop codon",
+     "Not predicted to undergo NMD; role of region in protein function is unknown; variant "
+     "removes <10% of protein: nonsense (or frameshift-induced PTC) located in the "
+     "p.Gly356-p.Asp393 range. Also PVS1_Moderate: frameshift-induced PTC downstream of the "
+     "natural stop codon (stop codon read-through)"),
 ]
 
 AUTOSQL = """table TP53PVS1
-"TP53 VCEP PVS1 decision-tree regions (NM_000546.6)"
+"TP53 VCEP PVS1 strength by initiation codon and by where a premature stop codon falls"
    (
-   string chrom;       "Reference sequence chromosome or scaffold"
-   uint   chromStart;  "Start position in chromosome"
-   uint   chromEnd;    "End position in chromosome"
-   string name;        "Zone label (NMD, PVS1_Strong, PVS1_Moderate)"
-   uint   score;       "Not used, all 0"
-   char[1] strand;     "Not used, all ."
-   uint   thickStart;  "Same as chromStart"
-   uint   thickEnd;    "Same as chromEnd"
-   uint   reserved;    "RGB color"
-   string acmgCode;    "ACMG code at this zone"
-   string points;      "Tavtigian points contribution"
-   string rationale;   "Rationale from CSpec PVS1 decision tree"
-   lstring _mouseOver; "HTML mouseover"
+   string chrom;        "Reference sequence chromosome or scaffold"
+   uint   chromStart;   "Start position in chromosome"
+   uint   chromEnd;     "End position in chromosome"
+   string name;         "PVS1 code"
+   uint   score;        "Not used, all 0"
+   char[1] strand;      "Not used, all ."
+   uint   thickStart;   "Same as chromStart"
+   uint   thickEnd;     "Same as chromEnd"
+   uint   reserved;     "RGB color"
+   string acmgCode;     "PVS1 code"
+   string points;       "Points"
+   string appliesTo;    "Applies to|Variant types this item covers"
+   string stopCodon;    "Premature stop codon falls|Protein position of the new stop"
+   lstring rationale;   "Flowchart|VCEP PVS1 flowchart wording"
+   lstring _mouseOver;  "HTML mouseover"
    )
 """
 
 
-def mouseover(label, acmg, points, rationale, aa_lo, aa_hi):
-    return (
-        "<b>PVS1 zone:</b> {label} ({points} pts)"
-        "<br><b>ACMG code:</b> {acmg}"
-        "<br><b>Amino acids:</b> {lo}-{hi}"
-        "<br><b>Rationale:</b> {rationale}"
-        "<br><b>Transcript:</b> NM_000546.6 (NP_000537.3)"
-    ).format(label=label, acmg=acmg, points=points,
-             rationale=rationale, lo=aa_lo, hi=aa_hi)
+def mouseover(code, points, stop, rationale):
+    if stop:
+        lines = ["<b style='color:#c00000'>{}</b>".format(NULL_ONLY),
+                 "<b>{} ({})</b> when the premature stop codon falls {}".format(
+                     code, points, stop[0].lower() + stop[1:])]
+    else:
+        lines = ["<b style='color:#c00000'>{}</b>".format(START_ONLY),
+                 "<b>{} ({})</b>: initiation codon, p.Met1 (c.1-c.3)".format(code, points)]
+    lines.append("<b>Flowchart:</b> " + rationale)
+    if stop:
+        lines.append(STOP_RULE)
+    lines.append(OTHER_TRACKS)
+    lines.append("<b>Caveats:</b> " + CAVEATS)
+    lines.append("<b>Source:</b> CSpec GN009 v2.4 PVS1 and the VCEP PVS1 flowchart "
+                 "(NM_000546.6, NP_000537.3)")
+    # "<10%" is text, not a tag; escape it for the HTML popup
+    return lib.html_ascii_safe(re.sub(r"<(?=\d)", "&lt;", "<br>".join(lines)))
 
 
 def generate_bed(tx):
     lines = []
-    chrom = tx['chrom']
-    for label, aa_lo, aa_hi, acmg, points, color, rationale in ZONES:
-        mo = mouseover(label, acmg, points, rationale, aa_lo, aa_hi)
+    for code, aa_lo, aa_hi, applies, stop, rationale in ZONES:
+        points = "+{}".format(lib.code_points(code))
+        mo = mouseover(code, points, stop, rationale)
         for g_start, g_end, _ex in lib.aa_to_genomic(aa_lo, aa_hi, tx):
             if g_start >= g_end:
                 continue
             lines.append("\t".join([
-                chrom, str(g_start), str(g_end),
-                label, "0", ".",
-                str(g_start), str(g_end),
-                color,
-                acmg, points, rationale, mo,
+                tx['chrom'], str(g_start), str(g_end), code, "0", ".",
+                str(g_start), str(g_end), lib.code_color(code),
+                code, points, applies, stop, lib.html_ascii_safe(rationale), mo,
             ]))
     return lines
 
@@ -84,7 +120,8 @@ def build(db, outdir):
     print("=== {} ===".format(db))
     tx = lib.get_transcript_info(db)
     bed_lines = generate_bed(tx)
-    print("  {} BED rows".format(len(bed_lines)))
+    print("  {} items, {} BED rows (zones split at exon boundaries)".format(
+        len(ZONES), len(bed_lines)))
 
     os.makedirs(outdir, exist_ok=True)
     as_file = os.path.join(outdir, "TP53PVS1.as")
@@ -96,13 +133,14 @@ def build(db, outdir):
     lib.run_sort_bed(bed)
 
     bb = os.path.join(outdir, "TP53PVS1{}.bb".format(db.capitalize()))
-    lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+4")
+    lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+6")
     print("  wrote {}".format(bb))
 
 
 def main():
     import argparse
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('-o', '--output-dir', default=DEFAULT_OUTDIR)
     p.add_argument('--db', action='append', help='hg38 or hg19 (repeat). Default hg38.')
     args = p.parse_args()
