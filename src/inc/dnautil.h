@@ -147,6 +147,10 @@ AA lookupUniqCodon(DNA *dna);
 boolean isStopCodonInCode(struct geneticCode *code, DNA *dna);
 /* Return TRUE if it's a stop codon in the given genetic code. */
 
+boolean isStartCodonInCode(struct geneticCode *code, DNA *dna);
+/* Return TRUE if it's a start codon (including alternative starts such as
+ * ATT or GTG) in the given genetic code. */
+
 boolean isStopCodon(DNA *dna);
 /* Return TRUE if it's a stop codon. */
 

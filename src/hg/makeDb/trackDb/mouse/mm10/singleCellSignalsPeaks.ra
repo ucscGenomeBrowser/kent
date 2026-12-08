@@ -3561,7 +3561,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL4GL1
-    longLabel Cortical IT excitatory neuron (ITL4GL1) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L4) (ITL4GL1) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl4gl2
     parent singleCellSignalsPeaks off
@@ -3571,7 +3571,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL4GL2
-    longLabel Cortical IT excitatory neuron (ITL4GL2) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L4) (ITL4GL2) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl5gl1
     parent singleCellSignalsPeaks off
@@ -3581,7 +3581,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL1
-    longLabel Cortical IT excitatory neuron (ITL5GL1) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L5) (ITL5GL1) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl5gl2
     parent singleCellSignalsPeaks off
@@ -3591,7 +3591,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL2
-    longLabel Cortical IT excitatory neuron (ITL5GL2) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L5) (ITL5GL2) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl5gl3
     parent singleCellSignalsPeaks off
@@ -3601,7 +3601,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL3
-    longLabel Cortical IT excitatory neuron (ITL5GL3) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L5) (ITL5GL3) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl1
     parent singleCellSignalsPeaks off
@@ -3611,7 +3611,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL1
-    longLabel Cortical IT excitatory neuron (ITL6GL1) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL1) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl2
     parent singleCellSignalsPeaks off
@@ -3621,7 +3621,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL2
-    longLabel Cortical IT excitatory neuron (ITL6GL2) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL2) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl3
     parent singleCellSignalsPeaks off
@@ -3631,7 +3631,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL3
-    longLabel Cortical IT excitatory neuron (ITL6GL3) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL3) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl4
     parent singleCellSignalsPeaks off
@@ -3641,7 +3641,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL4
-    longLabel Cortical IT excitatory neuron (ITL6GL4) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL4) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl5
     parent singleCellSignalsPeaks off
@@ -3651,7 +3651,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL5
-    longLabel Cortical IT excitatory neuron (ITL6GL5) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL5) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__itl6gl6
     parent singleCellSignalsPeaks off
@@ -3661,7 +3661,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL6
-    longLabel Cortical IT excitatory neuron (ITL6GL6) (CATLAS Adult Mouse Brain)
+    longLabel Cortical IT excitatory neuron (L6) (ITL6GL6) (CATLAS Adult Mouse Brain)
 
     track singleCellSignalsPeaks_catlas_mouse_brain__l6bgl1
     parent singleCellSignalsPeaks off
@@ -4791,7 +4791,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L4
-    longLabel Cortical excitatory neuron (FC_L4.ATAC) (CATLAS Adult Mouse Brain Paired-Tag)
+    longLabel Cortical excitatory neuron (L4) (CATLAS Adult Mouse Brain Paired-Tag)
 
     track singleCellSignalsPeaks_catlas_paired_tag__fc_l5_atac
     parent singleCellSignalsPeaks off
@@ -4801,7 +4801,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L5
-    longLabel Cortical excitatory neuron (FC_L5.ATAC) (CATLAS Adult Mouse Brain Paired-Tag)
+    longLabel Cortical excitatory neuron (L5) (CATLAS Adult Mouse Brain Paired-Tag)
 
     track singleCellSignalsPeaks_catlas_paired_tag__fc_l6_atac
     parent singleCellSignalsPeaks off
@@ -4811,7 +4811,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L6
-    longLabel Cortical excitatory neuron (FC_L6.ATAC) (CATLAS Adult Mouse Brain Paired-Tag)
+    longLabel Cortical excitatory neuron (L6) (CATLAS Adult Mouse Brain Paired-Tag)
 
     track singleCellSignalsPeaks_catlas_paired_tag__fc_np_atac
     parent singleCellSignalsPeaks off
@@ -5211,7 +5211,7 @@ autoScale group
     maxHeightPixels 100:30:8
     color 17,119,51
     shortLabel Proximal tubule
-    longLabel Proximal tubule, kidney (Mouse Kidney Regulatory Landscape)
+    longLabel Proximal tubule (S3), kidney (Mouse Kidney Regulatory Landscape)
 
     track singleCellSignalsPeaks_mouse_lvcp_multiome__scmultiome__all_endothelial_cells
     parent singleCellSignalsPeaks off

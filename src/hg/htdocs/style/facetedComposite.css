@@ -60,15 +60,17 @@
 }
 /* Hidden by facetedComposite.js when no column produced any checkboxes.  It is
    a fixed-width, non-shrinking flex column, so an empty one would otherwise
-   leave 300px of blank space beside the table. */
+   leave 240px of blank space beside the table. */
 #filters.no-facets {
     display: none;
 }
+/* Narrow, to leave the table the room: wide enough for the three links at
+   the top and most facet values on one line; a very long value wraps. */
 #filters {
     display: flex;
     flex-direction: column;
     gap: 1em;
-    width: 300px;
+    width: 240px;
     flex-shrink: 0;
     /* ADS: the lines below are for vertical scrolling if needed */
     /* max-height: 80vh; */
@@ -161,6 +163,7 @@ table.dataTable tbody tr:hover {
     display: inline-block;
     width: 1em;
     height: 1em;
+    flex-shrink: 0;     /* a long value name must not squeeze it away */
     vertical-align: middle;
     /* background-color set dynamically in JS */
 }
@@ -175,15 +178,31 @@ table.dataTable tbody tr:hover {
     align-items: baseline;
     gap: 0.8em;
 }
+/* A facet's "Clear" link shows only while the pointer is over that facet
+   group, or keyboard focus is in it, so the sidebar is a plain list of
+   headings otherwise.  visibility rather than display, so nothing moves when
+   it appears. */
 a.facet-clear {
     font-size: 0.85em;
+    visibility: hidden;
 }
-/* "Clear all filters", "Collapse all", "Open all": small links on one line.
+.facet-group:hover a.facet-clear,
+.facet-group:focus-within a.facet-clear {
+    visibility: visible;
+}
+/* "Filters" section title, a little larger than the facet headings, kept
+   close to the links under it (the sidebar's 1em gap would set it apart). */
+#filters > #filters-title {
+    font-weight: bold;
+    font-size: 1.15em;
+    margin-bottom: -0.6em;
+}
+/* "Clear all", "Collapse all", "Open all": small links on one line.
    Two ids, to win over the column layout of "#filters > div". */
 #filters > #filter-links {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 1em;
+    gap: 0.8em;
     font-size: 0.85em;
 }
 /* "Search all columns of the table", in the toolbar right after the
@@ -202,6 +221,17 @@ a.facet-clear {
     flex-wrap: wrap;
     gap: 1em;
     margin: 0 0 0.6em 0;
+}
+/* small "Clear all" (untick every row) right after the save button */
+a#unselect-all {
+    font-size: 0.85em;
+}
+/* "All" over the select-all checkbox in the table header */
+label.select-all-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8em;
 }
 #save-row > #active-filters {
     border-top: none;

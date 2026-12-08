@@ -60,6 +60,9 @@ kgProtAlias                        # hg/lib/findKGProtAlias.c
 knownGene                          # hg/lib/hgFind.c
 last                               # hg/lib/tablesTables.c
 mat                                # hg/hgTracks/gvfTrack.c
+moveSave                           # hg/hgc/myVariantsClick.c
+moveSaveMsg                        # hg/hgc/myVariantsClick.c
+moveWarn                           # hg/hgc/myVariantsClick.c
 next                               # hg/lib/tablesTables.c
 pat                                # hg/hgTracks/gvfTrack.c
 pfamDesc                           # hg/hgc/hgc.c

@@ -15699,7 +15699,7 @@ if (trackImgOnly || !cartVarExists(cart, hgsSessionJustLoaded))
 boolean copyKept = !sameString(cartString(cart, hgsSessionJustLoaded), hgsNoCopyNeeded);
 cartRemove(cart, hgsSessionJustLoaded);
 // this page shows the session as it was opened: remember that, opening it again makes no copy
-cartMarkSessionView(cart);
+cartFingerprintOnSave(cart);
 if (!cfgOptionBooleanDefault("sessionLoadNotice", FALSE))
     return;
 
