@@ -144,6 +144,7 @@
 #include "ncRna.h"
 #include "gbProtAnn.h"
 #include "hgSeq.h"
+#include "multiRegionSpace.h"
 #include "chain.h"
 #include "chainDb.h"
 #include "chainNetDbLoad.h"
@@ -5834,6 +5835,66 @@ dyStringAppend(url, "file=trace&dopt=trace");
 return dyStringCannibalize(&url);
 }
 
+static struct multiRegionSpan *spaceDnaRanges()
+/* The source ranges of the multi-region space window View DNA came from, or NULL when
+ * it did not come from one.  mrSpaceDna is <chain name>:<synthetic sequence>:<start>-<end>,
+ * start 0-based, as hgTracks.js writes it.  A position, nonVirtPosition included, can only
+ * say the span from the first region to the last, which holds the bases between them as
+ * well.  Read from the request only, never the cart.  refs #37788 */
+{
+static boolean done = FALSE;
+static struct multiRegionSpan *rangeList = NULL;
+if (done)
+    return rangeList;
+done = TRUE;
+char *val = cgiOptionalString("mrSpaceDna");
+if (isEmpty(val))
+    return NULL;
+char *spec = cloneString(val);
+char *chrom = strchr(spec, ':');
+char *range = (chrom == NULL) ? NULL : strrchr(chrom + 1, ':');
+if (range == NULL)
+    return NULL;
+*chrom++ = 0;
+*range++ = 0;
+char *dash = strchr(range, '-');
+if (dash == NULL)
+    return NULL;
+*dash++ = 0;
+if (!isAllDigits(range) || !isAllDigits(dash) || (strlen(range) > 10) || (strlen(dash) > 10))
+    return NULL;
+char *chainFile = multiRegionSpaceChainForName(spec);
+if (chainFile == NULL)
+    return NULL;
+int size = multiRegionSpaceChromSize(chainFile, chrom);
+int start = (int)min((long)size, atol(range));
+int end = (int)min((long)size, atol(dash));
+if (start >= end)
+    return NULL;
+/* Passing database makes it check that the chain describes this assembly:  a link from
+ * another tab, or an edited db=, can pair it with another. */
+rangeList = multiRegionSpaceSourceRanges(chainFile, chrom, start, end, database);
+return rangeList;
+}
+
+static void printSpaceDnaRanges(struct multiRegionSpan *rangeList)
+/* List the regions a multi-region space View DNA will return.  refs #37788 */
+{
+int count = slCount(rangeList), shown = 0, maxShown = 20;
+printf("%d region%s, each in the strand it is drawn in:<BR>\n", count,
+       (count == 1) ? "" : "s");
+struct multiRegionSpan *range;
+for (range = rangeList; (range != NULL) && (shown < maxShown); range = range->next, ++shown)
+    {
+    char position[256];
+    safef(position, sizeof position, "%s:%d-%d", range->chrom, range->start + 1, range->end);
+    htmlPrintf("&nbsp;&nbsp;%s", addCommasToPos(database, position));
+    printf(" (%c)<BR>\n", range->strand);
+    }
+if (count > shown)
+    printf("&nbsp;&nbsp;and %d more<BR>\n", count - shown);
+}
+
 void doGetDna1()
 /* Do first get DNA dialog. */
 {
@@ -5859,6 +5920,18 @@ cgiContinueHiddenVar("o");
 cgiContinueHiddenVar("t");
 cgiContinueHiddenVar("l");
 cgiContinueHiddenVar("r");
+struct multiRegionSpan *spaceRanges = (tbl[0] == 0) ? spaceDnaRanges() : NULL;
+if (spaceRanges != NULL)
+    {
+    cgiContinueHiddenVar("mrSpaceDna");
+    cgiContinueHiddenVar("db");
+    printSpaceDnaRanges(spaceRanges);
+    hgSeqOptionsHtiCart(NULL, cart);
+    puts("<P>");
+    cgiMakeButton("submit", "Get DNA");
+    puts("</FORM><P>");
+    return;
+    }
 puts("Position ");
 savePosInTextBox(seqName, winStart+1, winEnd);
 
@@ -6401,7 +6474,22 @@ if (sameString(action, EXTENDED_DNA_BUTTON))
 
 cartHtmlStart("DNA");
 puts("<PRE>");
-if (tbl[0] == 0)
+struct multiRegionSpan *spaceRanges = (tbl[0] == 0) ? spaceDnaRanges() : NULL;
+if (spaceRanges != NULL)
+    {
+    /* One record per region, in the strand it is drawn in.  The reverse complement box
+     * turns each one over;  hgSeq would otherwise force every record to minus. */
+    boolean revComp = cgiBoolean("hgSeq.revComp");
+    cgiVarExclude("hgSeq.revComp");
+    struct multiRegionSpan *range;
+    itemCount = 0;
+    for (range = spaceRanges; range != NULL; range = range->next, ++itemCount)
+        {
+        char strand = ((range->strand == '-') != revComp) ? '-' : '+';
+        hgSeqRange(database, range->chrom, range->start, range->end, strand, "dna");
+        }
+    }
+else if (tbl[0] == 0)
     {
     itemCount = 1;
     if ( NULL != (pos = stripCommas(cartOptionalString(cart, "getDnaPos"))) &&
@@ -24265,6 +24353,31 @@ if (startsWith("ct_blat", tdb->track) && !sameString(item,"PrintAllSequences"))
     }
 }
 
+static struct bed *bestClippedItem(struct bed *bedList, char *chrom, char *name, int start,
+                                   int end)
+/* The item a multi-region view linked with only the part it shows, or NULL.  Such a link
+ * carries the clipped start and end, so the item holds the whole of start..end, and has
+ * this name if name is not NULL.  An item clipped at one end only still matches at the
+ * other, so one that does wins over one that merely holds the range.  refs #37788 */
+{
+struct bed *bed, *best = NULL;
+int bestScore = -1;
+for (bed = bedList; bed != NULL; bed = bed->next)
+    {
+    if (!sameString(chrom, bed->chrom) || (bed->chromStart > start) || (bed->chromEnd < end))
+        continue;
+    if ((name != NULL) && ((bed->name == NULL) || !sameString(name, bed->name)))
+        continue;
+    int score = (bed->chromStart == start) + (bed->chromEnd == end);
+    if (score > bestScore)
+        {
+        best = bed;
+        bestScore = score;
+        }
+    }
+return best;
+}
+
 void hgCustom(char *trackId, char *fileItem)
 /* Process click on custom track. */
 {
@@ -24273,6 +24386,8 @@ struct customTrack *ctList = getCtList();
 struct customTrack *ct;
 struct bed *bed = (struct bed *)NULL;
 int start = cartInt(cart, "o");
+/* Only multi-region view links an item with a clipped extent. */
+boolean clippedLinkOk = cartUsualBoolean(cart, "virtMode", FALSE);
 int end = cartInt(cart, "t");
 char *item = cartString(cart, "i");
 char *type;
@@ -24410,6 +24525,30 @@ else
 	    bed = bedLoadN(row+rowOffset, ct->fieldCount);
 	    }
 	sqlFreeResult(&sr);
+	if ((bed == NULL) && clippedLinkOk)
+	    {
+	    /* A multi-region view links an item that runs out of a region with the part
+	     * that is shown, so fall back to the item that holds it.  refs #37788 */
+	    where = sqlDyStringCreate("chromStart <= %d and chromEnd >= %d", start, end);
+	    if (ct->fieldCount >= 4)
+		sqlDyStringPrintf(where, " and name = '%s'", itemName);
+	    sr = hRangeQuery(conn, ct->dbTableName, seqName, start, end,
+			     dyStringContents(where), &rowOffset);
+	    dyStringFree(&where);
+	    struct bed *candidates = NULL;
+	    while ((row = sqlNextRow(sr)) != NULL)
+		slAddHead(&candidates, bedLoadN(row+rowOffset, ct->fieldCount));
+	    sqlFreeResult(&sr);
+	    slReverse(&candidates);
+	    struct bed *best = bestClippedItem(candidates, seqName,
+					       (ct->fieldCount >= 4) ? itemName : NULL, start, end);
+	    if (best != NULL)
+		{
+		slRemoveEl(&candidates, best);
+		bed = best;
+		}
+	    bedFreeList(&candidates);
+	    }
 	hFreeConn(&conn);
 	}
     if (ct->fieldCount < 4)
@@ -24419,6 +24558,8 @@ else
 	    for (bed = ct->bedList; bed != NULL; bed = bed->next)
 		if (bed->chromStart == start && sameString(seqName, bed->chrom))
 		    break;
+	    if ((bed == NULL) && clippedLinkOk)
+		bed = bestClippedItem(ct->bedList, seqName, NULL, start, end);
 	    }
 	if (bed)
 	    printPos(bed->chrom, bed->chromStart, bed->chromEnd, NULL,
@@ -24436,6 +24577,8 @@ else
 		if (bed->chromStart == start && sameString(seqName, bed->chrom))
 		    if (bed->name == NULL || sameString(itemName, bed->name) )
 			break;
+	    if ((bed == NULL) && clippedLinkOk)
+		bed = bestClippedItem(ct->bedList, seqName, itemName, start, end);
 	    }
 	}
     if (bed == NULL)
@@ -30235,7 +30378,8 @@ doMiddle();
 // "u"/"s" are the shared BLAT link's session selectors (loadBlatShareSessionIfAny); exclude them so
 // they are not left in the reader's cart and written into any session they later save.
 char *excludeVars[] = {"Submit", "submit", "g", "i", "aliTable", "aliTrack", "addp", "pred",
-                       "quickLiftCcds", "u", "s", "blatBuildDb", "blatTrackMin", NULL};
+                       "quickLiftCcds", "u", "s", "blatBuildDb", "blatTrackMin", "mrSpaceDna",
+                       NULL};
 
 int main(int argc, char *argv[])
 {

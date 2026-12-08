@@ -17302,7 +17302,10 @@ if (!multiRegionSpacesEnabled())
 struct track before = *track;
 handler(track);
 track->nameHandler = handler;
+/* The ideogram is drawn outside the image, from the source chromosome, and is never
+ * stamped:  its loader reads the source sequence it is told, not the window's. */
 track->nameHandlerLifts = (handler == (TrackHandler)bigWarnMethods) ||
+                          (handler == (TrackHandler)cytoBandIdeoMethods) ||
                           trackHubQuickLiftVetted(track->track) ||
                           (track->loadItems == before.loadItems) || loaderLifts(track->loadItems);
 if (!track->nameHandlerLifts && (before.loadItems != NULL) &&

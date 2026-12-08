@@ -136,7 +136,6 @@ char *spaceUserVirtModeType = NULL;
                                 * user's own choice is kept here and written back to the
                                 * cart, so the next request enters the space again.
                                 * refs #37788 */
-static char spaceNonVirtStrand = '+';  /* Strand of nonVirtPosition in a space. */
 char *coordRulerUrl = NULL;    /* If set (by installMultiRegionSpace()), url of the
                                 * quickLift chain that maps this synthetic assembly back to
                                 * its source.  Makes the main ruler number in source
@@ -862,7 +861,18 @@ if(doIdeo)
     ideoTrack->ixColor = hvGfxFindRgb(hvg, &ideoTrack->color);
     ideoTrack->ixAltColor = hvGfxFindRgb(hvg, &ideoTrack->altColor);
     hvGfxSetClip(hvg, 0, gfxBorder, ideoWidth, ideoTrack->height);
-    if (virtMode)
+    /* A space has one window over a synthetic sequence, so its title names the source
+     * chromosome the ideogram shows, and the view, as multi-region view does. */
+    char *spaceChrom = cytoBandIdeoSpaceChrom();
+    if (spaceChrom != NULL)
+        {
+        char *ideoName = chromAliasGetDisplayChrom(database, cart, spaceChrom);
+    	if (!sameString(virtModeShortDescr,""))
+    	    safef(title, sizeof(title), "%s (%s)", ideoName, virtModeShortDescr);
+	else
+    	    safef(title, sizeof(title), "%s", ideoName);
+        }
+    else if (virtMode)
 	{
     	if (!sameString(virtModeShortDescr,""))
     	    safef(title, sizeof(title), "%s (%s)", displayChromName, virtModeShortDescr);
@@ -8512,9 +8522,10 @@ static struct bed *ctDbBeds(struct track *tg, struct customTrack *ct, int fieldC
  * and mapped onto the reference through its chain.  refs #37788 */
 {
 if ((multiRegionSpaceForDb(database) != NULL) && quickLiftIsLifted(tg->tdb))
-    return quickLiftSqlLoadBeds(tg->tdb, tg->table, trackDbSetting(tg->tdb, "quickLiftDb"),
-                                chromName, winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
-                                fieldCount, TRUE);
+    return quickLiftSqlLoadBedsInSpace(tg->tdb, tg->table,
+                                       trackDbSetting(tg->tdb, "quickLiftDb"), chromName,
+                                       winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
+                                       fieldCount);
 
 struct bed *list = NULL;
 int rowOffset;
@@ -10099,6 +10110,13 @@ if ((track->subtracks == NULL) && (track->nameHandler != NULL) &&
 return TRUE;
 }
 
+static boolean isIdeoTrack(struct track *track)
+/* The ideogram is not a track in the image.  makeChromIdeoImage() takes it off the list and
+ * draws the whole source chromosome itself, so it is left out of the space.  refs #37788 */
+{
+return sameString(trackHubSkipHubName(track->track), "cytoBandIdeo");
+}
+
 static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 /* Stamp the tracks that draw with the chain that maps them into the synthetic space,
  * and keep the ones quickLift cannot carry out of the image.
@@ -10117,7 +10135,7 @@ static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 struct track *track;
 for (track = trackList; track != NULL; track = track->next)
     {
-    if (track->visibility == tvHide)
+    if ((track->visibility == tvHide) || isIdeoTrack(track))
         continue;
     if (!liftTrackIntoSpace(track, chainFile))
         noteNotInSpace(track);
@@ -10130,7 +10148,7 @@ static void liftShownTrackIntoSpace(struct track *track)
  * keeps its ordinary loader and reads the SOURCE at SYNTHETIC coordinates.  refs #37788 */
 {
 char *spaceChain = multiRegionSpaceForDb(database);
-if ((spaceChain == NULL) || (track->visibility == tvHide))
+if ((spaceChain == NULL) || (track->visibility == tvHide) || isIdeoTrack(track))
     return;
 char *liftUrl = trackDbSetting(track->tdb, "quickLiftUrl");
 if ((liftUrl != NULL) && sameString(liftUrl, spaceChain))
@@ -13002,16 +13020,22 @@ else if (spaceUserVirtModeType != NULL)
      * which view it is in.  refs #37788 */
     jsonObjectAdd(jsonForClient, "virtModeType", newJsonString(spaceUserVirtModeType));
     /* The client has no hgTracks.windows here, so tell it plainly that the image is a
-     * space:  item links carry source coordinates, and the source position is what
-     * View DNA asks hgc for.  tracksDisplay() set nonVirtPosition before this.  */
+     * space:  item links carry source coordinates, and View DNA asks hgc for the
+     * regions on screen.  tracksDisplay() set nonVirtPosition before this.  */
     jsonObjectAdd(jsonForClient, "inMultiRegionSpace", newJsonBoolean(TRUE));
     char *spaceNonVirtPos = cartOptionalString(cart, "nonVirtPosition");
     if (spaceNonVirtPos != NULL)
-        {
         jsonObjectAdd(jsonForClient, "nonVirtPosition", newJsonString(spaceNonVirtPos));
-        /* A reversed region is drawn reverse-complemented, so View DNA asks for that. */
-        jsonObjectAdd(jsonForClient, "nonVirtReversed",
-            newJsonBoolean(spaceNonVirtStrand == '-'));
+    /* View DNA hands hgc the chain, so hgc can read the regions on screen out of it.
+     * nonVirtPosition is only the span from the first region to the last, and that
+     * includes the bases between them.  refs #37788 */
+    if (coordRulerUrl != NULL)
+        {
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceChain",
+            newJsonString(multiRegionSpaceChainName(coordRulerUrl)));
+        /* The synthetic sequence's own name.  hgTracks.chromName can be "multi" when
+         * it is not:  a space over one source sequence is named after it. */
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceSeq", newJsonString(chromName));
         }
     }
 
@@ -14893,8 +14917,7 @@ lastVirtModeExtraState = cartString(cart, "lastVirtModeExtraState"); // refresh
  * both paths ask hChromSize() about a NULL chromosome.  refs #37788 */
 char *spaceNonVirtPos = NULL;
 if (!virtMode && (spaceUserVirtModeType != NULL) && (coordRulerUrl != NULL))
-    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd,
-	&spaceNonVirtStrand);
+    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd, NULL);
 if (virtMode)
     cartSetString(cart, "nonVirtPosition", nonVirtPositionFromWindows());
 else if (spaceNonVirtPos != NULL)
