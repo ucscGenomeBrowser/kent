@@ -921,7 +921,12 @@ for (i = 0;  i < gp->exonCount;  i++)
 if (gp->strand[0] == '-')
     reverseComplement(cdsSeq, cdsLen);
 char *seq = needMem(cdsLen+1);
-dnaTranslateSome(cdsSeq, seq, cdsLen+1);
+struct geneticCode *code = hGeneticCodeForChrom(db, gp->chrom);
+dnaTranslateSomeInCode(code, cdsSeq, seq, cdsLen+1);
+// Like Ensembl, translate a non-standard code's alternative start codon (e.g. ATT) as M.
+if (code->id != 1 && gp->cdsStartStat != cdsIncomplete && seq[0] != '\0' &&
+    isStartCodonInCode(code, cdsSeq))
+    seq[0] = 'M';
 return seq;
 }
 
@@ -3400,23 +3405,37 @@ else
 // protSeq may or may not end with X, so treat protSeq->size accordingly
 boolean hitsStopCodon = (vpPep->end > protSeq->size ||
                          ((protSeq->dna[protSeq->size-1] == 'X') && vpPep->end == protSeq->size));
+// With a non-standard genetic code, a stop loss or frameshift may run off the end of the
+// transcript (see vpTranscriptToProtein), so alt has no stop and the new stop is unknown.
+boolean altHasStop = (altLen > 0 && vpPep->alt[altLen-1] == 'X');
 if (vpPep->cantPredict || isStartLoss(vpPep))
     dyStringAppend(dy, "?");
 else if (vpPep->frameshift)
     {
     dyStringPrintf(dy, "%s%d", refStartAbbr, vpPep->start+1);
-    if (altLen == 1)
+    if (altLen == 1 && altHasStop)
         dyStringAppend(dy, "Ter");
+    else if (altLen == 0)
+        dyStringAppend(dy, "fs");
     else
         {
         char altStartAbbr[4];
         aaToAbbr(vpPep->alt[0], altStartAbbr, sizeof(altStartAbbr));
+        if (! altHasStop)
+            dyStringPrintf(dy, "%sfsTer?", altStartAbbr);
         // For stop-loss extension, make it "ext*"
-        if (hitsStopCodon && altLen > refExtLen)
+        else if (hitsStopCodon && altLen > refExtLen)
             dyStringPrintf(dy, "%sext*%d", altStartAbbr, altLen - refExtLen);
         else
             dyStringPrintf(dy, "%sfsTer%d", altStartAbbr, altLen);
         }
+    }
+else if (hitsStopCodon && altLen > 0 && ! altHasStop)
+    {
+    // Stop loss whose new frame runs off the end of the transcript
+    char altStartAbbr[4];
+    aaToAbbr(vpPep->alt[0], altStartAbbr, sizeof(altStartAbbr));
+    dyStringPrintf(dy, "%s%d%sext*?", refStartAbbr, vpPep->start+1, altStartAbbr);
     }
 else if (hitsStopCodon && altLen > refExtLen)
     {

@@ -783,10 +783,21 @@ if (tagVersions == NULL && !startsWith(hubTrackPrefix, database))
 return slNameCloneList(tagVersions);
 }
 
+static boolean knownGeneIsSqlTrack()
+/* Return TRUE if this database has a knownGene table and the knownGene track reads it.
+ * When the knownGene track is a bigGenePred file, knownToTag and knownCanonical can't be
+ * joined with it. */
+{
+if (! hTableExists(database, "knownGene"))
+    return FALSE;
+struct trackDb *tdb = tdbForTrack(database, "knownGene", &fullTrackList);
+return (tdb == NULL || trackDbSetting(tdb, "bigDataUrl") == NULL);
+}
+
 boolean knownGeneHasGencodeTags()
 /* Return TRUE if this database has knownToTag for knownGene. */
 {
-return hTableExists(database, "knownGene") && hTableExists(database, "knownToTag");
+return knownGeneIsSqlTrack() && hTableExists(database, "knownToTag");
 }
 
 boolean hasGencodeTags()
@@ -834,7 +845,7 @@ boolean hasTxStatus()
 {
 if (hasGencodeTags())
     return TRUE;
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     return TRUE;
 if (hTableExists(database, "refGene") && genbankTableExists(database, refSeqStatusTable))
     return TRUE;
@@ -933,7 +944,7 @@ if (hasGencodeTags())
          "associated with each transcript.<BR>");
     puts("</div>");
     }
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     {
     boolean isVisible = sameString(geneTrack, "knownGene");
     somethingIsVisible |= isVisible;
@@ -2692,7 +2703,7 @@ if (cartUsualBoolean(cart, "hgva_txStatus_gencode", FALSE))
         }
     }
 if (cartUsualBoolean(cart, "hgva_txStatus_knownCanonical", FALSE) &&
-    sameString(track, "knownGene") &&
+    sameString(track, "knownGene") && knownGeneIsSqlTrack() &&
     hTableExists(db, "knownCanonical"))
     {
     slAddHead(&txStatusExtras, joinerDtfNew(db, "knownCanonical", "transcript"));

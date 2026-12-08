@@ -93,3 +93,7 @@ test:
 # of the file so the rules it brings in cannot become the default goal.
 # refs #36621
 -include $(wildcard cgapSage/*.d encode/*.d encode3/*.d)
+ifneq ($(strip ${DEPGEN}),)
+$(call kentObjsWithoutDeps,cgapSage/) $(call kentObjsWithoutDeps,encode/) \
+    $(call kentObjsWithoutDeps,encode3/): kentForceRebuild
+endif

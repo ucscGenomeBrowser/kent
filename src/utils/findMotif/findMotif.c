@@ -53,7 +53,7 @@ errAbort(
 "options:\n"
 "   -motif=<acgt...> - search for this specified motif\n"
 "                      (case ignored, [acgt] only)\n"
-"   NOTE: motif must be at least %d characters, less than %d\n"
+"   NOTE: motif must be at least %d characters, at most %d\n"
 "   -chr=<chrN> - process only this one chrN from the sequence\n"
 "   -strand=<+|-> - limit to only one strand.  Default is both.\n"
 "   -bedOutput - output bed format (this is the default)\n"
@@ -297,8 +297,7 @@ verbose(2, "# misMatch count: %lu position: %llu\n", bitsOn, chromPosition-motif
 		    }
 		}
 
-	    if (doMinusStrand && (incomingLength >= motifLen)
-		&& (incomingVal == negNeedle))
+	    if (doMinusStrand && (incomingLength >= motifLen))
 		{
 		score = perfectScore;
                 eightBytes bitsXor;	// declare bitsXor == 8 bytes
@@ -344,7 +343,7 @@ verbose(2, "# misMatch count: %lu position: %llu\n", bitsOn, chromPosition-motif
 		if (wigOutput)
 		    printf("%llu -1 %#llx == %#llx\n", chromPosition-motifLen+1, incomingVal&mask,negNeedle);
 		else
-		    printf("%s\t%llu\t%llu\t%llu\t%d\t%s\n", seq->name, chromPosition-motifLen, chromPosition, posFound+negFound, 1000, "-");
+		    printf("%s\t%llu\t%llu\t%llu\t%d\t%s\n", seq->name, chromPosition-motifLen, chromPosition, posFound+negFound, score, "-");
 
 		if ((negPreviousPosition + motifLen) > chromPosition)
 		    verbose(2, "#\toverlapping - at: %s:%llu-%llu\n", seq->name, negPreviousPosition, chromPosition);

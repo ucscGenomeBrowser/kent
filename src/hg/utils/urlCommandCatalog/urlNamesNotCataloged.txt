@@ -222,6 +222,7 @@ hgs_subj                           # hg/gisaid/gisaidSubj/gisaidSubj.c
 hgself                             # hg/oneShot/testCart/cart.c
 hgt.customFile__binary             # hg/lib/customTrack.c
 hgt.customFile__filename           # hg/lib/customTrack.c
+hgt.findTracks                     # hg/hgTracks/hgTracks.c
 hgt_configGroupTarget              # hg/hgTracks/config.c
 hgt_doConfigHideAll                # hg/hgTracks/hgTracks.c
 hgt_doConfigHideAllGroups          # hg/hgTracks/hgTracks.c
@@ -283,7 +284,7 @@ key                                # hg/secure/secure.c
 killTime                           # hg/gigAssembler/codJobs/jabba/jabba.c
 l                                  # hg/hgc/hgc.c
 lab                                # hg/encode/docId/docIdView/docIdView.c
-label                              # hg/hgTracks/myVariantsTrack.c
+label                              # hg/encode/hgEncodeVocab/hgEncodeVocab.c
 lastPosition                       # hg/lib/cart.c
 lastVirtModeExtraState             # hg/lib/web.c
 lastVirtModeType                   # hg/lib/web.c
@@ -326,6 +327,7 @@ mrnaWeight                         # hg/altSplice/spliceWalk/spliceWalk.c
 multiRegionSpaceChain              # hg/hgTracks/hgTracks.c
 multiRegionSpaceKey                # hg/hgTracks/hgTracks.c
 muscle                             # hg/altSplice/affySplice/spliceProbeVis.c
+myVarToken                         # hg/hgTracks/myVariantsTrack.c
 namesOrIds                         # hg/hgPhyloPlace/hgPhyloPlace.c
 near.customFile                    # hg/near/hgNear/customColumn.c
 near.customFromUrl                 # hg/near/hgNear/customColumn.c
@@ -398,7 +400,6 @@ pbt.tui                            # hg/gsid/pbGsid/pbGsid.c
 pdf                                # hg/altSplice/affySplice/spliceProbeVis.c
 pendingFormToken                   # hg/hgLogin/hgLogin.c
 percentId                          # hg/mouseStuff/knownVsBlat/knownVsBlat.c
-permission                         # hg/hgTracks/myVariantsTrack.c
 phase                              # hg/hgText/hgText.c
 phyloPng_branchDecimals            # hg/phyloPng/phyloPng.c
 phyloPng_branchLabels              # hg/phyloPng/phyloPng.c
@@ -421,7 +422,6 @@ postIntron                         # hg/gigAssembler/ooGreedy/scanIntrons/scanIn
 preIntron                          # hg/gigAssembler/ooGreedy/scanIntrons/scanIntrons.c
 primer3                            # hg/cgilib/hgSeq.c
 priority                           # hg/qaPushQ/qaPushQ.c
-project                            # hg/hgTracks/myVariantsTrack.c
 psl                                # hg/sim4big/sim4big.c
 pslPat                             # hg/mouseStuff/subsetTraces/subsetTraces.c
 pslTable                           # hg/hgc/hgc.c
@@ -485,7 +485,6 @@ tab                                # hg/makeDb/hgLoadSample/hgLoadSample.c
 table2                             # hg/hgText/hgText.c
 tag                                # hg/encode/hgEncodeVocab/hgEncodeVocab.c
 target                             # hg/encode/hgEncodeVocab/hgEncodeVocab.c
-targetUser                         # hg/hgTracks/myVariantsTrack.c
 tbCtDesc                           # hg/hgText/hgText.c
 tbCtName                           # hg/hgText/hgText.c
 tbCtUrl                            # hg/hgText/hgText.c
