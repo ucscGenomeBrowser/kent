@@ -885,6 +885,21 @@ RELEASE_GATES = {
                "its Advanced Search tab.  Off, hgTracks shows the old Track "
                "Search button where the assembly supports it.  On in "
                "hgwdev's hg.conf."),
+        h("browser.heightCapBeforeFetch", "flag", "hg/hgTracks/hgTracks.c",
+          default="FALSE", role="gate", verified=True, ticket="38918",
+          note="Leave unloaded the tracks that the image height limit "
+               "(maxTrackImageHeightPx) is sure to hide.  Read by "
+               "heightCapBeforeFetchEnabled(); a cart variable of the same "
+               "name overrides it.  On a single-window page "
+               "markTracksPastHeightCap() adds up the least height each "
+               "wiggle row will take and skips the fetch for every track "
+               "past the limit, and makeActiveImage() then hides every track "
+               "after the first one that does not fit.  A hub that turns on "
+               "thousands of bigWigs fetches only the ones that can be drawn.  "
+               "It also adds a link to the height limit warning, and a warning "
+               "when track data runs out of fetch time, that hides every track "
+               "of the hub (hgt.hideHub).  "
+               "Off, every visible track is fetched, as before."),
         h("browser.mafFastCodons", "flag", "hg/hgTracks/wigMafTrack.c",
           default="FALSE", role="gate", verified=True, ticket="38756",
           note="A faster codon display on a multiz track zoomed in to the "

@@ -1,0 +1,4 @@
+Found 3 problems:
+warning: composite "manyOn" shows 101 tracks when it is turned on. More than 100 tracks at once makes the browser slow, and a long list is cut off at the image height limit. Turn most subtracks off by default by adding 'off' to the end of their 'parent' line, and let users turn on the ones they want.
+warning: composite "viewWarn" shows 120 tracks when it is turned on. More than 100 tracks at once makes the browser slow, and a long list is cut off at the image height limit. Turn most subtracks off by default by adding 'off' to the end of their 'parent' line, and let users turn on the ones they want.
+warning: superTrack "superMany" shows 120 tracks when it is turned on. More than 100 tracks at once makes the browser slow, and a long list is cut off at the image height limit. Give most of its tracks 'visibility hide', or turn most subtracks of its composites off by default.

@@ -16755,7 +16755,7 @@ if (!subtrack->loadItems) // This could happen if track type has no handler (eg,
 if (isSubtrackVisible(subtrack) &&
     ( limitedVisFromComposite(subtrack) != tvHide))
     {
-    if (!subtrack->parallelLoading)
+    if (!subtrack->parallelLoading && !subtrack->pastHeightCap)   // refs #38918
 	{
 	lastTime = clock1000();
 	checkIfWiggling(cart, subtrack);

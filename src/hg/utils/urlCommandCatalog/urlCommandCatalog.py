@@ -504,6 +504,12 @@ HGTRACKS_TRACKSET = {
           note="Reset to this assembly's default track set."),
         c("hgt.hideAll", "action", "hg/hgTracks/hgTracks.c",
           public=True, verified=True, note="Hide every track."),
+        c("hgt.hideHub", "action", "hg/hgTracks/hgTracks.c", value="hub_<id>",
+          verified=True,
+          note="Hide every track of one connected track hub (the groups named "
+               "hub_<id> and hub_<id>_*).  The link at the end of the image "
+               "height limit and fetch timeout warnings, when "
+               "browser.heightCapBeforeFetch is on.  In excludeVars.  refs #38918"),
         c("hgt.defaultImgOrder", "action", "hg/hgTracks/hgTracks.c",
           verified=True, leaks=True, note="Restore the default vertical track order."),
         c("hgt.visAllFromCt", "action", "hg/hgTracks/hgTracks.c",
