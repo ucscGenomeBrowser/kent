@@ -6,7 +6,8 @@ chainValidate = ${DESTBINDIR}/chainValidate
 all:: test
 
 test:: goodTest badTest sizesTest bad2Test sizes2Test bad3Test sizes3Test \
-	pipeTest bigGoodTest bigBadTest bigArgTest bigMinusTest bigMinusBadTest
+	pipeTest bigGoodTest bigBadTest bigArgTest bigMinusTest bigMinusBadTest \
+	bigSizeTest
 
 # A clean file: no output and exit status 0.
 goodTest: mkout
@@ -59,7 +60,9 @@ pipeTest: mkout
 #   bedToBigBed -type=bed4+1 -as=bigLink.as -tab x.bigLink.txt bigChain.sizes x.bigLink.bb
 # good.* is good.chain run through hgLoadChain -noBin -test, as the bigChain docs say.
 # minus.* is minus.chain done the same way.  minusBad.bigLink.txt is minus.bigLink.txt
-# with the query start of the last link moved from 175 to 178.
+# with the query start of the last link moved from 175 to 178.  size.bigLink.bb is built
+# with bigLinkLong.sizes, where chrA is 2000.  bed12.bb and bed5.bb are plain bigBeds:
+#   bedToBigBed -type=bed12 bed12.txt bigChain.sizes bed12.bb (and the same for bed5)
 
 # A clean bigChain and link file: no output and exit status 0.
 bigGoodTest: mkout
@@ -76,11 +79,16 @@ bigBadTest: mkout
 	    then exit 1; fi
 	diff expected/$@.out output/$@.out
 
-# The files in the wrong order, and a bigChain given without its link file, must fail.
+# The files in the wrong order, a bigChain given without its link file, and bigBeds of
+# other types with the same number of fields (bed12, bed5) must fail.
 bigArgTest: mkout
 	if ${chainValidate} input/good.bigLink.bb input/good.bigChain.bb 2> /dev/null; \
 	    then exit 1; fi
 	if ${chainValidate} input/good.bigChain.bb 2> /dev/null; then exit 1; fi
+	if ${chainValidate} input/bed12.bb input/good.bigLink.bb 2> output/$@.err; then exit 1; fi
+	grep -q 'is a bed12 file, a bigChain file is bed6+6' output/$@.err
+	if ${chainValidate} input/good.bigChain.bb input/bed5.bb 2> output/$@.err; then exit 1; fi
+	grep -q 'is a bed5 file, a bigLink file is bed4+1' output/$@.err
 
 # A minus-strand chain with several links: clean.
 bigMinusTest: mkout
@@ -90,6 +98,13 @@ bigMinusTest: mkout
 # The same chain with a link at the wrong query start.
 bigMinusBadTest: mkout
 	if ${chainValidate} input/minus.bigChain.bb input/minusBad.bigLink.bb > output/$@.out; \
+	    then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# A link file whose chromosome is longer than in the bigChain file: the size difference is
+# reported, and a link past the bigChain's end of the chromosome is still read.
+bigSizeTest: mkout
+	if ${chainValidate} input/size.bigChain.bb input/size.bigLink.bb > output/$@.out; \
 	    then exit 1; fi
 	diff expected/$@.out output/$@.out
 

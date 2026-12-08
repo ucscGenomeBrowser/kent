@@ -48,6 +48,7 @@ errAbort(
 "     apart, so their links are not checked.\n"
 "   - a target size that differs from the bigChain file's chromosome list, unless\n"
 "     -tSizes is given\n"
+"   - a chromosome whose size differs between the bigChain and link files\n"
 "options:\n"
 "   -tSizes=target.chrom.sizes - check target sequence sizes against this file\n"
 "   -qSizes=query.chrom.sizes - check query sequence sizes against this file\n"
@@ -656,13 +657,23 @@ struct chainItem
     char *name, *strand, *tSize, *qName, *qSize, *qStart, *qEnd, *chainScore;
     };
 
-static struct bbiFile *openBigChainFile(char *fileName, int fieldCount, char *what)
-/* Open a bigBed and check that it has the fields of a bigChain or bigLink file. */
+static struct bbiFile *openBigChainFile(char *fileName, int fieldCount, int bedFieldCount,
+    char *what)
+/* Open a bigBed and check that it has the fields of a bigChain or bigLink file: fieldCount
+ * fields, of which the first bedFieldCount are standard BED fields. */
 {
 struct bbiFile *bbi = bigBedFileOpen(fileName);
-if (bbi->fieldCount != fieldCount)
-    errAbort("%s has %d fields, a %s file has %d.  Give the bigChain file first, "
-        "then its link file.", fileName, bbi->fieldCount, what, fieldCount);
+if (bbi->fieldCount != fieldCount || bbi->definedFieldCount != bedFieldCount)
+    {
+    char type[32];
+    int extra = bbi->fieldCount - bbi->definedFieldCount;
+    if (extra > 0)
+        safef(type, sizeof type, "bed%d+%d", bbi->definedFieldCount, extra);
+    else
+        safef(type, sizeof type, "bed%d", bbi->definedFieldCount);
+    errAbort("%s is a %s file, a %s file is bed%d+%d.  Give the bigChain file first, "
+        "then its link file.", fileName, type, what, bedFieldCount, fieldCount - bedFieldCount);
+    }
 return bbi;
 }
 
@@ -723,7 +734,8 @@ for (link = links; link != NULL; link = link->next)
 }
 
 static void bigChainChrom(char *chainFile, struct bbiFile *chainBbi, char *linkFile,
-    struct bbiFile *linkBbi, char *chrom, bits32 chromSize, struct hash *tSizes,
+    struct bbiFile *linkBbi, char *chrom, bits32 chromSize, bits32 linkChromSize,
+    struct hash *tSizes,
     struct hash *qSizes, struct seqTable *tSeen, struct seqTable *qSeen, struct lm *seqLm)
 /* Read and check the chains and links on one chromosome.  Each item is split once, in
  * place, so every string points into this chromosome's local memory. */
@@ -734,8 +746,11 @@ struct hash *groups = hashNew(6);
 struct linkGroup *group, *groupList = NULL;
 char *row[10];
 
-/* Group the links by chain ID. */
-struct bigBedInterval *bb, *linkList = bigBedIntervalQuery(linkBbi, chrom, 0, chromSize, 0, lm);
+/* Group the links by chain ID.  Read to the end of the chromosome as the link file has it,
+ * so links past the end the bigChain file gives are seen too. */
+struct bigBedInterval *bb, *linkList = NULL;
+if (linkChromSize > 0)
+    linkList = bigBedIntervalQuery(linkBbi, chrom, 0, linkChromSize, 0, lm);
 for (bb = linkList; bb != NULL; bb = bb->next)
     {
     chopItem(linkFile, chrom, bb, row, 2);
@@ -823,10 +838,14 @@ static void bigChainRead(char *chainFile, char *linkFile, struct hash *tSizes,
 {
 placeWord = "item";
 blockWord = "links in the link file";
-struct bbiFile *chainBbi = openBigChainFile(chainFile, 12, "bigChain");
-struct bbiFile *linkBbi = openBigChainFile(linkFile, 5, "bigLink");
+struct bbiFile *chainBbi = openBigChainFile(chainFile, 12, 6, "bigChain");
+struct bbiFile *linkBbi = openBigChainFile(linkFile, 5, 4, "bigLink");
 struct bbiChromInfo *chrom, *chromList = bbiChromList(chainBbi);
+struct bbiChromInfo *linkChromList = bbiChromList(linkBbi);
 struct hash *chainChroms = hashNew(0);
+struct hash *linkChroms = hashNew(0);
+for (chrom = linkChromList; chrom != NULL; chrom = chrom->next)
+    hashAdd(linkChroms, chrom->name, chrom);
 if (tSizes == NULL)
     {
     /* Check the target sizes in the chains against the bigChain's own list. */
@@ -843,12 +862,16 @@ if (tSizes == NULL)
 for (chrom = chromList; chrom != NULL; chrom = chrom->next)
     {
     hashAdd(chainChroms, chrom->name, NULL);
+    struct bbiChromInfo *linkChrom = hashFindVal(linkChroms, chrom->name);
+    bits32 linkChromSize = (linkChrom == NULL) ? 0 : linkChrom->size;
+    if (linkChrom != NULL && linkChromSize != chrom->size)
+        problem(linkFile, -1, NULL, "size of %s is %u, %s says %u", chrom->name,
+            linkChromSize, chainFile, chrom->size);
     bigChainChrom(chainFile, chainBbi, linkFile, linkBbi, chrom->name, chrom->size,
-        tSizes, qSizes, tSeen, qSeen, lm);
+        linkChromSize, tSizes, qSizes, tSeen, qSeen, lm);
     }
 
 /* Links on a chromosome that has no chains at all. */
-struct bbiChromInfo *linkChromList = bbiChromList(linkBbi);
 for (chrom = linkChromList; chrom != NULL; chrom = chrom->next)
     {
     if (hashLookup(chainChroms, chrom->name))
@@ -865,6 +888,7 @@ for (chrom = linkChromList; chrom != NULL; chrom = chrom->next)
 bbiChromInfoFreeList(&linkChromList);
 bbiChromInfoFreeList(&chromList);
 hashFree(&chainChroms);
+hashFree(&linkChroms);
 bbiFileClose(&linkBbi);
 bbiFileClose(&chainBbi);
 }
