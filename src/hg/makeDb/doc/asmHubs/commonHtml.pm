@@ -195,3 +195,32 @@ sub ncbiSciNames(@) {
 }	#	sub ncbiSciNames(@)
 
 ############################################################################
+# ncbiGeneticCodes: given a list of taxIds, return a hash reference with
+# key taxId, value [ gc, mgc ], the nuclear and mitochondrial genetic code
+# ids from genark.taxonomyGeneticCode (loaded by ncbiTaxonomy.sh from the
+# NCBI taxdump, includes the old ids of merged nodes).  taxIds not found
+# are not in the hash.
+sub ncbiGeneticCodes(@) {
+  my %seen;
+  my @taxIds = grep { defined($_) && m/^[0-9]+$/ && !$seen{$_}++ } @_;
+  my %geneticCodes;
+  for (my $i = 0; $i < scalar(@taxIds); $i += 1000) {
+    my $j = $i + 999;
+    $j = $#taxIds if ($j > $#taxIds);
+    my $inList = join(",", @taxIds[$i..$j]);
+    my $query = "select taxId,gc,mgc from taxonomyGeneticCode where taxId in ($inList)";
+    open (my $fh, "-|", "/cluster/bin/x86_64/hgsql", "-N", "-e", $query, "genark") or die "can not run hgsql on genark.taxonomyGeneticCode";
+    while (my $line = <$fh>) {
+      chomp $line;
+      my ($taxId, $gc, $mgc) = split('\t', $line);
+      $geneticCodes{$taxId} = [ $gc, $mgc ];
+    }
+    if (! close ($fh)) {
+      printf STDERR "# warning: hgsql query failed on genark.taxonomyGeneticCode, no codonTable lines for these taxIds\n";
+    }
+  }
+  printf STDERR "# %d of %d taxIds found in genark.taxonomyGeneticCode\n", scalar(keys %geneticCodes), scalar(@taxIds);
+  return \%geneticCodes;
+}	#	sub ncbiGeneticCodes(@)
+
+############################################################################
