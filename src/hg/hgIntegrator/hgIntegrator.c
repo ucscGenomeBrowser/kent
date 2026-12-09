@@ -36,7 +36,7 @@
 #include "web.h"
 #include "annoFormatTab.h"
 #include "annoGratorQuery.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "chromAlias.h"
 #include "hgConfig.h"
 
@@ -839,7 +839,7 @@ char *regionType = cartUsualString(cart, hgiRegionType, hgiRegionTypeDefault);
 if (sameString(regionType, hgiRegionTypePosition) ||
     (sameString(regionType, hgtaRegionTypeGenome) && hasTBNoGenome(dataSources, db, fullTrackList)))
     {
-    char *position = windowsToAscii(cartUsualString(cart, "position", hDefaultPos(db)));
+    char *position = cleanPastedPosition(cartUsualString(cart, "position", hDefaultPos(db)));
     regionList = positionToBed4(position);
     safef(retRegionDesc, retRegionDescSize, "%s:%d-%d",
           regionList->chrom, regionList->chromStart+1, regionList->chromEnd);
@@ -927,7 +927,7 @@ void doMainPage()
 char *db = NULL, *genome = NULL, *clade = NULL;
 getDbGenomeClade(cart, &db, &genome, &clade, oldVars);
 chromAliasSetup(db);
-char *position = windowsToAscii(cartUsualString(cart, "position", hDefaultPos(db)));
+char *position = cleanPastedPosition(cartUsualString(cart, "position", hDefaultPos(db)));
 cartSetLastPosition(cart, position, oldVars);
 initGenbankTableNames(db);
 webStartWrapperDetailedNoArgs(cart, trackHubSkipHubName(db),

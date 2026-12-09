@@ -101,7 +101,7 @@ void webPragmasEtc()
 /* Print out stuff that tells people not to cache us, and that we use the
  * usual character set and scripting langauge. (Normally done by webStartWrap) */
 {
-printf("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html;CHARSET=iso-8859-1\">" "\n"
+printf("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html;CHARSET=UTF-8\">" "\n"
      "<META http-equiv=\"Content-Script-Type\" content=\"text/javascript\">" "\n"
      "<META HTTP-EQUIV=\"Pragma\" CONTENT=\"no-cache\">" "\n"
      "<META HTTP-EQUIV=\"Expires\" CONTENT=\"-1\">" "\n"
@@ -112,7 +112,7 @@ void webCirmPragmasEtc()
 /* Print out stuff similar to webPragmasEtc (don't cache us, character set, etc.), but
  * use values appropriate for a more modern website (like CIRM). */
 {
-printf("\t\t<meta charset=\"windows-1252\">\n"   // Be nice to be utf-8, but that's a bigger issue to tackle
+printf("\t\t<meta charset=\"UTF-8\">\n"
     "\t\t<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n"
     "\t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
     "\t\t<!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->\n");

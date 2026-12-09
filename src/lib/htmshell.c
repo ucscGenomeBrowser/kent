@@ -550,13 +550,68 @@ return nonAlphaNumericHexDecodeText(s, "\\", " ");
 
 int javascriptEncodeTextExtended(char *s, char *out, int outSize)
 /* For javascript string values, it replaces non-alphanumeric characters with "\xHH" to fight XSS.
+ * A well-formed UTF-8 character becomes "\uHHHH" (a surrogate pair beyond U+FFFF), so that
+ * JavaScript reads it as one character and not as one Latin-1 character per byte.
  * out result must be large enough to receive the encoded string.
- * Returns size of encoded string or -1 if output larger than outSize. 
- * To just get the final encoded size, pass in NULL for out and 0 for outSize. 
- * To output without checking sizes, pass in non-NULL for out and 0 for outSize. 
+ * Returns size of encoded string or -1 if output larger than outSize.
+ * To just get the final encoded size, pass in NULL for out and 0 for outSize.
+ * To output without checking sizes, pass in non-NULL for out and 0 for outSize.
  */
 {
-return nonAlphaNumericHexEncodeText(s, out, outSize, "\\x", "");
+if (s == NULL)
+    {
+    if (out)
+        *out = 0;
+    return 0;
+    }
+unsigned char *u = (unsigned char *)s;
+int n = strlen(s);
+int total = 0;
+int i = 0;
+while (i < n)
+    {
+    unsigned char c = u[i];
+    char enc[16];
+    int size;
+    int len;
+    unsigned long code;
+    if (isalnum(c))
+        {
+        enc[0] = c;
+        size = len = 1;
+        }
+    else if (c >= 0x80 && (len = utf8CharLen(u + i, n - i, &code)) > 0)
+        {
+        if (code > 0xffff)
+            {
+            code -= 0x10000;
+            size = safef(enc, sizeof enc, "\\u%04lX\\u%04lX",
+                         0xd800 + (code >> 10), 0xdc00 + (code & 0x3ff));
+            }
+        else
+            size = safef(enc, sizeof enc, "\\u%04lX", code);
+        }
+    else
+        {
+        size = safef(enc, sizeof enc, "\\x%02X", c);
+        len = 1;
+        }
+    if (out)
+        {
+        if (outSize > 0 && (total+size+1) > outSize) // 1 for terminator
+            {
+            *out = 0;
+            return -1;
+            }
+        memcpy(out, enc, size);
+        out += size;
+        }
+    total += size;
+    i += len;
+    }
+if (out)
+    *out = 0;
+return total;
 }
 
 int javascriptEncodeTextSize(char *s)
@@ -1174,7 +1229,7 @@ generateCspMetaHeader(f);
 fputs(head, f);
 htmlFprintf(f,"<TITLE>%s</TITLE>\n", title); 
 if (endsWith(title,"Login - UCSC Genome Browser")) 
-    fprintf(f,"\t<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html;CHARSET=iso-8859-1\">\n");
+    fprintf(f,"\t<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html;CHARSET=UTF-8\">\n");
 fprintf(f, "\t<META http-equiv=\"Content-Script-Type\" content=\"text/javascript\">\n");
 if (htmlStyle != NULL)
     fputs(htmlStyle, f);
