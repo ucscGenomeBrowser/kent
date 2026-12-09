@@ -53,7 +53,7 @@ visibility hide
     longLabel PacBio HiFi read coverage
     type bigWig
     bigDataUrl covHifi.bw
-    visibility full
+    visibility dense
     priority 102.1
     html covHifi.html
     autoScale on
@@ -67,7 +67,7 @@ visibility hide
     longLabel Oxford Nanopore read coverage
     type bigWig
     bigDataUrl covOnt.bw
-    visibility full
+    visibility dense
     priority 102.2
     html covOnt.html
     autoScale on
@@ -81,7 +81,7 @@ visibility hide
     longLabel PacBio CLR read coverage from the earlier bTaeGut1.4 individual
     type bigWig
     bigDataUrl covClr.bw
-    visibility full
+    visibility dense
     priority 102.3
     html covClr.html
     autoScale on
