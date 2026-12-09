@@ -2,7 +2,7 @@
 # ncbiTaxonomy.sh - fetch the NCBI taxonomy dump and load the genetic code
 #   ids of every taxId into the table genark.taxonomyGeneticCode
 #
-# usage: ncbiTaxonomy.sh   (no arguments)
+# usage: ncbiTaxonomy.sh makeItSo
 #   called from ncbiRsync.sh in the genArk otto cron, output goes to its log
 #
 # source copy: kent/src/hg/utils/otto/genArk/ncbiMirror/ncbiTaxonomy.sh
@@ -14,9 +14,10 @@
 
 set -euo pipefail
 
-if [ $# -ne 0 ]; then
-  printf "usage: ncbiTaxonomy.sh   (no arguments)\n" 1>&2
+if [ $# -ne 1 ] || [ "$1" != "makeItSo" ]; then
+  printf "usage: ncbiTaxonomy.sh makeItSo\n" 1>&2
   printf "loads NCBI taxonomy genetic code ids into genark.taxonomyGeneticCode\n" 1>&2
+  printf "the argument must be the literal word: makeItSo\n" 1>&2
   exit 255
 fi
 
