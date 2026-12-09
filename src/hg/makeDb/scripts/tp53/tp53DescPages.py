@@ -35,7 +35,7 @@ THIS_PAGE_RE = re.compile(r'(<!-- THIS-PAGE -->)(.*?)(<!-- /THIS-PAGE -->)', re.
 def page_for(master, track_id, label):
     """The master page cut down to one track."""
     page = BLOCK_RE.sub(lambda m: m.group(0) if m.group(1) == track_id else "", master)
-    sentence = ("This page describes the {} track. Click any other track in the browser "
+    sentence = ("This page describes the <b>{}</b> track. Click any other track in the browser "
                 "to open its page.".format(label))
     page, n = THIS_PAGE_RE.subn(lambda m: m.group(1) + sentence + m.group(3), page)
     if n != 1:
