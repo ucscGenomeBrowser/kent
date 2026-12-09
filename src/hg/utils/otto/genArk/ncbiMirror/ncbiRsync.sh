@@ -78,6 +78,10 @@ tail -25 "${logFile}" | tr '' '\n' | tail -25 1>&2
 cd /hive/data/outside/ncbi/genomes/reports
 ./fetch.sh $type >> "${logFile}" 2>&1
 
+# NCBI taxonomy genetic code ids -> genark.taxonomyGeneticCode
+/hive/data/outside/ncbi/taxonomy/ncbiTaxonomy.sh >> "${logFile}" 2>&1 \
+    || printf "ERROR: ncbiTaxonomy.sh failed\n" >> "${logFile}"
+
 # row counts of the assembly_summary files and genark tables from fetch.sh,
 # plus any ERROR from loadAssemblySummaries.sh (e.g. refused table swap)
 printf "#### assembly summary sizes ####\n" 1>&2
