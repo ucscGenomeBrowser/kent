@@ -656,31 +656,21 @@ static int copyAli(struct hash *siHash, struct mafAli *ali, int start)
 {
 struct mafComp *comp = ali->components;
 int jj;
+char compSrc[1024];
 
 for(; comp; comp = comp->next)
     {
-    char *chrom = strchr(comp->src, '.');
+    safecpy(compSrc, sizeof(compSrc), comp->src);
+    char *chrom = mafSplitSrcGetChrom(compSrc, NULL);
 
     if (chrom == NULL)
-	errAbort("all components must have a '.'");
+	errAbort("all components must have a chromosome after [|.]");
 
-    // nowadays we may have a '.' in the assembly name, so if we don't find the chrom
-    // let's try to see if that extra dot is in there
-    char saveChar = *chrom;
-    *chrom = 0;
+    // Look up the assembly name in the hash, skip this one if not found
+    struct speciesInfo *si = hashFindVal(siHash, compSrc);
+    if (si == NULL)
+            continue;
 
-    struct speciesInfo *si = hashFindVal(siHash, comp->src);
-    if (si == NULL)   // didn't find the chrom name... maybe because the assembly name has a dot
-        {
-        *chrom = saveChar;   // restore the dot in the assembly name
-        chrom = strchr(chrom + 1, '.');  // look for the second dot
-        if (chrom == NULL)
-            continue;
-        *chrom = 0;
-        si = hashFindVal(siHash, comp->src);  // did we find it?
-        if (si == NULL)
-            continue;
-        }
     chrom++;
 
     if (comp->strand == '+')

@@ -176,24 +176,9 @@ while ((maf = mafNext(mf)) != NULL)
 		seqNum = numberFromHashedName(targetName, hashedNameBits);
 	    if (useFullSequenceName)
 		{
-		/* skip over db. prefix if any */
-		char *target = strchr(targetName,'.');
-		if (target)
-		    {
-		    ++target;
-		    /* if GenArk assembly, get to the next dot */
-		    if (startsWith("GC", targetName))
-		        {
-		        char *nextDot = strchr(target,'.');
-		        if (nextDot)
-			    {
-			    ++nextDot;
-			    target = nextDot;
-			    }
-		        }   /* else: no next dot, leave target it where it is */
-		    }
-		else
-		    target = targetName;
+                char buf[1024], *target;
+                safecpy(buf, sizeof(buf), targetName);
+                target = mafSplitSrcGetChrom(buf, NULL);
 		path = mkOutPath(outRootDir, outRootFile, seqNum, target);
 		}
 	    else
@@ -241,22 +226,12 @@ return splitHash;
 }
 
 char *chromFromSrc(char *src)
-/* get chrom name from <db>.<chrom> */
+/* get chrom name from <db>.<chrom>, result must be freed */
 {
-char *p;
-if ((p = strchr(src, '.')) == NULL)
-    errAbort("Can't find chrom in MAF component src: %s\n", src);
-++p;	/* skip the dot to the word following */
-if (startsWith("GC", src))
-    {
-    char *nextDot = strchr(p,'.');
-    if (nextDot)
-        {
-        ++nextDot;	/* skip the dot to the word following */
-        p = nextDot;	/* new answer */
-        }
-    }   /* else: no next dot, leave p it where it is */
-return p;
+char *p, buf[1024];
+safecpy(buf, sizeof(buf), src);
+p = mafSplitSrcGetChrom(buf, NULL);
+return cloneString(p);
 }
 
 void splitMafFile(char *file, char *outDir, char *outPrefix, 
@@ -285,10 +260,11 @@ while (1)
             break;
         }
     mc = maf->components;
-    if (!chrom || differentString(chrom, chromFromSrc(mc->src)))
+    char *thisChrom = chromFromSrc(mc->src);
+    if (!chrom || differentString(chrom, thisChrom))
         /* new chrom */
         {
-        chrom = cloneString(chromFromSrc(mc->src));
+        chrom = thisChrom;
         bedList = (struct bed *)hashFindVal(splitHash, chrom);
         if (bedList)
             bed = (struct bed *)slPopHead(&bedList);
@@ -303,6 +279,8 @@ while (1)
         ix = 0;
         nextFile = TRUE;
         }
+    else
+        freez(&thisChrom);
     if (nextFile)
         {
         verbose(2, "file %d, pos: %d\n", ix, splitPos);

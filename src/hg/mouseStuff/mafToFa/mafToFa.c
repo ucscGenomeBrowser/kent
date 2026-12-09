@@ -28,15 +28,6 @@ static struct optionSpec options[] = {
    {NULL, 0},
 };
 
-char *skipDot(char *src)
-/* skip past dot in src name */
-{
-char *dot = strchr(src, '.');
-if (dot == NULL)
-    return src;
-else
-    return dot+1;
-}
 
 
 void mafAliToFa(struct mafAli *maf, FILE *of)
