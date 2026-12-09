@@ -9,3 +9,4 @@ vgp577way
 HPRCv2
 lowelab
 hprc2annot
+T2TPrimates
