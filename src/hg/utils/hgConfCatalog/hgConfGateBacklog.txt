@@ -17,7 +17,6 @@
 # reported at.  hgConfCatalog.py --sunset prints the full list with dates.
 alwaysItemRgb              overdue  v501  # flipped v466
 blatShowLocus              stalled  v501  # added v483
-gcOnTheFly                 overdue  v501  # flipped v496
 groupDropdown              stalled  v501  # added v489
 newBotDelay                overdue  v501  # flipped v492
 showHubApiKey              stalled  v501  # added v473
