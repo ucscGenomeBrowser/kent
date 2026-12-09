@@ -2,8 +2,8 @@
 # of them before the 32,000-pixel image limit hid most, so the page sat out the 45-second
 # fetch timeout, and the user had no easy way to turn the tracks off again.
 #
-# Commits: a54fe064d21 (merged as 090cbe552dd) and the follow-up that stops the timeout
-# warning from showing on every page with "The data for 0 tracks did not arrive".
+# Commits: a54fe064d21 (merged as 090cbe552dd) and f06e1c6fd95, the follow-up that stops the
+# timeout warning from showing on every page with "The data for 0 tracks did not arrive".
 #
 # GATED.  Everything here is behind the hg.conf setting browser.heightCapBeforeFetch, off
 # by default.  A cart variable of the same name overrides hg.conf, and this script sets it
@@ -30,6 +30,7 @@ proof:
   - "assertion-only 2026-12-08 -- written with the fix"
   - "release-ab 2026-12-08 -- fails on hgwbeta (v507, without the change) at step 8: no 'tracks unloaded' line and no 'Hide all tracks from' link; passes on park 38918 (port 48126) built from master with the follow-up fix"
   - "xfail 2026-12-08 -- red on genome-test at step 8 (page contains 'did not arrive within': the empty timeout warning) until the follow-up fix reaches genome-test"
+  - "server-flip 2026-12-08 -- passed on genome-test once f06e1c6fd95 was installed there (cgi-alpha), having failed at step 8 earlier that day"
 
 target: genome-test
 db: hg38
