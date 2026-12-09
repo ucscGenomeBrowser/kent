@@ -826,7 +826,26 @@ for (ix = 0;  ix < txAli->blockCount - 1;  ix++)
         // Don't slide left past the start of the exon -- we could collide with a previously extended
         // double-sided gap (#34135 notes 9 & 14).  But allow sliding right into the next gap.
         uint shiftL = indelShift(gSeqWin, &gStartL, &gEndL, txCpyL, txAli->blockSizes[ix], isdLeft);
+        // N is unknown sequence, so it must not match anything, not even another N: stop each
+        // slide before the first N that it took in.  Otherwise a gap inside an assembly gap (a run
+        // of N) could slide through several exons made only of N.
+        char base[2];
+        uint i;
+        for (i = 0;  i < shiftL;  i++)
+            {
+            seqWindowCopy(gSeqWin, gStartL + shiftL - 1 - i, 1, base, sizeof(base));
+            if (base[0] == 'N')
+                break;
+            }
+        shiftL = i;
         uint shiftR = indelShift(gSeqWin, &gStartR, &gEndR, txCpyR, INDEL_SHIFT_NO_MAX, isdRight);
+        for (i = 0;  i < shiftR;  i++)
+            {
+            seqWindowCopy(gSeqWin, gEndR - shiftR + i, 1, base, sizeof(base));
+            if (base[0] == 'N')
+                break;
+            }
+        shiftR = i;
         if (shiftL)
             {
             // Expand gap to the left -- decrease blockSizes[ix].
