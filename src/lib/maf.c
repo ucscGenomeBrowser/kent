@@ -522,7 +522,7 @@ return NULL;
 
 struct mafComp *mafMayFindComponentDb(struct mafAli *maf, char *db)
 /* Find component of given database, allowing component to be 
- * labeled "db", or "db.chrom" . Return NULL if not found. */
+ * labeled "db", "db.chrom", or "db|chrom". Return NULL if not found. */
 {
 struct mafComp *mc;
 char *p, *q;
@@ -533,7 +533,7 @@ for (mc = maf->components; mc != NULL; mc = mc->next)
         if (*p != *q)
             break;
         }
-    if (*p == '.' && *q == 0)
+    if ((*p == '.' || *p == '|') && *q == 0)
         return mc;
     if (*p == *q)
         return mc;
@@ -550,9 +550,9 @@ if (mc == NULL)
 return mc;
 }
 
-struct mafComp *mafMayFindCompSpecies(struct mafAli *maf, char *species, char sepChar)
-/* Find component of given source that starts with species possibly followed by sepChar or \0 .
-   Return NULL if not found. */
+struct mafComp *mafMayFindCompSpecies(struct mafAli *maf, char *species, char *sepChars)
+/* Find component of given source that starts with species possibly followed by a member of
+ * sepChars or '\0'. Return NULL if not found. */
 {
 struct mafComp *mc;
 int speciesLen = strlen(species);
@@ -563,7 +563,7 @@ for (mc = maf->components; mc != NULL; mc = mc->next)
 	{
 	char endChar = mc->src[speciesLen];
 
-	if ((endChar == '\0') || (endChar == sepChar))
+	if ((endChar == '\0') || (sepChars != NULL && strchr(sepChars, endChar)))
 	    return mc;
 	}
     }
@@ -571,13 +571,13 @@ return NULL;
 }
 
 
-struct mafComp *mafFindCompSpecies(struct mafAli *maf, char *species, char sepChar)
-/* Find component of given source that starts with species followed by sepChar
-   or die trying. */
+struct mafComp *mafFindCompSpecies(struct mafAli *maf, char *species, char *sepChars)
+/* Find component of given source that starts with species followed by a member of
+ * sepChars or '\0', or die trying. */
 {
-struct mafComp *mc = mafMayFindCompSpecies(maf, species, sepChar);
+struct mafComp *mc = mafMayFindCompSpecies(maf, species, sepChars);
 if (mc == NULL)
-    errAbort("Couldn't find %s%c or just %s... in maf", species,sepChar,species);
+    errAbort("Couldn't find %s[%s] or just %s... in maf", species,naForNull(sepChars),species);
 return mc;
 }
 
@@ -624,23 +624,33 @@ for (mc = maf->components; mc != NULL; mc = mc->next)
 return NULL;
 }
 
-struct mafComp *mafMayFindSpeciesInHash(struct mafAli *maf, struct hash *cHash, char sepChar) 
-/* Find arbitrary component of given who's source prefix (ended by sep)
-   matches matches any string in the cHash.  Return NULL if not found. */
+struct mafComp *mafMayFindSpeciesInHash(struct mafAli *maf, struct hash *cHash, char *sepChars) 
+/* Find arbitrary component of given who's source prefix (ended by a member of sepChars)
+   matches matches any string in the cHash.  If sepChars is NULL/empty, look instead for
+   an exact match.  Return NULL if not found. */
 {
 struct mafComp *mc;
 
-for (mc = maf->components; mc != NULL; mc = mc->next)
+if (isNotEmpty(sepChars))
     {
-    char *sep = strchr(mc->src, sepChar);
-    if (sep != NULL)
-        *sep = '\0';
-    boolean hit = hashFindVal(cHash, mc->src) != NULL;
-    if (sep != NULL)
-        *sep = sepChar;
-    if (hit)
-        return mc;
+    int sepCount = strlen(sepChars), i;
+    for (mc = maf->components; mc != NULL; mc = mc->next)
+        {
+        for (i=0; i<sepCount; i++)
+            {
+            char *sep = strchr(mc->src, sepChars[i]);
+            if (sep != NULL)
+                *sep = '\0';
+            boolean hit = hashFindVal(cHash, mc->src) != NULL;
+            if (sep != NULL)
+                *sep = sepChars[i];
+            if (hit)
+                return mc;
+            }
+        }
     }
+else
+    return mafMayFindComponentInHash(maf, cHash);
 return NULL;
 }
 
@@ -795,7 +805,8 @@ for (mc = maf->components; mc != NULL; mc = mc->next)
 
 void mafSrcDb(char *name, char *retDb, int retDbSize)
 /* Parse out just database part of name (up to but not including
- * first dot). If dot found, return entire name */
+ * first dot). If dot found, return entire name.
+ * DEPRECATED - use mafSplitSrcGetChrom instead. */
 {
 int len;
 char *e = strchr(name, '.');
