@@ -112,10 +112,10 @@ struct mafComp *mafMaster(struct mafAli *maf, struct mafFile *mf,
                                         char *fileName)
 /* Get master component from maf. Error abort if no master component */
 {
-struct mafComp *mcMaster = mafMayFindCompPrefix(maf, database, ".");
+struct mafComp *mcMaster = mafMayFindCompSpecies(maf, database, "|.");
 if (mcMaster == NULL) 
     {
-    errAbort("Couldn't find %s. sequence line %d of %s\n",
+    errAbort("Couldn't find %s[|.] sequence line %d of %s\n",
                     database, mf->lf->lineIx, fileName);
     }
 return mcMaster;

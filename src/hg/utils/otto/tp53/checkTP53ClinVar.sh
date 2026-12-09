@@ -16,7 +16,7 @@
 # the same directory.
 #
 
-set -o errexit -o pipefail
+set -o errexit -o pipefail -o errtrace   # errtrace: the ERR trap also fires inside functions
 
 HUBDIR="/hive/users/lrnassar/claude/RM37399"
 LIVEDIR="$HUBDIR/vcepCuratedVars"
@@ -93,4 +93,4 @@ for f in TP53PS1PM5Hg38.bb TP53PS1PM5Hg19.bb TP53PS1PM5_hg38.bed TP53PS1PM5_hg19
 done
 
 echo "TP53 VCEP curated variants and PS1/PM5 helper updated $today:$summary"
-grep '^WARNING' "$LOG" || true
+grep -E '^[[:space:]]*WARNING' "$LOG" || true   # the build scripts indent their warnings
