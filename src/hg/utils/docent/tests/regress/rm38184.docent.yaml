@@ -49,12 +49,12 @@ steps:
   # "before" for the ruler -- hgTracks draws it on any page that has not been told otherwise.
   - goto: "/cgi-bin/hgTracks?db=GCF_001194135.2"
   - expect:
-      rows: [ruler, gc5Base, ncbiRefSeq]
+      rows: [ruler, simpleRepeat, ncbiRefSeq]
       noText: "Unknown database"
 
   # Now the combination the ticket is about.
   - goto: "/cgi-bin/hgTracks?db=GCF_001194135.2&hgS_doLoadUrl=submit&hgS_loadUrlName=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~braney%2FdocentFixtures%2Frm38184%2Fsession.txt&ignoreCookie=1"
   - expect:
-      rows: [gc5Base, ncbiRefSeq, repeatMasker, windowMasker]
+      rows: [simpleRepeat, ncbiRefSeq, repeatMasker, windowMasker]
       noRows: [ruler]
       noText: ["Unknown database", "Very Early Error"]
