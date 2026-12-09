@@ -1,24 +1,24 @@
-track gcPercent
-shortLabel GC Content
-longLabel GC content in 200 bp windows
-type bigWig
-bigDataUrl gcPercent.bw
-visibility full
-priority 1.1
-group map
-html gcPercent.html
-autoScale on
-viewLimits 0:63.03
-graphTypeDefault points
-windowingFunction mean
+#track gcPercent
+#shortLabel GC Content
+#longLabel GC content in 200 bp windows
+#type bigWig
+#bigDataUrl gcPercent.bw
+#visibility full
+#priority 101.1
+#group map
+#html gcPercent.html
+#autoScale on
+#viewLimits 0:63.03
+#graphTypeDefault points
+#windowingFunction mean
 
 track seqEntropy
 shortLabel Sequence Entropy
 longLabel Shannon sequence entropy in 200 bp windows
 type bigWig
 bigDataUrl seqEntropy.bw
-visibility full
-priority 1.2
+visibility hide
+priority 101.2
 group map
 html seqEntropy.html
 autoScale on
@@ -32,7 +32,7 @@ longLabel Non-B DNA motifs: G-quadruplexes, Z-DNA, triplex and repeat-based stru
 type bigBed 9
 bigDataUrl nonBdna.bb
 visibility dense
-priority 1.3
+priority 101.3
 group varRep
 html nonBdna.html
 itemRgb on
@@ -42,9 +42,10 @@ track readCoverage
 superTrack on show
 shortLabel Read Coverage
 longLabel Long-read sequencing coverage
-priority 2
+priority 102
 group map
 html readCoverage.html
+visibility hide
 
     track covHifi
     parent readCoverage
@@ -53,7 +54,7 @@ html readCoverage.html
     type bigWig
     bigDataUrl covHifi.bw
     visibility full
-    priority 2.1
+    priority 102.1
     html covHifi.html
     autoScale on
     viewLimits 0:240.128
@@ -67,7 +68,7 @@ html readCoverage.html
     type bigWig
     bigDataUrl covOnt.bw
     visibility full
-    priority 2.2
+    priority 102.2
     html covOnt.html
     autoScale on
     viewLimits 0:290.112
@@ -81,7 +82,7 @@ html readCoverage.html
     type bigWig
     bigDataUrl covClr.bw
     visibility full
-    priority 2.3
+    priority 102.3
     html covClr.html
     autoScale on
     viewLimits 0:562.551
@@ -92,7 +93,7 @@ track genes
 superTrack on show
 shortLabel Genes and Retrocopies
 longLabel Gene models and processed retrocopies
-priority 3
+priority 103
 group genes
 html genes.html
 
@@ -103,7 +104,7 @@ html genes.html
     type bigGenePred
     bigDataUrl egapx.bb
     visibility pack
-    priority 3.1
+    priority 103.1
     html egapx.html
 
     track retrocopies
@@ -113,14 +114,14 @@ html genes.html
     type bigGenePred
     bigDataUrl retrocopies.bb
     visibility pack
-    priority 3.2
+    priority 103.2
     html retrocopies.html
 
 track repeats
 superTrack on show
 shortLabel Repeats
-longLabel Transposable elements, tandem repeats and satellite arrays
-priority 4
+longLabel Transposable elements and satellite arrays
+priority 104
 group varRep
 html repeats.html
 
@@ -131,21 +132,21 @@ html repeats.html
     type bigBed 9 +
     bigDataUrl transposons.bb
     visibility dense
-    priority 4.1
+    priority 104.1
     html transposons.html
     maxWindowToDraw 809629799
     itemRgb on
 
-    track tandemRepeats
-    parent repeats
-    shortLabel Tandem Repeats
-    longLabel Tandem repeat arrays from Tandem Repeats Finder
-    type bigBed 6 +
-    bigDataUrl tandemRepeats.bb
-    visibility dense
-    priority 4.2
-    html tandemRepeats.html
-    maxWindowToDraw 11605447
+    #track tandemRepeats
+    #parent repeats
+    #shortLabel Tandem Repeats
+    #longLabel Tandem repeat arrays from Tandem Repeats Finder
+    #type bigBed 6 +
+    #bigDataUrl tandemRepeats.bb
+    #visibility dense
+    #priority 104.2
+    #html tandemRepeats.html
+    #maxWindowToDraw 11605447
 
     track satellome
     parent repeats
@@ -154,15 +155,15 @@ html repeats.html
     type bigBed 6
     bigDataUrl satellome.bb
     visibility pack
-    priority 4.3
+    priority 104.3
     html satellome.html
 
 track centroTelo
 superTrack on show
 shortLabel Centromeres and Telomeres
 longLabel Centromere cores and markers, telomeres and interstitial telomeric sequences
-priority 5
-group map
+priority 105
+group varRep
 html centroTelo.html
 
     track centroSat
@@ -172,7 +173,7 @@ html centroTelo.html
     type bigBed 9 +
     bigDataUrl centroSat.bb
     visibility pack
-    priority 5.1
+    priority 105.1
     html centroSat.html
     itemRgb on
 
@@ -183,7 +184,7 @@ html centroTelo.html
     type bigBed 9 +
     bigDataUrl centroCores.bb
     visibility pack
-    priority 5.2
+    priority 105.2
     html centroCores.html
     itemRgb on
 
@@ -194,7 +195,7 @@ html centroTelo.html
     type bigBed 4
     bigDataUrl centroMarkers.bb
     visibility pack
-    priority 5.3
+    priority 105.3
     html centroMarkers.html
 
     track telomeres
@@ -204,7 +205,7 @@ html centroTelo.html
     type bigBed 4 +
     bigDataUrl telomeres.bb
     visibility pack
-    priority 5.4
+    priority 105.4
     html telomeres.html
 
     track itsRepeats
@@ -214,14 +215,14 @@ html centroTelo.html
     type bigBed 3
     bigDataUrl itsRepeats.bb
     visibility pack
-    priority 5.5
+    priority 105.5
     html itsRepeats.html
 
 track structVar
 superTrack on show
 shortLabel Structural Variation
 longLabel Previously unassembled regions and large inter-haplotype variants
-priority 6
+priority 106
 group varRep
 html structVar.html
 
@@ -232,7 +233,7 @@ html structVar.html
     type bigBed 3
     bigDataUrl newRegions.bb
     visibility pack
-    priority 6.1
+    priority 106.1
     html newRegions.html
 
     track largeSv
@@ -242,14 +243,14 @@ html structVar.html
     type bigBed 4
     bigDataUrl largeSv.bb
     visibility pack
-    priority 6.2
+    priority 106.2
     html largeSv.html
 
 track chromatin
 superTrack on show
 shortLabel Methylation and 3D Chromatin
 longLabel CpG methylation and Hi-C A/B compartments
-priority 7
+priority 107
 group regulation
 html chromatin.html
 
@@ -260,12 +261,13 @@ html chromatin.html
     type bigWig
     bigDataUrl methyl5mC.bw
     visibility full
-    priority 7.1
+    priority 107.1
     html methyl5mC.html
     autoScale on
     viewLimits 0:94.529
     graphTypeDefault bar
     windowingFunction mean
+    maxHeightPixels 128:40:10
 
     track compartE1
     parent chromatin
@@ -274,10 +276,11 @@ html chromatin.html
     type bigWig
     bigDataUrl compartE1.bw
     visibility full
-    priority 7.2
+    priority 107.2
     html compartE1.html
     autoScale on
     viewLimits -1.143:1.67
+    maxHeightPixels 128:40:10
     windowingFunction mean
 
     track compartAB
@@ -287,6 +290,6 @@ html chromatin.html
     type bigBed 9
     bigDataUrl compartAB.bb
     visibility dense
-    priority 7.3
+    priority 107.3
     html compartAB.html
     itemRgb on

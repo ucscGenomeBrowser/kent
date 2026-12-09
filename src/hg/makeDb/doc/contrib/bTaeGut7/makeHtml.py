@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-""" Write the description pages of the bTaeGut7 hub into ../../trackDb/contrib/bTaeGut7.
+""" Write the description pages of the bTaeGut7 hub into ../../../trackDb/contrib/bTaeGut7.
 
 Every page is Description / Display Conventions / Methods / Data Access / References /
 Credits.  The per-track prose lives in the tracks table below; everything that is the same
 on every page is assembled here, so the boilerplate cannot drift between 28 hand-kept files.
 
 Subtrack pages open by naming their container and linking to it with
-hgTrackUi?db=$db&g=$parentTrack&hgsid=$hgsid.  Those are trackDb variables, substituted by
+hgTrackUi?db=$db&g=$parentTrack.  Those are trackDb variables, substituted by
 the CGI when the page is served, because a hub track's real name carries a hub_<id>_ prefix
 that is assigned per server and cannot be known when the hub is built.
 
@@ -24,7 +24,7 @@ from os.path import join, dirname, abspath, isfile
 # tiberius, so they are in git and makeHub.py can copy them into the hub from there
 scriptDir = dirname(abspath(__file__))
 refDir = join(scriptDir, "refs")
-htmlDir = abspath(join(scriptDir, "..", "..", "trackDb", "contrib", "bTaeGut7"))
+htmlDir = abspath(join(scriptDir, "..", "..", "..", "trackDb", "contrib", "bTaeGut7"))
 
 MAIN = "42561917"          # Formenti et al 2026, the assembly and annotation paper
 ARK = "https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7"
@@ -46,7 +46,7 @@ def link(url, text):
 
 def parentLink(label):
     " link from a subtrack page up to its container, resolved by the CGI at render time "
-    return '<a href="hgTrackUi?db=$db&amp;g=$parentTrack&amp;hgsid=$hgsid">%s</a>' % label
+    return '<a href="hgTrackUi?db=$db&amp;g=$parentTrack">%s</a>' % label
 
 # ---------------------------------------------------------------------------------------
 # containers: name -> (label, description paragraphs, list of member labels)
@@ -704,7 +704,7 @@ dataAccess = """
 <h2>Data Access</h2>
 <p>
 The data can be explored interactively in table format with the
-<a href="../cgi-bin/hgTables">Table Browser</a> or the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
 <a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to spreadsheet or
 tab-separated tables. From scripts, the data can be accessed through our
 %s, track=<i>%s</i>.
@@ -714,21 +714,22 @@ tab-separated tables. From scripts, the data can be accessed through our
 The original annotation files are on GenomeArk, %s.
 </p>"""
 
+# where hgdownload serves the files of each haplotype's GenArk hub
+DLMAT = "https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7"
+DLPAT = "https://hgdownload.soe.ucsc.edu/hubs/GCA/048/772/025/GCA_048772025.1/contrib/bTaeGut7"
+
 hubFileAccess = """
 <p>
-For automated download and analysis, this annotation is a %s file inside the hub. Individual
-regions or the whole annotation can be obtained with <tt>%s</tt>, which can be compiled from
-source or downloaded as a precompiled binary; instructions are
+For automated download and analysis, this annotation is a %(fmt)s file. The files for the
+maternal assembly are in
+<a href="%(mat)s/" target="_blank">%(mat)s/</a>
+and those for the paternal assembly in
+<a href="%(pat)s/" target="_blank">%(pat)s/</a>.
+Individual regions or the whole annotation can be obtained with <tt>%(tool)s</tt>, which can be
+compiled from source or downloaded as a precompiled binary; instructions are
 <a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
-The tool also fetches a range, for example
-<tt>%s &lt;hubUrl&gt;/GCF_048771995.1/%s -chrom=NC_133024.1 -start=0 -end=100000 stdout</tt>,
-where &lt;hubUrl&gt; is the directory this hub was loaded from.
-</p>"""
-
-remoteFileAccess = """
-<p>
-This track points straight at the file on GenomeArk rather than at a copy in the hub, so no
-download step is needed to work with it: %s reads it over the network, as does the browser.
+The tool also fetches one chromosome or a range, for example
+<tt>%(tool)s %(mat)s/%(file)s %(args)s</tt>.
 </p>"""
 
 credits = """
@@ -753,9 +754,8 @@ def methodsSecond(t, name):
         txt += (" The conversion, and the whole hub, is reproduced by the commands in"
                 " %s." % MAKEDOC)
     else:
-        txt += (" It is already in a binary indexed format that the browser reads over the"
-                " network, so the track points at it where it is and no copy is kept in the"
-                " hub. The hub is reproduced by the commands in %s." % MAKEDOC)
+        txt += (" It is already in a binary indexed format, so it needed no conversion."
+                " The hub is reproduced by the commands in %s." % MAKEDOC)
     return txt + "\n</p>"
 
 def writePage(name, title, body):
@@ -846,14 +846,23 @@ each annotation. The original files are on GenomeArk, %s.
         if t["parent"]:
             opening = ('<p>\nThis track is part of the %s collection of the zebra finch '
                        'telomere-to-telomere hub.\n</p>' % parentLink(t["parent"]))
+        # every track, converted or not, is served as <name>.bb or <name>.bw from the
+        # split hub's per-assembly directory
         if t.get("dataFile"):
-            ext = t["dataFile"].rsplit(".", 1)[1]
-            tool = "bigBedToBed" if ext == "bb" else "bigWigToBedGraph"
-            fmt = "bigBed" if ext == "bb" else "bigWig"
-            access = hubFileAccess % (fmt, tool, tool, t["dataFile"])
+            fileName = t["dataFile"]
         else:
-            tool = ("bigWigToBedGraph" if t["srcFile"].endswith(".bw") else "bigBedToBed")
-            access = remoteFileAccess % ("<tt>%s</tt>" % tool)
+            fileName = name + (".bw" if t["srcFile"].endswith(".bw") else ".bb")
+        ext = fileName.rsplit(".", 1)[1]
+        tool = "bigBedToBed" if ext == "bb" else "bigWigToBedGraph"
+        fmt = "bigBed" if ext == "bb" else "bigWig"
+        # some bigBeds have nothing in the first 100 kb of chr1, so their example takes the
+        # whole chromosome; a bigWig's whole chromosome is too much for a terminal
+        if ext == "bb":
+            args = "-chrom=NC_133024.1 NC_133024.1.bed"
+        else:
+            args = "-chrom=NC_133024.1 -start=0 -end=100000 stdout"
+        access = hubFileAccess % dict(fmt=fmt, tool=tool, file=fileName, args=args,
+                                      mat=DLMAT, pat=DLPAT)
 
         refs = ref(MAIN)
         for pmid in t.get("refs", []):
