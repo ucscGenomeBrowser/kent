@@ -50,10 +50,11 @@ while ((ma = mafNext(mf)) != NULL)  // for each block in the maf
 
     // get chrom of reference sequence
     struct mafComp *mcRef = ma->components;
-    char *chrom = strchr(mcRef->src, '.');
-    if (chrom == NULL)
-        errAbort("maf has reference not in species.chrom format on line %d\n",mf->lf->lineIx);
-    chrom++;
+    char buf[1024];
+    safecpy(buf, sizeof(buf), mcRef->src);
+    char *chrom = mafSplitSrcGetChrom(buf, NULL);
+    if (chrom == buf)
+        errAbort("maf has reference not in species[|.]chrom format on line %d\n",mf->lf->lineIx);
 
     // if this is a new chrom, output the piece at the end of the previous chrom (if any)
     if ((prevChrom != NULL) && differentString(chrom, prevChrom))
