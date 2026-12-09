@@ -2,12 +2,15 @@
     parent genotypeArrays on
     shortLabel MRC Holland MLPA
     longLabel MRC Holland SALSA MLPA Probemix probes
-    type bigBed 9 +
+    type bigBed 9 + 2
     bigDataUrl /gbdb/$D/mrcHolland/mrcHollandMlpa.bb
     visibility pack
     itemRgb on
     html mrcHolland
+    dataVersion MRC Holland draft release, November 2026
     noScoreFilter on
+    filterText.product *
+    filterLabel.product Product
     searchIndex name
     mouseOver ${name}<br>${product}
     urls productUrl="$$"
@@ -17,12 +20,15 @@
     parent genotypeArrays on
     shortLabel MRC Holland digitalMLPA
     longLabel MRC Holland digitalMLPA Assay probes
-    type bigBed 9 +
+    type bigBed 9 + 2
     bigDataUrl /gbdb/$D/mrcHolland/mrcHollandDigitalMlpa.bb
     visibility pack
     itemRgb on
     html mrcHolland
+    dataVersion MRC Holland draft release, November 2026
     noScoreFilter on
+    filterText.product *
+    filterLabel.product Product
     searchIndex name
     mouseOver ${name}<br>${product}
     urls productUrl="$$"
@@ -32,11 +38,12 @@
     parent genotypeArrays on
     shortLabel MRC Holland SALSA Melt
     longLabel MRC Holland SALSA Melt Assay probes
-    type bigBed 9 +
+    type bigBed 9 + 2
     bigDataUrl /gbdb/$D/mrcHolland/mrcHollandMelt.bb
     visibility pack
     itemRgb on
     html mrcHolland
+    dataVersion MRC Holland draft release, November 2026
     noScoreFilter on
     searchIndex name
     mouseOver ${name}<br>${product}
