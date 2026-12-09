@@ -1,0 +1,9 @@
+track psychEncode
+superTrack on
+shortLabel PsychENCODE
+longLabel PsychENCODE: Gene Expression and Regulation in Human Brain Tissues and Cell Types
+group regulation
+
+# composites and subtracks are generated from the PsychENCODE track hub trackDb.txt
+# by kent/src/hg/makeDb/scripts/psychEncode/psychEncodeTrackDb.py, see doc/hg38/psychEncode.txt
+include psychEncodeTracks.ra

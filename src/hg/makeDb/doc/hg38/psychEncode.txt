@@ -1,0 +1,49 @@
+# PsychENCODE track collection, 2026-12-08, Claude (max), refs #27504
+# Native copy of the PsychENCODE track hub of the Weng lab (UMass Chan Medical School):
+# https://users.wenglab.org/phanh/PsychENCODE/hub.txt
+# Seven composites (PEC1 bulk RNA-seq, ChIP-seq, bulk ATAC-seq; PEC2 snRNA-seq, snATAC-seq,
+# Mukamel 2024 brain aging methylation; PEC3 brainome) with 14326 bigWig/bigNarrowPeak/bigBed subtracks.
+# Total size of all hub files is 17.1 TB. 13.1 TB of it are the 6912 Mukamel 2024 methylation
+# bigWigs (data/Mukamel_2024), these are not copied, the subtracks point to the Weng lab server.
+# The other 7360 files (4.0 TB) are mirrored.
+
+mkdir -p /hive/data/genomes/hg38/bed/psychEncode
+cd /hive/data/genomes/hg38/bed/psychEncode
+curl -sS -o hub.txt https://users.wenglab.org/phanh/PsychENCODE/hub.txt
+curl -sS -o trackDb.txt https://users.wenglab.org/phanh/PsychENCODE/hg38/trackDb.txt
+# the hub's description pages, used as the starting point of our .html pages
+mkdir hubHtml
+for h in general_desc ChIP-seq Mukamel-2024 brainome bulk-ATAC bulk-RNA snATAC snRNA; do
+    curl -sS -o hubHtml/$h.html https://users.wenglab.org/phanh/PsychENCODE/hg38/$h.html
+done
+
+# convert the hub trackDb to trackDb/human/hg38/psychEncodeTracks.ra and write the list of files to mirror.
+# psychEncodeTracks.ra only includes psychEncodeTracks1.ra to psychEncodeTracks5.ra, as the git
+# pre-commit hook does not accept files over 2.2 MB (all stanzas are 9 MB).
+# The three hub superTracks (phase I, II, III) are replaced by the superTrack psychEncode
+# (trackDb/human/hg38/psychEncode.ra), the phase is now the start of the composite shortLabels.
+# Track names get the composite name as a prefix and only [A-Za-z0-9_], subGroup tags that start
+# with a digit get an "n" prefix (required by hgTrackDb), the subGroups specimenID (ChIP, ATAC) and
+# ethnicity (ChIP) are removed, as hgTracks supports only 9 subGroups per composite (the hub has 11
+# and 10, the last ones are ignored there). A typo in a filterComposite setting is fixed.
+# Subtrack subGroup values that differ from the composite's tags only by case (schizophrenia vs
+# Schizophrenia, 579 subtracks) get the composite's spelling, hgTrackDb -strict rejects them otherwise.
+# The first four subtracks of each composite are on by default.
+python3 ~/kent/src/hg/makeDb/scripts/psychEncode/psychEncodeTrackDb.py trackDb.txt \
+    ~/kent/src/hg/makeDb/trackDb/human/hg38/psychEncodeTracks.ra mirrorFiles.txt
+#   14326 subtracks, 7360 files to mirror, 6912 subtracks keep the hub URL
+# 14326 subtracks, but only 7360 + 6912 = 14272 files: 54 snRNA-seq files are used by two subtracks each.
+# This is an error in the hub, Dec 2026: in the MDD cohort, the diagnosis=MDD and diagnosis=Control
+# subtracks of a cell type point to the same file (MDD/Control/*, for astrocytes MDD//Astro_*),
+# although the server has separate files in MDD/MDD/, MDD/Control/ and MDD/. We copy the hub as it is.
+
+# download, 12 parallel connections, took about 2.5 hours
+mkdir files
+cd files
+~/kent/src/hg/makeDb/scripts/psychEncode/psychEncodeMirror.sh ../mirrorFiles.txt 12 > ../mirror.log 2>&1
+cd ..
+find files -type f ! -name '*.part' | wc -l
+#   7360
+du -sh --apparent-size files
+#   3.7T    (7.3T allocated on /hive)
+ln -s /hive/data/genomes/hg38/bed/psychEncode/files /gbdb/hg38/psychEncode
