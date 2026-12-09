@@ -39,7 +39,7 @@
 #include "annoStreamBigBed.h"
 #include "annoStreamDb.h"
 #include "annoStreamVcf.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "obscure.h"
 #include "chromAlias.h"
 
@@ -1832,7 +1832,7 @@ if (cartUsualBoolean(cart, "hgva_require_consEl", FALSE))
 static void getCartPosOrDie(char **retChrom, uint *retStart, uint *retEnd)
 /* Get chrom:start-end from cart, errAbort if any problems. */
 {
-char *position = windowsToAscii(cartString(cart, hgvaRange));
+char *position = cleanPastedPosition(cartString(cart, hgvaRange));
 if (! parsePosition(position, retChrom, retStart, retEnd))
     errAbort("Expected position to be chrom:start-end but got '%s'", position);
 }
@@ -3010,7 +3010,7 @@ struct hgPositions *lookupPosition(struct dyString *dyWarn)
 /* Look up position (aka range) if need be.  Return a container of matching tables and positions.
  * Warnings/errors are appended to dyWarn. */
 {
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgvaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgvaRange, "")));
 range = trimSpaces(range);
 if (isEmpty(range))
     range = hDefaultPos(database);
@@ -3061,7 +3061,7 @@ if (udcCacheTimeout() < timeout)
     udcSetCacheTimeout(timeout);
 knetUdcInstall();
 
-char *range = trimSpaces(windowsToAscii(cartUsualString(cart, hgvaRange, "")));
+char *range = trimSpaces(cleanPastedPosition(cartUsualString(cart, hgvaRange, "")));
 cartSetLastPosition(cart, range, oldVars);
 cartTrackDbInit(cart, &fullTrackList, &fullGroupList, TRUE);
 struct dyString *dyWarn = dyStringNew(0);

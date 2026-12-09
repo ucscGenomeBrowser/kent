@@ -40,7 +40,7 @@
 #include "knetUdc.h"
 #include "trashDir.h"
 #include "genbank.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "chromAlias.h"
 #include "myVariants.h"
 
@@ -491,7 +491,7 @@ struct hgPositions *lookupPosition(struct dyString *dyWarn)
 /* Look up position (aka range) if need be.  Return a container of matching tables and positions.
  * Warnings/errors are appended to dyWarn. */
 {
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgtaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgtaRange, "")));
 range = trimSpaces(range);
 /* "default" comes from position=default URLs, it is not a search term, as in cartGetPosition() */
 if (isEmpty(range) || sameString(range, "default"))
@@ -2113,7 +2113,7 @@ if (searchableDropdowns() && cartVarExists(cart, hgtaDoTableList))
 
 struct dyString *dyWarn = dyStringNew(0);
 boolean noShort = (cartOptionalString(cart, "noShort") != NULL); // is this the second page of results
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgtaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgtaRange, "")));
 /* Schema pages do not use the position, so do not let a position search, e.g. for
  * "default" left in the cart by a position=default URL, turn them into a search results page. */
 boolean isSchemaPage = cartVarExists(cart, hgtaDoSchema) || cartVarExists(cart, hgtaDoSchemaTable);

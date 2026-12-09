@@ -4148,3 +4148,44 @@ if (!isAllDigits(endStr))
 return TRUE;
 }
 
+int utf8CharLen(unsigned char *s, int n, unsigned long *retCode)
+/* If s starts a well-formed UTF-8 character of two to four bytes, return its length and
+ * put its code point in retCode.  Return 0 if it does not, and -1 if the n bytes end
+ * inside one, as when a label is measured a few bytes at a time. */
+{
+unsigned char c = s[0];
+int len;
+unsigned long code;
+if (c >= 0xc2 && c <= 0xdf)
+    {
+    len = 2;
+    code = c & 0x1f;
+    }
+else if (c >= 0xe0 && c <= 0xef)
+    {
+    len = 3;
+    code = c & 0x0f;
+    }
+else if (c >= 0xf0 && c <= 0xf4)
+    {
+    len = 4;
+    code = c & 0x07;
+    }
+else
+    return 0;
+int i;
+for (i = 1; i < len; i++)
+    {
+    if (i >= n)
+        return -1;
+    if ((s[i] & 0xc0) != 0x80)
+        return 0;
+    code = (code << 6) | (s[i] & 0x3f);
+    }
+if ((len == 3 && code < 0x800) || (len == 4 && (code < 0x10000 || code > 0x10ffff))
+    || (code >= 0xd800 && code <= 0xdfff))
+    return 0;
+*retCode = code;
+return len;
+}
+
