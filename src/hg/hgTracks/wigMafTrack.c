@@ -134,7 +134,7 @@ struct wigMafItem *mi = NULL, *miList = NULL;
 struct hash *hash = newHash(8);	/* keyed by database. */
 struct mafPriv *mp = getMafPriv(track);
 struct mafAli *maf;
-char buf[64];
+char buf[1024];
 char *otherOrganism;
 
 if (mp->list == (struct mafAli *)-1)
@@ -144,7 +144,8 @@ for (maf = mp->list; maf != NULL; maf = maf->next)
     struct mafComp *mc;
     for (mc = maf->components; mc != NULL; mc = mc->next)
 	{
-	mafSrcDb(mc->src, buf, sizeof(buf));
+        safencpy(buf, sizeof(buf), mc->src, strlen(mc->src));
+        mafSplitSrcGetChrom(buf, NULL); // truncate the string at the db
 	if (sameString(buf, database))
 	    continue;
 	if (hashLookup(hash, buf) == NULL)
@@ -866,6 +867,7 @@ static void processInserts(char *text, struct mafAli *maf,
 int i, baseIx = 0;
 struct mafComp *mc;
 char c;
+char buf[1024];
 
 for (i=0; i < maf->textSize && baseIx < baseCount - 1; i++)
     {
@@ -874,8 +876,8 @@ for (i=0; i < maf->textSize && baseIx < baseCount - 1; i++)
         {
         for (mc = maf->components; mc != NULL; mc = mc->next)
             {
-            char buf[64];
-            mafSrcDb(mc->src, buf, sizeof buf);
+            safencpy(buf, sizeof(buf), mc->src, strlen(mc->src));
+            mafSplitSrcGetChrom(buf, NULL); // truncate the string at the db
             if (hashLookup(itemHash, buf) == NULL)
                 continue;
             if (mc->text == NULL)
@@ -1800,7 +1802,7 @@ for (mi = miList; mi != NULL; mi = mi->next)
     struct mafPriv *mp = getMafPriv(track);
     for (maf = mp->list; maf != NULL; maf = maf->next)
         {
-        if ((mcThis = mafMayFindCompSpecies(maf, mi->db, '.')) == NULL)
+        if ((mcThis = mafMayFindCompSpecies(maf, mi->db, "|.")) == NULL)
             continue;
 	//if (mcPair->srcSize != 0)
         // TODO: replace with a cloneMafComp()
@@ -1816,7 +1818,7 @@ for (mi = miList; mi != NULL; mi = mi->next)
         mcPair->rightStatus = mcThis->rightStatus;
         mcPair->rightLen = mcThis->rightLen;
 
-        mcThis = mafFindCompSpecies(maf, hubConnectSkipHubPrefix(database), '.');
+        mcThis = mafFindCompSpecies(maf, hubConnectSkipHubPrefix(database), "|.");
         AllocVar(mcMaster);
         mcMaster->src = cloneString(mcThis->src);
         mcMaster->srcSize = mcThis->srcSize;
@@ -2087,7 +2089,7 @@ else if (frame && (prevEnd != -1))
 	case 1:
 	    sub = cachedFlankSubset(flankCache, func, closure, masterChrom, prevEnd, prevEnd + 1);
 	    if (sub != NULL)
-		comp = mafMayFindCompSpecies(sub, compName, '.');
+		comp = mafMayFindCompSpecies(sub, compName, "|.");
 	    if (comp && comp->text && (!(ISGAPSPACEORN(comp->text[0]) ||ISGAPSPACEORN(ptr[0]) ||ISGAPSPACEORN(ptr[1]))))
 		{
 		flank[0] = comp->text[0];
@@ -2113,7 +2115,7 @@ else if (frame && (prevEnd != -1))
 		sub = cachedFlankSubset(flankCache, func, closure, masterChrom,
 					prevEnd - 1, prevEnd + 1);
 	    if (sub != NULL)
-		comp = mafMayFindCompSpecies(sub, compName, '.');
+		comp = mafMayFindCompSpecies(sub, compName, "|.");
 	    if (comp && comp->text && (!(ISGAPSPACEORN(comp->text[0])||ISGAPSPACEORN(comp->text[1]) ||ISGAPSPACEORN(*ptr))))
 		{
 		flank[0] = comp->text[0];
@@ -2187,7 +2189,7 @@ if (length && (nextStart != -1))
 	sub = cachedFlankSubset(flankCache, func, closure, masterChrom,
 				nextStart, nextStart + 2);
     if (sub != NULL)
-	comp = mafMayFindCompSpecies(sub, compName, '.');
+	comp = mafMayFindCompSpecies(sub, compName, "|.");
     if (sub && comp && comp->text)
 	{
 	switch(length)
@@ -2567,7 +2569,7 @@ for (maf = mafList; maf != NULL; maf = maf->next)
             if (mi->db == NULL)
                 /* not a species line -- it's the gaps line, or... */
                 continue;
-            if ((mc = mafMayFindCompSpecies(sub, mi->db, '.')) == NULL)
+            if ((mc = mafMayFindCompSpecies(sub, mi->db, "|.")) == NULL)
                 continue;
 	    if (mafStart == subStart)
 		{
@@ -2582,7 +2584,7 @@ for (maf = mafList; maf != NULL; maf = maf->next)
 	    if (startInserts)
 		{
 		struct mafComp *mc1;
-		if (((mc1 = mafMayFindCompSpecies(maf, mi->db, '.')) != NULL) &&
+		if ( ((mc1 = mafMayFindCompSpecies(maf, mi->db, "|.")) != NULL) &&
 		    ((mc1->text) && (countNonDash(mc1->text, startInserts) > 0)))
 			{
 			mi->inserts[mi->insertsSize] =  (subStart - seqStart)+ 1;

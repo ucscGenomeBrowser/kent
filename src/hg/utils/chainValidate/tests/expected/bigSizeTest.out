@@ -1,0 +1,2 @@
+input/size.bigLink.bb: size of chrA is 2000, input/size.bigChain.bb says 1000
+input/size.bigLink.bb chain 2: 1 link on chrA, starting at chrA:1500, but no chain on chrA has this ID

@@ -223,7 +223,7 @@ struct mafComp *masterMc = maf->components;
 while ((hel = hashNext(&cookie)) != NULL)
     {
     struct speciesBreaks *sb = hel->val;
-    struct mafComp *mc = mafMayFindCompSpecies(maf, hel->name, '.');
+    struct mafComp *mc = mafMayFindCompSpecies(maf, hel->name, "|.");
 
     if (mc != NULL)
 	{

@@ -1,6 +1,7 @@
 
 #include "freeType.h"
 #include "iconv.h"
+#include <pthread.h>
 
 static struct ftTuning ftTune = {1.0, 0, 1.0, 1.3, ftHintDefault, ftAaNormal};
 /* The knobs the configure page can turn when hg.conf freeTypeTuneUI is on.  These values
@@ -22,6 +23,60 @@ void ftSetTuning(struct ftTuning *tuning)
  * pixel size, so a hinting change after a glyph is rendered does not reach that glyph. */
 {
 ftTune = *tuning;
+}
+
+static iconv_t ourIconv; // convert context UTF-8 > 16-bit Unicode
+static pthread_mutex_t ourIconvMutex = PTHREAD_MUTEX_INITIALIZER;   // guards ourIconv
+
+/* 16-bit Unicode in the machine's own byte order.  Plain "UNICODE" puts a byte order mark
+ * in front of the first character it converts, which is in the middle of the result when
+ * the label starts with bytes that are not UTF-8. */
+#if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define UNICODE_16 "UCS-2BE"
+#else
+#define UNICODE_16 "UCS-2LE"
+#endif
+
+size_t ftUtf8ToUnicode(char *text, unsigned short *buffer, size_t bufSize)
+/* Convert the UTF-8 string text to 16-bit Unicode in buffer, which holds bufSize bytes.
+ * A byte that is not valid UTF-8, a character cut off at the end of text, or a character
+ * beyond U+FFFF becomes one '?' per byte.  The result is cut short if buffer is full;
+ * strlen(text) units always fit.  Returns the number of 16-bit units written.  Safe to
+ * call from several threads. */
+{
+pthread_mutex_lock(&ourIconvMutex);
+if (ourIconv == NULL)
+    {
+    ourIconv = iconv_open(UNICODE_16, "UTF-8");
+    if (ourIconv == (iconv_t)-1)
+        errAbort("iconv problem errno %d\n",errno);
+    }
+iconv(ourIconv, NULL, NULL, NULL, NULL);   // start from the initial state
+
+size_t length = strlen(text);
+char *newText = (char *)buffer;
+while (iconv(ourIconv, &text, &length, &newText, &bufSize) == (size_t)-1)
+    {
+    // EILSEQ is an illegal character, EINVAL a character cut off at the end of text.
+    // Either way skip one byte, put a '?' there, and go on.
+    if ((errno == EILSEQ) || (errno == EINVAL))
+        {
+        if (bufSize < sizeof(unsigned short))
+            break;
+        text++;
+        length--;
+        *(unsigned short *)newText = '?';
+        newText += sizeof(unsigned short);
+        bufSize -= sizeof(unsigned short);
+        }
+    else if (errno == E2BIG)   // buffer is full: keep what fits
+        break;
+    else
+        errAbort("iconv problem errno %d\n",errno);
+    }
+pthread_mutex_unlock(&ourIconvMutex);
+
+return (newText - (char *)buffer) / sizeof(unsigned short);
 }
 
 #ifndef USE_FREETYPE
@@ -58,7 +113,6 @@ void ftFallbackChar(struct memGfx *mg, int x, int y, Color color, MgFont *font,
 }
 
 #else
-#include <pthread.h>
 
 FT_Library    library;
 FT_Face       face;
@@ -437,41 +491,6 @@ for (row = 0; row < bitmap->rows; row++)
 return buf;
 }
 
-static iconv_t ourIconv; // convert context UTF-8 > UNICOD
-
-static size_t utf8ToUnicode(char *text, unsigned short *buffer, size_t nLength)
-/* Convert UTF-8 string to Unicode string. */
-{
-if (ourIconv == NULL)
-    {
-    ourIconv = iconv_open("UNICODE", "UTF-8");
-    if (ourIconv == NULL)
-        errAbort("iconv problem errno %d\n",errno);
-    }
-
-size_t length = strlen(text);
-char *newText = (char *)buffer;
-
-int ret = iconv(ourIconv, &text, &length, &newText,  &nLength);
-while((ret = iconv(ourIconv, &text, &length, &newText,  &nLength)) < 0)
-    {
-    if (errno == EILSEQ)  // this means we hit an illegal character.  Skip it and put a '?' there, then go back into iconv
-        {
-        text++;
-        
-        // stash the Unicode question mark in the translated string
-        *newText++ = '?';
-        *newText++ = 0;
-        }
-    else if (errno == EINVAL)  // the text ends inside a character, e.g. a measured prefix
-        break;
-    else
-        errAbort("iconv problem errno %d\n",errno);
-    }
-
-return (newText - (char *)buffer) / sizeof(unsigned short);
-}
-
 // Drawing many long labels was dominated by FreeType reinterpreting each glyph
 // outline (FT_Load_Char) every time, both to measure widths (ftWidth) and to
 // render (ftTextHelper).  A glyph's advance and rendered bitmap are constant for
@@ -600,16 +619,9 @@ FT_Error error;
 unsigned long offset = 0;
 y +=  baseline;
 
-unsigned short buff[length * 4];
-length = utf8ToUnicode(text, buff, length * 4);
+unsigned short buff[length + 1];
+length = ftUtf8ToUnicode(text, buff, sizeof(buff));
 unsigned short *sBuf = (unsigned short *)buff;
-
-// account for strange short at front of string that tells us byte order
-if (*sBuf == 0xfeff)
-    {
-    length--;
-    sBuf++;
-    }
 
 boolean subPixel = (ftTune.antiAlias == ftAaLightSubpixel);
 for(n = 0; n < length; n++)
@@ -755,14 +767,9 @@ else
     char text[charCount + 1];
     memcpy(text, chars, charCount);
     text[charCount] = '\0';
-    unsigned short buff[charCount * 4 + 1];
-    size_t length = utf8ToUnicode(text, buff, charCount * 4 * sizeof(unsigned short));
+    unsigned short buff[charCount + 1];
+    size_t length = ftUtf8ToUnicode(text, buff, sizeof(buff));
     unsigned short *sBuf = buff;
-    if (length > 0 && *sBuf == 0xfeff)   // byte order mark
-        {
-        length--;
-        sBuf++;
-        }
     for(n = 0; n < length; n++)
         offset += ftAdvanceForChar(fontHeight, sBuf[n]);
     }

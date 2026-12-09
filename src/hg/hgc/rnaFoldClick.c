@@ -358,7 +358,7 @@ newOrder[mcCount++] = maf->components;
 
 for (i = 0; i < speciesCt; i++)
   {
-    if ((mcThis = mafMayFindCompSpecies(maf, species[i], '.')) == NULL)
+    if ((mcThis = mafMayFindCompSpecies(maf, species[i], "|.")) == NULL)
 	continue;
     newOrder[mcCount++] = mcThis;
   }

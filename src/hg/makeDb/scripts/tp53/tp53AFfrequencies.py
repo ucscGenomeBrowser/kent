@@ -1,383 +1,680 @@
 #!/usr/bin/env python3
 """
-TP53 VCEP Allele Frequencies (BA1/BS1/PM2) track generator.
+TP53 VCEP allele frequency track (BA1 / BS1 / PM2_Supporting) generator.
 
-Reads gnomAD v4.1 exome variants at the TP53 locus from the source sites VCF
-(via tabix) and classifies them per CSpec GN009 v2.4.0 thresholds:
+Reads the TP53 slice of the gnomAD v4.1 joint sites VCF (exomes + genomes combined) and
+applies the population rules of CSpec GN009 v2.4:
 
-    BA1            non-founder ancestry-group faf95 >= 0.001        stand-alone B
-    BS1            0.0003 <= non-founder ancestry-group faf95 < 0.001  -4 pts
-    PM2_Supporting AF < 0.00003 global AND grpmax AF < 0.00004      +1 pt
+    BA1             FAF >= 0.001 in one non-founder genetic ancestry group
+    BS1             FAF >= 0.0003 and < 0.001 in one non-founder genetic ancestry group
+                    (BA1 and BS1: the group must have >= 2,000 alleles tested and >= 2
+                    alleles present; FAF is gnomAD's faf95)
+    PM2_Supporting  total AF < 0.00003, and no non-founder group with 2 or more alleles at
+                    an AF of 0.00004 or more
 
-BA1/BS1 use the CSpec's continental-subpopulation filtering allele frequency:
-the maximum faf95 across the non-founder ancestry groups (afr/amr/eas/nfe/sas).
-The /gbdb gnomAD bigBed only carries the overall faf95 and the raw grpmax AF, so
-we read the source VCF, which has per-group faf95 (faf95_afr, faf95_amr, ...).
-faf95 is a Poisson 95% CI lower bound, so it already discounts small groups (the
-CSpec's >=2000-allele requirement is subsumed). Founder-effect groups
-(AJ/FIN/MID/Remaining) are excluded by simply not including them in the max.
-PM2_Supporting uses global AF plus AF_grpmax as a per-ancestry proxy.
+The non-founder groups are afr, amr, eas, nfe and sas. The CSpec ignores the groups
+influenced by founder effects (Ashkenazi Jewish, Finnish, Amish, Middle Eastern and
+"Remaining").
+
+Low variant allele fraction (CSpec PM2 text): a variant that meets none of the three codes,
+has a total AF > 0.00003 and has no non-founder group with multiple alleles at an AF above
+0.00004 is recounted from the carriers with allele balance 0.35-0.65 (gnomAD allele-balance
+histograms of the exomes and genomes, AN unchanged). If the recounted AF is < 0.00003,
+PM2_Supporting applies; low allele-balance alleles are likely clonal hematopoiesis (CHIP).
+BA1 and BS1 items get a caution note when most carriers have allele balance below 0.35.
+
+gnomAD quality filters: a joint FILTER of PASS uses the joint (exomes + genomes) values,
+EXOMES_FILTERED uses the genomes values only, GENOMES_FILTERED the exomes values only, and
+BOTH_FILTERED sites are skipped. When the failed dataset's only filter is AC0 (none of its
+carriers passed), its allele number still counts, so the joint values are used. A variant
+whose carriers are all in calls that failed gnomAD's filters is left out and listed in
+TP53AF_failedOnly_{db}.tsv. The exomes and genomes VCFs are read only for the VEP
+annotation: HGVS names on the MANE transcript ENST00000269305 (= NM_000546.6).
+
+Outputs per assembly (hg19 is lifted from the hg38 results):
+    TP53AF{Db}.bb, TP53AF_{db}.bed  variants that meet a code (bigBed 9+16)
+    TP53AF_present_{db}.txt         every variant with a PASS record in either gnomAD dataset
+                                    (chrom-pos-ref-alt), read by tp53ProvisionalClass.py
+    TP53AF_presentValues_{db}.tsv   the same variants with frequencies, code and notes
+    TP53AF_failedOnly_{db}.tsv      variants seen only in calls that failed gnomAD's filters,
+                                    with allele count and number and the filters; read by
+                                    tp53ProvisionalClass.py for its mouseover
 """
 
 import argparse
+import collections
+import math
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tp53FuncLib as lib
 
-DEFAULT_OUTDIR = "/hive/users/lrnassar/claude/RM37399/afFrequencies"
-# Source gnomAD v4.1 exomes sites VCF (tabix-indexed, chr17). Read directly
-# because the /gbdb bigBed does not carry per-ancestry faf95.
-GNOMAD_VCF = "/hive/data/outside/gnomAD.4/v4.1/exomes/gnomad.exomes.v4.1.sites.chr17.vcf.bgz"
+DEFAULT_OUTDIR = lib.HUB_DIR + "/afFrequencies"
+# TP53 slice (chr17:7668402-7687550) of gnomad.joint.v4.1.sites.chr17.vcf.bgz, fetched from
+# the public gnomAD bucket (makedoc doc/TP53.txt)
+JOINT_VCF = lib.HUB_DIR + "/tp53_downloads/gnomad.joint.v4.1.sites.TP53.vcf.bgz"
+# Read for the VEP annotation only; the joint VCF has none
+EXOMES_VCF = "/hive/data/outside/gnomAD.4/v4.1/exomes/gnomad.exomes.v4.1.sites.chr17.vcf.bgz"
+GENOMES_VCF = "/hive/data/outside/gnomAD.4/v4.1/genomes/gnomad.genomes.v4.1.sites.chr17.vcf.bgz"
 TABIX = "/cluster/bin/x86_64/tabix"
+TWOBITTOFA = "/cluster/bin/x86_64/twoBitToFa"
+LIFT_CHAIN = "/cluster/data/hg38/bed/liftOver/hg38ToHg19.over.chain.gz"
+MANE_ENST = "ENST00000269305"
 
-# CSpec GN009 v2.4.0 TP53 thresholds
-BA1_FAF      = 0.001
-BS1_FAF_LOW  = 0.0003
-BS1_FAF_HIGH = 0.001
-PM2_AF_GLOBAL_MAX = 0.00003
-PM2_AF_GRPMAX_MAX = 0.00004
+# CSpec GN009 v2.4 population thresholds
+BA1_FAF = 0.001
+BS1_FAF = 0.0003
+PM2_TOTAL_AF = 0.00003
+PM2_GROUP_AF = 0.00004
+GROUP_MIN_AN = 2000
+GROUP_MIN_AC = 2
+# gnomAD allele-balance histograms have 20 bins of 0.05 (0.00-0.05 ... 0.95-1.00)
+AB_LOW_BINS = slice(0, 7)      # allele balance below 0.35
+AB_MID_BINS = slice(7, 13)     # allele balance 0.35-0.65
+AB_HIGH_BINS = slice(13, 20)   # allele balance above 0.65
 
-# Non-founder continental ancestry groups whose faf95 counts toward BA1/BS1
-# (gnomAD abbrev -> display name). The founder-effect groups the CSpec excludes
-# (asj/fin/mid/remaining) are simply left out.
-NON_FOUNDER_FAF = {
+NON_FOUNDER = {
     'afr': 'African/African American',
     'amr': 'Admixed American',
     'eas': 'East Asian',
-    'nfe': 'European (Non-Finnish)',
+    'nfe': 'European (non-Finnish)',
     'sas': 'South Asian',
 }
-# For displaying the AF_grpmax population (may be a founder group).
-GRPMAX_POP_NAMES = {
-    'afr': 'African/African American', 'amr': 'Admixed American',
-    'asj': 'Ashkenazi Jewish', 'eas': 'East Asian', 'fin': 'Finnish',
-    'mid': 'Middle Eastern', 'nfe': 'European (Non-Finnish)',
-    'sas': 'South Asian', 'remaining': 'Remaining',
-}
 
-COLORS = {
-    'BA1':             '2,82,66',         # dark teal (stand-alone B)
-    'BS1':             '35,159,134',      # teal
-    'PM2_Supporting':  '138,111,158',     # purple
-}
-
-POINTS = {
-    'BA1':             'stand-alone B',
-    'BS1':             '-4 pts',
-    'PM2_Supporting':  '+1 pt',
-}
+# Joint FILTER value -> dataset whose values are used
+DATASET_BY_FILTER = {'PASS': 'joint', 'EXOMES_FILTERED': 'genomes',
+                     'GENOMES_FILTERED': 'exomes'}
 
 RULES = {
-    'BA1': 'gnomAD v4.1 non-founder ancestry-group faf95 >= 0.001 (0.1%)',
-    'BS1': 'gnomAD v4.1 non-founder ancestry-group faf95 in [0.0003, 0.001)',
-    'PM2_Supporting': 'gnomAD v4.1 AF < 3e-5 global AND grpmax < 4e-5',
+    'BA1': "Filtering allele frequency (FAF) of 0.001 or more in a non-founder genetic "
+           "ancestry group with at least 2,000 alleles tested and 2 or more alleles present",
+    'BS1': "FAF of 0.0003 or more but below 0.001 in a non-founder genetic ancestry group "
+           "with at least 2,000 alleles tested and 2 or more alleles present",
+    'PM2_Supporting': "Total allele frequency below 0.00003, and below 0.00004 in every "
+                      "non-founder genetic ancestry group with 2 or more alleles",
+    'lowVaf': "Total allele frequency above 0.00003, and no genetic ancestry group with 2 "
+              "or more alleles above 0.00004, so the frequency is recounted from the "
+              "carriers with allele balance 0.35-0.65 (CSpec low-VAF rule); the recounted "
+              "frequency is below 0.00003",
 }
+FOUNDER_NOTE = ("Groups influenced by founder effects (Ashkenazi Jewish, Finnish, Amish, "
+                "Middle Eastern, Remaining) are ignored.")
 
 AUTOSQL = """table TP53AF
-"TP53 VCEP ACMG allele frequency classifications from gnomAD v4.1 exomes"
+"TP53 VCEP allele frequency codes (BA1, BS1, PM2_Supporting), gnomAD v4.1 exomes + genomes"
    (
    string chrom;        "Reference sequence chromosome or scaffold"
    uint   chromStart;   "Start position in chromosome"
    uint   chromEnd;     "End position in chromosome"
-   string name;         "Variant display name"
+   string name;         "Variant (NM_000546.6)"
    uint   score;        "Not used, all 0"
    char[1] strand;      "Not used, all ."
    uint   thickStart;   "Same as chromStart"
    uint   thickEnd;     "Same as chromEnd"
    uint   reserved;     "RGB color"
-   string acmgCode;     "BA1 / BS1 / PM2_Supporting"
-   string points;       "Tavtigian points"
-   string af;           "Global AF in gnomAD v4.1 exomes"
-   string faf;          "Max faf95 across non-founder ancestry groups (BA1/BS1 metric)"
-   string grpmax_af;    "AF in the grpmax population"
-   string grpmax_pop;   "Population with grpmax AF"
-   string fafGroup;     "Non-founder ancestry group with the max faf95"
+   string acmgCode;     "ACMG code|BA1, BS1 or PM2_Supporting"
+   string points;       "Points"
+   string af;           "Total allele frequency (decimal)"
+   string faf;          "FAF for BA1/BS1|Highest faf95 of an eligible group"
+   string grpAf;        "Highest group AF|Non-founder groups with 2+ alleles"
+   string grpName;      "Group with that AF|Allele count/number"
+   string fafGroup;     "Group with that FAF|Allele count/number"
    lstring _mouseOver;  "HTML mouseover"
+   string varKey;       "Variant on this assembly|chrom-pos-ref-alt"
+   string hgvsp;        "Protein change (NP_000537.3)"
+   string gnomadId;     "gnomAD v4.1 variant ID (GRCh38)"
+   string afDisplay;    "Total allele frequency|Frequency (allele count/number)"
+   uint   ac;           "Allele count"
+   uint   an;           "Allele number"
+   string dataset;      "gnomAD datasets used"
+   string lowVaf;       "Low allele balance (CHIP)"
    )
 """
 
 
-def classify(af_global, af_grpmax, faf_ba1bs1):
-    # BA1/BS1 per CSpec GN009 use the filtering AF (faf95) of a single
-    # non-founder continental ancestry group; faf_ba1bs1 is the max such value.
-    if faf_ba1bs1 is not None and faf_ba1bs1 >= BA1_FAF:
-        return 'BA1'
-    if faf_ba1bs1 is not None and BS1_FAF_LOW <= faf_ba1bs1 < BS1_FAF_HIGH:
-        return 'BS1'
-    # PM2_Supporting: rare globally AND grpmax under limit
-    if (af_global is not None and af_global < PM2_AF_GLOBAL_MAX
-            and af_grpmax is not None and af_grpmax < PM2_AF_GRPMAX_MAX
-            and (af_global > 0 or af_grpmax > 0)):
-        return 'PM2_Supporting'
-    return None
-
-
-def safe_float(s):
-    if s is None or s in ('', 'N/A', '.'):
-        return None
-    try:
-        return float(s)
-    except ValueError:
-        return None
-
-
 def parse_info(info):
-    """Parse a VCF INFO column into a {key: value} dict (flag keys omitted)."""
+    """Parse a VCF INFO column into a {key: value} dict; flags get True."""
     d = {}
     for kv in info.split(';'):
-        if '=' in kv:
-            k, v = kv.split('=', 1)
-            d[k] = v
+        k, sep, v = kv.partition('=')
+        d[k] = v if sep else True
     return d
 
 
-def nonfounder_max_faf(info):
-    """Return (max faf95 across non-founder continental groups, group display
-    name) from a parsed INFO dict, per the CSpec's continental-subpopulation
-    FAF rule for BA1/BS1. Returns (None, None) if no group has a faf95."""
-    best_v = None
-    best_g = None
-    for abbr, name in NON_FOUNDER_FAF.items():
-        v = safe_float(info.get('faf95_' + abbr))
-        if v is not None and (best_v is None or v > best_v):
-            best_v = v
-            best_g = name
-    return best_v, best_g
+def to_int(v):
+    """VCF integer; a missing value counts as 0."""
+    if v is None or v is True or v in ('', '.'):
+        return 0
+    return int(v)
 
 
-def mouseover(display, code, ref, alt, af_global, faf, faf_group, af_grpmax, grpmax_pop):
-    faf_txt = "{:.2e}".format(faf) if faf is not None else "N/A"
-    if faf is not None and faf_group:
-        faf_txt = "{} ({})".format(faf_txt, faf_group)
-    return (
-        "<b>Variant:</b> {disp} ({ref}&gt;{alt})"
-        "<br><b>ACMG code:</b> {code} ({pts})"
-        "<br><b>Rule:</b> {rule}"
-        "<br><b>Global AF:</b> {af}"
-        "<br><b>Filtering AF (max non-founder group faf95):</b> {faf}"
-        "<br><b>grpmax AF:</b> {gmax} ({gpop})"
-        "<br><b>Source:</b> gnomAD v4.1 exomes"
-    ).format(
-        disp=display, ref=ref, alt=alt,
-        code=code, pts=POINTS[code], rule=RULES[code],
-        af="{:.2e}".format(af_global) if af_global is not None else "N/A",
-        faf=faf_txt,
-        gmax="{:.2e}".format(af_grpmax) if af_grpmax is not None else "N/A",
-        gpop=grpmax_pop or "N/A",
-    )
+def to_float(v):
+    if v is None or v is True or v in ('', '.'):
+        return None
+    return float(v)
 
 
-def classify_and_build_rows(tx, chrom):
-    """Read the source gnomAD v4.1 exomes VCF on hg38 via tabix and emit a list
-    of classified rows keyed by an immutable hg38 identifier. The hg38 id is used
-    as the 'name' field so the hg19 build can look up the same row after liftOver
-    and rewrite the display text to reflect hg19 coords. Reading the source VCF
-    (not the /gbdb bigBed) gives the per-ancestry faf95 that BA1/BS1 require."""
-    region = "{}:{}-{}".format(chrom, tx['txStart'] + 1, tx['txEnd'])
-    out = subprocess.run([TABIX, GNOMAD_VCF, region],
-                         capture_output=True, text=True, check=True).stdout
-    vcf_lines = [ln for ln in out.splitlines() if ln and not ln.startswith('#')]
-    print("  {} variants in TP53 region (hg38)".format(len(vcf_lines)))
+def ab_hist(v):
+    """gnomAD allele-balance histogram as a list of 20 ints, or None if absent."""
+    if v is None or v is True or v in ('', '.'):
+        return None
+    bins = [int(float(x)) for x in v.split('|')]
+    if len(bins) != 20:
+        raise ValueError("unexpected allele-balance histogram: {}".format(v))
+    return bins
 
-    classified = []   # list of dicts with all fields; hg38 coords fixed
-    all_records = []  # every gnomAD variant, for the PM2 "present in gnomAD" set
-    stats = dict(total=len(vcf_lines), BA1=0, BS1=0, PM2=0, skipped=0, multi=0,
-                 nonpass=0)
-    for ln in vcf_lines:
-        f = ln.split('\t')
-        pos = int(f[1])          # 1-based VCF POS
-        ref = f[3]
-        alt = f[4]
-        if ',' in alt:           # multi-allelic (none expected in v4.1 sites VCF)
-            stats['multi'] += 1
-            continue
-        # Skip non-PASS records (mostly AC0 = observed in nobody after QC, plus
-        # AS_VQSR / InbreedingCoeff filter failures). gnomAD frequency use is
-        # PASS-only; more importantly a non-PASS variant must not enter the
-        # present-set, or it would wrongly count as "present in gnomAD" and block
-        # the absent -> PM2_Supporting rule in the Provisional track.
-        if f[6] not in ('PASS', '.'):
-            stats['nonpass'] += 1
+
+def fmt_freq(x):
+    """Frequency as a decimal with 4 significant digits, VCEP style (0.00001053)."""
+    if x == 0:
+        return "0"
+    decimals = max(0, 3 - int(math.floor(math.log10(x))))
+    return "{:.{}f}".format(x, decimals)
+
+
+def fmt_faf(x):
+    """gnomAD faf95 (3 significant digits in the VCF) as a plain decimal."""
+    return "{:.12f}".format(x).rstrip('0').rstrip('.')
+
+
+def fmt_count(ac, an):
+    return "{:,}/{:,}".format(ac, an)
+
+
+def freq_text(ac, an):
+    """'0.00001053 (17/1,614,074)'"""
+    return "{} ({})".format(fmt_freq(ac / an), fmt_count(ac, an))
+
+
+def points_text(code):
+    if code == 'BA1':
+        return "stand-alone benign"
+    return "{:+d}".format(lib.code_points(code))
+
+
+def gnomad_id(chrom, pos, ref, alt):
+    return "{}-{}-{}-{}".format(chrom, pos, ref, alt)
+
+
+def hgvs_part(s):
+    """'ENST00000269305.9:c.587G>A' -> 'c.587G>A'; VEP writes '=' as %3D."""
+    if ':' not in s:
+        return ''
+    return s.split(':', 1)[1].replace('%3D', '=')
+
+
+def read_vep_hgvs(region):
+    """Read the HGVS names on the MANE transcript from the gnomAD v4.1 exomes and genomes
+    VCFs. Returns ({gnomAD ID: (hgvsc, hgvsp)}, {gnomAD ID with a PASS record in either
+    file}, {check name: count}). The checks count records whose NM_000546.6 annotation
+    names a different c. change, and IDs whose exomes and genomes names differ."""
+    hgvs = {}
+    pass_ids = set()
+    checks = collections.Counter()
+    for path in (EXOMES_VCF, GENOMES_VCF):
+        # stderr only carries tabix's "index file is older than the data file" warning
+        out = subprocess.run([TABIX, path, region], capture_output=True, text=True,
+                             check=True).stdout
+        for line in out.splitlines():
+            f = line.split('\t')
+            gid = gnomad_id(f[0], f[1], f[3], f[4])
+            if f[6] == 'PASS':
+                pass_ids.add(gid)
+            info = parse_info(f[7])
+            ens = None
+            nm = None
+            for ann in str(info.get('vep', '')).split(','):
+                a = ann.split('|')
+                if len(a) < 12:
+                    continue
+                if a[6].split('.')[0] == MANE_ENST:
+                    ens = (hgvs_part(a[10]), hgvs_part(a[11]))
+                elif a[6] == lib.TRANSCRIPT:
+                    nm = (hgvs_part(a[10]), hgvs_part(a[11]))
+            if ens is None or not ens[0]:
+                continue
+            if nm is not None and nm[0] != ens[0]:
+                checks['NM_000546.6 c. differs from ENST00000269305'] += 1
+            if gid in hgvs:
+                if hgvs[gid][0] != ens[0]:
+                    checks['exomes and genomes c. differ'] += 1
+                continue
+            hgvs[gid] = ens
+    return hgvs, pass_ids, checks
+
+
+def dataset_label(info, filt):
+    """Which gnomAD data the numbers come from, for the mouseover Source line."""
+    if filt == 'PASS':
+        if 'not_called_in_exomes' in info:
+            return "genomes (not called in the exomes)"
+        if 'not_called_in_genomes' in info:
+            return "exomes (not called in the genomes)"
+        return "exomes + genomes"
+    if filt == 'EXOMES_FILTERED':
+        return "genomes only (exomes failed gnomAD filters: {})".format(
+            info['exomes_filters'].replace(',', ', '))
+    return "exomes only (genomes failed gnomAD filters: {})".format(
+        info['genomes_filters'].replace(',', ', '))
+
+
+def dataset_values(info, ds):
+    """Counts of one dataset ('joint', 'exomes' or 'genomes') from a joint VCF record. The
+    allele-balance histogram is the exomes + genomes sum for 'joint'."""
+    groups = {}
+    for g in NON_FOUNDER:
+        groups[g] = (to_int(info.get("AC_{}_{}".format(ds, g))),
+                     to_int(info.get("AN_{}_{}".format(ds, g))),
+                     to_float(info.get("faf95_{}_{}".format(ds, g))))
+    if ds == 'joint':
+        hists = [ab_hist(info.get('ab_hist_alt_bin_freq_exomes')),
+                 ab_hist(info.get('ab_hist_alt_bin_freq_genomes'))]
+    else:
+        hists = [ab_hist(info.get('ab_hist_alt_bin_freq_' + ds))]
+    hists = [h for h in hists if h is not None]
+    hist = [sum(b) for b in zip(*hists)] if hists else None
+    return {'ac': to_int(info.get('AC_' + ds)), 'an': to_int(info.get('AN_' + ds)),
+            'groups': groups, 'hist': hist}
+
+
+def failed_filters_text(info, filt):
+    """'exomes AS_VQSR; genomes AS_VQSR': the filters of the dataset(s) that failed."""
+    parts = []
+    for ds, flags in (('exomes', ('EXOMES_FILTERED', 'BOTH_FILTERED')),
+                      ('genomes', ('GENOMES_FILTERED', 'BOTH_FILTERED'))):
+        if filt in flags and info.get(ds + '_filters'):
+            parts.append("{} {}".format(ds, info[ds + '_filters'].replace(',', ', ')))
+    return "; ".join(parts)
+
+
+def read_joint(region):
+    """Read the joint VCF slice. Returns (variants, stats, failed_only): one dict per
+    variant with a PASS record in at least one dataset, with the counts of the dataset(s)
+    used, and one dict per variant whose carriers are all in calls that failed gnomAD's
+    filters (joint allele count and number, and the filters)."""
+    out = subprocess.run([TABIX, JOINT_VCF, region], capture_output=True, text=True,
+                         check=True).stdout
+    variants = []
+    failed_only = []
+    stats = collections.Counter()
+    for line in out.splitlines():
+        f = line.split('\t')
+        stats['records'] += 1
+        filt = f[6]
+        stats['FILTER ' + filt] += 1
+        if ',' in f[4]:
+            stats['skipped: multi-allelic'] += 1
             continue
         info = parse_info(f[7])
-        c_start = pos - 1
-        c_end = c_start + len(ref)
-        all_records.append({'chrom': chrom, 'hg38_start': c_start,
-                            'hg38_end': c_end, 'ref': ref, 'alt': alt})
-        af_global = safe_float(info.get('AF'))
-        af_grpmax = safe_float(info.get('AF_grpmax'))
-        grpmax_pop = GRPMAX_POP_NAMES.get(info.get('grpmax'), info.get('grpmax'))
-        faf_ba1bs1, faf_group = nonfounder_max_faf(info)
-        hg38_name = "{}-{}-{}-{}".format(chrom, pos, ref, alt)
-
-        code = classify(af_global, af_grpmax, faf_ba1bs1)
-        if code is None:
-            stats['skipped'] += 1
+        pos = int(f[1])
+        where = dict(chrom=f[0], start=pos - 1, end=pos - 1 + len(f[3]), ref=f[3], alt=f[4],
+                     gid=gnomad_id(f[0], pos, f[3], f[4]))
+        ds = DATASET_BY_FILTER.get(filt)
+        label = None
+        if filt in ('EXOMES_FILTERED', 'GENOMES_FILTERED'):
+            failed = 'exomes' if filt == 'EXOMES_FILTERED' else 'genomes'
+            if info.get(failed + '_filters') == 'AC0':
+                # None of the failed dataset's carriers passed, but its allele number counts
+                ds = 'joint'
+                label = "exomes + genomes (no carriers in the {})".format(failed)
+                stats['failed only AC0 in one dataset: joint values used'] += 1
+        vals = dataset_values(info, ds) if ds else None
+        if vals is None or vals['ac'] == 0:
+            if filt == 'BOTH_FILTERED':
+                stats['skipped: failed gnomAD filters in both datasets'] += 1
+            else:
+                # the passing dataset does not have the variant (the other one failed)
+                stats['skipped: no carriers in a passing dataset'] += 1
+            ac = to_int(info.get('AC_joint'))
+            if ac:
+                failed_only.append(dict(where, ac=ac, an=to_int(info.get('AN_joint')),
+                                        filters=failed_filters_text(info, filt)))
             continue
-        stats[code if code in ('BA1', 'BS1') else 'PM2'] += 1
-        classified.append({
-            'hg38_name': hg38_name,
-            'hg38_start': c_start,
-            'hg38_end': c_end,
-            'chrom': chrom,
-            'ref': ref, 'alt': alt,
-            'af_global': af_global, 'faf': faf_ba1bs1, 'faf_group': faf_group,
-            'af_grpmax': af_grpmax, 'grpmax_pop': grpmax_pop,
-            'code': code,
-        })
-    print("  classified: BA1={BA1} BS1={BS1} PM2={PM2} skipped={skipped} "
-          "multiallelic_skipped={multi} nonpass_skipped={nonpass}".format(**stats))
-    return classified, all_records
+        vals.update(where, dataset=label or dataset_label(info, filt))
+        variants.append(vals)
+    stats['variants with a PASS record'] = len(variants)
+    stats['variants seen only in calls that failed gnomAD filters'] = len(failed_only)
+    return variants, stats, failed_only
 
 
-def write_present_set(all_records, db, outdir):
-    """Write the set of every gnomAD variant key ('chrom-pos1-ref-alt') present
-    at the TP53 locus, in the coordinates of the requested assembly. The
-    Provisional track uses this to tell 'absent from gnomAD' (PM2_Supporting
-    applies) apart from 'present but not rare enough to be coded' (no PM2). For
-    hg19 the hg38 coords are lifted so the keys match the hg19 Provisional build."""
-    path = os.path.join(outdir, "TP53AF_present_{}.txt".format(db))
-    keys = []
-    if db == 'hg38':
-        for r in all_records:
-            keys.append("{}-{}-{}-{}".format(
-                r['chrom'], r['hg38_start'] + 1, r['ref'], r['alt']))
+def best_faf(groups, guarded=True):
+    """(faf95, group) of the non-founder group with the highest faf95. With guarded, only
+    groups with >= 2,000 alleles tested and >= 2 alleles present count (CSpec BA1/BS1)."""
+    best = None
+    for g, (ac_g, an_g, faf_g) in groups.items():
+        if faf_g is None:
+            continue
+        if guarded and (an_g < GROUP_MIN_AN or ac_g < GROUP_MIN_AC):
+            continue
+        if best is None or faf_g > best[0]:
+            best = (faf_g, g)
+    return best
+
+
+def faf_code(best):
+    if best is not None and best[0] >= BA1_FAF:
+        return 'BA1'
+    if best is not None and best[0] >= BS1_FAF:
+        return 'BS1'
+    return ''
+
+
+def classify(v):
+    """Apply the CSpec population rules to one variant (dict from read_joint). Sets
+    v['code'] ('' if none is met), v['low_vaf'] (PM2 came from the low-VAF recount),
+    v['recount'] ((carriers at 0.35-0.65, all carriers, carriers below 0.35, carriers
+    above 0.65) or None), v['caution'] ((carriers below 0.35, all carriers) or None),
+    v['note'] (why no code is met), v['faf_best'] and v['code_unguarded'] (BA1/BS1
+    without the group-size condition, for the build summary)."""
+    ac, an, groups = v['ac'], v['an'], v['groups']
+    af = ac / an
+    hist = v['hist']
+    v.update(code='', low_vaf=False, recount=None, caution=None, note='')
+    v['faf_best'] = best_faf(groups)
+    v['code_unguarded'] = faf_code(best_faf(groups, guarded=False))
+    code = faf_code(v['faf_best'])
+    if code:
+        v['code'] = code
+        if hist and sum(hist[AB_LOW_BINS]) * 2 > sum(hist):
+            v['caution'] = (sum(hist[AB_LOW_BINS]), sum(hist))
+        return
+    # PM2 group clause: a non-founder group with multiple alleles at >= 0.00004 blocks PM2
+    blocking = [g for g, (ac_g, an_g, _f) in groups.items()
+                if ac_g >= 2 and ac_g / an_g >= PM2_GROUP_AF]
+    if af < PM2_TOTAL_AF and not blocking:
+        v['code'] = 'PM2_Supporting'
+        return
+    if blocking:
+        g = max(blocking, key=lambda x: groups[x][0] / groups[x][1])
+        v['note'] = "{} has {} alleles, frequency 0.00004 or more: {}".format(
+            NON_FOUNDER[g], groups[g][0], freq_text(groups[g][0], groups[g][1]))
+        return
+    if af == PM2_TOTAL_AF:
+        v['note'] = "total allele frequency is not below 0.00003"
+        return
+    # Low-VAF recount: no code met, total AF > 0.00003 and no group with multiple alleles
+    # above 0.00004 (no group is blocking at this point)
+    if hist is None:
+        v['note'] = ("total allele frequency is 0.00003 or more; no allele-balance data "
+                     "to recount")
+        return
+    v['recount'] = (sum(hist[AB_MID_BINS]), sum(hist), sum(hist[AB_LOW_BINS]),
+                    sum(hist[AB_HIGH_BINS]))
+    if v['recount'][0] / an < PM2_TOTAL_AF:
+        v['code'] = 'PM2_Supporting'
+        v['low_vaf'] = True
+        return
+    v['note'] = ("total allele frequency is 0.00003 or more, also when recounted: " +
+                 recount_text(v))
+
+
+def recount_text(v):
+    """'0.00001115 (18/1,613,988), from the 18 of 20 carriers with allele balance
+    0.35-0.65 (2 below 0.35)'"""
+    mid, total, low, high = v['recount']
+    removed = []
+    if low:
+        removed.append("{} below 0.35".format(low))
+    if high:
+        removed.append("{} above 0.65".format(high))
+    return "{}, from the {} of {} carriers with allele balance 0.35-0.65{}".format(
+        freq_text(mid, v['an']), mid, total,
+        " ({})".format(", ".join(removed)) if removed else "")
+
+
+def low_vaf_label(v):
+    """How the low-VAF PM2 came about. The CSpec recount keeps allele balance 0.35-0.65,
+    so it can also drop carriers above 0.65; only say 'low allele-balance' when it did not."""
+    if v['recount'][3]:
+        return "after the CSpec low-VAF recount (carriers with allele balance 0.35-0.65)"
+    return "after removing low allele-balance alleles (likely CHIP)"
+
+
+def ab_note(v):
+    """Short note for the bed and the TSV: the low-VAF recount or the BA1/BS1 caution."""
+    if v['low_vaf']:
+        return "PM2_Supporting {}: {}".format(low_vaf_label(v),
+                                              freq_text(v['recount'][0], v['an']))
+    if v['caution']:
+        return "Caution: {} of {} carriers have allele balance below 0.35".format(
+            *v['caution'])
+    return ''
+
+
+def top_group(v):
+    """(AF, group, AC, AN) of the non-founder group with 2 or more alleles that has the
+    highest AF, or None. A group with a single allele does not count for PM2."""
+    best = None
+    for g, (ac_g, an_g, _f) in v['groups'].items():
+        if ac_g < 2:
+            continue
+        if best is None or ac_g / an_g > best[0]:
+            best = (ac_g / an_g, g, ac_g, an_g)
+    return best
+
+
+def mouseover(v, hgvsc, hgvsp, db):
+    code = v['code']
+    variant = hgvsc.replace('>', '&gt;') if hgvsc else "no HGVS name on NM_000546.6"
+    if hgvsp:
+        variant += " ({})".format(hgvsp)
+    code_txt = "{} ({})".format(lib.display_code(code), points_text(code))
+    rule = RULES[code]
+    if v['low_vaf']:
+        code_txt += ", " + low_vaf_label(v)
+        rule = RULES['lowVaf']
+    lines = [
+        "<b>Variant:</b> " + variant,
+        "<b>gnomAD ID{}:</b> {}".format('' if db == 'hg38' else ' (GRCh38)', v['gid']),
+        "<b>ACMG code:</b> " + code_txt,
+        "<b>Rule:</b> {}. {}".format(rule, FOUNDER_NOTE),
+        "<b>Total allele frequency:</b> " + freq_text(v['ac'], v['an']),
+    ]
+    if v['low_vaf']:
+        lines.append("<b>Recounted frequency:</b> " + recount_text(v))
+    if code in ('BA1', 'BS1'):
+        faf, g = v['faf_best']
+        lines.append("<b>Filtering allele frequency (FAF):</b> {} ({}, {} alleles)".format(
+            fmt_faf(faf), NON_FOUNDER[g], fmt_count(*v['groups'][g][:2])))
+        if v['caution']:
+            lines.append("<b>Caution:</b> {} of {} carriers have allele balance below 0.35 "
+                         "(possible CHIP)".format(*v['caution']))
     else:
-        chain = "/cluster/data/hg38/bed/liftOver/hg38ToHg19.over.chain.gz"
-        in_bed = os.path.join(outdir, ".present_lift_in.bed")
-        out_bed = os.path.join(outdir, ".present_lift_out.bed")
-        unmapped = os.path.join(outdir, ".present_unmapped.bed")
-        with open(in_bed, 'w') as f:
-            for i, r in enumerate(all_records):
-                f.write("{}\t{}\t{}\t{}\n".format(
-                    r['chrom'], r['hg38_start'], r['hg38_end'], i))
-        lib.run_liftOver(in_bed, chain, out_bed, unmapped)
-        idxmap = {}
-        with open(out_bed) as f:
-            for line in f:
-                fl = line.rstrip("\n").split("\t")
-                if len(fl) >= 4:
-                    idxmap[int(fl[3])] = (fl[0], int(fl[1]))
-        for i, r in enumerate(all_records):
-            if i in idxmap:
-                c, s = idxmap[i]
-                keys.append("{}-{}-{}-{}".format(c, s + 1, r['ref'], r['alt']))
-        for p in (in_bed, out_bed, unmapped):
-            if os.path.exists(p):
-                os.remove(p)
-    with open(path, 'w') as f:
-        f.write("\n".join(keys) + "\n")
-    print("  wrote gnomAD present-set: {} keys -> {}".format(len(keys), path))
+        top = top_group(v)
+        grp = "none"
+        if top is not None:
+            grp = "{} {} ({})".format(NON_FOUNDER[top[1]], fmt_freq(top[0]),
+                                      fmt_count(top[2], top[3]))
+        lines.append("<b>Highest non-founder group with 2+ alleles:</b> " + grp)
+    lines.append("<b>Source:</b> gnomAD v4.1 " + v['dataset'])
+    return lib.html_ascii_safe("<br>".join(lines))
 
 
-def emit_rows(classified, assembly, coord_lookup=None):
-    """Format rows for the given assembly. coord_lookup is a dict keyed on
-    hg38_name &#8594; (chrom, 0-based start, end) for hg19 liftOver. For hg38 pass
-    None &#8212; rows use their native hg38 coords."""
-    lines = []
-    for rec in classified:
-        if assembly == 'hg38':
-            chrom = rec['chrom']
-            start = rec['hg38_start']
-            end = rec['hg38_end']
-        else:
-            if rec['hg38_name'] not in coord_lookup:
-                continue
-            chrom, start, end = coord_lookup[rec['hg38_name']]
-        # Use assembly-appropriate display name so hg19 viewers see hg19 pos
-        display = "{}-{}-{}-{}".format(chrom, start + 1, rec['ref'], rec['alt'])
-        color = COLORS[rec['code']]
-        mo = mouseover(display, rec['code'], rec['ref'], rec['alt'],
-                       rec['af_global'], rec['faf'], rec['faf_group'],
-                       rec['af_grpmax'], rec['grpmax_pop'])
-        lines.append("\t".join([
-            chrom, str(start), str(end),
-            display, "0", ".",
-            str(start), str(end),
-            color, rec['code'], POINTS[rec['code']],
-            "{:.2e}".format(rec['af_global']) if rec['af_global'] is not None else "N/A",
-            "{:.2e}".format(rec['faf']) if rec['faf'] is not None else "N/A",
-            "{:.2e}".format(rec['af_grpmax']) if rec['af_grpmax'] is not None else "N/A",
-            rec['grpmax_pop'] or "N/A",
-            rec['faf_group'] or "N/A",
-            mo,
-        ]))
-    return lines
+def bed_row(v, hgvs, coords, db):
+    """BED 9+16 line for a coded variant; coords = (chrom, start, end) on db."""
+    chrom, start, end = coords
+    var_key = gnomad_id(chrom, start + 1, v['ref'], v['alt'])
+    hgvsc, hgvsp = hgvs.get(v['gid'], ('', ''))
+    code = v['code']
+    top = top_group(v)
+    faf = v['faf_best']
+    fields = [
+        chrom, str(start), str(end), hgvsc or var_key, "0", ".", str(start), str(end),
+        lib.code_color(code), lib.display_code(code), points_text(code),
+        fmt_freq(v['ac'] / v['an']),
+        fmt_faf(faf[0]) if faf else "N/A",
+        fmt_freq(top[0]) if top else "N/A",
+        "{} {}".format(NON_FOUNDER[top[1]], fmt_count(top[2], top[3])) if top else "N/A",
+        "{} {}".format(NON_FOUNDER[faf[1]], fmt_count(*v['groups'][faf[1]][:2]))
+        if faf else "N/A",
+        mouseover(v, hgvsc, hgvsp, db),
+        var_key, hgvsp, v['gid'], freq_text(v['ac'], v['an']), str(v['ac']), str(v['an']),
+        v['dataset'], ab_note(v),
+    ]
+    return "\t".join(lib.html_ascii_safe(x) for x in fields)
 
 
-def liftover_hg38_to_hg19(classified, outdir):
-    """Lift each hg38 coord to hg19, returning dict hg38_name &#8594; (chrom,start,end)."""
-    chain = "/cluster/data/hg38/bed/liftOver/hg38ToHg19.over.chain.gz"
-    input_bed = os.path.join(outdir, ".tp53af_lift_in.bed")
-    output_bed = os.path.join(outdir, ".tp53af_lift_out.bed")
-    unmapped = os.path.join(outdir, ".tp53af_unmapped.bed")
-    with open(input_bed, 'w') as f:
-        for rec in classified:
-            f.write("{}\t{}\t{}\t{}\n".format(
-                rec['chrom'], rec['hg38_start'], rec['hg38_end'], rec['hg38_name']))
-    lib.run_liftOver(input_bed, chain, output_bed, unmapped)
-    lookup = {}
-    with open(output_bed) as f:
+def values_row(v, hgvs, key):
+    hgvsc, hgvsp = hgvs.get(v['gid'], ('', ''))
+    code = v['code']
+    return "\t".join(lib.html_ascii_safe(x) for x in [
+        key, v['gid'], hgvsc, hgvsp, lib.display_code(code) if code else '',
+        points_text(code) if code else '', str(v['ac']), str(v['an']),
+        fmt_freq(v['ac'] / v['an']), freq_text(v['ac'], v['an']), v['dataset'],
+        ab_note(v) or ("Not met: " + v['note'] if v['note'] else '')])
+
+
+VALUES_HEADER = ("#key\tgnomadId\thgvsc\thgvsp\tcode\tpoints\tac\tan\taf\tafText\tdataset"
+                 "\tnote")
+
+
+def lift_to_hg19(variants, tmp_dir):
+    """liftOver each variant's hg38 interval; returns {gnomAD ID: (chrom, start, end)}."""
+    in_bed = os.path.join(tmp_dir, "lift_in.bed")
+    out_bed = os.path.join(tmp_dir, "lift_out.bed")
+    unmapped = os.path.join(tmp_dir, "lift_unmapped.bed")
+    with open(in_bed, 'w') as f:
+        for v in variants:
+            f.write("{}\t{}\t{}\t{}\n".format(v['chrom'], v['start'], v['end'], v['gid']))
+    lib.run_liftOver(in_bed, LIFT_CHAIN, out_bed, unmapped)
+    coords = {}
+    with open(out_bed) as f:
         for line in f:
             flds = line.rstrip("\n").split("\t")
-            if len(flds) >= 4:
-                lookup[flds[3]] = (flds[0], int(flds[1]), int(flds[2]))
-    for p in [input_bed, output_bed, unmapped]:
-        if os.path.exists(p):
-            os.remove(p)
-    return lookup
+            coords[flds[3]] = (flds[0], int(flds[1]), int(flds[2]))
+    return coords
 
 
-def build(db, outdir):
+def ref_mismatches(variants, coords, db):
+    """gnomAD IDs whose ref allele does not match the db genome at the given coords (or
+    whose interval changed length in the liftOver)."""
+    placed = [v for v in variants if v['gid'] in coords]
+    chrom = coords[placed[0]['gid']][0]
+    lo = min(coords[v['gid']][1] for v in placed)
+    hi = max(coords[v['gid']][2] for v in placed)
+    out = subprocess.run([TWOBITTOFA, "-seq=" + chrom, "-start={}".format(lo),
+                          "-end={}".format(hi), "/gbdb/{0}/{0}.2bit".format(db), "stdout"],
+                         capture_output=True, text=True, check=True).stdout
+    seq = "".join(out.splitlines()[1:]).upper()
+    bad = set()
+    for v in placed:
+        c, s, e = coords[v['gid']]
+        if c != chrom or e - s != len(v['ref']) or seq[s - lo:e - lo] != v['ref']:
+            bad.add(v['gid'])
+    return bad
+
+
+def build(db, outdir, tmp_dir):
     print("=== {} ===".format(db))
     os.makedirs(outdir, exist_ok=True)
-    # We always query gnomAD on hg38 (the source), then lift to hg19 if needed
-    tx_hg38 = lib.get_transcript_info('hg38')
-    classified, all_records = classify_and_build_rows(tx_hg38, tx_hg38['chrom'])
+    # gnomAD is on hg38; the hg19 build lifts the hg38 results
+    tx = lib.get_transcript_info('hg38')
+    region = "{}:{}-{}".format(tx['chrom'], tx['txStart'] + 1, tx['txEnd'])
+    variants, stats, failed_only = read_joint(region)
+    for k in sorted(stats):
+        print("  joint VCF {}: {}".format(k, stats[k]))
+    hgvs, pass_ids, checks = read_vep_hgvs(region)
+    present_ids = set(v['gid'] for v in variants)
+    print("  HGVS names on {}: {} of {} variants".format(
+        MANE_ENST, sum(1 for v in variants if v['gid'] in hgvs), len(variants)))
+    for k in sorted(checks):
+        print("  WARNING: {}: {}".format(k, checks[k]))
+    if pass_ids != present_ids:
+        print("  WARNING: PASS records in the exomes/genomes VCFs but not in the joint "
+              "present set: {}; the other way round: {}".format(
+                  len(pass_ids - present_ids), len(present_ids - pass_ids)))
+
+    for v in variants:
+        classify(v)
+
+    if db == 'hg38':
+        coords = {v['gid']: (v['chrom'], v['start'], v['end']) for v in variants}
+    else:
+        coords = lift_to_hg19(variants, tmp_dir)
+        lost = [v['gid'] for v in variants if v['gid'] not in coords]
+        print("  liftOver: {} of {} variants not lifted{}".format(
+            len(lost), len(variants), (": " + ", ".join(lost[:10])) if lost else ""))
+    bad = ref_mismatches(variants, coords, db)
+    if bad:
+        print("  WARNING: {} variants dropped, ref allele does not match {}: {}".format(
+            len(bad), db, ", ".join(sorted(bad)[:10])))
+    placed = [v for v in variants if v['gid'] in coords and v['gid'] not in bad]
+
+    counts = collections.Counter(v['code'] or 'none' for v in placed)
+    print("  codes: " + "  ".join("{}={}".format(k, counts[k]) for k in sorted(counts)))
+    print("  PM2_Supporting from the low-VAF recount: {}".format(
+        sum(1 for v in placed if v['low_vaf'])))
+    print("  BA1/BS1 with the low allele-balance caution: {}".format(
+        sum(1 for v in placed if v['caution'])))
+    guard = collections.Counter((v['code_unguarded'], v['code']) for v in placed
+                                if v['code_unguarded'] and v['code_unguarded'] != v['code'])
+    print("  changed by the BA1/BS1 group-size condition: " + (", ".join(
+        "{} -> {}: {}".format(a, b or 'none', n) for (a, b), n in sorted(guard.items()))
+        or "none"))
 
     as_file = os.path.join(outdir, "TP53AF.as")
     lib.write_autosql(as_file, AUTOSQL)
     bed = os.path.join(outdir, "TP53AF_{}.bed".format(db))
+    with open(bed, 'w') as f:
+        for v in placed:
+            if v['code']:
+                f.write(bed_row(v, hgvs, coords[v['gid']], db) + "\n")
+    lib.run_sort_bed(bed)
     bb = os.path.join(outdir, "TP53AF{}.bb".format(db.capitalize()))
+    subprocess.run(["bedToBigBed", "-as=" + as_file, "-type=bed9+16", "-tab",
+                    "-extraIndex=name,hgvsp,gnomadId", bed, lib.chrom_sizes_path(db), bb],
+                   check=True)
+    print("  wrote {}".format(bb))
+
+    placed.sort(key=lambda x: coords[x['gid']][1])
+    keys = [gnomad_id(coords[v['gid']][0], coords[v['gid']][1] + 1, v['ref'], v['alt'])
+            for v in placed]
+    path = os.path.join(outdir, "TP53AF_present_{}.txt".format(db))
+    with open(path, 'w') as f:
+        f.write("\n".join(keys) + "\n")
+    print("  wrote gnomAD present set: {} variants -> {}".format(len(keys), path))
+    path = os.path.join(outdir, "TP53AF_presentValues_{}.tsv".format(db))
+    with open(path, 'w') as f:
+        f.write(VALUES_HEADER + "\n")
+        for v, key in zip(placed, keys):
+            f.write(values_row(v, hgvs, key) + "\n")
+    print("  wrote {}".format(path))
 
     if db == 'hg38':
-        lines = emit_rows(classified, 'hg38')
-        with open(bed, 'w') as f:
-            f.write("\n".join(lines) + "\n")
-        lib.run_sort_bed(bed)
-        lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+8")
-        print("  wrote {}".format(bb))
-        write_present_set(all_records, db, outdir)
-        return
-
-    # hg19 build: liftOver each record and rewrite display name
-    lookup = liftover_hg38_to_hg19(classified, outdir)
-    dropped = len(classified) - len(lookup)
-    if dropped:
-        print("  liftOver dropped {} variants".format(dropped))
-    lines = emit_rows(classified, 'hg19', coord_lookup=lookup)
-    with open(bed, 'w') as f:
-        f.write("\n".join(lines) + "\n")
-    lib.run_sort_bed(bed)
-    lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+8")
-    print("  wrote {}".format(bb))
-    write_present_set(all_records, db, outdir)
-    return
-
-
+        fcoords = {v['gid']: (v['chrom'], v['start'], v['end']) for v in failed_only}
+    else:
+        fcoords = lift_to_hg19(failed_only, tmp_dir)
+    fbad = ref_mismatches(failed_only, fcoords, db) if fcoords else set()
+    fplaced = sorted((v for v in failed_only if v['gid'] in fcoords and v['gid'] not in fbad),
+                     key=lambda x: fcoords[x['gid']][1])
+    path = os.path.join(outdir, "TP53AF_failedOnly_{}.tsv".format(db))
+    with open(path, 'w') as f:
+        f.write("#key\tac\tan\tfilters\n")
+        for v in fplaced:
+            c, s, _e = fcoords[v['gid']]
+            f.write("{}\t{}\t{}\t{}\n".format(gnomad_id(c, s + 1, v['ref'], v['alt']), v['ac'],
+                                              v['an'], v['filters']))
+    print("  wrote variants seen only in failed gnomAD calls: {} -> {}".format(
+        len(fplaced), path))
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('-o', '--output-dir', default=DEFAULT_OUTDIR)
     p.add_argument('--db', action='append', help='hg38 or hg19 (repeat). Default hg38.')
+    p.add_argument('--tmp-dir', default='/data/tmp', help='parent dir for temp files')
     args = p.parse_args()
-    dbs = args.db if args.db else ['hg38']
-    for db in dbs:
-        build(db, args.output_dir)
+    tmp_dir = tempfile.mkdtemp(prefix='tp53AF.', dir=args.tmp_dir)
+    try:
+        for db in (args.db if args.db else ['hg38']):
+            build(db, args.output_dir, tmp_dir)
+    finally:
+        shutil.rmtree(tmp_dir)
 
 
 if __name__ == "__main__":

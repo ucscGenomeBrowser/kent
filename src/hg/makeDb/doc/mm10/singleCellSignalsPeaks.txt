@@ -330,6 +330,35 @@
 # make alpha DBS="hg38 mm10".
 
 ##############################################################################
+# 4e. Cell type keeps the study's own subtype name  (2026-12-08, Matt Speir, Claude)
+#
+# The rollup (rollup_celltype: strip "(qualifier)" and trailing subtype numbers, then
+# celltype_rollup_overrides such as "VIP interneurons" -> "Interneuron") dates from
+# when Cell type was a facet and had to stay short. Cell class has since replaced it
+# as the facet; Cell type is only a table column ("_Cell_type") and the head of the
+# longLabel, so the rollup was only throwing detail away.
+#
+# build_stanzas.py harmonize_celltype now returns two names:
+#   fine    -> _Cell_type column and the longLabel ("LAMP5 interneuron",
+#              "Smooth muscle (Colon)", "Interneuron (CCK)", "Diffuse bipolar 3a")
+#   legacy  -> the old rolled-up name, still used for the shortLabel, the broad class
+#              and color lookup, and the interact composite labels, so none of those
+#              change (shortLabels are ~22 chars; the fine name gets cut to fragments)
+# apply_fine_long_labels swaps the longLabels in after disambiguate_labels and re-adds
+# the source cluster code only where fine labels still collide.
+#
+# Also: the final cleanup stripped any trailing all-caps parenthetical, meant for
+# "(OPC)"/"(COP)", which also removed marker genes and layers ("Interneuron (CCK)",
+# "Cortical IT excitatory neuron (L5)"). strip_redundant_acronym now drops it only when
+# it abbreviates the name. Fine names are singularized (not "All ..." or "X and Y"),
+# and the spelling fixes gained Cilliated -> Ciliated, sk muscle -> skeletal muscle.
+#
+# Result: only longLabel lines changed in the .ra files (hg38 263, mm10 15) and only
+# _Name/_Cell_type in the metadata; Cell class, colors and shortLabels identical, 0
+# duplicate longLabels. hg38 hub-only composites also changed (cCRE 22, and on mm10
+# histone 37). Rebuild as in 4d.
+
+##############################################################################
 # 5. Redundant allen-brain-science copies removed
 ##############################################################################
 # The Allen basal-ganglia dataset serves each unchanged per-cluster bigWig from all

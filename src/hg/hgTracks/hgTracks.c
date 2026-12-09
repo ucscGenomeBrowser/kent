@@ -105,7 +105,7 @@ char *excludeVars[] = { "submit", "Submit", "dirty", "hgt.reset",
             "hgt.left1", "hgt.left2", "hgt.left3",
             "hgt.right1", "hgt.right2", "hgt.right3",
             "hgt.dinkLL", "hgt.dinkLR", "hgt.dinkRL", "hgt.dinkRR",
-            "hgt.tui", "hgt.hideAll", "hgt.visAllFromCt",
+            "hgt.tui", "hgt.hideAll", "hgt.hideHub", "hgt.visAllFromCt",
 	    "hgt.psOutput", "hideControls", "hgt.toggleRevCmplDisp",
 	    "hgt.collapseGroups", "hgt.expandGroups", "hgt.suggest",
 	    "hgt.jump", "hgt.refresh", "hgt.setWidth",
@@ -136,7 +136,6 @@ char *spaceUserVirtModeType = NULL;
                                 * user's own choice is kept here and written back to the
                                 * cart, so the next request enters the space again.
                                 * refs #37788 */
-static char spaceNonVirtStrand = '+';  /* Strand of nonVirtPosition in a space. */
 char *coordRulerUrl = NULL;    /* If set (by installMultiRegionSpace()), url of the
                                 * quickLift chain that maps this synthetic assembly back to
                                 * its source.  Makes the main ruler number in source
@@ -329,6 +328,127 @@ else if (bIsHub)
 return iDif;
 }
 
+static void changeOneTrackVis(struct track *track, int changeVis, struct hash *excludeHash,
+                              boolean keepQuickLift)
+/* Change one track's visibility the way changeTrackVisExclude() does for each track of a
+ * group.  See there for changeVis, excludeHash and keepQuickLift. */
+{
+static char pname[512];
+struct trackDb *tdb = track->tdb;
+if (keepQuickLift && (trackDbSetting(tdb, "quickLiftUrl") != NULL))
+    return;   // leave QuickLifted tracks visible
+if (changeVis == -1) // to default
+    {
+    if (tdbIsComposite(tdb))
+        {
+        safef(pname, sizeof(pname),"%s.*",track->track); //to remove all settings associated with this composite!
+        cartRemoveLike(cart,pname);
+        struct track *subTrack;
+        for (subTrack = track->subtracks;subTrack != NULL; subTrack = subTrack->next)
+            {
+            subTrack->visibility = tdb->visibility;
+            cartRemove(cart, subTrack->track);
+            }
+        }
+
+    /* restore defaults */
+    if (tdbIsSuperTrackChild(tdb) || tdbIsCompositeChild(tdb))
+        {
+        assert(tdb->parent != NULL && tdb->parent->track);
+        /* every container above, not just the closest: a supertrack may
+         * itself sit inside another supertrack */
+        struct slName *containers = tdbSuperTrackAncestors(tdb);
+        slNameAddHead(&containers, tdb->parent->track);
+        struct slName *container;
+        for (container = containers; container != NULL; container = container->next)
+            {
+            cartRemove(cart, container->name);
+            if (withPriorityOverride)
+                {
+                safef(pname, sizeof(pname), "%s.priority",container->name);
+                cartRemove(cart, pname);
+                }
+            }
+        slNameFreeList(&containers);
+        }
+
+    track->visibility = tdb->visibility;
+    cartRemove(cart, track->track);
+
+    /* set the track priority back to the default value */
+    if (withPriorityOverride)
+        {
+        safef(pname, sizeof(pname), "%s.priority",track->track);
+        cartRemove(cart, pname);
+        track->priority = track->defaultPriority;
+        }
+    }
+else // to changeVis value (Usually tvHide)
+    {
+    /* change to specified visibility */
+    if (tdbIsSuperTrackChild(tdb))
+        {
+        assert(tdb->parent != NULL);
+        /* Leave supertrack members alone -- only change the supertracks above.
+         * A supertrack may itself sit inside another, and every one of them has
+         * to move or the member stays hidden by the one that did not. */
+        struct trackDb *ancestor;
+        for (ancestor = tdb->parent; ancestor != NULL; ancestor = ancestor->parent)
+            {
+            if (tdbIsSuperTrack(ancestor))
+                {
+                if ((changeVis == tvHide && !ancestor->isShow) ||
+                    (changeVis != tvHide && ancestor->isShow))
+                    {
+                    /* remove if setting to default vis */
+                    cartRemove(cart, ancestor->track);
+                    }
+                else
+                    cartSetString(cart, ancestor->track,
+                                changeVis == tvHide ? "hide" : "show");
+                }
+            }
+        }
+    // if we're called on the path that has excludeHash set
+    // we also want to set the supertrack children's visbilities
+    if (!tdbIsSuperTrackChild(tdb) || (excludeHash != NULL))
+        {
+        if (changeVis == tdb->visibility)
+            /* remove if setting to default vis */
+            cartRemove(cart, track->track);
+        else
+            cartSetString(cart, track->track, hStringFromTv(changeVis));
+        track->visibility = changeVis;
+        }
+
+    // Whether super child or not, if its a composite, then handle the children
+    if (tdbIsComposite(tdb))
+        {
+        // A faceted composite's children own their display modes and the
+        // parent's vis is only a ceiling, so setting the parent is enough -
+        // don't stomp the per-child preferences on the way through.
+        boolean keepChildVis = tdbIsFacetedComposite(tdb);
+        struct track *subtrack;
+        for (subtrack=track->subtracks;subtrack!=NULL;subtrack=subtrack->next)
+            {
+            if (changeVis == tvHide && excludeHash != NULL)
+                {   // loading an RTS should start from a clean selection,
+                char selName[4096];             // but probably we should
+                safef(selName, sizeof(selName), "%s_sel", subtrack->track);
+                cartRemove(cart, selName);      // always do this
+                }
+            if (keepChildVis)
+                continue;
+            if (changeVis == tvHide)               // Since subtrack level vis is an
+                cartRemove(cart, subtrack->track); // override, simply remove to hide
+            else
+                cartSetString(cart, subtrack->track, hStringFromTv(changeVis));
+            subtrack->visibility = changeVis;
+            }
+        }
+    }
+}
+
 void changeTrackVisExclude(struct group *groupList, char *groupTarget, int changeVis, struct hash *excludeHash, boolean keepQuickLift)
 /* Change track visibilities. If groupTarget is
  * NULL then set visibility for tracks in all groups.  Otherwise,
@@ -353,126 +473,12 @@ for (group = groupList; group != NULL; group = group->next)
 
     if (groupTarget == NULL || sameString(group->name,groupTarget))
         {
-        static char pname[512];
         /* if default vis then reset group priority */
         if (changeVis == -1)
             group->priority = group->defaultPriority;
         for (tr = group->trackList; tr != NULL; tr = tr->next)
             {
-            struct track *track = tr->track;
-            struct trackDb *tdb = track->tdb;
-            if (keepQuickLift && (trackDbSetting(tdb, "quickLiftUrl") != NULL))
-                continue;   // leave QuickLifted tracks visible
-            if (changeVis == -1) // to default
-                {
-                if (tdbIsComposite(tdb))
-                    {
-                    safef(pname, sizeof(pname),"%s.*",track->track); //to remove all settings associated with this composite!
-                    cartRemoveLike(cart,pname);
-                    struct track *subTrack;
-                    for (subTrack = track->subtracks;subTrack != NULL; subTrack = subTrack->next)
-                        {
-                        subTrack->visibility = tdb->visibility;
-                        cartRemove(cart, subTrack->track);
-                        }
-                    }
-
-                /* restore defaults */
-                if (tdbIsSuperTrackChild(tdb) || tdbIsCompositeChild(tdb))
-                    {
-                    assert(tdb->parent != NULL && tdb->parent->track);
-                    /* every container above, not just the closest: a supertrack may
-                     * itself sit inside another supertrack */
-                    struct slName *containers = tdbSuperTrackAncestors(tdb);
-                    slNameAddHead(&containers, tdb->parent->track);
-                    struct slName *container;
-                    for (container = containers; container != NULL; container = container->next)
-                        {
-                        cartRemove(cart, container->name);
-                        if (withPriorityOverride)
-                            {
-                            safef(pname, sizeof(pname), "%s.priority",container->name);
-                            cartRemove(cart, pname);
-                            }
-                        }
-                    slNameFreeList(&containers);
-                    }
-
-                track->visibility = tdb->visibility;
-                cartRemove(cart, track->track);
-
-                /* set the track priority back to the default value */
-                if (withPriorityOverride)
-                    {
-                    safef(pname, sizeof(pname), "%s.priority",track->track);
-                    cartRemove(cart, pname);
-                    track->priority = track->defaultPriority;
-                    }
-                }
-            else // to changeVis value (Usually tvHide)
-                {
-                /* change to specified visibility */
-                if (tdbIsSuperTrackChild(tdb))
-                    {
-                    assert(tdb->parent != NULL);
-                    /* Leave supertrack members alone -- only change the supertracks above.
-                     * A supertrack may itself sit inside another, and every one of them has
-                     * to move or the member stays hidden by the one that did not. */
-                    struct trackDb *ancestor;
-                    for (ancestor = tdb->parent; ancestor != NULL; ancestor = ancestor->parent)
-                        {
-                        if (tdbIsSuperTrack(ancestor))
-                            {
-                            if ((changeVis == tvHide && !ancestor->isShow) ||
-                                (changeVis != tvHide && ancestor->isShow))
-                                {
-                                /* remove if setting to default vis */
-                                cartRemove(cart, ancestor->track);
-                                }
-                            else
-                                cartSetString(cart, ancestor->track,
-                                            changeVis == tvHide ? "hide" : "show");
-                            }
-                        }
-                    }
-                // if we're called on the path that has excludeHash set
-                // we also want to set the supertrack children's visbilities
-                if (!tdbIsSuperTrackChild(tdb) || (excludeHash != NULL))
-                    {
-                    if (changeVis == tdb->visibility)
-                        /* remove if setting to default vis */
-                        cartRemove(cart, track->track);
-                    else
-                        cartSetString(cart, track->track, hStringFromTv(changeVis));
-                    track->visibility = changeVis;
-                    }
-
-                // Whether super child or not, if its a composite, then handle the children
-                if (tdbIsComposite(tdb))
-                    {
-                    // A faceted composite's children own their display modes and the
-                    // parent's vis is only a ceiling, so setting the parent is enough -
-                    // don't stomp the per-child preferences on the way through.
-                    boolean keepChildVis = tdbIsFacetedComposite(tdb);
-                    struct track *subtrack;
-                    for (subtrack=track->subtracks;subtrack!=NULL;subtrack=subtrack->next)
-                        {
-                        if (changeVis == tvHide && excludeHash != NULL)
-                            {   // loading an RTS should start from a clean selection,
-                            char selName[4096];             // but probably we should
-                            safef(selName, sizeof(selName), "%s_sel", subtrack->track);
-                            cartRemove(cart, selName);      // always do this
-                            }
-                        if (keepChildVis)
-                            continue;
-                        if (changeVis == tvHide)               // Since subtrack level vis is an
-                            cartRemove(cart, subtrack->track); // override, simply remove to hide
-                        else
-                            cartSetString(cart, subtrack->track, hStringFromTv(changeVis));
-                        subtrack->visibility = changeVis;
-                        }
-                    }
-                }
+            changeOneTrackVis(tr->track, changeVis, excludeHash, keepQuickLift);
             }
         }
     }
@@ -862,7 +868,18 @@ if(doIdeo)
     ideoTrack->ixColor = hvGfxFindRgb(hvg, &ideoTrack->color);
     ideoTrack->ixAltColor = hvGfxFindRgb(hvg, &ideoTrack->altColor);
     hvGfxSetClip(hvg, 0, gfxBorder, ideoWidth, ideoTrack->height);
-    if (virtMode)
+    /* A space has one window over a synthetic sequence, so its title names the source
+     * chromosome the ideogram shows, and the view, as multi-region view does. */
+    char *spaceChrom = cytoBandIdeoSpaceChrom();
+    if (spaceChrom != NULL)
+        {
+        char *ideoName = chromAliasGetDisplayChrom(database, cart, spaceChrom);
+    	if (!sameString(virtModeShortDescr,""))
+    	    safef(title, sizeof(title), "%s (%s)", ideoName, virtModeShortDescr);
+	else
+    	    safef(title, sizeof(title), "%s", ideoName);
+        }
+    else if (virtMode)
 	{
     	if (!sameString(virtModeShortDescr,""))
     	    safef(title, sizeof(title), "%s (%s)", displayChromName, virtModeShortDescr);
@@ -7121,6 +7138,143 @@ for (track = trackList; track != NULL; track = nextTrack)
 
 boolean forceWiggle; // we've run out of space so all tracks become coverage tracks
 
+static boolean heightCapBeforeFetchEnabled()
+/* Return TRUE if tracks that are sure to fall past the image height limit are left
+ * unloaded.  Off unless hg.conf says browser.heightCapBeforeFetch=on, and a cart variable of
+ * the same name overrides that.  refs #38918 */
+{
+char *fromCart = cartOptionalString(cart, "browser.heightCapBeforeFetch");
+if (fromCart != NULL)
+    return sameWord(fromCart, "on") || sameWord(fromCart, "true") ||
+           sameWord(fromCart, "yes") || atoi(fromCart) > 0;
+return cfgOptionBooleanDefault("browser.heightCapBeforeFetch", FALSE);
+}
+
+static void hideHubLink(struct dyString *dy, char *trackName)
+/* If trackName is from a track hub, append to dy a link that reloads the page with every
+ * track of that hub hidden.  The result is HTML, already encoded: pass it to warn() with
+ * %s|none|.  refs #38918 */
+{
+unsigned hubId;
+if (!hubIdFromTrackNameNoAbort(trackName, &hubId))
+    return;
+// The hubs already connected for this page: no fetch, no hgcentral query.
+char *label = "this hub";
+struct hubConnectStatus *hub;
+for (hub = hubConnectGetHubs(); hub != NULL; hub = hub->next)
+    if (hub->id == hubId && !isEmpty(hub->shortLabel))
+        label = hub->shortLabel;
+char *encLabel = htmlEncode(label);
+dyStringPrintf(dy, "<BR><A HREF='%s?%s&amp;hgt.hideHub=hub_%u'>Hide all tracks from %s</A>",
+               hgTracksName(), cartSidUrlString(cart), hubId, encLabel);
+freeMem(encLabel);
+}
+
+static void hideHubTracks(char *hubName)
+/* Hide every track of the hub named like "hub_123", for the hgt.hideHub link in the
+ * warnings about too many tracks.  Match on the track name, not the group: an assembly
+ * hub's tracks sit in groups like "genes", and a user can move a track to another group.
+ * refs #38918 */
+{
+if (!startsWith("hub_", hubName) || strlen(hubName) > 4 + 9)
+    return;
+char *digits = hubName + 4;
+if (*digits == '\0' || strspn(digits, "0123456789") != strlen(digits))
+    return;   // not hub_<digits>
+char prefix[32];
+safef(prefix, sizeof prefix, "%s_", hubName);
+struct group *group;
+for (group = groupList; group != NULL; group = group->next)
+    {
+    struct trackRef *tr;
+    for (tr = group->trackList; tr != NULL; tr = tr->next)
+        if (startsWith(prefix, tr->track->track))
+            changeOneTrackVis(tr->track, tvHide, NULL, FALSE);
+    }
+}
+
+static int heightAtLeast(struct track *track, boolean mayBeEmpty)
+/* Return a height in pixels that this track's row and center label are sure to reach once
+ * loaded, or 0 if nothing is sure.  Only a wiggle row counts, since its height comes from
+ * trackDb and the cart, not from the data.  It is held to one dense line, the smallest a
+ * wiggle row becomes when the window is too big to draw it or it fails to load.  Any other
+ * track, and a subtrack that may be dropped as empty, counts as 0.  refs #38918 */
+{
+if (mayBeEmpty || track->totalHeight != wigTotalHeight || track->wigCartData == NULL)
+    return 0;
+if (track->subtracks != NULL)    // a multiWig: its height is its children's
+    return 0;
+struct wigCartOptions *wigCart = track->wigCartData;
+enum trackVisibility vis = track->visibility;
+if (tdbIsCompositeChild(track->tdb))
+    vis = tdbVisLimitedByAncestors(cart, track->tdb, TRUE, TRUE);
+int height;
+if (vis == tvFull)
+    height = max(wigCart->minHeight, wigCart->defaultHeight);
+else if (vis == tvDense || vis == tvPack)
+    height = tl.fontHeight;
+else
+    return 0;
+height = min(height, tl.fontHeight) + 1;   // wigTotalHeight reports one more than it draws
+// Not isCenterLabelIncluded(): in PDF output it calls limitVisibility(), which would settle
+// the track's visibility before it loads.  A PDF then counts no label, which is still a
+// lower bound.
+if (theImgBox != NULL && isWithCenterLabels(track))
+    height += tl.fontHeight;
+return height;
+}
+
+static void leaveUnloaded(struct track *track, int *count)
+/* Mark a track as past the height limit so that nothing loads it.  refs #38918 */
+{
+track->pastHeightCap = TRUE;
+track->loadItems = dontLoadItems;
+track->loadSummary = NULL;
+++*count;
+}
+
+static boolean heightCapMarked = FALSE;  // markTracksPastHeightCap() left a track unloaded
+
+static void markTracksPastHeightCap(struct track *trackList)
+/* Walk the tracks in the order makeActiveImage() lays them out and add up the height each
+ * one is sure to reach.  Once that sum passes maxTrackImageHeightPx, some track before this
+ * point is sure to be hidden by the limit, and makeActiveImage() then hides every track after
+ * it.  So leave those tracks unloaded.  A hub that turns on thousands of bigWigs then fetches
+ * the ones that can be drawn, rather than all of them.  refs #38918 */
+{
+int maxSafeHeight = atoi(cfgOptionDefault("maxTrackImageHeightPx", "32000"));
+int sum = 0;
+int skipped = 0;
+struct track *track;
+for (track = trackList; track != NULL; track = track->next)
+    {
+    if (track->visibility == tvHide)
+        continue;
+    if (tdbIsComposite(track->tdb) && !isCompositeInAggregate(track))
+        {
+        boolean mayBeEmpty = compositeHideEmptySubtracks(cart, track->tdb, NULL, NULL);
+        struct track *subtrack;
+        for (subtrack = track->subtracks; subtrack != NULL; subtrack = subtrack->next)
+            {
+            if (!isSubtrackVisible(subtrack)
+                || tdbVisLimitedByAncestors(cart, subtrack->tdb, TRUE, TRUE) == tvHide)
+                continue;
+            if (sum > maxSafeHeight)
+                leaveUnloaded(subtrack, &skipped);
+            else
+                sum += heightAtLeast(subtrack, mayBeEmpty);
+            }
+        }
+    else if (sum > maxSafeHeight)
+        leaveUnloaded(track, &skipped);
+    else
+        sum += heightAtLeast(track, FALSE);
+    }
+heightCapMarked = (skipped > 0);
+if (measureTiming)
+    measureTime("Left %d tracks unloaded past the image height limit", skipped);
+}
+
 static void addPreFlatTrack(struct trackRef **list, struct track *track)
 {
 struct trackRef *trackRef;
@@ -7385,10 +7539,12 @@ for (track = trackList; track != NULL; track = track->next)
 
                 if (!isLimitedVisHiddenForAllWindows(subtrack) && 
                         !(doHideEmpties && !anyWindowHaveItems(subtrack)
-                          && !anyWindowHasError(subtrack)))
+                          && !anyWindowHasError(subtrack) && !subtrack->pastHeightCap))
                         // Ignore subtracks with no items in windows, but keep one that
                         // failed: it has no items either, and hiding it would turn a
                         // broken subtrack into a silent absence.  refs #38560
+                        // Keep one left unloaded too, so the height limit hides it with a
+                        // warning rather than it looking empty.  refs #38918
 
                     {
                     addPreFlatTrack(&preFlatTracks, subtrack);
@@ -7407,15 +7563,24 @@ slReverse(&preFlatTracks);
 #define MAXSAFEHEIGHT "maxTrackImageHeightPx"
 int maxSafeHeight = atoi(cfgOptionDefault(MAXSAFEHEIGHT, "32000"));
 boolean safeHeight = TRUE;
+/* With the tracks past the limit left unloaded, once one track is hidden every later one is
+ * too, rather than letting a smaller track fit into the pixels that are left.  That is what
+ * lets markTracksPastHeightCap() know which tracks will not be drawn.  refs #38918 */
+boolean hideAllAfterFirst = heightCapMarked;
 struct trackRef *pfRef;
 int tmpPixHeight = pixHeight;
 for(pfRef = preFlatTracks; pfRef; pfRef = pfRef->next)
     {
     struct track *pf = pfRef->track;
     int totalHeight = tmpPixHeight+trackPlusLabelHeight(pf,fontHeight);
-    if (totalHeight > maxSafeHeight)
+    boolean overHeight = (totalHeight > maxSafeHeight);
+    if (overHeight || pf->pastHeightCap || (hideAllAfterFirst && !safeHeight))
         {
-        if (!forceWiggle)
+        // A track left unloaded can come first while the image is still under the limit,
+        // when a track counted in markTracksPastHeightCap() was later dropped.  Drawing beds
+        // as density cannot bring it back, so do not retry for it.  Nor once tracks are
+        // hidden: the retry would keep them hidden and draw the ones after them.
+        if (!forceWiggle && overHeight && safeHeight)
             {
             char buffer[1024];
             sprintLongWithCommas(buffer, totalHeight);
@@ -7425,17 +7590,28 @@ for(pfRef = preFlatTracks; pfRef; pfRef = pfRef->next)
             }
         char numBuf[SMALLBUF];
         sprintLongWithCommas(numBuf, maxSafeHeight);
-        if (safeHeight)  // Only one message
+        struct dyString *hideLink = dyStringNew(0);
+        if (safeHeight && heightCapBeforeFetchEnabled())
+            hideHubLink(hideLink, pf->track);
+        if (safeHeight && !overHeight)  // Only one message
+            {
+            warn("The image would be over %s pixels high, so the following track and the "
+                 "tracks after it are hidden:<BR>\"%s\".%s|none|", numBuf, pf->tdb->longLabel,
+                 dyStringContents(hideLink));
+            }
+        else if (safeHeight)
             warn("Image is over %s pixels high (%d pix) at the following track which is now "
-                 "hidden:<BR>\"%s\".%s", numBuf, totalHeight, pf->tdb->longLabel,
+                 "hidden:<BR>\"%s\".%s%s|none|", numBuf, totalHeight, pf->tdb->longLabel,
                  (pf->next != NULL ?
-                      "\nAdditional tracks may have also been hidden at this zoom level." : ""));
+                      "\nAdditional tracks may have also been hidden at this zoom level." : ""),
+                 dyStringContents(hideLink));
+        dyStringFree(&hideLink);
         safeHeight = FALSE;
 	struct track *winTrack;
 	for(winTrack=pf;winTrack;winTrack=winTrack->nextWindow)
 	    {
-	    pf->limitedVis = tvHide;
-	    pf->limitedVisSet = TRUE;
+	    winTrack->limitedVis = tvHide;
+	    winTrack->limitedVisSet = TRUE;
 	    }
         }
     if (!isLimitedVisHiddenForAllWindows(pf))
@@ -8512,9 +8688,10 @@ static struct bed *ctDbBeds(struct track *tg, struct customTrack *ct, int fieldC
  * and mapped onto the reference through its chain.  refs #37788 */
 {
 if ((multiRegionSpaceForDb(database) != NULL) && quickLiftIsLifted(tg->tdb))
-    return quickLiftSqlLoadBeds(tg->tdb, tg->table, trackDbSetting(tg->tdb, "quickLiftDb"),
-                                chromName, winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
-                                fieldCount, TRUE);
+    return quickLiftSqlLoadBedsInSpace(tg->tdb, tg->table,
+                                       trackDbSetting(tg->tdb, "quickLiftDb"), chromName,
+                                       winStart, winEnd, NULL, (ItemLoader2)bedLoadN,
+                                       fieldCount);
 
 struct bed *list = NULL;
 int rowOffset;
@@ -10099,6 +10276,13 @@ if ((track->subtracks == NULL) && (track->nameHandler != NULL) &&
 return TRUE;
 }
 
+static boolean isIdeoTrack(struct track *track)
+/* The ideogram is not a track in the image.  makeChromIdeoImage() takes it off the list and
+ * draws the whole source chromosome itself, so it is left out of the space.  refs #37788 */
+{
+return sameString(trackHubSkipHubName(track->track), "cytoBandIdeo");
+}
+
 static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 /* Stamp the tracks that draw with the chain that maps them into the synthetic space,
  * and keep the ones quickLift cannot carry out of the image.
@@ -10117,7 +10301,7 @@ static void liftTrackListIntoSpace(struct track *trackList, char *chainFile)
 struct track *track;
 for (track = trackList; track != NULL; track = track->next)
     {
-    if (track->visibility == tvHide)
+    if ((track->visibility == tvHide) || isIdeoTrack(track))
         continue;
     if (!liftTrackIntoSpace(track, chainFile))
         noteNotInSpace(track);
@@ -10130,7 +10314,7 @@ static void liftShownTrackIntoSpace(struct track *track)
  * keeps its ordinary loader and reads the SOURCE at SYNTHETIC coordinates.  refs #37788 */
 {
 char *spaceChain = multiRegionSpaceForDb(database);
-if ((spaceChain == NULL) || (track->visibility == tvHide))
+if ((spaceChain == NULL) || (track->visibility == tvHide) || isIdeoTrack(track))
     return;
 char *liftUrl = trackDbSetting(track->tdb, "quickLiftUrl");
 if ((liftUrl != NULL) && sameString(liftUrl, spaceChain))
@@ -10766,7 +10950,7 @@ for (track = trackList; track != NULL; track = track->next)
     if (doLoadSummary && startsWith("bigLolly", track->tdb->type)) 
       continue;    
 
-    if (track->visibility != tvHide)
+    if (track->visibility != tvHide && !track->pastHeightCap)   // refs #38918
 	{
 	if (isTrackForParallelLoad(track))
 	    {
@@ -10790,6 +10974,9 @@ for (track = trackList; track != NULL; track = track->next)
 
 	    if (doLoadSummary && startsWith("bigLolly", subtrack->tdb->type)) 
 	      continue;    
+
+	    if (subtrack->pastHeightCap)   // refs #38918
+	      continue;
 
 	    if (isTrackForParallelLoad(subtrack))
 		{
@@ -10821,6 +11008,7 @@ for (track = trackList; track != NULL; track = track->next)
 
 static pthread_mutex_t pfdMutex = PTHREAD_MUTEX_INITIALIZER;
 static struct paraFetchData *pfdList = NULL, *pfdRunning = NULL, *pfdDone = NULL, *pfdNeverStarted = NULL;
+static struct hash *timedOutTracks = NULL;   // names of tracks that ran out of fetch time
 
 static void checkHideEmptySubtracks(struct track *tg)
 /* Suppress queries on subtracks w/o data in window (identified from multiIntersect file) */
@@ -10856,6 +11044,135 @@ if (decoratorSettings)
 return 0;
 }
 
+/* Fields of a decoration bigBed after chrom, chromStart and chromEnd (decoration.as). */
+#define DECORATION_REST_STRAND 2
+#define DECORATION_REST_THICK_START 3
+#define DECORATION_REST_THICK_END 4
+#define DECORATION_REST_BLOCK_COUNT 6
+#define DECORATION_REST_BLOCK_SIZES 7
+#define DECORATION_REST_CHROM_STARTS 8
+#define DECORATION_REST_DECORATED_ITEM 9
+
+static struct liftedItemKey *drawnItemForDecoration(struct hash *liftedItemKeys,
+                                                     char *decoratedItem, struct bed *lifted)
+/* Return the drawn copy of the item a lifted decoration belongs to:  the copy it overlaps,
+ * or, if it overlaps none, any copy.  NULL if the item was not drawn. */
+{
+struct hashEl *hel = hashLookup(liftedItemKeys, decoratedItem);
+if (hel == NULL)
+    return NULL;
+struct liftedItemKey *some = hel->val;
+for (; hel != NULL; hel = hashLookupNext(hel))
+    {
+    struct liftedItemKey *lik = hel->val;
+    if (!sameString(lik->chrom, lifted->chrom))
+        continue;
+    int start = lifted->chromStart, end = lifted->chromEnd;
+    /* A copy that only touches the decoration does not hold it, or one at the edge
+     * between two copies in adjacent regions could go to either.  A zero-length
+     * decoration or copy is a point, and counts if it falls inside or on an end. */
+    boolean overlaps = ((start == end) || (lik->start == lik->end)) ?
+        ((lik->start <= end) && (start <= lik->end)) :
+        ((lik->start < end) && (start < lik->end));
+    if (overlaps)
+        return lik;
+    }
+return some;
+}
+
+static struct bigBedInterval *liftedDecorationInterval(struct bed *lifted, char **row,
+                                                       int rowSize, char *drawnItem,
+                                                       struct lm *lm)
+/* Return a decoration interval at its lifted place.  row holds the source interval's
+ * fields after chromEnd;  its strand, thick range, blocks and decorated item are replaced
+ * by the lifted ones. */
+{
+/* An item lifted into a space with only its intron in view comes back with no blocks. */
+int blockCount = lifted->blockCount;
+int oneSize = lifted->chromEnd - lifted->chromStart, oneStart = 0;
+int *blockSizes = lifted->blockSizes, *chromStarts = lifted->chromStarts;
+if (blockCount == 0)
+    {
+    blockCount = 1;
+    blockSizes = &oneSize;
+    chromStarts = &oneStart;
+    }
+struct dyString *dy = dyStringNew(0);
+int i, j;
+for (i = 0; i < rowSize; i++)
+    {
+    if (i > 0)
+        dyStringAppendC(dy, '\t');
+    if (i == DECORATION_REST_STRAND)
+        dyStringAppend(dy, lifted->strand);
+    else if (i == DECORATION_REST_THICK_START)
+        dyStringPrintf(dy, "%u", lifted->thickStart);
+    else if (i == DECORATION_REST_THICK_END)
+        dyStringPrintf(dy, "%u", lifted->thickEnd);
+    else if (i == DECORATION_REST_BLOCK_COUNT)
+        dyStringPrintf(dy, "%d", blockCount);
+    else if (i == DECORATION_REST_BLOCK_SIZES)
+        for (j = 0; j < blockCount; j++)
+            dyStringPrintf(dy, "%d,", blockSizes[j]);
+    else if (i == DECORATION_REST_CHROM_STARTS)
+        for (j = 0; j < blockCount; j++)
+            dyStringPrintf(dy, "%d,", chromStarts[j]);
+    else if (i == DECORATION_REST_DECORATED_ITEM)
+        dyStringAppend(dy, drawnItem);
+    else
+        dyStringAppend(dy, row[i]);
+    }
+struct bigBedInterval *bb;
+lmAllocVar(lm, bb);
+bb->start = lifted->chromStart;
+bb->end = lifted->chromEnd;
+bb->rest = lmCloneString(lm, dy->string);
+dyStringFree(&dy);
+return bb;
+}
+
+static struct bigBedInterval *liftedDecorations(struct track *track, struct bbiFile *bbi,
+                                                char *quickLiftFile, struct lm *lm)
+/* A quickLifted track's decorations are in the other assembly, like its items.  Read them
+ * the way the items were read, lift each one, and name the item it decorates by where that
+ * item is drawn, which is how the drawing code looks decorations up.  A decoration whose
+ * item was not drawn is left out.  refs #38876 */
+{
+if (track->liftedItemKeys == NULL)
+    return NULL;        // no item drawn, so nothing to decorate
+struct hash *chainHash = NULL;
+struct bigBedInterval *bb, *bbList = quickLiftGetIntervals(quickLiftFile, bbi, chromName,
+                                                           winStart, winEnd, &chainHash);
+struct bigBedInterval *liftedList = NULL;
+boolean inSpace = liftedInSpace(track);
+int rowSize = bbi->fieldCount - 3;
+for (bb = bbList; bb != NULL; bb = bb->next)
+    {
+    if (bb->rest == NULL)
+        continue;
+    char *rest = cloneString(bb->rest);
+    char *row[rowSize];
+    int wordCount = chopTabs(rest, row);
+    if (wordCount > DECORATION_REST_DECORATED_ITEM)
+        {
+        struct bed *lifted = inSpace ?
+            quickLiftIntervalsToBedKeepIntron(bbi, chainHash, bb, NULL) :
+            quickLiftIntervalsToBedClip(bbi, chainHash, bb);
+        if (lifted != NULL)
+            {
+            struct liftedItemKey *lik = drawnItemForDecoration(track->liftedItemKeys,
+                                            row[DECORATION_REST_DECORATED_ITEM], lifted);
+            if (lik != NULL)
+                slAddHead(&liftedList,
+                          liftedDecorationInterval(lifted, row, wordCount, lik->key, lm));
+            bedFree(&lifted);
+            }
+        }
+    freeMem(rest);
+    }
+slReverse(&liftedList);
+return liftedList;
+}
 
 void loadDecorators(struct track *track)
 /* Load decorations from a source (file) and put them into decorators, then add those
@@ -10913,7 +11230,10 @@ for (struct trackDb *decoratorTdb = decoratorTdbs; decoratorTdb != NULL;
 
     struct bigBedFilter *filters = bigBedBuildFilters(cart, bbi, decoratorTdb);
     struct lm *lm = lmInit(0);
-    struct bigBedInterval *result = bigBedIntervalQuery(bbi, chromName, winStart, winEnd, 0, lm);
+    char *quickLiftFile = trackDbSetting(track->tdb, "quickLiftUrl");
+    struct bigBedInterval *result = (quickLiftFile != NULL) ?
+        liftedDecorations(track, bbi, quickLiftFile, lm) :
+        bigBedIntervalQuery(bbi, chromName, winStart, winEnd, 0, lm);
 
     struct mouseOverScheme *mouseScheme = mouseOverSetupForBbi(decoratorTdb, bbi);
 
@@ -11039,6 +11359,15 @@ while(1)
 pthread_mutex_lock( &pfdMutex );
 pfdNeverStarted = pfdList;
 pfdList = NULL;  // stop the workers from starting any more waiting track loads
+// Note the tracks that ran out of time, by name, so warnTimedOutTracks() counts each once
+// across load passes and windows.  refs #38918
+if (timedOutTracks == NULL)
+    timedOutTracks = hashNew(0);
+struct paraFetchData *lists[2] = {pfdNeverStarted, pfdRunning};
+int i;
+for (i = 0; i < ArraySize(lists); ++i)
+    for (pfd = lists[i]; pfd; pfd = pfd->next)
+        hashStore(timedOutTracks, pfd->track->track);
 for (pfd = pfdNeverStarted; pfd; pfd = pfd->next)
     {
     // track was never even started
@@ -11073,6 +11402,45 @@ if (dyStringLen(warnings) > 0)
     warn("%s", dyStringContents(warnings));
 dyStringFree(&warnings);
 return errCount;
+}
+
+static void warnTimedOutTracks()
+/* After all tracks are loaded, say how many ran out of fetch time.  If any were from a
+ * track hub, add a link that hides the hub with the most of them.  refs #38918 */
+{
+if (timedOutTracks == NULL || hashNumEntries(timedOutTracks) == 0 ||
+    !heightCapBeforeFetchEnabled())
+    return;   // the list is made on every fetch, so it is often empty
+int count = 0, most = 0;
+char *mostTrack = NULL;
+struct hash *byHub = hashNew(0);
+struct hashEl *el, *list = hashElListHash(timedOutTracks);
+for (el = list; el != NULL; el = el->next)
+    {
+    ++count;
+    unsigned hubId;
+    if (hubIdFromTrackNameNoAbort(el->name, &hubId))
+        {
+        char hubKey[32];
+        safef(hubKey, sizeof hubKey, "%u", hubId);
+        int hubCount = hashIncInt(byHub, hubKey);
+        if (hubCount > most)
+            {
+            most = hubCount;
+            mostTrack = el->name;
+            }
+        }
+    }
+struct dyString *hideLink = dyStringNew(0);
+if (mostTrack != NULL)
+    hideHubLink(hideLink, mostTrack);
+int seconds = getParaLoadTimeout();
+warn("The data for %d %s did not arrive within %d %s.%s|none|", count,
+     (count == 1 ? "track" : "tracks"), seconds, (seconds == 1 ? "second" : "seconds"),
+     dyStringContents(hideLink));
+dyStringFree(&hideLink);
+hashElFreeList(&list);
+hashFree(&byHub);
 }
 
 static int avgLoadTime(struct track *track)
@@ -12589,6 +12957,9 @@ if (hideAll || defaultTracks)
     int vis = (hideAll ? tvHide : -1);
     changeTrackVis(groupList, NULL, vis);
     }
+char *hideHub = cgiOptionalString("hgt.hideHub");
+if (hideHub != NULL)
+    hideHubTracks(hideHub);
 
 if(!psOutput && !cartUsualBoolean(cart, "hgt.imageV1", FALSE))
     {
@@ -12734,6 +13105,11 @@ for (window=windows; window->next; window=window->next)
 trackList = windows->trackList;  // restore original track list
 
 
+// Leave unloaded the tracks that the image height limit is sure to hide.  Only for a single
+// window: in multi-region mode each window has its own copy of every track.  refs #38918
+if (windows->next == NULL && heightCapBeforeFetchEnabled())
+    markTracksPastHeightCap(trackList);
+
 // Loop over each window loading all tracks
 trackLoadingInProgress = TRUE;
 
@@ -12781,7 +13157,7 @@ for (doLoadLoop=0; doLoadLoop < 2; ++doLoadLoop)
 	/* load regular tracks */
 	for (track = trackList; track != NULL; track = track->next)
 	    {
-	    if (track->visibility != tvHide)
+	    if (track->visibility != tvHide && !track->pastHeightCap)   // refs #38918
 		{
 		if (!track->parallelLoading)
 		    {
@@ -12832,6 +13208,7 @@ for (doLoadLoop=0; doLoadLoop < 2; ++doLoadLoop)
     }
 
 trackLoadingInProgress = FALSE;
+warnTimedOutTracks();
 
 setGlobalsFromWindow(windows); // first window // restore globals
 trackList = windows->trackList;  // restore track list
@@ -13002,16 +13379,22 @@ else if (spaceUserVirtModeType != NULL)
      * which view it is in.  refs #37788 */
     jsonObjectAdd(jsonForClient, "virtModeType", newJsonString(spaceUserVirtModeType));
     /* The client has no hgTracks.windows here, so tell it plainly that the image is a
-     * space:  item links carry source coordinates, and the source position is what
-     * View DNA asks hgc for.  tracksDisplay() set nonVirtPosition before this.  */
+     * space:  item links carry source coordinates, and View DNA asks hgc for the
+     * regions on screen.  tracksDisplay() set nonVirtPosition before this.  */
     jsonObjectAdd(jsonForClient, "inMultiRegionSpace", newJsonBoolean(TRUE));
     char *spaceNonVirtPos = cartOptionalString(cart, "nonVirtPosition");
     if (spaceNonVirtPos != NULL)
-        {
         jsonObjectAdd(jsonForClient, "nonVirtPosition", newJsonString(spaceNonVirtPos));
-        /* A reversed region is drawn reverse-complemented, so View DNA asks for that. */
-        jsonObjectAdd(jsonForClient, "nonVirtReversed",
-            newJsonBoolean(spaceNonVirtStrand == '-'));
+    /* View DNA hands hgc the chain, so hgc can read the regions on screen out of it.
+     * nonVirtPosition is only the span from the first region to the last, and that
+     * includes the bases between them.  refs #37788 */
+    if (coordRulerUrl != NULL)
+        {
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceChain",
+            newJsonString(multiRegionSpaceChainName(coordRulerUrl)));
+        /* The synthetic sequence's own name.  hgTracks.chromName can be "multi" when
+         * it is not:  a space over one source sequence is named after it. */
+        jsonObjectAdd(jsonForClient, "multiRegionSpaceSeq", newJsonString(chromName));
         }
     }
 
@@ -14893,8 +15276,7 @@ lastVirtModeExtraState = cartString(cart, "lastVirtModeExtraState"); // refresh
  * both paths ask hChromSize() about a NULL chromosome.  refs #37788 */
 char *spaceNonVirtPos = NULL;
 if (!virtMode && (spaceUserVirtModeType != NULL) && (coordRulerUrl != NULL))
-    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd,
-	&spaceNonVirtStrand);
+    spaceNonVirtPos = sourceFirstSeqPosition(coordRulerUrl, chromName, winStart, winEnd, NULL);
 if (virtMode)
     cartSetString(cart, "nonVirtPosition", nonVirtPositionFromWindows());
 else if (spaceNonVirtPos != NULL)

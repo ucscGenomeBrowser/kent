@@ -581,22 +581,18 @@ const struct cBlock *b = *((struct cBlock **)vb);
 return a->tStart - b->tStart;
 }
 
-struct dnaSeq *multiRegionSpaceDna(char *chainFile, char *sourceTwoBit,
-                                   char *chrom, int start, int end)
-/* Read synthetic sequence out of the source assembly through the chain.
- * See multiRegionSpace.h. */
+static struct cBlock *windowBlocks(char *chainFile, char *chrom, int start, int end,
+                                    struct chain **retChainList)
+/* The blocks of every chain that reaches this window of the synthetic sequence, in
+ * synthetic order.  Each is a copy whose data field points at the chain it came from,
+ * for the source name and strand.  Regions that overlap on the source side are separate
+ * chains covering neighbouring synthetic ranges, so one window can legitimately need
+ * blocks from more than one of them.  Free the list with slFreeList and the chains,
+ * returned in retChainList, with chainFreeList. */
 {
-/* An empty range is an empty sequence, so callers of hChromSeq() and its family never
- * see NULL.  hChromSeq() turns 0,0 into the whole sequence before it gets here. */
-if (start >= end)
-    return newDnaSeq(cloneString(""), 0, chrom);
-long startMs = mrsTiming ? clock1000() : 0;
 char *linkFile = bigChainGetLinkFile(chainFile);
 struct chain *chain, *chainList = chainLoadIdRangeHub(NULL, chainFile, linkFile,
                                                       chrom, start, end, -1);
-/* Gather the blocks of every chain that reaches this window.  Regions that overlap
- * on the source side are separate chains covering neighbouring synthetic ranges, so
- * one window can legitimately need blocks from more than one of them. */
 struct cBlock *block, *blockList = NULL;
 for (chain = chainList;  chain != NULL;  chain = chain->next)
     {
@@ -609,6 +605,23 @@ for (chain = chainList;  chain != NULL;  chain = chain->next)
         }
     }
 slSort(&blockList, blockCmpT);
+freeMem(linkFile);
+*retChainList = chainList;
+return blockList;
+}
+
+struct dnaSeq *multiRegionSpaceDna(char *chainFile, char *sourceTwoBit,
+                                   char *chrom, int start, int end)
+/* Read synthetic sequence out of the source assembly through the chain.
+ * See multiRegionSpace.h. */
+{
+/* An empty range is an empty sequence, so callers of hChromSeq() and its family never
+ * see NULL.  hChromSeq() turns 0,0 into the whole sequence before it gets here. */
+if (start >= end)
+    return newDnaSeq(cloneString(""), 0, chrom);
+long startMs = mrsTiming ? clock1000() : 0;
+struct chain *chainList = NULL;
+struct cBlock *block, *blockList = windowBlocks(chainFile, chrom, start, end, &chainList);
 
 struct twoBitFile *tbf = openTwoBitCached(sourceTwoBit);
 struct dyString *dy = dyStringNew(end - start + 1);
@@ -655,7 +668,6 @@ seq->size = dy->stringSize;
 seq->dna = dyStringCannibalize(&dy);
 slFreeList(&blockList);
 chainFreeList(&chainList);
-freeMem(linkFile);
 if (mrsTiming)
     {
     __sync_fetch_and_add(&dnaCalls, 1);
@@ -663,6 +675,76 @@ if (mrsTiming)
     __sync_fetch_and_add(&dnaMillis, clock1000() - startMs);
     }
 return seq;
+}
+
+struct multiRegionSpan *multiRegionSpaceSourceRanges(char *chainFile, char *chrom,
+                                                     int start, int end, char *sourceDb)
+/* The source ranges a window of the synthetic sequence shows.  See multiRegionSpace.h. */
+{
+if (start >= end)
+    return NULL;
+struct chain *chainList = NULL;
+struct cBlock *block, *blockList = windowBlocks(chainFile, chrom, start, end, &chainList);
+struct multiRegionSpan *span = NULL, *spanList = NULL;
+int lastTEnd = -1;
+int filled = start;	/* as in multiRegionSpaceDna():  no synthetic base twice */
+for (block = blockList;  block != NULL;  block = block->next)
+    {
+    int bStart = max(block->tStart, filled);
+    int bEnd = min(block->tEnd, end);
+    if (bStart >= bEnd)
+        continue;
+    int qStart = block->qStart + (bStart - block->tStart);
+    int qEnd = qStart + (bEnd - bStart);
+    struct chain *blockChain = block->data;
+    if (sourceDb != NULL)
+        {
+        /* A chain built over another assembly names sequences this one may also have,
+         * but not with the same sizes. */
+        struct chromInfo *ci = hGetChromInfo(sourceDb, blockChain->qName);
+        if ((ci == NULL) || (ci->size != blockChain->qSize))
+            {
+            slFreeList(&spanList);	/* leaves the chrom clones:  small, once a request */
+            break;
+            }
+        }
+    char strand = (blockChain->qStrand == '-') ? '-' : '+';
+    if (strand == '-')
+        {
+        /* minus-strand query coordinates count from the end of the source sequence */
+        int forwardStart = blockChain->qSize - qEnd;
+        qEnd = blockChain->qSize - qStart;
+        qStart = forwardStart;
+        }
+    /* Two blocks are one range only when they are contiguous on both sides:  the
+     * synthetic sequence is contiguous everywhere, the source is not. */
+    if (span != NULL && bStart == lastTEnd && span->strand == strand
+        && sameString(span->chrom, blockChain->qName)
+        && ((strand == '+' && qStart == span->end) || (strand == '-' && qEnd == span->start)))
+        {
+        if (strand == '+')
+            span->end = qEnd;
+        else
+            span->start = qStart;
+        }
+    else
+        {
+        AllocVar(span);
+        span->chrom = cloneString(blockChain->qName);
+        span->start = qStart;
+        span->end = qEnd;
+        span->strand = strand;
+        slAddHead(&spanList, span);
+        }
+    lastTEnd = bEnd;
+    filled = bEnd;
+    if (filled >= end)
+        break;
+    }
+slReverse(&spanList);
+slFreeList(&blockList);
+chainFreeList(&chainList);
+return spanList;
 }
 
 /* ---- Drawing in a space ---- */

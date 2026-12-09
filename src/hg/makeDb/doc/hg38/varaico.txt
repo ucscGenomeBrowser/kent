@@ -38,7 +38,7 @@ echo "$DATE" > /hive/users/jbirgmei/TRACK_VERSIONS/$DATE/READY
 
 # If the OTTO job refuses an intended big change (item count off by more than
 # 20%), install by hand with the same steps:
-CUR=20261019   # date of the installed build (see currentRelease.txt in the OTTO dir)
+CUR=20261127   # date of the installed build (see currentRelease.txt in the OTTO dir)
 NEW=$DATE
 for db in hg19 hg38 hs1; do
     bed=/hive/data/genomes/$db/bed/varaico
@@ -70,8 +70,14 @@ echo "$NEW" > /hive/data/outside/otto/varaico/currentRelease.txt
 #           only as raw genomic coordinates, dataVersion read from
 #           varaicoVersion.txt. Installed by hand on hgwdev, then replaced by
 #           20261019 before it went to the RR. Redmine #38543.
-# 20261019  release 4 (version shown: "release 4 (20261019)"), the first build
-#           installed by the OTTO job. Redmine #38543, #38546.
+# 20261019  second release 4 build (version shown: "release 4 (20261019)"), the
+#           first build installed by the OTTO job; replaced on hgwdev by
+#           20261127 before it went to the RR. Redmine #38543, #38546.
+# 20261127  first date-only build (version shown: "20261127") and the release 4
+#           build pushed to the RR (including first public hs1). Adds
+#           position-first genomic coordinate grounding and non-human coordinate
+#           filtering. Installed directly on hgwdev without archiving 20261019
+#           (since 20261019 was never public). Redmine #38543, #38546.
 # From here on, builds are named by date only and installed by the OTTO job.
 # Until 2026-11 the staging and archive dirs were named v<N>_<date>
 # (v1, v2, v5, v6, v7); they were renamed to the date alone.

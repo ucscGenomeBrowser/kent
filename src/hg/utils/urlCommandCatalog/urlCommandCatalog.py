@@ -504,6 +504,12 @@ HGTRACKS_TRACKSET = {
           note="Reset to this assembly's default track set."),
         c("hgt.hideAll", "action", "hg/hgTracks/hgTracks.c",
           public=True, verified=True, note="Hide every track."),
+        c("hgt.hideHub", "action", "hg/hgTracks/hgTracks.c", value="hub_<id>",
+          verified=True,
+          note="Hide every track of one connected track hub (the groups named "
+               "hub_<id> and hub_<id>_*).  The link at the end of the image "
+               "height limit and fetch timeout warnings, when "
+               "browser.heightCapBeforeFetch is on.  In excludeVars.  refs #38918"),
         c("hgt.defaultImgOrder", "action", "hg/hgTracks/hgTracks.c",
           verified=True, leaks=True, note="Restore the default vertical track order."),
         c("hgt.visAllFromCt", "action", "hg/hgTracks/hgTracks.c",
@@ -1095,11 +1101,19 @@ OTHER_CGIS = {
                    "so QA could compare. Retirement candidate."),
             c("hgSeq.maskRepeats", "action", "hg/hgc/hgc.c", verified=False, leaks=True,
               note="Mask repeats in retrieved sequence."),
-            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on|off",
+            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on",
               persists=True, verified=True,
-              note="Get DNA shows the reverse complement. hgTracks.js View DNA "
-                   "sets it in a multi-region space, from the strand the region "
-                   "is drawn on."),
+              note="Get DNA shows the reverse complement. A checkbox: any value, "
+                   "\"off\" included, reads as on, and boolshad.hgSeq.revComp "
+                   "without it reads as off. With mrSpaceDna it turns each "
+                   "region's record over instead."),
+            c("mrSpaceDna", "action", "hg/hgc/hgc.c",
+              value="<chain name>:<seq>:<start>-<end>", verified=True,
+              note="Sent by hgTracks.js View DNA in a multi-region space: the "
+                   "space's chain and the window on its synthetic sequence, "
+                   "start 0-based. Get DNA then gives one record per region on "
+                   "screen, in the strand it is drawn in, rather than the span "
+                   "from the first region to the last. In hgc's excludeVars."),
         ],
     },
     "hgTrackUi": {

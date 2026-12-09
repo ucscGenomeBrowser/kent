@@ -79,7 +79,7 @@ static struct mafItem *baseByBaseItems(struct track *tg, int scoreHeight)
 struct mafItem *miList = NULL, *mi;
 struct mafAli *maf;
 char *myOrg = hOrganism(database);
-char buf[64];
+char buf[1024];
 char *otherOrganism;
 
 /* Make up item that will show inserts in this organism. */
@@ -107,7 +107,8 @@ slAddHead(&miList, mi);
 	struct mafComp *mc;
 	for (mc = maf->components; mc != NULL; mc = mc->next)
 	    {
-	    mafSrcDb(mc->src, buf, sizeof(buf));
+            safencpy(buf, sizeof(buf), mc->src, strlen(mc->src));
+            mafSplitSrcGetChrom(buf, NULL);
 	    if (hashLookup(hash, buf) == NULL)
 	        {
 		AllocVar(mi);
@@ -140,7 +141,7 @@ static struct mafItem *pairwiseItems(struct track *tg, int scoreHeight)
 {
 struct mafItem *miList = NULL, *mi;
 struct mafAli *maf;
-char buf[64];
+char buf[1024];
 char *otherOrganism;
 
 /* Make up item for wiggle */
@@ -169,7 +170,8 @@ if (trackDbSetting(tg->tdb, "pairwise") != NULL)
                 isMyOrg = FALSE;
                 continue;
                 }
-	    mafSrcDb(mc->src, buf, sizeof(buf));
+            safencpy(buf, sizeof(buf), mc->src, strlen(mc->src));
+            mafSplitSrcGetChrom(buf, NULL);
 	    if (hashLookup(hash, buf) == NULL)
 	        {
 		AllocVar(mi);
@@ -839,7 +841,7 @@ for (maf = mafList; maf != NULL; maf = maf->next)
     if (sub != NULL)
         {
 	struct mafComp *mc, *mcMaster;
-	char db[64];
+	char db[1024];
 	int subStart,subEnd;
 	int lineOffset, subSize;
 
@@ -853,7 +855,8 @@ for (maf = mafList; maf != NULL; maf = maf->next)
 	lineOffset = subStart - seqStart;
 	for (mc = sub->components; mc != NULL; mc = mc->next)
 	    {
-            mafSrcDb(mc->src, db, sizeof(db));
+            safencpy(db, sizeof(db), mc->src, strlen(mc->src));
+            mafSplitSrcGetChrom(db, NULL);
 	    if (mc == mcMaster)
 		{
 		processInserts(mc->text, sub->textSize, 

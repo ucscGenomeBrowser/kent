@@ -6345,7 +6345,7 @@ var rightClick = {
                         // #dnaLink in the View menu is kept current by genomePos.set()
                         // when the view is scrolled without a page reload
                         var dnaHref = $('#dnaLink').attr('href');
-                        if (dnaHref)
+                        if (dnaHref && !hgTracks.inMultiRegionSpace)
                             window.location.href = dnaHref;
                         else
                             gotoGetDnaPage();
@@ -7743,9 +7743,8 @@ function addKeyboardHelpEntries() {
     $('#cartResetMenuLink').after(html);
 }
 
-// A function for the keyboard shortcut:
-// View DNA
-function gotoGetDnaPage() {
+// The hgc Get DNA URL for the view, or null if the position cannot be read.
+function getDnaPageUrl() {
     // hgc's l= is 0-based.  hgTracks.winStart already is; the position box and
     // nonVirtPosition are 1-based, as a user reads them, so take one off those.
     var position = hgTracks.chromName+":"+hgTracks.winStart+"-"+hgTracks.winEnd;
@@ -7762,12 +7761,28 @@ function gotoGetDnaPage() {
     var pos = parsePosition(position);
     if (pos) {
         var start = oneBased ? pos.start - 1 : pos.start;
-        var url = "hgc?hgsid="+getHgsid()+"&g=getDna&i=mixed&c="+pos.chrom+"&l="+start+"&r="+pos.end+"&db="+getDb();
-        // A reversed region of a space is drawn reverse-complemented; show that strand.
-        if (hgTracks.inMultiRegionSpace && hgTracks.nonVirtPosition)
-            url += "&hgSeq.revComp=" + (hgTracks.nonVirtReversed ? "on" : "off");
-        window.location.href = url;
+        // The same shape as the View menu link, &o= included, so genomePos.set() can
+        // still rewrite the link after this has replaced it.
+        var url = "hgc?hgsid="+getHgsid()+"&o="+start+"&g=getDna&i=mixed&c="+pos.chrom+
+                  "&l="+start+"&r="+pos.end+"&db="+getDb();
+        // In a space, hgc reads the regions on screen out of the space's chain and gives
+        // each in the strand it is drawn in, rather than the whole source span from the
+        // first region to the last.  refs #37788
+        if (hgTracks.inMultiRegionSpace && hgTracks.multiRegionSpaceChain)
+            url += "&mrSpaceDna=" + encodeURIComponent(hgTracks.multiRegionSpaceChain + ":" +
+                   hgTracks.multiRegionSpaceSeq + ":" + hgTracks.winStart + "-" +
+                   hgTracks.winEnd);
+        return url;
     }
+    return null;
+}
+
+// A function for the keyboard shortcut:
+// View DNA
+function gotoGetDnaPage() {
+    var url = getDnaPageUrl();
+    if (url)
+        window.location.href = url;
     return false;
 }
 
@@ -10805,6 +10820,18 @@ $(document).ready(function()
                 return postTheForm($(thisForm).attr('name'),this.href);
             }
             return true;
+        });
+    }
+    if ($('#dnaLink').length === 1) {
+        // In a space the menu link names the synthetic sequence and no strand.  Point it at
+        // the source position and the strand the image is drawn in, just before it can be
+        // followed, so a middle-click or "open in new tab" gets the same page.  refs #37788
+        $('#dnaLink').on("mouseenter focus mousedown", function() {
+            if (hgTracks.inMultiRegionSpace) {
+                var url = getDnaPageUrl();
+                if (url)
+                    $(this).attr('href', url);
+            }
         });
     }
 

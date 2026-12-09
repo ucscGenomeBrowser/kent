@@ -111,6 +111,9 @@ struct track
 
     void *items;               /* Some type of slList of items. */
     struct decoratorGroup *decoratorGroup;   /* Some type of slList of decoration sets for items. */
+    struct hash *liftedItemKeys;  /* A quickLifted track with decorators:  how a decoration
+                                   * file names an item, "chrom:start-end:name" in the other
+                                   * assembly, to a struct liftedItemKey for each copy drawn. */
 
     char *(*itemName)(struct track *tg, void *item);
     /* Return name of one of an item to display on left side. */
@@ -305,6 +308,7 @@ struct track
     boolean syncChildVisToSelf;	/* If TRUE sync visibility to of children to self. */
     char *networkErrMsg;        /* Network layer error message */
     boolean parallelLoading;    /* If loading in parallel, usually network resources. */
+    boolean pastHeightCap;      /* Left unloaded: sure to fall past the image height limit. */
     struct bbiSummaryElement *summary;  /* for bigBed */
     struct bbiSummaryElement *sumAll;   /* for bigBed */
     boolean drawLabelInBox;     /* draw labels into the features instead of next to them */
@@ -1233,6 +1237,10 @@ void coverageMethods(struct track *tg);
 void cytoBandIdeoMethods(struct track *tg);
 /* Draw ideogram of chromosome. */
 
+char *cytoBandIdeoSpaceChrom();
+/* In a multi-region space, the source chromosome the ideogram shows, or NULL if there is
+ * none.  NULL outside a space.  refs #37788 */
+
 void cytoBandMethods(struct track *tg);
 /* Make track for simple repeats. */
 
@@ -1830,6 +1838,18 @@ TrackHandler lookupTrackHandlerClosestToHome(struct trackDb *tdb);
 
 boolean liftedInSpace(struct track *tg);
 /* Is this track lifted into a multi-region space? */
+
+int tdbHasDecorators(struct track *track);
+/* Does the track's trackDb have any decorator settings? */
+
+struct liftedItemKey
+/* One drawn copy of a quickLifted item, as a decoration has to name it. */
+    {
+    struct liftedItemKey *next;
+    char *key;          /* "chrom:start-end:name" in the coordinates it is drawn in */
+    char *chrom;        /* The sequence it is drawn on. */
+    int start, end;     /* Its drawn extent. */
+    };
 
 boolean applyTrackHandler(struct track *track, TrackHandler handler);
 /* Run the name handler on track and remember it, so that a multi-region space can run

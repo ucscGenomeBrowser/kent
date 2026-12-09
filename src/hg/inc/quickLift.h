@@ -299,6 +299,13 @@ struct bed *quickLiftSqlLoadBeds(struct trackDb *tdb, char *trackTable, char *li
  * and return the lifted beds that overlap chrom:start-end.  Handles custom track table
  * resolution internally.  Caller provides liftDb from trackDbSetting(tdb, "quickLiftDb"). */
 
+struct bed *quickLiftSqlLoadBedsInSpace(struct trackDb *tdb, char *trackTable, char *liftDb,
+    char *chrom, int start, int end, char *extraWhere, ItemLoader2 loader, int numFields);
+/* Like quickLiftSqlLoadBeds, for a multi-region space.  An item is lifted the way
+ * quickLiftIntervalsToBedKeepIntron() lifts a bigBed item:  one that runs out of a region
+ * is clipped to the region, and one whose only part in view is between its blocks is kept
+ * with no blocks.  A bed with fewer than 12 fields comes back with one block.  refs #37788 */
+
 struct slList *quickLiftSqlLoadItems(struct trackDb *tdb, char *trackTable,
     char *chrom, int start, int end, char *extraWhere,
     struct slList *(*loader)(char **row),

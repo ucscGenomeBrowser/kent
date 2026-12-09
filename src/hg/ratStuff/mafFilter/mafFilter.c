@@ -122,7 +122,7 @@ static int prevRefStart = 0, prevRefEnd = 0;
 int refStart = maf->components->start;
 int refEnd = refStart + maf->components->size;
 
-if (needComp && (mafMayFindCompSpecies(maf, needComp, '.') == NULL))
+if (needComp && (mafMayFindCompSpecies(maf, needComp, "|.") == NULL))
     {
     verbose(3, "%s:%d needComp\n", 
             maf->components->src, maf->components->start);
@@ -138,7 +138,7 @@ if (componentFile != NULL && (mafMayFindComponentInHash(maf, componentHash) == N
     return FALSE;
     }
 
-if (speciesFile != NULL && (mafMayFindSpeciesInHash(maf, speciesHash, '.') == NULL))
+if (speciesFile != NULL && (mafMayFindSpeciesInHash(maf, speciesHash, "|.") == NULL))
     {
     verbose(3, "%s:%d speciesFilter\n", 
                 maf->components->src, maf->components->start);

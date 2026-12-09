@@ -11,5 +11,5 @@ input/bad.chain line 42 chain 11: last block line has more than one number
 input/bad.chain line 48 chain 12: block line after the last block (the one with one number)
 input/bad.chain line 51 chain 13: chain has no block lines
 input/bad.chain line 10 chain 2: duplicate chain ID, first used on line 6
-input/bad.chain line 6 chain 2: starts where chain 1 (line 2) ends, at target chrA:100 and query chrB:100 (+ strand); they should be one chain
-input/bad.chain line 56 chain 21: starts where chain 20 (line 53) ends, at target chrC:50 and query chrD:50 (- strand); they should be one chain
+input/bad.chain line 6 chain 2: starts where chain 1 (line 2) ends, at target chrA:100 and query chrB:100 (+ strand); they could be one chain
+input/bad.chain line 56 chain 21: starts where chain 20 (line 53) ends, at target chrC:50 and query chrD:50 (- strand); they could be one chain
