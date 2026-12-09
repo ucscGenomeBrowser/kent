@@ -365,23 +365,30 @@ $(function() {
             return;
         }
 
+        // The heading and the checkboxes go in separate elements so that the
+        // checkboxes can wrap as a block of their own: a second row lines up
+        // under the first checkbox rather than under the heading.  The layout
+        // itself is in facetedComposite.css.
         const selector = document.getElementById("dataTypeSelector");
-        selector.appendChild(Object.assign(document.createElement("label"), {
-            innerHTML: "<b>Data types shown in the browser:</b>",
+        const heading = document.createElement("div");
+        heading.className = "dtHeading";
+        heading.appendChild(Object.assign(document.createElement("b"), {
+            textContent: "Data types shown in the browser:",
         }));
-
-        selector.appendChild(createInfoIcon(
+        heading.appendChild(createInfoIcon(
             "Each sample has several data type tracks in the Genome Browser. " +
             "Check the boxes of the types of tracks you wish to show when a " +
             "sample row is selected below."));
+        selector.appendChild(heading);
+
+        const options = document.createElement("div");
+        options.className = "dtOptions";
+        selector.appendChild(options);
 
         // Built as nodes rather than from a template string.  Both the name and
         // the title come from the trackDb 'dataTypes' setting, which on a hub is
         // whatever the hub author wrote, so they go in as a property value and a
         // text node instead of being interpolated into HTML.
-        // The leading space is what the old template literal's newline and
-        // indentation collapsed to, and is what separates one checkbox from the
-        // one before it.
         Object.keys(embeddedData.dataTypes).forEach(name => {
             const label = document.createElement("label");
             const dataType = embeddedData.dataTypes[name];
@@ -389,10 +396,9 @@ $(function() {
             cb.type = "checkbox";
             cb.className = "cbgroup";
             cb.value = name;
-            label.appendChild(document.createTextNode(" "));
             label.appendChild(cb);
             label.appendChild(document.createTextNode(dataType.title));
-            selector.appendChild(label);
+            options.appendChild(label);
         });
         const selectedDataTypes = new Set(  // get dataTypes selected initially
             Object.entries(embeddedData.dataTypes).filter(([_, val]) => val.active === 1)
