@@ -25,7 +25,10 @@ BA1 and BS1 items get a caution note when most carriers have allele balance belo
 
 gnomAD quality filters: a joint FILTER of PASS uses the joint (exomes + genomes) values,
 EXOMES_FILTERED uses the genomes values only, GENOMES_FILTERED the exomes values only, and
-BOTH_FILTERED sites are skipped. The exomes and genomes VCFs are read only for the VEP
+BOTH_FILTERED sites are skipped. When the failed dataset's only filter is AC0 (none of its
+carriers passed), its allele number still counts, so the joint values are used. A variant
+whose carriers are all in calls that failed gnomAD's filters is left out and listed in
+TP53AF_failedOnly_{db}.tsv. The exomes and genomes VCFs are read only for the VEP
 annotation: HGVS names on the MANE transcript ENST00000269305 (= NM_000546.6).
 
 Outputs per assembly (hg19 is lifted from the hg38 results):
@@ -33,6 +36,9 @@ Outputs per assembly (hg19 is lifted from the hg38 results):
     TP53AF_present_{db}.txt         every variant with a PASS record in either gnomAD dataset
                                     (chrom-pos-ref-alt), read by tp53ProvisionalClass.py
     TP53AF_presentValues_{db}.tsv   the same variants with frequencies, code and notes
+    TP53AF_failedOnly_{db}.tsv      variants seen only in calls that failed gnomAD's filters,
+                                    with allele count and number and the filters; read by
+                                    tp53ProvisionalClass.py for its mouseover
 """
 
 import argparse
@@ -275,12 +281,25 @@ def dataset_values(info, ds):
             'groups': groups, 'hist': hist}
 
 
+def failed_filters_text(info, filt):
+    """'exomes AS_VQSR; genomes AS_VQSR': the filters of the dataset(s) that failed."""
+    parts = []
+    for ds, flags in (('exomes', ('EXOMES_FILTERED', 'BOTH_FILTERED')),
+                      ('genomes', ('GENOMES_FILTERED', 'BOTH_FILTERED'))):
+        if filt in flags and info.get(ds + '_filters'):
+            parts.append("{} {}".format(ds, info[ds + '_filters'].replace(',', ', ')))
+    return "; ".join(parts)
+
+
 def read_joint(region):
-    """Read the joint VCF slice. Returns (variants, stats): one dict per variant with a
-    PASS record in at least one dataset, with the counts of the dataset(s) used."""
+    """Read the joint VCF slice. Returns (variants, stats, failed_only): one dict per
+    variant with a PASS record in at least one dataset, with the counts of the dataset(s)
+    used, and one dict per variant whose carriers are all in calls that failed gnomAD's
+    filters (joint allele count and number, and the filters)."""
     out = subprocess.run([TABIX, JOINT_VCF, region], capture_output=True, text=True,
                          check=True).stdout
     variants = []
+    failed_only = []
     stats = collections.Counter()
     for line in out.splitlines():
         f = line.split('\t')
@@ -290,22 +309,36 @@ def read_joint(region):
         if ',' in f[4]:
             stats['skipped: multi-allelic'] += 1
             continue
-        if filt == 'BOTH_FILTERED':
-            stats['skipped: failed gnomAD filters in both datasets'] += 1
-            continue
-        ds = DATASET_BY_FILTER[filt]
         info = parse_info(f[7])
-        vals = dataset_values(info, ds)
-        if vals['ac'] == 0:
-            # the passing dataset does not have the variant (the other one failed)
-            stats['skipped: no carriers in a passing dataset'] += 1
-            continue
         pos = int(f[1])
-        vals.update(chrom=f[0], start=pos - 1, end=pos - 1 + len(f[3]), ref=f[3], alt=f[4],
-                    gid=gnomad_id(f[0], pos, f[3], f[4]), dataset=dataset_label(info, filt))
+        where = dict(chrom=f[0], start=pos - 1, end=pos - 1 + len(f[3]), ref=f[3], alt=f[4],
+                     gid=gnomad_id(f[0], pos, f[3], f[4]))
+        ds = DATASET_BY_FILTER.get(filt)
+        label = None
+        if filt in ('EXOMES_FILTERED', 'GENOMES_FILTERED'):
+            failed = 'exomes' if filt == 'EXOMES_FILTERED' else 'genomes'
+            if info.get(failed + '_filters') == 'AC0':
+                # None of the failed dataset's carriers passed, but its allele number counts
+                ds = 'joint'
+                label = "exomes + genomes (no carriers in the {})".format(failed)
+                stats['failed only AC0 in one dataset: joint values used'] += 1
+        vals = dataset_values(info, ds) if ds else None
+        if vals is None or vals['ac'] == 0:
+            if filt == 'BOTH_FILTERED':
+                stats['skipped: failed gnomAD filters in both datasets'] += 1
+            else:
+                # the passing dataset does not have the variant (the other one failed)
+                stats['skipped: no carriers in a passing dataset'] += 1
+            ac = to_int(info.get('AC_joint'))
+            if ac:
+                failed_only.append(dict(where, ac=ac, an=to_int(info.get('AN_joint')),
+                                        filters=failed_filters_text(info, filt)))
+            continue
+        vals.update(where, dataset=label or dataset_label(info, filt))
         variants.append(vals)
     stats['variants with a PASS record'] = len(variants)
-    return variants, stats
+    stats['variants seen only in calls that failed gnomAD filters'] = len(failed_only)
+    return variants, stats, failed_only
 
 
 def best_faf(groups, guarded=True):
@@ -541,7 +574,7 @@ def build(db, outdir, tmp_dir):
     # gnomAD is on hg38; the hg19 build lifts the hg38 results
     tx = lib.get_transcript_info('hg38')
     region = "{}:{}-{}".format(tx['chrom'], tx['txStart'] + 1, tx['txEnd'])
-    variants, stats = read_joint(region)
+    variants, stats, failed_only = read_joint(region)
     for k in sorted(stats):
         print("  joint VCF {}: {}".format(k, stats[k]))
     hgvs, pass_ids, checks = read_vep_hgvs(region)
@@ -610,6 +643,23 @@ def build(db, outdir, tmp_dir):
         for v, key in zip(placed, keys):
             f.write(values_row(v, hgvs, key) + "\n")
     print("  wrote {}".format(path))
+
+    if db == 'hg38':
+        fcoords = {v['gid']: (v['chrom'], v['start'], v['end']) for v in failed_only}
+    else:
+        fcoords = lift_to_hg19(failed_only, tmp_dir)
+    fbad = ref_mismatches(failed_only, fcoords, db) if fcoords else set()
+    fplaced = sorted((v for v in failed_only if v['gid'] in fcoords and v['gid'] not in fbad),
+                     key=lambda x: fcoords[x['gid']][1])
+    path = os.path.join(outdir, "TP53AF_failedOnly_{}.tsv".format(db))
+    with open(path, 'w') as f:
+        f.write("#key\tac\tan\tfilters\n")
+        for v in fplaced:
+            c, s, _e = fcoords[v['gid']]
+            f.write("{}\t{}\t{}\t{}\n".format(gnomad_id(c, s + 1, v['ref'], v['alt']), v['ac'],
+                                              v['an'], v['filters']))
+    print("  wrote variants seen only in failed gnomAD calls: {} -> {}".format(
+        len(fplaced), path))
 
 
 def main():
