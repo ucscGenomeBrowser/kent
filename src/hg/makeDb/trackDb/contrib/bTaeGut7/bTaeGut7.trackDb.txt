@@ -45,7 +45,6 @@ longLabel Long-read sequencing coverage
 priority 102
 group map
 html readCoverage.html
-visibility hide
 
     track covHifi
     parent readCoverage
