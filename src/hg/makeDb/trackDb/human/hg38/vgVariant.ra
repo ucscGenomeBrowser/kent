@@ -1,0 +1,31 @@
+track vgVariant
+shortLabel Virtual Geneticist
+longLabel BT Genomics Virtual Geneticist: Variants with publication counts by type of evidence
+parent varsInPubs pack
+visibility dense
+type bigBed 9 + 17
+bigDataUrl /gbdb/hg38/vgVariant/vgVariant.bb
+itemRgb on
+scoreLabel Total publications
+filterByRange.score on
+filter.score 1:1000
+filterLimits.score 1:1000
+filterLabel.score Total publications
+exonNumbers off
+maxWindowCoverage 40000
+maxItems 1000000
+bedNameLabel Nucleotide Change
+mouseOverField _mouseOver
+skipEmptyFields on
+url https://vg-variant.btgenomics.com/variants/get-variant-detail?genome_build=hg38&variant=$<mutation>&geneName=$<gene>
+urlLabel Open in Virtual Geneticist
+skipFields strand,thickStart,thickEnd,itemRgb
+filterByRange.pubPathogenic on
+filter.pubPathogenic 0:1000
+filterLimits.pubPathogenic 0:1000
+filterLabel.pubPathogenic Publications supporting pathogenic
+filterByRange.pubBenign on
+filter.pubBenign 0:1000
+filterLimits.pubBenign 0:1000
+filterLabel.pubBenign Publications supporting benign
+dataVersion /gbdb/hg38/vgVariant/vgVariantVersion.txt

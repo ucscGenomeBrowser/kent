@@ -701,6 +701,12 @@ if (ctTdb != NULL)
     {
     jsonWriteString(jw, "trackName", ctTdb->shortLabel);
     jsonWriteString(jw, "trackDescription", ctTdb->longLabel);
+    /* hgBlat.js puts it into the address bar (blatCtPsl=), so a reload or a bookmark of this page
+     * still finds the track after a rename, which changes the track id in blatCt=. */
+    char *pslId = blatCtPslId(ctTdb);
+    if (pslId != NULL)
+        jsonWriteString(jw, "ctPslId", pslId);
+    freeMem(pslId);
     }
 else if (autoBigPsl)
     {
@@ -3222,19 +3228,26 @@ if (bbFile != NULL)
 showBigPslResults(database, organism, bbFile, ctTdb);
 }
 
-static void doCtReopen(char *database, char *organism, char *ctName)
-/* Rebuild the Table view from one BLAT results custom track of this cart, named by blatCt=:
- * the "Back to BLAT results" link on that track's hgc item page.  Only a custom track tagged
- * blatResult=on whose bigDataUrl is a server file (trash or session data) is used, since the
- * name comes from the URL. */
+static void doCtReopen(char *database, char *organism, char *ctName, char *pslId)
+/* Rebuild the Table view from one BLAT results custom track of this cart: the "Back to BLAT
+ * results" links on that track's hgc item page and in hgTracks' right-click menu.  The track is
+ * found by pslId (blatCtPsl=, see blatCtPslId) if it is non-NULL, else by its track id ctName
+ * (blatCt=).  A track's id is made from its name, so a rename changes it, but not pslId; the id is
+ * still used by links made before blatCtPsl= existed and for tracks without a blatPsl setting.
+ * Only a custom track tagged blatResult=on whose bigDataUrl is a server file (trash or session
+ * data) is used, since the name comes from the URL. */
 {
 char *bbFile = NULL;
 struct trackDb *ctTdb = NULL;
-struct customTrack *ct, *ctList = customTracksParseCart(database, cart, NULL, NULL);
-for (ct = ctList; ct != NULL; ct = ct->next)
+struct customTrack *ct = NULL, *ctList = customTracksParseCart(database, cart, NULL, NULL);
+if (pslId != NULL)
+    ct = blatFindCtByPslId(ctList, pslId);
+else
+    for (ct = ctList; ct != NULL; ct = ct->next)
+        if (ct->tdb != NULL && sameOk(ct->tdb->track, ctName))
+            break;
+if (ct != NULL && ct->tdb != NULL)
     {
-    if (ct->tdb == NULL || differentString(ct->tdb->track, ctName))
-        continue;
     char *bigDataUrl = trackDbSetting(ct->tdb, "bigDataUrl");
     if (blatIsResultTrack(ct->tdb) && bigDataUrl != NULL
     &&  isTrashOrSessionDataPath(bigDataUrl))
@@ -3245,7 +3258,6 @@ for (ct = ctList; ct != NULL; ct = ct->next)
          * the search put in the track line. */
         blatBigPslMin = atoi(cartOrTdbString(cart, ct->tdb, "filter.match", "0"));
         }
-    break;
     }
 /* The page's "Share a link" saves blatLastBigBed, so it must name the results shown here, not
  * those of the newest search. */
@@ -3535,9 +3547,9 @@ if (cgiVarExists("s"))
     return;
     }
 /* "Back to BLAT results" from the item page of a BLAT results custom track. */
-if (cgiOptionalString("blatCt") != NULL)
+if (cgiOptionalString("blatCt") != NULL || cgiOptionalString("blatCtPsl") != NULL)
     {
-    doCtReopen(db, organism, cgiString("blatCt"));
+    doCtReopen(db, organism, cgiOptionalString("blatCt"), cgiOptionalString("blatCtPsl"));
     return;
     }
 /* Stable shareable-link reopen (blatPslId/blatFaId): rebuild the Table straight from the trash
@@ -3826,7 +3838,7 @@ else
 
 /* Null terminated list of CGI Variables we don't want to save
  * permanently. */
-char *excludeVars[] = {"Submit", "submit", "Clear", "Lucky", "type", "userSeq", "seqFile", "showPage", "changeInfo", "blatReopen", "blatCt", "blatDeleteCt", "blatRenameCt", "blatCtLabel", "blatCtDescription", "blatCtDb", "blatMin", "u", "s", NULL};
+char *excludeVars[] = {"Submit", "submit", "Clear", "Lucky", "type", "userSeq", "seqFile", "showPage", "changeInfo", "blatReopen", "blatCt", "blatCtPsl", "blatDeleteCt", "blatRenameCt", "blatCtLabel", "blatCtDescription", "blatCtDb", "blatMin", "u", "s", NULL};
 
 int main(int argc, char *argv[])
 /* Process command line. */

@@ -31,7 +31,7 @@ ARK = "https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7"
 ARKDIR = ("https://genomeark.s3.amazonaws.com/index.html?prefix=species/Taeniopygia_guttata/"
           "bTaeGut7/manuscript/annotations/")
 GITHUB = "https://github.com/gf777/T2T-zebra-finch"
-MAKEDOC = "src/hg/makeDb/doc/contrib/bTaeGut7.txt of the UCSC kent source tree"
+MAKEDOC = "src/hg/makeDb/doc/contrib/bTaeGut7/bTaeGut7.txt of the UCSC kent source tree"
 
 def ref(pmid):
     " the getTrackReferences block for one PMID "
@@ -77,7 +77,7 @@ mobile sequences that copy themselves around the genome, while tandem repeats an
 are short motifs repeated head to tail, sometimes over megabases. These are the sequences
 that short-read assemblies collapse, and resolving them is much of what a complete assembly
 adds.
-</p>""", ["Transposable Elements", "Tandem Repeats", "Satellite Repeats"]),
+</p>""", ["Transposable Elements", "Satellite Repeats"]),
 
  ("centroTelo", "Centromeres and Telomeres", """
 <p>

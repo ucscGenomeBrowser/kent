@@ -10,6 +10,7 @@
 #include "cheapcgi.h"
 #include "cart.h"
 #include "cartTrackDb.h"
+#include "decoratorUi.h"
 #include "textOut.h"
 #include "jksql.h"
 #include "hdb.h"
@@ -328,6 +329,9 @@ static struct trackDb *tdbForTableChoice(struct trackDb *track, char *table,
  * last call. */
 {
 struct trackDb *tdb = NULL;
+char *decoratedTable = decoratorTableParent(table);
+boolean isDecoratorTable = (decoratedTable != NULL && hashLookup(fullTableToTdbHash, table));
+freeMem(decoratedTable);
 if (curTrack != NULL && isHubTrack(curTrack->track))
     {
     if (sameString(curTrack->track, table))
@@ -352,9 +356,12 @@ else if (track != NULL)
         if (tdb != NULL && differentString(tdb->table, table))
             tdb = NULL;
         }
-    if (tdb == NULL)
+    if (tdb == NULL && !isDecoratorTable)
         tdb = findTdbForTable(database,track,table, ctLookupName);
     }
+// the decorations of a decorated track are not in trackDb, hgTables made a trackDb for them
+if (tdb == NULL && isDecoratorTable)
+    tdb = hashFindVal(fullTableToTdbHash, table);
 return tdb;
 }
 

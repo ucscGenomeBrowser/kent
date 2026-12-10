@@ -24324,10 +24324,15 @@ void bigPslHandlingCtAndGeneric(struct sqlConnection *conn, struct trackDb *tdb,
 {
 if (blatIsResultTrack(tdb))
     {
+    /* blatCtPsl: a rename of the track changes its id (blatCt), but not this, so the link still
+     * works when the track is renamed while this page is open (hgBlat doCtReopen). */
     char *encTrack = cgiEncode(tdb->track);
-    printf("<p><a href='hgBlat?blatNewPage=1&db=%s&blatCt=%s&%s'>&lsaquo; Back to BLAT results</a></p>\n",
-           database, encTrack, cartSidUrlString(cart));
+    char *pslId = blatCtPslId(tdb);
+    printf("<p><a href='hgBlat?blatNewPage=1&db=%s&blatCt=%s%s%s&%s'>&lsaquo; Back to BLAT results</a></p>\n",
+           database, encTrack, pslId != NULL ? "&blatCtPsl=" : "", pslId != NULL ? pslId : "",
+           cartSidUrlString(cart));
     freeMem(encTrack);
+    freeMem(pslId);
     }
 
 if (startsWith("ct_blat", tdb->track) && !sameString(item,"PrintAllSequences"))

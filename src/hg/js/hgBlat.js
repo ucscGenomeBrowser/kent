@@ -743,6 +743,16 @@ function blatBuild() {
     // "Share a link" all use the trash-backed reopen link instead of the transient POST/search URL.
     if (cfg.shareUrl) {
         try { history.replaceState(null, '', cfg.shareUrl); } catch (e) { /* older browsers: ignore */ }
+    } else if (cfg.ctPslId) {
+        // Reopened from the results track (blatCt=): add the track's search id, which a rename
+        // keeps, so a reload or bookmark still finds the track after its id changed.
+        try {
+            var ctUrl = new URL(window.location.href);
+            if (ctUrl.searchParams.get('blatCtPsl') !== cfg.ctPslId) {
+                ctUrl.searchParams.set('blatCtPsl', cfg.ctPslId);
+                history.replaceState(null, '', ctUrl.toString());
+            }
+        } catch (e) { /* older browsers: ignore */ }
     }
 
     var back = cfg.backUrl ?

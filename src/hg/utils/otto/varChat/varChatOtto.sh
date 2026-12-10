@@ -52,7 +52,10 @@ mv varChat.hg19.latest.bb varChat.hg19.bb
 # showing a blank version until the next upstream release, which can be many months away.
 # refs #38300
 if wget -q https://ucsc-engenome-varchat.s3.eu-west-1.amazonaws.com/latest/version.txt -O version.new.txt && [ -s version.new.txt ]; then
-    mv version.new.txt version.txt
+    # the upstream string is "VarChat release v1.1 - 2025-11-07", shorten it to "v1.1 2025-11-07"
+    sed -E 's/^VarChat release //; s/ - / /' version.new.txt > version.short.txt
+    rm version.new.txt
+    mv version.short.txt version.txt
 else
     rm -f version.new.txt
     echo "Warning: could not fetch the VarChat version file, keeping $(cat version.txt 2>/dev/null)"

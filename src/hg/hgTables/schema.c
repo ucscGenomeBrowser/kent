@@ -12,6 +12,7 @@
 #include "cheapcgi.h"
 #include "cart.h"
 #include "cartTrackDb.h"
+#include "decoratorUi.h"
 #include "jksql.h"
 #include "hdb.h"
 #include "web.h"
@@ -800,7 +801,12 @@ char parseBuf[256];
 dbOverrideFromTable(parseBuf, &db, &table);
 htmlOpen("Schema for %s", table);
 printBackToTrackUi();
-tdb = hTrackDbForTrack(database, table);
+char *decoratedTable = decoratorTableParent(table);
+if (decoratedTable != NULL)
+    tdb = hashFindVal(fullTableToTdbHash, table);  // not in trackDb, see decoratorTableTdb
+freeMem(decoratedTable);
+if (tdb == NULL)
+    tdb = hTrackDbForTrack(database, table);
 showSchema(db, tdb, table);
 htmlClose();
 }

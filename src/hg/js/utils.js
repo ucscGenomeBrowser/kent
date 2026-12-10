@@ -2252,9 +2252,12 @@ function nonAlphaNumericHexDecodeText(s, prefix, postfix)
 
 
 function jsDecode(s)
-// For JS string values decode "\xHH" 
+// Decode a string written by the C function javascriptEncode: "\xHH" for an ASCII
+// or invalid byte, "\uHHHH" for a UTF-8 character (a surrogate pair above U+FFFF).
+// One pass, so an escaped backslash followed by "u003C" is not decoded twice.
 {
-    return nonAlphaNumericHexDecodeText(s, "\\x", "");
+    return s.replace(/\\x([0-9A-Fa-f]{2})|\\u([0-9A-Fa-f]{4})/g,
+        function(m, x, u) { return String.fromCharCode(parseInt(x || u, 16)); });
 }
 
 

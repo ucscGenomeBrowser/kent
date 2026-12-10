@@ -4,6 +4,7 @@
 #include "cartTrackDb.h"
 #include "cheapcgi.h"
 #include "customTrack.h"
+#include "decoratorUi.h"
 #include "hash.h"
 #include "hCommon.h"
 #include "hdb.h"
@@ -397,6 +398,17 @@ if (currentHost == NULL)
 return currentHost;
 }
 
+static struct accessControl *findAccessControl(char *db, char *table)
+/* Return the accessControl of table, or NULL.  The decorations of a track (see
+ * decoratorTableName) have the access control of the track. */
+{
+struct hash *acHash = getCachedAcHash(db);
+char *parent = decoratorTableParent(table);
+struct accessControl *ac = hashFindVal(acHash, parent ? parent : table);
+freeMem(parent);
+return ac;
+}
+
 boolean cartTrackDbIsAccessDenied(char *db, char *table)
 /* Return TRUE if useAccessControl=TRUE was passed to cartTrackDbInit and
  * if access to table is denied (at least on this host) by 'tableBrowser off'
@@ -405,8 +417,7 @@ boolean cartTrackDbIsAccessDenied(char *db, char *table)
 if (!useAC)
     return FALSE;
 
-struct hash *acHash = getCachedAcHash(db);
-struct accessControl *ac = hashFindVal(acHash, table);
+struct accessControl *ac = findAccessControl(db, table);
 if (ac == NULL)
     return FALSE;
 if (ac->isFullDeny)
@@ -422,8 +433,7 @@ return (! slNameInList(ac->hostList, currentHost));
 boolean cartTrackDbIsNoGenome(char *db, char *table)
 /* Return TRUE if range queries, but not genome-queries, are permitted for this table. */
 {
-struct hash *acHash = getCachedAcHash(db);
-struct accessControl *ac = hashFindVal(acHash, table);
+struct accessControl *ac = findAccessControl(db, table);
 return (ac != NULL && ac->isNoGenome);
 }
 
@@ -474,6 +484,14 @@ if (trackDupe != NULL && trackDupe[0] != 0)
 	    name = slNameNew(subTdb->table);
 	    slAddHead(&subList, name);
 	    hashAdd(uniqHash, subTdb->table, NULL);
+            // the subtrack's decorations, right after it once subList is reversed
+            char *decoratorTable = decoratorTableName(subTdb);
+            if (decoratorTable != NULL && !hashLookup(uniqHash, decoratorTable))
+                {
+                slAddHead(&subList, slNameNew(decoratorTable));
+                hashAdd(uniqHash, decoratorTable, NULL);
+                }
+            freeMem(decoratorTable);
             }
         slReverse(&subList);
         pList = slCat(pList, subList);
@@ -515,6 +533,14 @@ if (track->subtracks == NULL)
     hashAdd(uniqHash, trackTable, NULL);
     }
 addTablesAccordingToTrackType(db, &nameList, uniqHash, track);
+// the decorations of a decorated track: hgTables makes a bigBed trackDb for them
+char *decoratorTable = (track->subtracks == NULL) ? decoratorTableName(track) : NULL;
+if (decoratorTable != NULL && !hashLookup(uniqHash, decoratorTable))
+    {
+    nameList = slCat(nameList, slNameNew(decoratorTable));
+    hashAdd(uniqHash, decoratorTable, NULL);
+    }
+freeMem(decoratorTable);
 if (useJoiner)
     {
     if (allJoiner == NULL)
