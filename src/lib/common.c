@@ -4151,7 +4151,7 @@ return TRUE;
 int utf8CharLen(unsigned char *s, int n, unsigned long *retCode)
 /* If s starts a well-formed UTF-8 character of two to four bytes, return its length and
  * put its code point in retCode.  Return 0 if it does not, and -1 if the n bytes end
- * inside one, as when a label is measured a few bytes at a time. */
+ * inside one, so a caller reading a buffer in pieces can wait for more bytes. */
 {
 unsigned char c = s[0];
 int len;
