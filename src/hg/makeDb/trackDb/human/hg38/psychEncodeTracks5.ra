@@ -13715,8 +13715,8 @@
 track psychEncodeBrainome
 parent psychEncode
 compositeTrack on
-shortLabel PEC3 Brain hmC Dev
-longLabel PsychENCODE Phase III: Cell Type-specific Brain Hydroxymethylation, Histone and RNA-seq in Development
+shortLabel Brain hmC Dev
+longLabel PsychENCODE: Cell Type-specific Brain Hydroxymethylation, Histone and RNA-seq in Development
 visibility hide
 priority 7
 autoScale on

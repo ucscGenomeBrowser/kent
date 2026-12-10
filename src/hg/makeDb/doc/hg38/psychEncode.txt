@@ -21,7 +21,7 @@ done
 # psychEncodeTracks.ra only includes psychEncodeTracks1.ra to psychEncodeTracks5.ra, as the git
 # pre-commit hook does not accept files over 2.2 MB (all stanzas are 9 MB).
 # The three hub superTracks (phase I, II, III) are replaced by the superTrack psychEncode
-# (trackDb/human/hg38/psychEncode.ra), the phase is now the start of the composite shortLabels.
+# (trackDb/human/hg38/psychEncode.ra). The phase is not shown in the labels, only on the description pages.
 # Track names get the composite name as a prefix and only [A-Za-z0-9_], subGroup tags that start
 # with a digit get an "n" prefix (required by hgTrackDb), the subGroups specimenID (ChIP, ATAC) and
 # ethnicity (ChIP) are removed, as hgTracks supports only 9 subGroups per composite (the hub has 11

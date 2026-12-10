@@ -6303,8 +6303,8 @@
 track psychEncodeSnRna
 parent psychEncode
 compositeTrack on
-shortLabel PEC2 snRNA-seq
-longLabel PsychENCODE Phase II: Signal from Pseudobulks of snRNA-seq Experiments
+shortLabel snRNA-seq
+longLabel PsychENCODE: Signal from Pseudobulks of snRNA-seq Experiments
 visibility hide
 priority 4
 autoScale on
@@ -7813,8 +7813,8 @@ filterComposite dimA
 track psychEncodeSnAtac
 parent psychEncode
 compositeTrack on
-shortLabel PEC2 snATAC-seq
-longLabel PsychENCODE Phase II: Signal and Peaks from Pseudobulks of snATAC-seq Experiments
+shortLabel snATAC-seq
+longLabel PsychENCODE: Signal and Peaks from Pseudobulks of snATAC-seq Experiments
 visibility hide
 priority 5
 autoScale on
@@ -8115,8 +8115,8 @@ sortOrder cohort=+ datatype=+ celltype=+
 track psychEncodeAgingMeth
 parent psychEncode
 compositeTrack on
-shortLabel PEC2 Aging Methyl
-longLabel PsychENCODE Phase II: Single-cell DNA Methylation in Human Brain Aging (Mukamel Lab 2024)
+shortLabel Aging Methyl
+longLabel PsychENCODE: Single-cell DNA Methylation in Human Brain Aging (Mukamel Lab 2024)
 visibility hide
 priority 6
 autoScale on

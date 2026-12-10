@@ -3,8 +3,8 @@
 track psychEncodeBulkRna
 parent psychEncode
 compositeTrack on
-shortLabel PEC1 Bulk RNA-seq
-longLabel PsychENCODE Phase I: Signal from Individual Bulk RNA-seq Experiments
+shortLabel Bulk RNA-seq
+longLabel PsychENCODE: Signal from Individual Bulk RNA-seq Experiments
 visibility hide
 priority 1
 autoScale on

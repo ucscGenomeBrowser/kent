@@ -5779,8 +5779,8 @@
 track psychEncodeChip
 parent psychEncode
 compositeTrack on
-shortLabel PEC1 ChIP-seq
-longLabel PsychENCODE Phase I Capstone: Peaks and Signal from Individual ChIP-seq Experiments
+shortLabel ChIP-seq
+longLabel PsychENCODE: Peaks and Signal from Individual ChIP-seq Experiments
 visibility hide
 priority 2
 autoScale on
@@ -23669,8 +23669,8 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG
 track psychEncodeBulkAtac
 parent psychEncode
 compositeTrack on
-shortLabel PEC1 Bulk ATAC-seq
-longLabel PsychENCODE Phase I Capstone: Peaks and Signal from Individual Bulk ATAC-seq Experiments
+shortLabel Bulk ATAC-seq
+longLabel PsychENCODE: Peaks and Signal from Individual Bulk ATAC-seq Experiments
 visibility hide
 priority 3
 autoScale on

@@ -30,20 +30,20 @@ HUB_SUPERTRACKS = {"PsychENCODE-PEC1-tracks", "PsychENCODE-PEC2-tracks", "PsychE
 
 # hub composite -> (native name, shortLabel, longLabel)
 COMPOSITES = OrderedDict([
-    ("bulk-RNA-seq-signal", ("psychEncodeBulkRna", "PEC1 Bulk RNA-seq",
-        "PsychENCODE Phase I: Signal from Individual Bulk RNA-seq Experiments")),
-    ("ChIP-seq-signal-peaks", ("psychEncodeChip", "PEC1 ChIP-seq",
-        "PsychENCODE Phase I Capstone: Peaks and Signal from Individual ChIP-seq Experiments")),
-    ("bulk-ATAC-seq-signal-peaks", ("psychEncodeBulkAtac", "PEC1 Bulk ATAC-seq",
-        "PsychENCODE Phase I Capstone: Peaks and Signal from Individual Bulk ATAC-seq Experiments")),
-    ("snRNA-pseudobulk-signal", ("psychEncodeSnRna", "PEC2 snRNA-seq",
-        "PsychENCODE Phase II: Signal from Pseudobulks of snRNA-seq Experiments")),
-    ("snATAC-pseudobulk-signal-peaks", ("psychEncodeSnAtac", "PEC2 snATAC-seq",
-        "PsychENCODE Phase II: Signal and Peaks from Pseudobulks of snATAC-seq Experiments")),
-    ("Mukamel-2024-methylation-level3-tracks", ("psychEncodeAgingMeth", "PEC2 Aging Methyl",
-        "PsychENCODE Phase II: Single-cell DNA Methylation in Human Brain Aging (Mukamel Lab 2024)")),
-    ("brainome-UCSD-tracks", ("psychEncodeBrainome", "PEC3 Brain hmC Dev",
-        "PsychENCODE Phase III: Cell Type-specific Brain Hydroxymethylation, Histone and RNA-seq in Development")),
+    ("bulk-RNA-seq-signal", ("psychEncodeBulkRna", "Bulk RNA-seq",
+        "PsychENCODE: Signal from Individual Bulk RNA-seq Experiments")),
+    ("ChIP-seq-signal-peaks", ("psychEncodeChip", "ChIP-seq",
+        "PsychENCODE: Peaks and Signal from Individual ChIP-seq Experiments")),
+    ("bulk-ATAC-seq-signal-peaks", ("psychEncodeBulkAtac", "Bulk ATAC-seq",
+        "PsychENCODE: Peaks and Signal from Individual Bulk ATAC-seq Experiments")),
+    ("snRNA-pseudobulk-signal", ("psychEncodeSnRna", "snRNA-seq",
+        "PsychENCODE: Signal from Pseudobulks of snRNA-seq Experiments")),
+    ("snATAC-pseudobulk-signal-peaks", ("psychEncodeSnAtac", "snATAC-seq",
+        "PsychENCODE: Signal and Peaks from Pseudobulks of snATAC-seq Experiments")),
+    ("Mukamel-2024-methylation-level3-tracks", ("psychEncodeAgingMeth", "Aging Methyl",
+        "PsychENCODE: Single-cell DNA Methylation in Human Brain Aging (Mukamel Lab 2024)")),
+    ("brainome-UCSD-tracks", ("psychEncodeBrainome", "Brain hmC Dev",
+        "PsychENCODE: Cell Type-specific Brain Hydroxymethylation, Histone and RNA-seq in Development")),
 ])
 
 # errors in the hub trackDb, keyed on (hub track, setting): (wrong value, correct value)
