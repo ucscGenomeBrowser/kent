@@ -5,6 +5,8 @@
 # usage: vgVariantUpdate.sh <version> [url]
 #   version: the provider's release string, e.g. 2026-10-28, written to vgVariantVersion.txt
 #   url:     the bigBed URL, if it has moved from the default below
+# usage: vgVariantUpdate.sh --reconvert
+#   converts the installed provider file again, after a change to vgVariantToBed.py or .as
 #
 # The provider's file is kept as vgVariant.orig.bb. vgVariantToBed.py converts it into
 # vgVariant.bb, the file the track uses: publication counts of 0 become empty fields and a
@@ -15,7 +17,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 1 ]; then
-    sed -n '5,8p' "$0" | sed 's/^# \?//'
+    sed -n '5,10p' "$0" | sed 's/^# \?//'
     exit 1
 fi
 
@@ -28,6 +30,17 @@ scriptDir=$(dirname "$(readlink -f "$0")")
 dir=/hive/data/genomes/hg38/bed/vgVariant
 chromSizes=/hive/data/genomes/hg38/chrom.sizes
 cd $dir
+
+if [ "$version" == "--reconvert" ]; then
+    version=$(cat vgVariantVersion.txt)
+    trap 'rm -f vgVariant.new.bb vgVariant.new.bed' EXIT
+    bigBedToBed vgVariant.orig.bb stdout | $scriptDir/vgVariantToBed.py > vgVariant.new.bed
+    bedToBigBed -tab -type=bed9+17 -as=$scriptDir/vgVariant.as vgVariant.new.bed $chromSizes vgVariant.new.bb
+    ln -f vgVariant.new.bb archive/vgVariant.$version.bb
+    mv vgVariant.new.bb vgVariant.bb
+    echo "vgVariant: converted version $version again, archived as archive/vgVariant.$version.bb"
+    exit 0
+fi
 
 newOrig=vgVariant.orig.new.bb
 new=vgVariant.new.bb

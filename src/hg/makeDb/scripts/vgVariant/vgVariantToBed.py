@@ -51,7 +51,7 @@ for line in sys.stdin:
         if val != "":
             parts.append("%s %s" % (label, val))
 
-    mouseOver = "<b>%s</b> %s<br>Paper counts: %s" % \
+    mouseOver = "<b>%s</b> %s<br><b>Papers:</b> %s" % \
         (html.escape(row[9]), html.escape(row[10]), ", ".join(parts))
     row[25] = mouseOver
     print("\t".join(row))

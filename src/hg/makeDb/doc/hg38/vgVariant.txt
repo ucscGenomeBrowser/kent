@@ -27,6 +27,8 @@ mkdir -p /hive/data/genomes/hg38/bed/vgVariant
 
 # For a new release, give the new version string, and the new URL if the file has moved:
 #   vgVariantUpdate.sh <version> [url]
+# After a change to vgVariantToBed.py or vgVariant.as, convert the installed provider file again:
+#   vgVariantUpdate.sh --reconvert
 # The provider plans to send empty fields instead of zeros in the next release. The converter
 # accepts both, and a field type change from uint to string passes the field name check.
 
