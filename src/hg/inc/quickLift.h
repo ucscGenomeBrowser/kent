@@ -213,6 +213,33 @@ boolean quickLiftGtexEnabled(struct cart *cart);
  * is drawn as a plain bed.  Off unless hg.conf says browser.quickLiftGtex=on,
  * and a cart variable of the same name overrides that. */
 
+boolean quickLiftPieceLabelEnabled(struct cart *cart);
+/* Return TRUE if the mouseover of a quickLifted item that is drawn in more than one piece
+ * says which piece it is.  FALSE when quickLiftMultiChain is off.  hg.conf
+ * browser.quickLiftPieceLabel, overridden by a cart variable of that name.  refs #38816 */
+
+struct quickLiftPieces *quickLiftPiecesNew();
+/* A new, empty record of source items and their lifted copies. */
+
+void quickLiftPiecesFree(struct quickLiftPieces **pPieces);
+/* Free a record from quickLiftPiecesNew(). */
+
+void quickLiftPieceSource(struct quickLiftPieces *pieces, void *item, char *name, char *chrom,
+                          int start, int end);
+/* Before the lift:  item is a copy of the source item called name at chrom:start-end.  Copies
+ * read for different chains are separate items with the same name and source position. */
+
+void quickLiftPieceLanded(struct quickLiftPieces *pieces, void *item, char *chrom, int start);
+/* After the lift:  item, given to quickLiftPieceSource() before, landed at chrom:start and
+ * is drawn.  Only the copies that land are counted. */
+
+boolean quickLiftPieceNumber(struct quickLiftPieces *pieces, void *item, int *retNumber,
+                             int *retCount);
+/* Once every copy has landed:  if item is one of two or more copies of its source item that
+ * landed, return TRUE with which one it is, counted along the reference from 1, and how many
+ * there are.  Only copies read for this window are known, so the count is of the pieces
+ * here, not of every piece the item has. */
+
 boolean quickLiftIsLiftedGtex(struct cart *cart, struct trackDb *tdb);
 /* Return TRUE if tdb is a quickLifted GTEx gene track to draw and click as GTEx:  it is
  * lifted, its name past the hub prefix starts with gtexGene, and browser.quickLiftGtex is on. */

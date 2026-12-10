@@ -6767,6 +6767,14 @@ if (theImgBox && tg->limitedVis == tvDense && tdbIsCompositeChild(tg->tdb)
 struct linkedFeatures *lf = item;
 
 char *newItemName   = (isEmpty(lf->mouseOver)) ? itemName: lf->mouseOver;
+char pieceText[1024];
+if (lf->liftPieceCount > 1)
+    {
+    // a quickLifted item drawn in pieces says which piece this is, refs #38816
+    safef(pieceText, sizeof pieceText, "%s (lifted in pieces: part %d of %d)", newItemName,
+          lf->liftPiece, lf->liftPieceCount);
+    newItemName = pieceText;
+    }
 
 // copied from genericMapItem
 char *directUrl = trackDbSetting(tg->tdb, "directUrl");
@@ -7643,6 +7651,18 @@ if (liftDb != NULL)
     struct genePred *gpList = quickLiftGenePreds(conn, quickLiftFile, table, chromName, winStart, winEnd, NULL, chainHash);
     hFreeConn(&conn);
 
+    /* With multi-chain lifting a transcript is read once for every chain it overlaps, and
+     * each copy is drawn where its chain puts it.  Remember which transcript each copy is,
+     * so its mouseover can say which piece it is.  refs #38816 */
+    struct quickLiftPieces *pieces = NULL;
+    if (quickLiftPieceLabelEnabled(cart))
+        {
+        pieces = quickLiftPiecesNew();
+        struct genePred *gp;
+        for (gp = gpList; gp != NULL; gp = gp->next)
+            quickLiftPieceSource(pieces, gp, gp->name, gp->chrom, gp->txStart, gp->txEnd);
+        }
+
     struct genePred *sgp, *sNextGp;
     struct hash *codonBaseHash = NULL;
     struct hash *origSpanHash = NULL;
@@ -7725,12 +7745,18 @@ if (liftDb != NULL)
     struct genePred *gp = gpList;
 
     struct linkedFeatures *lfList = NULL;
+    struct slRef *lfGpList = NULL;      // the genePred of each lf, when pieces are counted
     for(;gp; gp = gp->next)
         {
         if (gp->chrom == NULL) // if the lift failed, ignore this one
             continue;
         if (positiveRangeIntersection(winStart, winEnd, gp->txStart, gp->txEnd) == 0)
             continue;
+        if (pieces != NULL)
+            {
+            quickLiftPieceLanded(pieces, gp, gp->chrom, gp->txStart);
+            refAdd(&lfGpList, gp);
+            }
         if (codonBaseHash != NULL)
             {
             struct linkedFeatures *lf = linkedFeaturesFromGenePred(tg, gp, TRUE);
@@ -7742,6 +7768,17 @@ if (liftDb != NULL)
             }
         else
         slAddHead(&lfList, linkedFeaturesFromGenePred(tg, gp, TRUE));
+        }
+    if (pieces != NULL)
+        {
+        /* lfList and lfGpList were built in step, both backwards */
+        struct linkedFeatures *lf;
+        struct slRef *ref;
+        for (lf = lfList, ref = lfGpList; (lf != NULL) && (ref != NULL);
+             lf = lf->next, ref = ref->next)
+            quickLiftPieceNumber(pieces, ref->val, &lf->liftPiece, &lf->liftPieceCount);
+        slFreeList(&lfGpList);
+        quickLiftPiecesFree(&pieces);
         }
     slReverse(&lfList);
     tg->items = lfList;
