@@ -809,6 +809,14 @@ else
     printPosOnChrom(chrom, start, end, strand, featDna, item);
 }
 
+void printQuickLiftPiece(int piece, int pieceCount)
+/* Say which piece a quickLifted item drawn in pieces is, as its mouseover in hgTracks does.
+ * refs #38816 */
+{
+printf("<b>Lifted in pieces:</b> part %d of %d, counted left to right in the current "
+       "window<br>\n", piece, pieceCount);
+}
+
 void samplePrintPos(struct sample *smp, int smpSize)
 /* Print first three fields of a sample 9 type structure in
  * standard format. */
@@ -3063,9 +3071,52 @@ switch (cdsStatus)
     }
 }
 
+static struct genePred *clickedGenePredPiece(struct quickLiftPieces *pieces,
+                                             struct genePred *gpList, int *retPiece,
+                                             int *retPieceCount)
+/* gpList is the copies of one transcript that quickLiftGenePreds() read and that were then
+ * lifted, each through its own chain.  Keep the copies hgTracks draws, the ones that lifted
+ * into the window, and number them as hgTracks does.  If one of them is the one clicked, at
+ * o-t, return it alone and say which piece it is;  *retPiece is 0 when it is drawn whole.
+ * Otherwise return all the copies drawn.  The others are freed.  refs #38816 */
+{
+int clickStart = cartUsualInt(cart, "o", -1);
+int clickEnd = cartUsualInt(cart, "t", -1);
+struct genePred *gp, *next, *landedList = NULL, *clicked = NULL;
+for (gp = gpList; gp != NULL; gp = next)
+    {
+    next = gp->next;
+    if ((gp->chrom == NULL) || (positiveRangeIntersection(winStart, winEnd, gp->txStart,
+                                                          gp->txEnd) == 0))
+        {
+        genePredFree(&gp);
+        continue;
+        }
+    quickLiftPieceLanded(pieces, gp, gp->chrom, gp->txStart);
+    if ((clicked == NULL) && sameString(gp->chrom, seqName) && (gp->txStart == clickStart)
+        && (gp->txEnd == clickEnd))
+        clicked = gp;
+    slAddHead(&landedList, gp);
+    }
+slReverse(&landedList);
+*retPiece = *retPieceCount = 0;
+if (clicked == NULL)
+    return landedList;
+quickLiftPieceNumber(pieces, clicked, retPiece, retPieceCount);
+for (gp = landedList; gp != NULL; gp = next)
+    {
+    next = gp->next;
+    if (gp != clicked)
+        genePredFree(&gp);
+    }
+clicked->next = NULL;
+return clicked;
+}
+
 void showGenePos(char *name, struct trackDb *tdb)
 /* Show gene prediction position and other info. */
 {
+int piece = 0, pieceCount = 0;  // which piece of a quickLifted transcript drawn in pieces
 char query[512];
 char *liftDb = cloneString(trackDbSetting(tdb, "quickLiftDb"));
 char *db = (liftDb == NULL) ? database : liftDb;
@@ -3096,13 +3147,30 @@ if (liftDb != NULL)
     sqlSafef(extraWhere, sizeof extraWhere, "name = \"%s\"", name);
     gpList = quickLiftGenePreds(conn, quickLiftFile, rootTable,
         seqName, winStart, winEnd, extraWhere, chainHash);
+    // With multi-chain lifting the transcript is read once for every chain it overlaps,
+    // and hgTracks draws each copy that lands in the window.  Show the clicked copy and
+    // which piece it is, as its mouseover does.  refs #38816
+    struct quickLiftPieces *pieces = NULL;
+    if (quickLiftPieceLabelEnabled(cart))
+        {
+        pieces = quickLiftPiecesNew();
+        for (gp = gpList; gp != NULL; gp = gp->next)
+            quickLiftPieceSource(pieces, gp, gp->name, gp->chrom, gp->txStart, gp->txEnd);
+        }
     quickLiftCalcGenePreds(gpList, chainHash, 0.0, 0.0, TRUE, TRUE, FALSE);
+    if (pieces != NULL)
+        {
+        gpList = clickedGenePredPiece(pieces, gpList, &piece, &pieceCount);
+        quickLiftPiecesFree(&pieces);
+        }
     }
 else
     gpList = genePredReaderLoadQuery(conn, table, query);
 for (gp = gpList; gp != NULL; gp = gp->next)
     {
     printPos(gp->chrom, gp->txStart, gp->txEnd, gp->strand, FALSE, NULL);
+    if (piece > 0)
+        printQuickLiftPiece(piece, pieceCount);
     if(sameString(tdb->type,"genePred")
     && startsWith("ENCODE Gencode",tdb->longLabel)
     && startsWith("ENST",name))

@@ -2526,6 +2526,145 @@ if (fromCart >= 0)
 return cfgOptionBooleanDefault("browser.quickLiftMafSummary", FALSE);
 }
 
+boolean quickLiftPieceLabelEnabled(struct cart *cart)
+/* Return TRUE if the mouseover of a quickLifted item that is drawn in more than one piece
+ * says which piece it is, "part 2 of 8".  Pieces come only from multi-chain lifting, so this
+ * is FALSE when quickLiftMultiChain is off.  Off unless hg.conf says
+ * browser.quickLiftPieceLabel=on, and a cart variable of the same name overrides that, the
+ * same way as quickLiftBarChartEnabled.  refs #38816 */
+{
+if (!quickLiftMultiChainEnabled())
+    return FALSE;
+int fromCart = cartGate(cart, "browser.quickLiftPieceLabel");
+if (fromCart >= 0)
+    return fromCart;
+return cfgOptionBooleanDefault("browser.quickLiftPieceLabel", FALSE);
+}
+
+struct quickLiftPieceGroup
+/* The copies of one source item that landed in the window. */
+    {
+    struct quickLiftPiece *pieceList;   /* the landed copies, numbered once all have landed */
+    boolean numbered;                   /* TRUE once pieceList is sorted and numbered */
+    };
+
+struct quickLiftPiece
+/* One copy of a source item, lifted through one chain. */
+    {
+    struct quickLiftPiece *next;
+    struct quickLiftPieceGroup *group;  /* the source item it is a copy of */
+    char *chrom;                        /* where it landed, NULL until it does */
+    int start;
+    int number;                         /* 1-based, in order along the reference */
+    };
+
+struct quickLiftPieces
+/* The source item of every lifted copy, to say which piece of its item a copy is. */
+    {
+    struct hash *groupHash;     /* source item key -> quickLiftPieceGroup */
+    struct hash *pieceHash;     /* copy's address -> quickLiftPiece */
+    struct lm *lm;              /* everything above is allocated here */
+    };
+
+struct quickLiftPieces *quickLiftPiecesNew()
+/* A new, empty record of source items and their lifted copies. */
+{
+struct quickLiftPieces *pieces;
+AllocVar(pieces);
+pieces->groupHash = newHash(10);
+pieces->pieceHash = newHash(10);
+pieces->lm = lmInit(0);
+return pieces;
+}
+
+void quickLiftPiecesFree(struct quickLiftPieces **pPieces)
+/* Free a record from quickLiftPiecesNew(). */
+{
+struct quickLiftPieces *pieces = *pPieces;
+if (pieces == NULL)
+    return;
+hashFree(&pieces->groupHash);
+hashFree(&pieces->pieceHash);
+lmCleanup(&pieces->lm);
+freez(pPieces);
+}
+
+void quickLiftPieceSource(struct quickLiftPieces *pieces, void *item, char *name, char *chrom,
+                          int start, int end)
+/* Before the lift:  item is a copy of the source item called name at chrom:start-end.  Copies
+ * read for different chains are separate items with the same name and source position. */
+{
+char key[1024];
+safef(key, sizeof key, "%s\t%s\t%d\t%d", (name != NULL) ? name : "", chrom, start, end);
+struct quickLiftPieceGroup *group = hashFindVal(pieces->groupHash, key);
+if (group == NULL)
+    {
+    lmAllocVar(pieces->lm, group);
+    hashAdd(pieces->groupHash, key, group);
+    }
+struct quickLiftPiece *piece;
+lmAllocVar(pieces->lm, piece);
+piece->group = group;
+char ptrKey[32];
+safef(ptrKey, sizeof ptrKey, "%p", item);
+hashAdd(pieces->pieceHash, ptrKey, piece);
+}
+
+void quickLiftPieceLanded(struct quickLiftPieces *pieces, void *item, char *chrom, int start)
+/* After the lift:  item, given to quickLiftPieceSource() before, landed at chrom:start and
+ * is drawn.  Only the copies that land are counted. */
+{
+char ptrKey[32];
+safef(ptrKey, sizeof ptrKey, "%p", item);
+struct quickLiftPiece *piece = hashFindVal(pieces->pieceHash, ptrKey);
+if ((piece == NULL) || (piece->chrom != NULL))
+    return;
+piece->chrom = lmCloneString(pieces->lm, chrom);
+piece->start = start;
+slAddHead(&piece->group->pieceList, piece);
+}
+
+static int pieceCmp(const void *va, const void *vb)
+/* Compare two pieces by chrom, then start. */
+{
+const struct quickLiftPiece *a = *((struct quickLiftPiece **)va);
+const struct quickLiftPiece *b = *((struct quickLiftPiece **)vb);
+int diff = strcmp(a->chrom, b->chrom);
+if (diff == 0)
+    diff = a->start - b->start;
+return diff;
+}
+
+boolean quickLiftPieceNumber(struct quickLiftPieces *pieces, void *item, int *retNumber,
+                             int *retCount)
+/* Once every copy has landed:  if item is one of two or more copies of its source item that
+ * landed, return TRUE with which one it is, counted along the reference from 1, and how many
+ * there are.  Only copies read for this window are known, so the count is of the pieces
+ * here, not of every piece the item has. */
+{
+char ptrKey[32];
+safef(ptrKey, sizeof ptrKey, "%p", item);
+struct quickLiftPiece *piece = hashFindVal(pieces->pieceHash, ptrKey);
+if ((piece == NULL) || (piece->chrom == NULL))
+    return FALSE;
+struct quickLiftPieceGroup *group = piece->group;
+if (!group->numbered)
+    {
+    slSort(&group->pieceList, pieceCmp);
+    int number = 0;
+    struct quickLiftPiece *p;
+    for (p = group->pieceList; p != NULL; p = p->next)
+        p->number = ++number;
+    group->numbered = TRUE;
+    }
+int count = slCount(group->pieceList);
+if (count < 2)
+    return FALSE;
+*retNumber = piece->number;
+*retCount = count;
+return TRUE;
+}
+
 boolean quickLiftIsLiftedGtex(struct cart *cart, struct trackDb *tdb)
 /* Return TRUE if tdb is a quickLifted GTEx gene track to draw and click as GTEx:  it is
  * lifted, its name past the hub prefix starts with gtexGene, and browser.quickLiftGtex is on.

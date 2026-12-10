@@ -156,6 +156,10 @@ void printPos(char *chrom, int start, int end, char *strand, boolean featDna,
 	      char *item);
 /* Print position lines.  'strand' argument may be null. */
 
+void printQuickLiftPiece(int piece, int pieceCount);
+/* Say which piece a quickLifted item drawn in pieces is, as its mouseover in hgTracks does.
+ * refs #38816 */
+
 void bedPrintPos(struct bed *bed, int bedSize, struct trackDb *tdb);
 /* Print first three fields of a bed type structure in
  * standard format. */
