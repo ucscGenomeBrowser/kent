@@ -180,12 +180,13 @@ KP.3.1.1:
 
 PJ.2.1:
     # Inherits from KP.3.1.1
-    representative: Canada/ON-PHL-202604352/2026
-    representativeBacktrack: 1
+    representative: USA/CA-CDPH-6000024020/2026
     sites: [ 21654  # Fede requests masking of deleted base 21654 (false subst in NYULH samples) 2026-09-25
            ]
     reversions: [ A21627C, # Same NYULH samples also have reversion 2026-09-25
                   T23423C, # Not a reversion, it's deleted - email from FedeGueli
+                  A23585C, # Reversion, email from FedeGueli
+                  T2910C,  # "
                 ]
 
 RV.1:
