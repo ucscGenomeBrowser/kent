@@ -163,3 +163,45 @@ for (ct = ctList; ct != NULL; ct = ct->next)
 freeMem(pslSetting);
 return ct;
 }
+
+static boolean blatIsPslId(char *s)
+/* Return TRUE if s is a non-empty string of letters, digits and '_', as the trash names are. */
+{
+if (isEmpty(s))
+    return FALSE;
+char *p;
+for (p = s; *p != '\0'; ++p)
+    if (!isalnum((unsigned char)*p) && *p != '_')
+        return FALSE;
+return TRUE;
+}
+
+char *blatCtPslId(struct trackDb *tdb)
+/* Return the id of a BLAT results track that links use to reopen it (blatCtPsl=): the base name of
+ * its search's .pslx, without the suffix, from the blatPsl setting.  Unlike the track id, which is
+ * made from the track's name, it does not change when the track is renamed.  NULL for a track made
+ * before tracks had a blatPsl setting.  Free with freeMem. */
+{
+char *setting = trackDbSetting(tdb, "blatPsl");
+if (setting == NULL)
+    return NULL;
+char *id = cloneString(setting);
+cgiDecodeFull(setting, id, strlen(setting));
+if (endsWith(id, ".pslx"))
+    chopSuffix(id);
+if (!blatIsPslId(id))
+    freez(&id);
+return id;
+}
+
+struct customTrack *blatFindCtByPslId(struct customTrack *ctList, char *pslId)
+/* Return the BLAT results track in ctList whose blatCtPslId() is pslId, or NULL, also if pslId
+ * has characters other than letters, digits and '_'.  Same caveat as blatFindSearchCt: the
+ * caller must check that the track's bigBed could be opened. */
+{
+if (!blatIsPslId(pslId))
+    return NULL;
+char pslName[PATH_LEN];
+safef(pslName, sizeof pslName, "%s.pslx", pslId);
+return blatFindSearchCt(ctList, pslName);
+}

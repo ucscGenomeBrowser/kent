@@ -49,4 +49,15 @@ struct customTrack *blatFindSearchCt(struct customTrack *ctList, char *pslName);
  * set, e.g. the trash cleaner removed it while the .pslx is still there), so callers that need a
  * working track must check networkErrMsg. */
 
+char *blatCtPslId(struct trackDb *tdb);
+/* Return the id of a BLAT results track that links use to reopen it (blatCtPsl=): the base name of
+ * its search's .pslx, without the suffix, from the blatPsl setting.  Unlike the track id, which is
+ * made from the track's name, it does not change when the track is renamed.  NULL for a track made
+ * before tracks had a blatPsl setting.  Free with freeMem. */
+
+struct customTrack *blatFindCtByPslId(struct customTrack *ctList, char *pslId);
+/* Return the BLAT results track in ctList whose blatCtPslId() is pslId, or NULL, also if pslId
+ * has characters other than letters, digits and '_'.  Same caveat as blatFindSearchCt: the
+ * caller must check that the track's bigBed could be opened. */
+
 #endif /* BLATSHARE_H */

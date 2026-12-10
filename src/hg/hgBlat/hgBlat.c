@@ -701,6 +701,12 @@ if (ctTdb != NULL)
     {
     jsonWriteString(jw, "trackName", ctTdb->shortLabel);
     jsonWriteString(jw, "trackDescription", ctTdb->longLabel);
+    /* hgBlat.js puts it into the address bar (blatCtPsl=), so a reload or a bookmark of this page
+     * still finds the track after a rename, which changes the track id in blatCt=. */
+    char *pslId = blatCtPslId(ctTdb);
+    if (pslId != NULL)
+        jsonWriteString(jw, "ctPslId", pslId);
+    freeMem(pslId);
     }
 else if (autoBigPsl)
     {
@@ -3222,74 +3228,25 @@ if (bbFile != NULL)
 showBigPslResults(database, organism, bbFile, ctTdb);
 }
 
-/* Track line setting of a BLAT results custom track: the ids it had before it was renamed with
- * "Rename BLAT Track", comma-separated, oldest first.  A custom track's id is made from its name, so
- * a "Back to BLAT results" link or a bookmark made before a rename names an id that no track has
- * any more; doCtReopen finds the track by this list. */
-#define BLAT_FORMER_IDS "blatFormerIds"
-/* At most this many former ids are kept, the newest. */
-#define BLAT_FORMER_IDS_MAX 20
-
-static boolean blatHasFormerId(struct trackDb *tdb, char *ctName)
-/* Return TRUE if ctName is one of the ids tdb had before a rename. */
-{
-struct slName *ids = slNameListFromComma(trackDbSetting(tdb, BLAT_FORMER_IDS));
-boolean found = slNameInList(ids, ctName);
-slFreeList(&ids);
-return found;
-}
-
-static void blatSetFormerIds(struct trackDb *tdb, char *drop, char *add)
-/* Change the former ids of tdb: remove drop, and if add is non-NULL, append it as the newest.  The
- * caller saves the track list (customTracksSaveCart). */
-{
-struct slName *id, *ids = slNameListFromComma(trackDbSetting(tdb, BLAT_FORMER_IDS));
-struct slName *keep = NULL;
-for (id = ids; id != NULL; id = id->next)
-    if (differentString(id->name, drop) && (add == NULL || differentString(id->name, add)))
-        slNameAddHead(&keep, id->name);
-if (add != NULL)
-    slNameAddHead(&keep, add);
-slReverse(&keep);
-int skip = slCount(keep) - BLAT_FORMER_IDS_MAX;
-struct dyString *dy = dyStringNew(0);
-for (id = keep; id != NULL; id = id->next, skip--)
-    if (skip <= 0)
-        {
-        if (dy->stringSize > 0)
-            dyStringAppendC(dy, ',');
-        dyStringAppend(dy, id->name);
-        }
-/* trackDbSetting above has made the settings hash, which saveTdbLine writes. */
-if (dy->stringSize > 0)
-    hashReplace(tdb->settingsHash, BLAT_FORMER_IDS, dyStringCannibalize(&dy));
-else
-    {
-    hashMayRemove(tdb->settingsHash, BLAT_FORMER_IDS);
-    dyStringFree(&dy);
-    }
-slFreeList(&ids);
-slFreeList(&keep);
-}
-
-static void doCtReopen(char *database, char *organism, char *ctName)
-/* Rebuild the Table view from one BLAT results custom track of this cart, named by blatCt=:
- * the "Back to BLAT results" link on that track's hgc item page.  If no track has that id, the
- * track that had it before a rename is used.  Only a custom track tagged blatResult=on whose
- * bigDataUrl is a server file (trash or session data) is used, since the name comes from the
- * URL. */
+static void doCtReopen(char *database, char *organism, char *ctName, char *pslId)
+/* Rebuild the Table view from one BLAT results custom track of this cart: the "Back to BLAT
+ * results" links on that track's hgc item page and in hgTracks' right-click menu.  The track is
+ * found by pslId (blatCtPsl=, see blatCtPslId) if it is non-NULL, else by its track id ctName
+ * (blatCt=).  A track's id is made from its name, so a rename changes it, but not pslId; the id is
+ * still used by links made before blatCtPsl= existed and for tracks without a blatPsl setting.
+ * Only a custom track tagged blatResult=on whose bigDataUrl is a server file (trash or session
+ * data) is used, since the name comes from the URL. */
 {
 char *bbFile = NULL;
 struct trackDb *ctTdb = NULL;
-struct customTrack *ct, *ctList = customTracksParseCart(database, cart, NULL, NULL);
-for (ct = ctList; ct != NULL; ct = ct->next)
-    if (ct->tdb != NULL && sameString(ct->tdb->track, ctName))
-        break;
-if (ct == NULL)
+struct customTrack *ct = NULL, *ctList = customTracksParseCart(database, cart, NULL, NULL);
+if (pslId != NULL)
+    ct = blatFindCtByPslId(ctList, pslId);
+else
     for (ct = ctList; ct != NULL; ct = ct->next)
-        if (blatIsResultTrack(ct->tdb) && blatHasFormerId(ct->tdb, ctName))
+        if (ct->tdb != NULL && sameOk(ct->tdb->track, ctName))
             break;
-if (ct != NULL)
+if (ct != NULL && ct->tdb != NULL)
     {
     char *bigDataUrl = trackDbSetting(ct->tdb, "bigDataUrl");
     if (blatIsResultTrack(ct->tdb) && bigDataUrl != NULL
@@ -3384,17 +3341,6 @@ if (err == NULL)
                     /* saveTdbLine() writes the track line's name and description from these. */
                     ct->tdb->shortLabel = newName;
                     ct->tdb->longLabel = newDescription;
-                    if (differentString(newCtName, ctName))
-                        {
-                        /* Links made before this rename name the old id (doCtReopen).  Another
-                         * track that had the old id before goes out of the lookup: this one had it
-                         * last. */
-                        for (other = ctList; other != NULL; other = other->next)
-                            if (other != ct && blatIsResultTrack(other->tdb)
-                            &&  blatHasFormerId(other->tdb, ctName))
-                                blatSetFormerIds(other->tdb, ctName, NULL);
-                        blatSetFormerIds(ct->tdb, newCtName, ctName);
-                        }
                     customTracksSaveCart(database, cart, ctList);
                     if (differentString(newCtName, ctName))
                         {
@@ -3601,9 +3547,9 @@ if (cgiVarExists("s"))
     return;
     }
 /* "Back to BLAT results" from the item page of a BLAT results custom track. */
-if (cgiOptionalString("blatCt") != NULL)
+if (cgiOptionalString("blatCt") != NULL || cgiOptionalString("blatCtPsl") != NULL)
     {
-    doCtReopen(db, organism, cgiString("blatCt"));
+    doCtReopen(db, organism, cgiOptionalString("blatCt"), cgiOptionalString("blatCtPsl"));
     return;
     }
 /* Stable shareable-link reopen (blatPslId/blatFaId): rebuild the Table straight from the trash
@@ -3892,7 +3838,7 @@ else
 
 /* Null terminated list of CGI Variables we don't want to save
  * permanently. */
-char *excludeVars[] = {"Submit", "submit", "Clear", "Lucky", "type", "userSeq", "seqFile", "showPage", "changeInfo", "blatReopen", "blatCt", "blatDeleteCt", "blatRenameCt", "blatCtLabel", "blatCtDescription", "blatCtDb", "blatMin", "u", "s", NULL};
+char *excludeVars[] = {"Submit", "submit", "Clear", "Lucky", "type", "userSeq", "seqFile", "showPage", "changeInfo", "blatReopen", "blatCt", "blatCtPsl", "blatDeleteCt", "blatRenameCt", "blatCtLabel", "blatCtDescription", "blatCtDb", "blatMin", "u", "s", NULL};
 
 int main(int argc, char *argv[])
 /* Process command line. */

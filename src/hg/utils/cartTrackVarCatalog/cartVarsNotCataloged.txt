@@ -69,6 +69,7 @@ pfamDesc                           # hg/hgc/hgc.c
 prev                               # hg/lib/tablesTables.c
 projectSelect                      # hg/hgc/myVariantsClick.c
 prot                               # hg/hgc/hgc.c
+pslx                               # hg/lib/blatShare.c
 sel_id                             # hg/hgTracks/searchTracks.c
 som                                # hg/hgTracks/gvfTrack.c
 unip                               # hg/hgTracks/gvfTrack.c

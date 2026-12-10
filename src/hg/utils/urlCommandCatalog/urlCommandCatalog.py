@@ -1221,6 +1221,16 @@ OTHER_CGIS = {
                    "hgTracks right-click menu send it.  Only a track tagged "
                    "blatResult=on whose bigDataUrl is a trash or session-data "
                    "file is used.  In hgBlat's excludeVars."),
+            c("blatCtPsl", "action", "hg/hgBlat/hgBlat.c", value="<file>",
+              verified=True,
+              note="Like blatCt, but finds the BLAT results track by the "
+                   "base name of its search's .pslx (the track's blatPsl "
+                   "setting, without the suffix), which a rename keeps, "
+                   "while the track id in blatCt changes with the name.  "
+                   "Wins over blatCt.  hgc's 'Back to BLAT results' link "
+                   "sends both, and hgBlat.js adds it to the address bar of "
+                   "a page reopened from the track.  Letters, digits and '_' "
+                   "only.  In hgBlat's excludeVars."),
             c("blatPslId", "action", "hg/hgBlat/hgBlat.c", value="<file>",
               verified=True, leaks=True,
               note="Half of the stable shareable link: with blatFaId, rebuild "
