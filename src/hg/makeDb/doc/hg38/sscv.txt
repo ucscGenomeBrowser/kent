@@ -16,7 +16,7 @@ python3 -I $S/sscvToBed.py orig/sscvdb.ver1.2.all.variant.tsv orig/sscvdb.ver1.2
     /hive/data/genomes/hg38/chrom.sizes stdout sscvJunctions.unsorted.bed | sort -k1,1 -k2,2n > sscv.bed
 #   input rows 48569
 #   output rows 48569
-#   cryptic exon not between the two introns, drawn as junction only 161
+#   cryptic exon with exon skipping, drawn without the first intron 161
 #   cryptic exon of length 0, drawn as junction only 1
 #   variants only in source file, not in variant file (skipped) 4884
 sort -k1,1 -k2,2n sscvJunctions.unsorted.bed > sscvJunctions.bed
@@ -35,8 +35,13 @@ bedToBigBed -tab -type=bed12+14 -as=$S/sscvJunctions.as -extraIndex=name sscvJun
 #   donors are followed by GT, secondary acceptors preceded by AG).
 # - junctions: cryptic exon = between secondary and primary novel site, median 102 bp as in
 #   the paper. 161 cryptic exons have the hijacked site on the wrong side (the same rows have
-#   a negative Distance_from_hijacked_SS), these are drawn as the novel junction only.
-#   Authors (Shiraishi, email 2026-12-09): expected. Negative when the aberrant junction also
-#   skips exons, so primary and hijacked site are in reverse order (also 238 exon extensions).
+#   a negative Distance_from_hijacked_SS).
+#   Authors (Shiraishi, email 2026-12-09, slides attached to #38865): expected. Negative when
+#   the aberrant junction also skips exons, so primary and hijacked site are in reverse order
+#   (also 238 exon extensions).
+# 2026-12-10: these 161 are now drawn as cryptic exon + novel intron + 10 bp of the matching
+#   exon (the exon before the cryptic exon is unknown). Rebuilt sscvJunctions.bb with the
+#   commands above; sscv.bed did not change. Example PGD chr1-10417351-A-G, cryptic exon
+#   chr1:10417268-10417351, as in the authors' slide.
 #   Issues 1 and 2 (source-only variants, Sample_count < runs): source file is not filtered
 #   like the variant file (blacklist, GT/AG check); fixed in v1.2.1.

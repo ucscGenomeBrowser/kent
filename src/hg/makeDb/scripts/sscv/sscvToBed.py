@@ -12,7 +12,10 @@ the 5' end of an intron, an acceptor at the 3' end.
 
 The junction feature has a 10 bp exon block on each side of the novel intron. For a cryptic
 exon, it goes from the hijacked site to the matching site, with the cryptic exon as the
-middle block, i.e. the two introns of the predicted transcript.
+middle block, i.e. the two introns of the predicted transcript. When the novel junction
+also skips the exon of the hijacked site (negative Distance_from_hijacked_SS), the exon
+before the cryptic exon is not known: the feature is then the cryptic exon, the novel
+intron and 10 bp of the matching exon.
 """
 import sys, csv
 from collections import defaultdict, Counter
@@ -56,24 +59,41 @@ def junctionBlocks(sjStart, sjEnd, hijSs, secSs, primSs, chromSize, stats):
             # one case in v1.2 (chr19-2096186-C-G): secondary and primary site adjacent
             stats["cryptic exon of length 0, drawn as junction only"] += 1
             return junctionBlocks(sjStart, sjEnd, hijSs, None, primSs, chromSize, stats)
-        positions = sorted([sjStart, sjEnd, hijSs, secSs])
-        # the hijacked site must be on the other side of the cryptic exon than the matching site
-        if not (positions[1] == lo and positions[2] == hi):
-            stats["cryptic exon not between the two introns, drawn as junction only"] += 1
-            return junctionBlocks(sjStart, sjEnd, hijSs, None, primSs, chromSize, stats)
-        intronLeft, intronRight = positions[0], positions[3]
-        exonBlocks = [(crypticStart, crypticEnd)]
         crypticExon = "%d-%d" % (crypticStart + 1, crypticEnd)
         crypticLen = str(crypticEnd - crypticStart)
+        positions = sorted([sjStart, sjEnd, hijSs, secSs])
+        if positions[1] == lo and positions[2] == hi:
+            # usual case: the hijacked site is on the other side of the cryptic exon than the
+            # matching site, draw both introns of the predicted transcript
+            intronLeft, intronRight = positions[0], positions[3]
+            exonBlocks = [(crypticStart, crypticEnd)]
+        elif secSs < primSs == sjStart or secSs > primSs == sjEnd:
+            # Distance_from_hijacked_SS < 0: the novel junction skips the exon of the hijacked
+            # site (authors, 2026-12). The exon before the cryptic exon is not known, so the
+            # feature starts or ends with the cryptic exon.
+            stats["cryptic exon with exon skipping, drawn without the first intron"] += 1
+            intronLeft, intronRight = sjStart, sjEnd
+            if secSs < primSs:
+                blocks = [(crypticStart, crypticEnd), (sjEnd, min(chromSize, sjEnd + FLANK))]
+            else:
+                blocks = [(max(0, sjStart - 1 - FLANK), sjStart - 1), (crypticStart, crypticEnd)]
+            return blocksToBed(blocks) + (crypticExon, crypticLen)
+        else:
+            stats["cryptic exon not next to the novel junction, drawn as junction only"] += 1
+            return junctionBlocks(sjStart, sjEnd, hijSs, None, primSs, chromSize, stats)
 
     # 1-based intron start intronLeft -> exon ends at 0-based intronLeft-1
     leftBlock = (max(0, intronLeft - 1 - FLANK), intronLeft - 1)
     rightBlock = (intronRight, min(chromSize, intronRight + FLANK))
     blocks = [leftBlock] + exonBlocks + [rightBlock]
+    return blocksToBed(blocks) + (crypticExon, crypticLen)
+
+def blocksToBed(blocks):
+    " list of 0-based (start, end) -> (chromStart, chromEnd, blockCount, blockSizes, blockStarts) "
     start, end = blocks[0][0], blocks[-1][1]
     sizes = ",".join(str(e - s) for s, e in blocks)
     starts = ",".join(str(s - start) for s, e in blocks)
-    return start, end, len(blocks), sizes, starts, crypticExon, crypticLen
+    return start, end, len(blocks), sizes, starts
 
 def main():
     varFname, srcFname, sizesFname, outFname, juncFname = sys.argv[1:]
