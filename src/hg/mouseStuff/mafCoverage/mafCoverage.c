@@ -336,9 +336,9 @@ while ((ali = mafNext(mf)) != NULL)
 
     comp = ali->components; 
     tPtr[0] = comp->text;
-    chrom = strchr(comp->src,'.')+1;
-    if (chrom == NULL)
-         chrom = comp->src;
+    char buf[1024];
+    safecpy(buf, sizeof(buf), comp->src);
+    chrom = mafSplitSrcGetChrom(buf, NULL);
     start = comp->start;
     idStart = comp->start;
     nextStart = idNextStart = start;

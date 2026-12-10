@@ -20,7 +20,7 @@
 #           cart carries exon-view state into the hub.
 #   step 2  the hub opens from that cart: no "Unknown database" or "Couldn't set
 #           connection database" text, the Multi-region button is NOT pressed, and the
-#           hub's own gc5Base and augustus rows are drawn (the page really is the hub).
+#           hub's own simpleRepeat and augustus rows are drawn (the page really is the hub).
 #   step 3  exon view asked for on the hub itself: same checks.  Nothing happens.
 proof:
   - "assertion-only 2026-10-06 -- written from the ticket"
@@ -39,13 +39,13 @@ steps:
   - expect:
       noText: ["Unknown database", "Couldn't set connection database"]
       noHas: '#hgTracksConfigMultiRegionPage.pressed'
-      rows: [ruler, gc5Base, augustus]
+      rows: [ruler, simpleRepeat, augustus]
       has: '#hgTracksConfigMultiRegionPage'
 
   - goto: "/cgi-bin/hgTracks?virtModeType=exonMostly"
   - expect:
       noText: ["Unknown database", "Couldn't set connection database"]
       noHas: '#hgTracksConfigMultiRegionPage.pressed'
-      rows: [ruler, gc5Base, augustus]
+      rows: [ruler, simpleRepeat, augustus]
       has: '#hgTracksConfigMultiRegionPage'
   - shot: hub

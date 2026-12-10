@@ -32,7 +32,7 @@
 #include "cgiApoptosis.h"
 #include "customComposite.h"
 #include "regexHelper.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "jsonWrite.h"
 #include "verbose.h"
 #include "genark.h"
@@ -5467,7 +5467,7 @@ if (sameOk(cartCgiUsualString(cart, "position", NULL), "lastDbPos"))
     
 if (position == NULL)
     {
-    position = windowsToAscii(cloneString(cartUsualString(cart, "position", NULL)));
+    position = cleanPastedPosition(cloneString(cartUsualString(cart, "position", NULL)));
     }
 
 /* default if not set at all, as would happen if it came from a URL with no

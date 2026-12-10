@@ -347,50 +347,16 @@ for (maf = mafList; maf != NULL; maf = maf->next)
 	for (mc = subMaf->components; mc != NULL; mc = mc->next, ++order)
 	    {
 	    /* Extract name up to dot into 'orgName' */
-	    char buf[128], *e, *orgName;
+	    char orgName[1024];
 
 	    if ((mc->size == 0) || (mc->srcSize == 0)) /* skip over components without sequence */
 		continue;
 
 	    mc->leftStatus = mc->rightStatus = 0; /* squash annotation */
 
-	    e = strchr(mc->src, '.');
-	    /* Look up dyString corresponding to  org */
-	    if (e == NULL)
-                {
-		orgName = mc->src;
-                org = hashFindVal(orgHash, orgName);
-                }
-	    else
-		{
-		int len = e - mc->src;
-		if (len >= sizeof(buf))
-		    errAbort("organism/database name %s too long", mc->src);
-		memcpy(buf, mc->src, len);
-		buf[len] = 0;
-		orgName = buf;
-                // if the orderList is present, it may have organism names with dots in them,
-                // If we can't find the sequence after one dot, we look again after two
-                if (orderList != NULL)  
-                    {
-                    if ((org = hashFindVal(orgHash, orgName)) == NULL)  // couldn't find this org
-                        {
-                        e = strchr(e + 1, '.');  // look for another dot following the first dot
-                        if (e != NULL)
-                            {
-                            // if we found a dot, try the longer name 
-                            len = e - mc->src;
-                            if (len >= sizeof(buf))
-                                errAbort("organism/database name %s too long", mc->src);
-                            memcpy(buf, mc->src, len);
-                            buf[len] = 0;
-                            org = hashFindVal(orgHash, orgName);
-                            }
-                        }
-                    }
-                else
-                    org = hashFindVal(orgHash, orgName);
-		}
+            safecpy(orgName, sizeof(orgName), mc->src);
+            mafSplitSrcGetChrom(orgName, NULL);
+            org = hashFindVal(orgHash, orgName);
 
 	    /* create a  new org if necessary. */
 	    if (org == NULL)

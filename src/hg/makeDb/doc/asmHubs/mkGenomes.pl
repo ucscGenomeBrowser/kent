@@ -67,6 +67,74 @@ my @blatPorts = qw( 4040 4040 4040 4040 4040 );
 my $blatHostDomain = ".soe.ucsc.edu";
 my $groupsTxt = `cat ~/kent/src/hg/makeDb/doc/asmHubs/groups.txt`;
 
+# genetic code ids the browser knows, from kent/src/lib/geneticCodeTable.h
+# an unknown id in a codonTable line makes hgTracks warn() on every page
+my %knownGeneticCode = map { $_ => 1 } (1..6, 9..16, 21..33);
+
+################### genomes.txt codonTable line, or empty string #############
+# Mitochondrion sequences in the assembly_report get the taxonomy
+# mitochondrial genetic code, a nuclear code other than 1 or 11 becomes
+# the default (1 and 11 translate identically, 1 is the browser default).
+# Sequence names must be the 2bit names, as found in chrom.sizes.
+# $codes is [ gc, mgc ] from commonHtml::ncbiGeneticCodes, or undef
+sub codonTableLine($$$$) {
+  my ($asmId, $asmReport, $chromSizes, $codes) = @_;
+  return "" if (!defined($codes));
+  my ($gc, $mgc) = @$codes;
+  my @entries;
+  if ($gc != 1 && $gc != 11) {
+    if (defined($knownGeneticCode{$gc})) {
+      push @entries, "default=$gc";
+    } else {
+      printf STDERR "# codonTable %s: genetic code %s unknown to the browser, not used\n", $asmId, $gc;
+    }
+  }
+  # candidate names for each Mitochondrion row: GenBank-Accn, RefSeq-Accn,
+  # Sequence-Name, UCSC-style-name
+  my @mitoRows;
+  if ($mgc != 0) {
+    open (my $ar, "<", $asmReport) or die "can not read $asmReport";
+    while (my $line = <$ar>) {
+      next if ($line =~ m/^#/);
+      $line =~ s/[\r\n]+$//;
+      my @f = split('\t', $line);
+      next if (scalar(@f) < 10);
+      next if ($f[3] ne "Mitochondrion");
+      push @mitoRows, [ $f[4], $f[6], $f[0], $f[9] ];
+    }
+    close ($ar);
+  }
+  if (scalar(@mitoRows)) {
+    if (defined($knownGeneticCode{$mgc})) {
+      my %wanted;	# key is candidate name, value is 1
+      foreach my $row (@mitoRows) {
+        foreach my $name (@$row) {
+          $wanted{$name} = 1 if ($name ne "na" && length($name));
+        }
+      }
+      my %inTwoBit;	# key is candidate name found in chrom.sizes
+      open (my $cs, "<", $chromSizes) or die "can not read $chromSizes";
+      while (my $line = <$cs>) {
+        my ($name, undef) = split('\s+', $line, 2);
+        $inTwoBit{$name} = 1 if (defined($wanted{$name}));
+      }
+      close ($cs);
+      foreach my $row (@mitoRows) {
+        my ($seqName) = grep { defined($inTwoBit{$_}) } @$row;
+        if (defined($seqName)) {
+          push @entries, "$seqName=$mgc";
+        } else {
+          printf STDERR "# codonTable %s: Mitochondrion %s not found in chrom.sizes\n", $asmId, join(",", @$row);
+        }
+      }
+    } else {
+      printf STDERR "# codonTable %s: mitochondrial genetic code %s unknown to the browser, not used\n", $asmId, $mgc;
+    }
+  }
+  return "" if (0 == scalar(@entries));
+  return "codonTable " . join(" ", @entries);
+}	#	sub codonTableLine($$$$)
+
 ################### print one marked contrib block ##########################
 sub printContribBlock($$$) {
   my ($thisFh, $thisName, $thisTdb) = @_;
@@ -77,8 +145,8 @@ sub printContribBlock($$$) {
 }
 
 ################### writing out hub.txt file, five times ##########################
-sub writeHubTxtFiles($$$$$$$$$$$$$$) {
-  my ($fh1, $fh2, $accessionId, $orgName, $descr, $asmId, $asmDate, $defPos, $taxId, $trackDb, $accessionDir, $buildDir, $chromAuthority, $hugeGenome) = @_;
+sub writeHubTxtFiles($$$$$$$$$$$$$$$) {
+  my ($fh1, $fh2, $accessionId, $orgName, $descr, $asmId, $asmDate, $defPos, $taxId, $trackDb, $accessionDir, $buildDir, $chromAuthority, $hugeGenome, $codonTable) = @_;
   my @fhN;
   push @fhN, $fh1;      # file 1
   push @fhN, $fh2;      # file 2
@@ -211,6 +279,7 @@ sub writeHubTxtFiles($$$$$$$$$$$$$$) {
     if ($chromAuthority =~ m/^chromAuthority/) {
        printf $fh "%s\n", $chromAuthority;
     }
+    printf $fh "%s\n", $codonTable if (length($codonTable));
     printf $fh "organism %s %s\n", $assemblyName, $asmDate;
     printf $fh "defaultPos %s\n", $defPos;
     printf $fh "scientificName %s\n", $descr;
@@ -253,7 +322,7 @@ sub writeHubTxtFiles($$$$$$$$$$$$$$) {
     close ($fh);
   }
   close ($bh);
-}	#	sub writeHubTxtFiles($$$$$$$$$$$$$$)
+}	#	sub writeHubTxtFiles($$$$$$$$$$$$$$$)
 
 ##############################################################################
 
@@ -293,6 +362,8 @@ close (FH);
 
 # current NCBI scientific name and taxId, key is accession
 my $ncbiNames = commonHtml::ncbiSciNames(@orderList);
+# genetic code ids, key is taxId, value is [ gc, mgc ]
+my $geneticCodes = commonHtml::ncbiGeneticCodes(map { $_->[1] } values %$ncbiNames);
 
 my $buildDone = 0;
 my $orderKey = 0;
@@ -347,6 +418,14 @@ printf STDERR "# %03d genomes.txt %s/%s %s\n", $buildDone, $accessionDir, $acces
   if (defined($ncbiNames->{$accessionId})) {
     ($descr, $taxId) = @{$ncbiNames->{$accessionId}};
   }
+  # taxId from the assembly_report, not in the batch lookup above
+  if (! exists($geneticCodes->{$taxId}) && $taxId =~ m/^[0-9]+$/) {
+    my $oneCode = commonHtml::ncbiGeneticCodes($taxId);
+    $geneticCodes->{$taxId} = $oneCode->{$taxId};
+  }
+  my $codonTable = codonTableLine($asmId, $asmReport,
+        "$buildDir/$asmId.chrom.sizes", $geneticCodes->{$taxId});
+  printf STDERR "# %s %s\n", $asmId, $codonTable if (length($codonTable));
   my $asmDate=`grep -i "Date:" $asmReport | head -1 | tr -d \$'\\r'`;
   chomp $asmDate;
   $asmDate =~ s/.*Date:\s+//;
@@ -382,6 +461,7 @@ printf STDERR "# %03d genomes.txt %s/%s %s\n", $buildDone, $accessionDir, $acces
   if ($chromAuthority =~ m/^chromAuthority/) {
      printf "%s\n", $chromAuthority;
   }
+  printf "%s\n", $codonTable if (length($codonTable));
   printf "organism %s %s\n", $assemblyName, $asmDate;
   my $hugeGenome = 0;
   my $fourGb = 2**32 - 1;
@@ -435,7 +515,7 @@ printf STDERR "# %03d genomes.txt %s/%s %s\n", $buildDone, $accessionDir, $acces
 
   writeHubTxtFiles(\*HT, \*DL, $accessionId, $orgName, $descr, $asmId, $asmDate,
 	$defPos, $taxId, $trackDb, $accessionDir, $buildDir, $chromAuthority,
-           $hugeGenome);
+           $hugeGenome, $codonTable);
 
   ### make the hub.txt and public.hub.txt identical times for the otto push
   ### job detection so it won't be pushing public.hub.txt just because it
@@ -466,6 +546,7 @@ printf STDERR "# %03d genomes.txt %s/%s %s\n", $buildDone, $accessionDir, $acces
   if ($chromAuthority =~ m/^chromAuthority/) {
      printf GF "%s\n", $chromAuthority;
   }
+  printf GF "%s\n", $codonTable if (length($codonTable));
   printf GF "organism %s %s\n", $assemblyName, $asmDate;
   printf GF "defaultPos %s\n", $defPos;
   printf GF "scientificName %s\n", $descr;

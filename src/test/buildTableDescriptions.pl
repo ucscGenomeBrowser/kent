@@ -385,7 +385,7 @@ my %tableAutoSql = slurpAutoSql($kentSrc, $subDir);
 my %fieldsAutoSql = indexAutoSqlByFields(\%tableAutoSql);
 my %tableAnchors = parseGbdDescriptions($gbdDPath);
 my $hgConf = HgConf->new($opt_hgConf);
-my @auxDbs = ('hgFixed', 'proteome');
+my @auxDbs = ('hgFixed');
 my @dbs = (defined $opt_db) ? split(',', $opt_db) :
                               (&getActiveDbs($hgConf), @auxDbs);
 foreach my $db (@dbs) {

@@ -44,6 +44,7 @@ AF_DIR = lib.HUB_DIR + "/afFrequencies"
 AF_BED_TPL = AF_DIR + "/TP53AF_{}.bed"
 AF_AS = AF_DIR + "/TP53AF.as"
 AF_PRESENT_TPL = AF_DIR + "/TP53AF_presentValues_{}.tsv"
+AF_FAILED_TPL = AF_DIR + "/TP53AF_failedOnly_{}.tsv"
 FLOSSIES_BED_TPL = lib.HUB_DIR + "/flossies/TP53Flossies_{}.bed"
 
 PROT_RE = re.compile(r'^([A-Z])(\d+)([A-Z])$')
@@ -247,6 +248,28 @@ def load_gnomad_present(db):
     return out
 
 
+def load_gnomad_failed_only(db):
+    """Read TP53AF_failedOnly_<db>.tsv (written by tp53AFfrequencies.py: variants whose
+    gnomAD carriers are all in calls that failed its quality filters) and return
+    {key: mouseover text}. These count as absent for PM2_Supporting, but the mouseover says
+    why rather than 'absent from gnomAD'."""
+    out = {}
+    path = AF_FAILED_TPL.format(db)
+    if not os.path.exists(path):
+        return out
+    with open(path) as f:
+        f.readline()
+        for line in f:
+            key, ac, _an, filters = line.rstrip("\n").split("\t")
+            m = GNOMAD_ID_RE.match(key)
+            if not m:
+                continue
+            out[(m.group(1), int(m.group(2)), m.group(3), m.group(4))] = (
+                "only in gnomAD v4.1 calls that failed its quality filters ({} allele{}: {}), "
+                "so treated as absent".format(ac, "" if int(ac) == 1 else "s", filters))
+    return out
+
+
 def load_flossies_lookup(db):
     """Read TP53Flossies_<db>.bed and return {(chrom, pos1based, ref, alt) -> bs2 code}
     for rows that meet BS2 at any tier (BS2 / BS2_Moderate / BS2_Supporting). Match is
@@ -276,7 +299,7 @@ def genomic_key(c_pos, c_ref, c_alt, tx):
     return (tx['chrom'], g + 1, c_ref, c_alt)
 
 
-def af_evidence(paths, af_lookup, present_set, tx):
+def af_evidence(paths, af_lookup, present_set, tx, failed_only):
     """Allele-frequency code for a protein change from all of its c. changes.
 
     Returns (code, detail, af_divergent). Priority (most benign first): BA1 > BS1 >
@@ -295,7 +318,7 @@ def af_evidence(paths, af_lookup, present_set, tx):
         if hit:
             per_path.append((hgvsc, hit[0], hit[1] or 'in gnomAD v4.1'))
         elif key not in present_set:
-            per_path.append((hgvsc, 'absent', 'absent from gnomAD v4.1'))
+            per_path.append((hgvsc, 'absent', failed_only.get(key, 'absent from gnomAD v4.1')))
         else:
             per_path.append((hgvsc, 'other', present_set[key] or 'in gnomAD v4.1'))
     states = [s for _h, s, _t in per_path]
@@ -365,7 +388,8 @@ def mouseover(r):
     return lib.html_ascii_safe(html)
 
 
-def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_lookup, tx):
+def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_lookup, tx,
+                  failed_only):
     """One dict per protein change (drawn once per codon segment by bed_lines)."""
     keys = set(s3) | set(s2)
     rows = []
@@ -460,7 +484,8 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
 
         # Allele frequency
         if paths:
-            af_code, af_detail, af_divergent = af_evidence(paths, af_lookup, present_set, tx)
+            af_code, af_detail, af_divergent = af_evidence(paths, af_lookup, present_set, tx,
+                                                           failed_only)
             if af_code == 'BA1':
                 af_text = "BA1 (stand-alone benign)"
             elif af_code:
@@ -572,14 +597,16 @@ def build(db, outdir):
     hotspot_counts, _residues = lib.load_cancerhotspots()
     af_lookup = load_af_lookup(db)
     present_set = load_gnomad_present(db)
+    failed_only = load_gnomad_failed_only(db)
     flossies_lookup = load_flossies_lookup(db)
     print("  S3 entries: {}   S2 entries: {}   cancerhotspots: {}   AF: {}   "
-          "gnomAD present: {}   FLOSSIES BS2: {}".format(
+          "gnomAD present: {}   only in failed gnomAD calls: {}   FLOSSIES BS2: {}".format(
               len(s3), len(s2), len(hotspot_counts), len(af_lookup), len(present_set),
-              len(flossies_lookup)))
+              len(failed_only), len(flossies_lookup)))
 
     tx = lib.get_transcript_info(db)
-    rows = generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_lookup, tx)
+    rows = generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_lookup, tx,
+                         failed_only)
     lines = bed_lines(rows, tx)
     print("  {} protein changes, {} BED rows".format(len(rows), len(lines)))
 

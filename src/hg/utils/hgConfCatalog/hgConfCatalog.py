@@ -659,11 +659,6 @@ RELEASE_GATES = {
         h("newBotDelay", "flag", "hg/lib/botDelay.c", default="TRUE",
           role="gate", verified=True,
           note="The reworked bot-delay logic.  Public since v492."),
-        h("gcOnTheFly", "flag", "hg/hgTracks/hgTracks.c", default="TRUE",
-          role="gate", verified=True,
-          note="Calculate the GC percent track at draw time instead of "
-               "reading a stored table.  Public since v496, so it is inside "
-               "its grace period."),
         h("alwaysItemRgb", "flag", "hg/cgilib/bedCart.c", default="TRUE",
           role="gate", verified=True,
           note="Honour a BED's itemRgb without requiring the track setting.  "

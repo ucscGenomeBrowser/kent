@@ -204,7 +204,9 @@ cd /data/tmp/tp53build_af/jointFetch
 # 24 protein changes S3 lists once per nucleotide change; the 6 whose codes
 # differ get no protein-level PS3/BS3 and a "Functional" per-nt flag. AF from
 # the tp53AFfrequencies.py outputs (TP53AF_{db}.bed,
-# TP53AF_presentValues_{db}.tsv), BS2 from TP53Flossies_{db}.bed. CSpec -1
+# TP53AF_presentValues_{db}.tsv; a change seen only in failed gnomAD calls, from
+# TP53AF_failedOnly_{db}.tsv, counts as absent and the mouseover says so), BS2 from
+# TP53Flossies_{db}.bed. CSpec -1
 # caveat applied (at least 2 benign codes and PM2_Supporting the only
 # pathogenic code -> Likely benign).
 cd /hive/users/lrnassar/claude/RM37399/provisionalClass
@@ -224,19 +226,24 @@ python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53ProvisionalClass.py --db hg38 --db
 #     NM_000546.6 transcript region, classified per CSpec BA1/BS1/PM2_Supporting
 #     with the non-founder groups (afr, amr, eas, nfe, sas). A joint FILTER of
 #     PASS uses the joint values, EXOMES_FILTERED the genomes values,
-#     GENOMES_FILTERED the exomes values; BOTH_FILTERED sites are skipped.
-#     PM2_Supporting also applies after the CSpec low-VAF recount (carriers with
-#     allele balance 0.35-0.65). hg38 is native; hg19 via liftOver.
+#     GENOMES_FILTERED the exomes values; BOTH_FILTERED sites are skipped. When the
+#     failed dataset's only filter is AC0 (no carriers passed), the joint values are
+#     used, so its allele number counts. PM2_Supporting also applies after the CSpec
+#     low-VAF recount (carriers with allele balance 0.35-0.65). hg38 is native; hg19
+#     via liftOver.
 cd /hive/users/lrnassar/claude/RM37399/afFrequencies
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53AFfrequencies.py --db hg38 --db hg19
 # Output: TP53AF{Hg38,Hg19}.bb (bed9+16), plus TP53AF_present_{db}.txt and
 #   TP53AF_presentValues_{db}.tsv (every variant with a PASS record; the .tsv is
-#   read by tp53ProvisionalClass.py)
+#   read by tp53ProvisionalClass.py), and TP53AF_failedOnly_{db}.tsv (variants whose
+#   carriers are all in calls that failed gnomAD filters, with the joint allele count
+#   and number and the filters; read by tp53ProvisionalClass.py for its mouseover)
 # 11,423 joint VCF records in the transcript region: 132 failed gnomAD filters in
 #   both datasets and 4,993 have no carriers in a passing dataset; 6,298 variants
-#   kept. 4,990 items per assembly: BA1 344, BS1 171, PM2_Supporting 4,475 (16 of
-#   them from the low-VAF recount); 39 BA1/BS1 items carry the low allele-balance
-#   caution.
+#   kept, 3,428 of them on joint values because the other dataset failed only AC0;
+#   602 variants are seen only in failed calls. 4,996 items per assembly: BA1 344,
+#   BS1 169, PM2_Supporting 4,483 (15 of them from the low-VAF recount); 37 BA1/BS1
+#   items carry the low allele-balance caution.
 
 # 2b: FLOSSIES BS2 evidence (healthy women >70 cohort, ~4,942 women). BS2 by
 #     carrier count: 2-3 BS2_Supporting, 4-7 BS2_Moderate, 8+ BS2. FLOSSIES counts
@@ -333,7 +340,11 @@ python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53VCEPClinVar.py -o .
 # change also needs PS2, PS4 or PP1. PM5_Strong >= 2 counted P amino acid changes,
 # PM5 1, PM5_Supporting 1 counted LP; a counted change applies only if the new change's
 # Grantham score is >= its own. Codes the current CSpec does not use (PM6 in older
-# curations) are scored by their ACMG strength.
+# curations) are scored by their ACMG strength. A P/LP change classified with PVS1
+# (p.Ser106Arg, PVS1 (RNA)) gets its pathogenicity from splicing, so it counts for
+# neither PS1 nor PM5 (CSpec PS1: "Must confirm there is no difference using RNA data or
+# SpliceAI"; caveat for both: "Beware of changes that impact splicing rather than at the
+# amino acid/protein level").
 # Grantham (1974) Table 2 is embedded in the script: copied from AAindex2 entry
 # GRAR740104 (https://www.genome.jp/ftp/db/community/aaindex/aaindex2) and compared with
 # the R package grantham 0.1.4 (github.com/patterninstitute/grantham,
@@ -343,8 +354,8 @@ python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53PS1PM5.py -o . \
     --curated-tsv ../vcepCuratedVars/tp53_vcep_clinvar_variants.tsv
 # Output: TP53PS1PM5{Hg38,Hg19}.bb (bed12+8; extra index name), TP53PS1PM5_{hg38,hg19}.bed,
 #   TP53PS1PM5.as
-# 2026-12-08: 168 VCEP missense changes at 116 residues; 42 residues with a P/LP one:
-#   PM5_Strong 7, PM5 27, PM5_Supporting 6, no PM5 2.
+# 2026-12-09: 168 VCEP missense changes at 116 residues; 42 residues with a P/LP one:
+#   PM5_Strong 7, PM5 26, PM5_Supporting 6, no PM5 3 (S106: p.Ser106Arg does not count).
 
 # -----------------------------------------------------------------------------
 # Track 5: PM1 (top-level track tp53CancerHotspots; the PM1 Evidence container

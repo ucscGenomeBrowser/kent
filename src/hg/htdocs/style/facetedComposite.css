@@ -33,6 +33,32 @@
     background-color: #dcebf7;
     padding: 0.5em 0.8em;
     margin: 0 0 0.6em 0;
+    /* Heading on the left, checkboxes beside it.  When the two do not fit
+       side by side, the checkboxes drop below the heading. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.8em;
+    row-gap: 0.3em;
+}
+/* The checkboxes wrap as a block of their own, so a second row starts under
+   the first checkbox, not under the heading. */
+#dataTypeSelector .dtOptions {
+    flex: 1 1 20em;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.2em;
+    row-gap: 0.3em;
+}
+/* A checkbox and its title move to the next row together.  A title longer
+   than the whole row wraps its own text, indented past the checkbox. */
+#dataTypeSelector .dtOptions label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3em;
+}
+#dataTypeSelector .dtOptions input {
+    margin: 0;
 }
 /* No data types: no band, and no gap above the table either (HGStyle.css
    gives an empty one a margin, which made sense when it sat above the page). */

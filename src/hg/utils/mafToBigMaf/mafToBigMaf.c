@@ -36,30 +36,16 @@ struct mafAli *ali;
 char lastChrom[1024];
 *lastChrom = 0;
 unsigned lastEnd = 0;
+char masterDb[1024];
 while ((ali = mafNext(mf)) != NULL)
     {
     struct mafComp *master = ali->components;
-    char *dot = strchr(master->src, '.');
 
-    if (dot == NULL)
-        errAbort("maf block on line %d missing properly formated reference sequence", mf->lf->lineIx);
+    safencpy(masterDb, sizeof(masterDb), master->src, strlen(master->src));
+    char *chrom = mafSplitSrcGetChrom(masterDb, referenceDb);
 
-    *dot = 0;
-    char *chrom = dot + 1;
-
-    if (differentString(referenceDb, master->src))
-        {
-        // there might be a dot in the organism name
-        *dot = '.';
-        dot = strchr(dot + 1, '.');
-        if (dot != NULL)
-            {
-            *dot = 0;
-            chrom = dot + 1;
-            }
-        if ((dot == NULL) || differentString(referenceDb, master->src))
-            errAbort("reference databases (%s) must be first component of every block on line %d", referenceDb, mf->lf->lineIx);
-        }
+    if (differentString(referenceDb, masterDb))
+        errAbort("reference databases (%s) must be first component of every block on line %d", referenceDb, mf->lf->lineIx);
 
     if (master->strand != '+')
         errAbort("reference sequence has to be on positive strand on line %d", mf->lf->lineIx);
@@ -75,7 +61,6 @@ while ((ali = mafNext(mf)) != NULL)
     lastEnd = master->start + master->size;
 
     fprintf(out, "%s\t%d\t%d\t", chrom, master->start, lastEnd);
-    *dot = '.';
     mafWriteDelimiter(out, ali, ';');
     fputc('\n', out);
     mafAliFree(&ali);

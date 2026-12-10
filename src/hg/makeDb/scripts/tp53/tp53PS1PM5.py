@@ -26,6 +26,11 @@ CSpec GN009 v2.4 rules used (registry text, quoted in the mouseover and descript
   variant is Pathogenic, PS1_Moderate if Likely pathogenic.
 - Splicing must be ruled out (RNA data or SpliceAI < 0.2); PS1 + PM5 together at most Strong
   (4 points).
+- A known P/LP missense change that the VCEP classified with PVS1 gets its pathogenicity from
+  a splicing effect, not the amino acid change, so it counts for neither PS1 nor PM5: the PS1
+  rule says "Must confirm there is no difference using RNA data or SpliceAI", and both codes
+  carry the caveat "Beware of changes that impact splicing rather than at the amino
+  acid/protein level". In v2.4 this is p.Ser106Arg (PVS1 (RNA)).
 
 Outputs in --output-dir: TP53PS1PM5.as, TP53PS1PM5_<db>.bed, TP53PS1PM5<Db>.bb (hg38, hg19).
 """
@@ -83,7 +88,7 @@ CLASS_ORDER = [PATHOGENIC, LIKELY_PATHOGENIC, 'Uncertain significance', 'Likely 
 CLINICAL_CODES = ('PS2', 'PS4', 'PP1')
 PM5_LEVELS = ['PM5_Strong', 'PM5', 'PM5_Supporting', 'None']
 # ACMG caveat for PS1 and PM5, as quoted in the CSpec registry ("originalACMGSummary"). Shown
-# with a known P/LP missense change that the VCEP classified with PVS1.
+# with a known P/LP missense change that the VCEP classified with PVS1, which does not count.
 SPLICING_CAVEAT = ("Beware of changes that impact splicing rather than at the amino "
                    "acid/protein level.")
 MISSENSE_RE = re.compile(r'^p\.([A-Z][a-z]{2})(\d+)([A-Z][a-z]{2})$')
@@ -188,12 +193,13 @@ def read_missense(tsv, protein, grantham):
                 'class_without_pm5': 'Benign' if ba1 else bucket(without),
                 'class_with_pm5': 'Benign' if ba1 else bucket(total),
                 'clinical': [x for x in codes if lib.split_code(x)[0] in CLINICAL_CODES],
+                'pvs1': [x for x in codes if lib.split_code(x)[0] == 'PVS1'],
                 'grantham': grantham[(wt, alt)],
             })
     for v in out:
         pl = v['classification'] in (PATHOGENIC, LIKELY_PATHOGENIC)
         still_pl = v['class_without_pm5'] in (PATHOGENIC, LIKELY_PATHOGENIC)
-        if not pl or not v['has_codes'] or not still_pl:
+        if not pl or not v['has_codes'] or not still_pl or v['pvs1']:
             v['counts'] = False
         elif v['classification'] == PATHOGENIC:
             v['counts'] = True
@@ -243,6 +249,13 @@ def variant_status(v):
         return "not P/LP"
     if not v['has_codes']:
         return "does not count: evidence codes not available, cannot check without PM5"
+    if v['pvs1']:
+        if v['aa'] == 1:
+            return ("does not count: classified with {} as a start-loss change, not by the "
+                    "amino acid change".format("/".join(v['pvs1'])))
+        return ("does not count: classified with {}, so its pathogenicity comes from a "
+                "splicing effect, not the amino acid change. CSpec caveat for PS1 and PM5: "
+                "\"{}\"".format("/".join(v['pvs1']), SPLICING_CAVEAT))
     if v['pm5_codes']:
         resum = "{} points without {} ({})".format(
             v['without_pm5'], "/".join(v['pm5_codes']), v['class_without_pm5'])
@@ -278,11 +291,19 @@ def residue_summary(wt, aa, variants):
         by_grantham = "no PM5 at any Grantham score"
     ps1 = {}
     for v in variants:
+        if v['pvs1']:
+            continue
         if v['classification'] == PATHOGENIC:
             ps1[v['p']] = 'PS1'
         elif v['classification'] == LIKELY_PATHOGENIC and ps1.get(v['p']) != 'PS1':
             ps1[v['p']] = 'PS1_Moderate'
     ps1_text = "; ".join("{}: {}".format(p, code) for p, code in ps1.items())
+    if ps1_text:
+        ps1_line = ("{}. Only if there is no difference in splicing (RNA data or SpliceAI "
+                    "&lt; 0.2).".format(html.escape(ps1_text)))
+    else:
+        ps1_text = "none"
+        ps1_line = "none: no listed change counts."
 
     lines = ["<b>{}{} ({}{}): PS1/PM5 helper, NON-FINAL</b>".format(wt, aa, three, aa),
              "<b>VCEP-classified missense at {}{}</b> (Grantham score from {}):".format(
@@ -291,16 +312,12 @@ def residue_summary(wt, aa, variants):
     for v in variants:
         line = "{} ({}): {}, {}; Grantham {}; {}".format(
             v['p'], v['c'], v['classification'], v['date'], v['grantham'], variant_status(v))
-        pvs1 = [x for x in v['codes'] if lib.split_code(x)[0] == 'PVS1']
-        if pvs1 and v['classification'] in (PATHOGENIC, LIKELY_PATHOGENIC):
-            line += ". Classified with {}, so its pathogenicity may come from a splicing " \
-                    "effect. ACMG caveat for PS1 and PM5: \"{}\"".format(
-                        "/".join(pvs1), SPLICING_CAVEAT)
         lines.append("&nbsp;&nbsp;" + html.escape(line))
         listed.append("{} {} {}".format(v['p'], v['c'], v['classification']))
     if best == 'None':
         pm5_line = ("no PM5: no listed change counts (a pathogenic change must still be "
-                    "P/LP without PM5; a likely pathogenic one also needs PS2, PS4 or PP1)")
+                    "P/LP without PM5, a likely pathogenic one also needs PS2, PS4 or PP1, "
+                    "and one classified with PVS1 does not count)")
     else:
         pm5_line = ("up to {}. Your variant's Grantham score must be &gt;= the known "
                     "variant's, so by its score: {}").format(best, html.escape(by_grantham))
@@ -309,8 +326,7 @@ def residue_summary(wt, aa, variants):
                  "count, PM5 needs 1, PM5_Supporting needs 1 likely pathogenic change with "
                  "PS2, PS4 or PP1. Splicing must be ruled out (RNA data or SpliceAI &lt; 0.2).")
     lines.append("<b>PS1 for the same amino acid change by another nucleotide change:</b> "
-                 "{}. Only if there is no difference in splicing (RNA data or SpliceAI "
-                 "&lt; 0.2).".format(html.escape(ps1_text)))
+                 + ps1_line)
     lines.append("If both PS1 and PM5 are met, the combined strength is capped at Strong "
                  "(4 points).")
     lines.append("<i>Helper only: curators apply PS1 and PM5. Not part of the NON-FINAL "

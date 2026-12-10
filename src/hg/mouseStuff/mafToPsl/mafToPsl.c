@@ -29,16 +29,6 @@ errAbort(
   );
 }
 
-char *skipDot(char *src)
-/* skip past dot in src name */
-{
-char *dot = strchr(src, '.');
-if (dot == NULL)
-    return src;
-else
-    return dot+1;
-}
-
 static void convertToPsl(struct mafComp *qc, struct mafComp *tc, FILE *pslFh)
 /* convert two components to a psl */
 {
@@ -58,8 +48,17 @@ if (qc->strand == '-')
 if (tc->strand == '-')
     reverseIntRange(&tStart, &tEnd, tc->srcSize);
 
-psl = pslFromAlign(skipDot(qc->src), qc->srcSize, qStart, qEnd, qc->text,
-                   skipDot(tc->src), tc->srcSize, tStart, tEnd, tc->text,
+char qcSrc[1024], tcSrc[1024], *qcChrom, *tcChrom;
+safecpy(qcSrc, sizeof(qcSrc), qc->src);
+qcChrom = mafSplitSrcGetChrom(qcSrc, NULL);
+safecpy(tcSrc, sizeof(tcSrc), tc->src);
+tcChrom = mafSplitSrcGetChrom(tcSrc, NULL);
+if (qcChrom == qcSrc || tcChrom == tcSrc)
+    errAbort("Unable to fine chromosome name in %s or %s.  Expected a [|.] separator.\n", qcSrc, tcSrc);
+
+
+psl = pslFromAlign(qcChrom, qc->srcSize, qStart, qEnd, qc->text,
+                   tcChrom, tc->srcSize, tStart, tEnd, tc->text,
                    strand, 0);
 if (psl != NULL)
     {
