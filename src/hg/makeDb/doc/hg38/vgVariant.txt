@@ -1,0 +1,42 @@
+# Virtual Geneticist - Variant track (vgVariant), refs #38936
+# 2026-12-10 Claude (max)
+
+# Breakthrough Genomics (BT Genomics) provides a bigBed (bed9+17). Their release 2026-10-28
+# was in a hubspace track hub:
+#   https://genome.ucsc.edu/hubspace/68/zhang8870/VGVariant/hub.txt
+# They allowed redistribution of the data.
+
+mkdir -p /hive/data/genomes/hg38/bed/vgVariant
+
+# The script downloads the provider's bigBed to vgVariant.orig.bb and checks chromosome
+# names and coordinates against hg38 chrom.sizes. vgVariantToBed.py then converts it into
+# vgVariant.bb (vgVariant.as): publication counts of 0, and the pubLossOfFunction value -1
+# (not applicable), become empty fields, hidden on the details page by skipEmptyFields, and
+# the last field supportSummary is replaced by _mouseOver, which lists the non-zero counts.
+# If a previous release is installed, the field names of the provider file must be the same,
+# the item count must change by less than 20% and less than 20% of the rows of the
+# converted file may differ (bigMaxPercDiff). Then both files are installed, the version
+# string is written to vgVariantVersion.txt (used by trackDb dataVersion), and both files
+# are hard linked to archive/vgVariant.<version>.orig.bb and .bb.
+# An unchanged provider file is not installed again.
+~/kent/src/hg/makeDb/scripts/vgVariant/vgVariantUpdate.sh 2026-10-28
+#   vgVariantToBed: 2164792 rows, 141523 with pubLossOfFunction -1 set to empty
+#   vgVariant: provider file has 2164792 items, converted file 2164792
+#   vgVariant: installed version 2026-10-28, 2164792 items, archived as
+#     archive/vgVariant.2026-10-28.orig.bb and archive/vgVariant.2026-10-28.bb
+
+# For a new release, give the new version string, and the new URL if the file has moved:
+#   vgVariantUpdate.sh <version> [url]
+# The provider plans to send empty fields instead of zeros in the next release. The converter
+# accepts both, and a field type change from uint to string passes the field name check.
+
+# Checks of release 2026-10-28:
+# 2,164,792 small variants on chr1-22, X, Y, M, no duplicate rows, all chromosome names valid,
+# no item past the chromosome end. The reference base of 20,000 random SNVs matched hg38
+# in all cases, so the coordinates are 0-based. Indels include the anchor base, as in VCF.
+# All 2,164,792 items are shown, none dropped.
+cd /hive/data/genomes/hg38/bed/vgVariant
+bigBedToBed vgVariant.bb stdout | cut -f9 | sort | uniq -c
+#   1881409 16764370    255,205,210  1-4 publications
+#    239452 15684432    239,83,80    5-20 publications
+#     43931 12000284    183,28,28    more than 20 publications
