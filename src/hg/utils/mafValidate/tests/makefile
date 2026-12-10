@@ -8,7 +8,8 @@ all:: test
 test:: goodTest badTest threadsTest gzTest pipeTest noHeaderTest versionTest emptyTest \
 	sizesTest nulTest ctrlTest fifoTest bad3Test bufferTest longTest maxProblemsTest splitTest longNameTest emptySizesTest hugeNameTest \
 	bigMafGoodTest bigMafBadTest bigMafThreadsTest bigMafMaxProblemsTest notBigMafTest \
-	allowDuplicatesTest
+	allowDuplicatesTest bigMafUncTest bigMafPiecesTest bigMafOrderTest bigMafEmptyTest \
+	bigMafDamagedTest bigMafStopTest
 
 # 25 blocks of a real multiz30way file: no output and exit status 0.
 goodTest: mkout
@@ -152,7 +153,8 @@ hugeNameTest: mkout
 	if ${mafValidate} output/hugeName.maf > output/$@.out; then exit 1; fi
 	diff expected/$@.out output/$@.out
 
-# A bigMaf file made from good.maf with mafToBigMaf and bedToBigBed.
+# A bigMaf file made from good.maf with mafToBigMaf and bedToBigBed -itemsPerSlot=2, so
+# that it has 13 data blocks.
 bigMafGoodTest: mkout
 	${mafValidate} input/goodBigMaf.bb > output/$@.out
 	diff expected/$@.out output/$@.out
@@ -183,6 +185,41 @@ notBigMafTest: mkout
 allowDuplicatesTest: mkout
 	if ${mafValidate} -allowDuplicates input/bad.maf > output/$@.out; then exit 1; fi
 	grep -v "second row" expected/badTest.out | diff - output/$@.out
+
+# The same items in a bigMaf file that is not compressed.
+bigMafUncTest: mkout
+	if ${mafValidate} -threads=3 input/badBigMafUnc.bb > output/$@.out; then exit 1; fi
+	sed 's/badBigMafUnc/badBigMaf/' output/$@.out | diff expected/bigMafBadTest.out -
+
+# Data blocks read 16 bytes at a time: every compressed block is read in pieces, items
+# are split across pieces, and the buffer for items grows.
+bigMafPiecesTest: mkout
+	if ${mafValidate} -threads=3 -bigMafRead=16 input/badBigMaf.bb > output/$@.out; then exit 1; fi
+	diff expected/bigMafBadTest.out output/$@.out
+
+# chr22 items come before chr21 items in the file.  bigMafToMaf writes chr21 first, in
+# name order, and the line numbers follow it.
+bigMafOrderTest: mkout
+	if ${mafValidate} -threads=4 input/orderBigMaf.bb > output/$@.out; then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# A bigMaf file with no items has no problems.
+bigMafEmptyTest: mkout
+	${mafValidate} input/emptyBigMaf.bb > output/$@.out
+	diff expected/$@.out output/$@.out
+
+# Damaged files stop with a message: a gap in the chrom ids, and a data block that does
+# not fit in the file.
+bigMafDamagedTest: mkout
+	if ${mafValidate} input/chromIdGapBigMaf.bb > output/$@.out 2>&1; then exit 1; fi
+	if ${mafValidate} input/blockSizeBigMaf.bb >> output/$@.out 2>&1; then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# The summary says the run stopped at the limit whatever the number of threads.
+bigMafStopTest: mkout
+	if ${mafValidate} -maxProblems=33 input/badBigMaf.bb > /dev/null 2> output/$@.out; then exit 1; fi
+	if ${mafValidate} -threads=5 -maxProblems=33 input/badBigMaf.bb > /dev/null 2>> output/$@.out; then exit 1; fi
+	diff expected/$@.out output/$@.out
 
 mkout:
 	@mkdir -p output

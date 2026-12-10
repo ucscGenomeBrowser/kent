@@ -13,6 +13,7 @@
 #include "chromSizes.h"
 #include "errCatch.h"
 #include "bigBed.h"
+#include "bPlusTree.h"
 #include "cirTree.h"
 #include "udc.h"
 #include <zlib.h>
@@ -100,6 +101,7 @@ static struct optionSpec options[] = {
     {"maxBuffered", OPTION_LONG_LONG},
     {"maxProblems", OPTION_LONG_LONG},
     {"allowDuplicates", OPTION_BOOLEAN},
+    {"bigMafRead", OPTION_LONG_LONG},
     {NULL, 0},
 };
 
@@ -116,6 +118,10 @@ static char *fileName;
 /* A thread that has buffered this much output waits for its turn to print.  The
  * undocumented option -maxBuffered changes it, for the tests. */
 static long long maxBuffered = 64LL * 1024 * 1024;
+
+/* The most bytes of a bigMaf file read at once, and the first size of the buffer for its
+ * uncompressed items.  The undocumented option -bigMafRead changes it, for the tests. */
+static long long bigMafRead = 1024 * 1024;
 
 struct sizesFile
 /* The sequence sizes of one species, from -sizes. */
@@ -212,6 +218,8 @@ struct worker
     struct dyString *itemLabel; /* chrom:start-end of the item, put before each problem. */
     bits32 itemChromId, itemStart, itemEnd;
     boolean itemRangePending;   /* The item's first s line is not checked yet. */
+    bits32 blockChromId;        /* The chrom whose items are checked in this data block. */
+    int itemsSincePoll;         /* Items since stopRequested was last looked at. */
     z_stream zs;                /* Uncompresses one data block at a time, a piece at a time. */
     boolean zsInit;             /* zs is set up. */
     char *items;                /* Uncompressed items not checked yet. */
@@ -237,20 +245,21 @@ static long long printedRefLine = 0;
 static long long maxProblems = 0;
 static long long printedProblems = 0;
 static boolean stopRequested = FALSE;
-static boolean droppedProblems = FALSE;  /* A problem past the limit was not printed. */
 
 /* Set by the first thread, in file order, that stopped on an error.  Threads after it
  * print nothing, since their line numbers would be wrong. */
 static char *failMessage = NULL;
 
-/* A data block of a bigMaf file. */
 struct dataBlock
+/* A data block of a bigMaf file, for the items of one chrom in it. */
     {
     bits64 offset;              /* Where it starts in the file. */
-    bits64 size;                /* Its size in the file. */
+    bits32 size;                /* Its size in the file. */
+    bits32 chromId;             /* Check only the items of this chrom in it. */
     };
 
-/* For a bigMaf file: all its data blocks in file order, and its chroms by id. */
+/* For a bigMaf file: its data blocks in the order bigMafToMaf reads them, and its chroms
+ * by id. */
 static struct dataBlock *bmBlocks;
 static long long bmBlockCount;
 static char **bmChromNames;
@@ -283,10 +292,7 @@ static void printProblem(long long line, long long refLine, char *msg)
  * for the line: with threads, stdio takes a lock for each call. */
 {
 if (maxProblems > 0 && printedProblems >= maxProblems)
-    {
-    droppedProblems = TRUE;
     return;
-    }
 char *mark = strchr(msg, REF_LINE[0]);
 if (mark == NULL)
     printf("%s line %lld: %s\n", fileName, line, msg);
@@ -1184,9 +1190,24 @@ for (;;)
     bits32 chromId = memReadBits32(&p, isSwapped);
     bits32 start = memReadBits32(&p, isSwapped);
     bits32 end = memReadBits32(&p, isSwapped);
-    checkBigMafItem(w, chromId, start, end, p);
+    /* A data block can hold items of two chroms.  Like bigMafToMaf, check each item
+     * with its own chrom. */
+    if (chromId == w->blockChromId)
+        checkBigMafItem(w, chromId, start, end, p);
+    else if (chromId >= bmChromCount)
+        errAbort("%s has an item with chrom id %u, but only %u chroms; the file is damaged",
+            fileName, chromId, bmChromCount);
     used = nul + 1 - data;
     scanned = 0;
+    if (maxProblems > 0 && ++w->itemsSincePoll >= 1000)
+        {
+        w->itemsSincePoll = 0;
+        if (isStopRequested())
+            {
+            w->stoppedEarly = TRUE;
+            break;
+            }
+        }
     }
 *pScanned = scanned;
 return used;
@@ -1206,7 +1227,7 @@ if (!w->zsInit)
     {
     err = inflateInit(&w->zs);
     w->zsInit = TRUE;
-    w->itemsSize = 1024 * 1024;
+    w->itemsSize = bigMafRead;
     w->items = needLargeMem(w->itemsSize);
     }
 else
@@ -1233,14 +1254,19 @@ for (;;)
         w->items = needLargeMemResize(w->items, w->itemsSize * 2);
         w->itemsSize *= 2;
         }
+    /* avail_out is 32 bits. */
+    size_t room = w->itemsSize - w->itemsUsed;
+    uInt out = (room > UINT_MAX) ? UINT_MAX : room;
     zs->next_out = (Bytef *)w->items + w->itemsUsed;
-    zs->avail_out = w->itemsSize - w->itemsUsed;
+    zs->avail_out = out;
     int err = inflate(zs, Z_NO_FLUSH);
     if (err != Z_OK && err != Z_STREAM_END && err != Z_BUF_ERROR)
         damagedBlock(offset);
-    size_t made = (w->itemsSize - w->itemsUsed) - zs->avail_out;
+    size_t made = out - zs->avail_out;
     w->itemsUsed += made;
     size_t used = checkBigMafItems(w, w->items, w->itemsUsed, offset, &w->itemsScanned);
+    if (w->stoppedEarly)
+        return TRUE;
     if (used > 0)
         {
         memmove(w->items, w->items + used, w->itemsUsed - used);
@@ -1260,9 +1286,6 @@ for (;;)
     }
 }
 
-/* The most bytes of a bigMaf file read at once. */
-#define BIG_MAF_READ (1024 * 1024)
-
 static void checkBigMafPart(struct worker *w)
 /* Check the data blocks of one part of a bigMaf file.  A compressed block is uncompressed
  * a piece at a time, since some bigMaf files have blocks of a GB uncompressed. */
@@ -1279,17 +1302,18 @@ if (w->ix == 0)
     checkLine(w, header, strlen(header));
     }
 long long i = w->firstDataBlock;
-while (i < w->endDataBlock)
+while (i < w->endDataBlock && !w->stoppedEarly)
     {
     /* Read data blocks that follow each other in the file with one read, up to
-     * BIG_MAF_READ.  A larger compressed block is read in pieces of that size. */
+     * bigMafRead bytes.  A larger compressed block is read in pieces of that size. */
     bits64 offset = bmBlocks[i].offset;
     bits64 size = bmBlocks[i].size;
     long long j = i + 1;
     while (j < w->endDataBlock && bmBlocks[j].offset == offset + size
-        && size + bmBlocks[j].size <= BIG_MAF_READ)
+        && size < (bits64)bigMafRead && bmBlocks[j].size <= bigMafRead - size)
         size += bmBlocks[j++].size;
-    bits64 readSize = (compressed && size > BIG_MAF_READ) ? BIG_MAF_READ : size;
+    boolean inPieces = (compressed && size > (bits64)bigMafRead);
+    bits64 readSize = inPieces ? (bits64)bigMafRead : size;
     if (readSize + 1 > readBufSize)
         {
         freeMem(readBuf);
@@ -1297,19 +1321,20 @@ while (i < w->endDataBlock)
         readBuf = needLargeMem(readBufSize);
         }
     udcSeek(bbi->udc, offset);
-    if (compressed && size > BIG_MAF_READ)
+    if (inPieces)
         {
         /* One large block. */
         bits64 left = size;
         boolean done = FALSE;
+        w->blockChromId = bmBlocks[i].chromId;
         inflateStart(w);
-        while (left > 0)
+        while (left > 0 && !w->stoppedEarly)
             {
-            bits64 piece = min(left, BIG_MAF_READ);
+            bits64 piece = min(left, (bits64)bigMafRead);
             udcMustRead(bbi->udc, readBuf, piece);
             left -= piece;
             done = inflatePiece(w, readBuf, piece, offset);
-            if (done && left > 0)
+            if (done && left > 0 && !w->stoppedEarly)
                 damagedBlock(offset);
             }
         if (!done)
@@ -1320,9 +1345,10 @@ while (i < w->endDataBlock)
         udcMustRead(bbi->udc, readBuf, size);
         char *block = readBuf;
         long long k;
-        for (k = i; k < j; k++)
+        for (k = i; k < j && !w->stoppedEarly; k++)
             {
             bits64 blockSize = bmBlocks[k].size;
+            w->blockChromId = bmBlocks[k].chromId;
             if (compressed)
                 {
                 inflateStart(w);
@@ -1333,7 +1359,7 @@ while (i < w->endDataBlock)
                 {
                 size_t scanned = 0;
                 if (checkBigMafItems(w, block, blockSize, bmBlocks[k].offset, &scanned)
-                    != blockSize)
+                    != blockSize && !w->stoppedEarly)
                     damagedBlock(bmBlocks[k].offset);
                 }
             block += blockSize;
@@ -1341,10 +1367,7 @@ while (i < w->endDataBlock)
         }
     i = j;
     if (maxProblems > 0 && isStopRequested())
-        {
         w->stoppedEarly = TRUE;
-        break;
-        }
     }
 freeMem(readBuf);
 if (w->zsInit)
@@ -1531,13 +1554,11 @@ static void finish(struct worker **workers, int threads)
 /* Print the summary and exit. */
 {
 long long blockCount = 0, problemCount = 0;
-boolean stoppedEarly = FALSE;
 int i;
 for (i = 0; i < threads; i++)
     {
     blockCount += workers[i]->blockCount;
     problemCount += workers[i]->problemCount;
-    stoppedEarly |= workers[i]->stoppedEarly;
     }
 if (failMessage != NULL)
     {
@@ -1549,20 +1570,12 @@ if (printedLines == 0)
     printf("%s: file is empty\n", fileName);
     problemCount++;
     }
-if (droppedProblems || stoppedEarly)
+/* Decided by the limit alone, so that it does not depend on the number of threads. */
+if (stopRequested)
     verbose(1, "stopped after %lld problems, the -maxProblems limit\n", printedProblems);
 else
     verbose(1, "%lld blocks, %lld problems\n", blockCount, problemCount);
 exit(problemCount > 0 ? 1 : 0);
-}
-
-static int cmpOffset(const void *va, const void *vb)
-/* Compare two data blocks by file offset. */
-{
-const struct dataBlock *a = va, *b = vb;
-if (a->offset < b->offset)
-    return -1;
-return a->offset > b->offset;
 }
 
 static void bigMafValidate(char *inFile, int threads)
@@ -1576,24 +1589,40 @@ if (bbi->fieldCount != 4)
     errAbort("%s is a bigBed file with %d fields, not a bigMaf file, which has 4 (bed3 "
         "plus a MAF block)", inFile, bbi->fieldCount);
 
-/* The chroms by id. */
+/* The chroms by id.  The ids must be 0 to one less than the number of chroms. */
 struct bbiChromInfo *chrom, *chromList = bbiChromList(bbi);
-bmChromCount = 0;
-for (chrom = chromList; chrom != NULL; chrom = chrom->next)
-    bmChromCount = max(bmChromCount, chrom->id + 1);
-AllocArray(bmChromNames, bmChromCount);
-AllocArray(bmChromSizes, bmChromCount);
+bits64 chromCount = bbi->chromBpt->itemCount;
+if (chromCount > UINT_MAX - 1)
+    errAbort("%s has %llu chroms; the file is damaged", inFile,
+        (unsigned long long)chromCount);
+bmChromCount = chromCount;
+AllocArray(bmChromNames, max(bmChromCount, 1));
+AllocArray(bmChromSizes, max(bmChromCount, 1));
 for (chrom = chromList; chrom != NULL; chrom = chrom->next)
     {
+    if (chrom->id >= bmChromCount || bmChromNames[chrom->id] != NULL)
+        errAbort("%s has a chrom with id %u, which is out of range or repeated; the file "
+            "is damaged", inFile, chrom->id);
     bmChromNames[chrom->id] = chrom->name;
     bmChromSizes[chrom->id] = chrom->size;
     }
+bits32 id;
+for (id = 0; id < bmChromCount; id++)
+    if (bmChromNames[id] == NULL)
+        errAbort("%s has no chrom with id %u; the file is damaged", inFile, id);
 
-/* All the data blocks, in file order.  A block with items on two chroms is listed for
- * each, so keep one of each offset.  The list for one chrom at a time is copied into the
- * array, since a list element takes twice the memory. */
+/* The data blocks of each chrom in turn, in name order as bigMafToMaf reads them, and in
+ * file order within a chrom.  A block with items of two chroms is listed for each.  Each
+ * must lie within the file. */
+off_t bigBedSize = fileSize(inFile);
 bbiAttachUnzoomedCir(bbi);
-long long count = 0, alloc = 0, i;
+long long alloc = bbi->unzoomedCir->itemCount + 1;
+if (alloc < 1 || (bits64)alloc > (bits64)bigBedSize)
+    errAbort("%s has an index of %llu data blocks; the file is damaged", inFile,
+        (unsigned long long)bbi->unzoomedCir->itemCount);
+bmBlocks = needLargeMem(alloc * sizeof bmBlocks[0]);
+bmBlockCount = 0;
+bits64 totalSize = 0;
 for (chrom = chromList; chrom != NULL; chrom = chrom->next)
     {
     struct fileOffsetSize *el, *next;
@@ -1602,32 +1631,22 @@ for (chrom = chromList; chrom != NULL; chrom = chrom->next)
     for (el = chromBlocks; el != NULL; el = next)
         {
         next = el->next;
-        if (count == alloc)
+        if (el->size == 0 || el->size > UINT_MAX || el->offset > (bits64)bigBedSize
+            || el->size > (bits64)bigBedSize - el->offset)
+            errAbort("%s has a data block of %llu bytes at byte %llu, which is not within "
+                "the file; the file is damaged", inFile, (unsigned long long)el->size,
+                (unsigned long long)el->offset);
+        if (bmBlockCount == alloc)
             {
-            long long newAlloc = max(1024, 2 * alloc);
-            bmBlocks = needLargeMemResize(bmBlocks, newAlloc * sizeof bmBlocks[0]);
-            alloc = newAlloc;
+            bmBlocks = needLargeMemResize(bmBlocks, 2 * alloc * sizeof bmBlocks[0]);
+            alloc *= 2;
             }
-        bmBlocks[count].offset = el->offset;
-        bmBlocks[count++].size = el->size;
+        bmBlocks[bmBlockCount].offset = el->offset;
+        bmBlocks[bmBlockCount].size = el->size;
+        bmBlocks[bmBlockCount++].chromId = chrom->id;
+        totalSize += el->size;
         freeMem(el);
         }
-    }
-/* They come in file order for a file sorted as bedToBigBed sorts it, and then need no
- * sort, which would take a copy of the array. */
-for (i = 1; i < count; i++)
-    if (bmBlocks[i].offset < bmBlocks[i-1].offset)
-        break;
-if (i < count)
-    qsort(bmBlocks, count, sizeof bmBlocks[0], cmpOffset);
-bmBlockCount = 0;
-bits64 totalSize = 0;
-for (i = 0; i < count; i++)
-    {
-    if (bmBlockCount > 0 && bmBlocks[i].offset == bmBlocks[bmBlockCount-1].offset)
-        continue;
-    bmBlocks[bmBlockCount++] = bmBlocks[i];
-    totalSize += bmBlocks[i].size;
     }
 verbose(2, "%lld data blocks, %llu bytes, uncompress buffer %u bytes\n", bmBlockCount,
     (unsigned long long)totalSize, bbi->uncompressBufSize);
@@ -1723,6 +1742,9 @@ if (argc != 2)
     usage();
 readAllSizes(optionMultiVal("sizes", NULL));
 maxBuffered = optionLongLong("maxBuffered", maxBuffered);
+bigMafRead = optionLongLong("bigMafRead", bigMafRead);
+if (bigMafRead < 16)
+    errAbort("-bigMafRead must be 16 or more");
 maxProblems = optionLongLong("maxProblems", 0);
 allowDuplicates = optionExists("allowDuplicates");
 if (maxProblems < 0)

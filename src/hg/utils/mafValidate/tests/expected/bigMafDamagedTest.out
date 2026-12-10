@@ -1,0 +1,2 @@
+input/chromIdGapBigMaf.bb has a chrom with id 1, which is out of range or repeated; the file is damaged
+input/blockSizeBigMaf.bb has a data block of 18446744073709550387 bytes at byte 1961, which is not within the file; the file is damaged
