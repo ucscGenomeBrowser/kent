@@ -70,5 +70,30 @@ cd ~/kent/src/hg/makeDb/scripts/evaSnp
 #    not only RefSeq. On hubs, hgVai runs one sequence at a time where there
 #    are genes; any hgVai error output counts as a failure, and failed pieces
 #    are retried in smaller pieces. The gene track must be a genePred or
-#    bigGenePred. hgVai fixes found by this build: refs #38887.
+#    bigGenePred. hgVai fixes found by this build: #38887, #38900, #38901.
 # 6. CSI index for sequences longer than 512 Mb.
+
+# --- 2026-12-09: rebuilt after hgVai fixes, refs #38887 #38900 #38901 ---
+# hgVai fixes found by this build: a variant past an early stop in the gene
+# model, the mitochondrial genetic code (native databases, and GenArk hubs
+# with a codonTable line), and an indel gap that slid over N. The builds they
+# change were run again, one at a time, with an hgVai that has the fixes. A
+# build whose bigBed exists is skipped, so each old evaSnp10.bb was moved
+# aside first; its serving link pointed at the moved file until the new one
+# was done.
+#   EVASNP_HGVAI=<hgVai with the fixes> ./evaSnp.py --release 10 build <key> -v
+#   native: bisBis1 bosTau6 bosTau8 ci3 panTro3 panTro4 ponAbe2
+#   GenArk: GCA_000004015.3 GCF_000004015.4 GCF_001522545.3 GCF_001577835.2
+#     GCF_002870075.3 GCF_004118075.2 GCF_011064685.1 GCF_900626175.2
+#     GCA_011064685.1 GCA_003957565.2 GCA_011100615.1 GCA_011100555.1
+#     GCA_905237065.2 GCA_000247795.2 GCA_000754665.1 GCF_000754665.1
+#     GCF_003957565.1 GCF_905237065.1
+#   GenArk, after their hubs got a codonTable line: GCF_002166845.1
+#     GCF_001858045.2 GCF_000247795.1 GCA_000002765.3 GCF_000002765.5
+#     GCF_000002765.6 GCF_016699485.2 GCF_001704415.2 GCF_001704415.1
+#     GCF_000003055.6
+# panTro4 is now built in full instead of copied from panTro3: copyBuild
+# rejects a copy when a sequence other than an organelle has another length,
+# and panTro3's chrY is another sequence. panTro4 now has EVA's 373 chrY
+# variants.
+# Logs: /hive/data/outside/eva10/redo-2026-12-09/ and redo-2026-12-09-mito/
