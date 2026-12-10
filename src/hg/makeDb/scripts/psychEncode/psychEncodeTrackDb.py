@@ -53,14 +53,18 @@ CORRECTIONS = {
                                                   "dimA dimB dimC dimD dimE dimF dimG dimH"),
 }
 
-# hgTracks supports at most 9 subGroups per composite (SUBGROUP_MAX in hg/lib/hui.c), the hub
-# has 11 for ChIP-seq and 10 for ATAC-seq. (On the hub, subGroup10 and 11 are silently ignored.)
-# Remove these groups: specimenID is not used as a dimension, ethnicity is the least useful filter.
-DROP_SUBGROUPS = {
-    "ChIP-seq-signal-peaks": {"specimenID", "ethnicity"},
-    "bulk-ATAC-seq-signal-peaks": {"specimenID"},
-}
-MAX_SUBGROUPS = 9
+# subGroup1 to subGroup20 are allowed in trackDb (tagTypes.tab, MAX_SUBGROUP in hg/lib/hui.c),
+# the hub has up to 11. Up to Dec 2026, the limit was 9.
+MAX_SUBGROUPS = 20
+
+# Some hub track names are up to 120 characters, too long for the 128-byte buffers of cart
+# variables like <track>.priority in hgTrackUi. Shorten them, the parts removed are in the labels.
+NAME_SUBS = [
+    (r"_vs_INPUT_.*?(_peaks)?$", r"\1"),   # ChIP-seq: name of the input control experiment
+    (r"PEC_Humanfrontcortex_Duke_UNC_FC_Epigenomics_ATAC_seq_HiSeq4000_", ""),
+    (r"_sorted_Adult_Ref_brain_", "_"),
+]
+MAX_NAME_LEN = 80
 
 # maximum size of one output .ra file, see writeParts()
 PART_SIZE = 2000000
@@ -145,26 +149,6 @@ def fixSubGroups(val, tags, track):
         out.append("%s=%s" % (n, tags[n][t.lower()]))
     return " ".join(out)
 
-def dropSubGroups(cst, drop):
-    " remove subGroups from a composite stanza, renumber the rest and fix the settings that use them "
-    groups = [cst.pop(k) for k in list(cst) if re.match(r"subGroup[0-9]+$", k)]
-    keep = [g for g in groups if g.split()[0] not in drop]
-    assert len(keep) <= MAX_SUBGROUPS, "too many subGroups in %s" % cst["track"]
-    # insert renumbered subGroups before 'dimensions', to keep the order of the stanza
-    items = list(cst.items())
-    cst.clear()
-    for key, val in items:
-        if key == "dimensions":
-            for i, g in enumerate(keep):
-                cst["subGroup%d" % (i + 1)] = g
-        cst[key] = val
-    dims = [d for d in cst["dimensions"].split() if d.split("=")[1] not in drop]
-    dropLetters = [d.split("=")[0] for d in cst["dimensions"].split() if d.split("=")[1] in drop]
-    cst["dimensions"] = " ".join(dims)
-    if "filterComposite" in cst:
-        cst["filterComposite"] = " ".join(x for x in cst["filterComposite"].split() if x not in dropLetters)
-    cst["sortOrder"] = " ".join(x for x in cst["sortOrder"].split() if x.split("=")[0] not in drop)
-
 def writeParts(text, outRa):
     """ The kent repo does not accept files over 2.2 MB (pre-commit hook), so write the stanzas
     into out1.ra, out2.ra, ... of at most PART_SIZE bytes each, split between stanzas, and make
@@ -228,8 +212,8 @@ def main():
             if fix and val == fix[0]:
                 print("corrected %s %s" % (hubComp, key))
                 cst[key] = fix[1]
-        drop = DROP_SUBGROUPS.get(hubComp, set())
-        dropSubGroups(cst, drop)
+        nGroups = len([k for k in cst if re.match(r"subGroup[0-9]+$", k)])
+        assert nGroups <= MAX_SUBGROUPS, "too many subGroups in %s" % hubComp
         for key, val in cst.items():
             if not any(key.startswith(k) for k in COMP_KEEP):
                 continue
@@ -243,6 +227,9 @@ def main():
             for key, val in SUB_SHARED.items():
                 assert st.get(key) == val, "%s: %s is not %s" % (st["track"], key, val)
             name = compName + "_" + safeName(st["track"])
+            for regex, repl in NAME_SUBS:
+                name = re.sub(regex, repl, name)
+            assert len(name) <= MAX_NAME_LEN, "track name too long: " + name
             assert name not in seenNames, "duplicate track name " + name
             seenNames.add(name)
             onOff = "on" if i < DEFAULT_ON else "off"
@@ -257,7 +244,6 @@ def main():
                 if key == "visibility" and val == "full":
                     continue
                 if key == "subGroups":
-                    val = " ".join(x for x in val.split() if x.split("=")[0] not in drop)
                     val = fixSubGroups(val, tags, st["track"])
                 if key == "bigDataUrl":
                     assert not val.startswith("http"), "absolute URL in hub: " + val
