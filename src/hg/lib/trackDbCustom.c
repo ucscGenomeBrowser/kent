@@ -23,6 +23,7 @@
 #include "regexHelper.h"
 #include "fieldedTable.h"
 #include "tagRepo.h"
+#include "trackHub.h"
 
 struct trackDb *trackDbNew()
 /* Allocate a new trackDb with just very minimal stuff filled in. */
@@ -288,20 +289,17 @@ char *trackDbInclude(char *raFile, char *line, char **releaseTag)
 /* Get include filename from trackDb line.
    Return NULL if line doesn't contain include */
 {
-static char incFile[512];
-char *file;
-
-if (startsWith("include", line))
-    {
-    splitPath(raFile, incFile, NULL, NULL);
-    nextWord(&line);
-    file = nextQuotedWord(&line);
-    strcat(incFile, file);
-    *releaseTag = nextWord(&line);
-    return cloneString(incFile);
-    }
-else
+if (!startsWith("include", line))
     return NULL;
+char dir[PATH_LEN];
+splitPath(raFile, dir, NULL, NULL);
+nextWord(&line);
+char *file = nextQuotedWord(&line);
+if (file == NULL)
+    errAbort("include with no file name in %s", raFile);
+*releaseTag = nextWord(&line);
+struct dyString *incFile = dyStringCreate("%s%s", dir, file);
+return dyStringCannibalize(&incFile);
 }
 
 struct trackDb *trackDbFromOpenRa(struct lineFile *lf, char *releaseTag, struct dyString *incFiles)
@@ -339,6 +337,9 @@ for (;;)
                 trackDbCheckValidRelease(subRelease);
             if (releaseTag && subRelease && !sameString(subRelease, releaseTag))
                 errAbort("Include with release %s inside include with release %s line %d of %s", subRelease, releaseTag, lf->lineIx, lf->fileName);
+            if (!trackHubUrlAllowed(incFile))
+                errAbort("Include file '%s' is not allowed, line %d of %s", incFile,
+                         lf->lineIx, lf->fileName);
             struct trackDb *incTdb = trackDbFromRa(incFile, subRelease, incFiles);
             btList = slCat(btList, incTdb);
             if (incFiles)

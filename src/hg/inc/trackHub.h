@@ -109,6 +109,13 @@ char *trackHubSetting(struct trackHub *hub, char *name);
 char *trackHubRequiredSetting(struct trackHub *hub, char *name);
 /* Return named setting.  Abort with error message if not found. */
 
+boolean trackHubUrlAllowed(char *url);
+/* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
+ * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
+ * trash or session-data directories, or udc.localDir.  With hubAnyLocalFile=on in hg.conf
+ * (development servers) any absolute path is allowed.  Command-line tools may read any
+ * file. */
+
 char *trackHubRelativeUrl(char *hubUrl, char *path);
 /* Return full path (in URL form if it's a remote hub) given
  * path possibly relative to hubUrl. Do a freeMem of result
