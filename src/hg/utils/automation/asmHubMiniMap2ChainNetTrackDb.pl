@@ -15,6 +15,17 @@ sub usage() {
   exit 255;
 }
 
+# trackDb lines for base coloring the chain blocks by the other assembly's
+# sequence, from its 2bit file in /gbdb/genark/ or /gbdb/<db>/
+sub otherTwoBitLines($) {
+  my ($qDb) = @_;
+  my $twoBit = "/gbdb/$qDb/$qDb.2bit";
+  if ($qDb =~ m/^(GC[AF])_(\d{3})(\d{3})(\d{3})\./) {
+    $twoBit = "/gbdb/genark/$1/$2/$3/$4/$qDb/$qDb.2bit";
+  }
+  return "        baseColorUseSequence 2bit\n        baseColorDefault diffBases\n        otherTwoBitUrl $twoBit\n";
+}
+
 my $argc = scalar(@ARGV);
 
 if ($argc != 1) {
@@ -159,6 +170,7 @@ foreach my $queryDb (@queryList) {
         priority %s
 ", $N, $comName, $comName, $queryDb, $queryAsmName, $queryDate, $queryDb, $targetDb,
      $QueryDb, $targetDb, $QueryDb, $queryDb, $targetDb, $queryPrio{$queryDb};
+  printf "%s", otherTwoBitLines($queryDb);
   $N++;
 }
 
@@ -209,6 +221,7 @@ foreach my $queryDb (@queryList) {
         priority %s
 ", $QueryDb, $targetDb, $N, $comName, $comName, $queryDb, $queryAsmName, $queryDate, $queryDb, $targetDb,
      $QueryDb, $targetDb, $QueryDb, $queryDb, $targetDb, $queryPrio{$queryDb};
+  printf "%s", otherTwoBitLines($queryDb);
 
   }
   $N++;

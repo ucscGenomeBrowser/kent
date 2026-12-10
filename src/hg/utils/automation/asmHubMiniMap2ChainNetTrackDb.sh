@@ -79,6 +79,7 @@ printf "asmReport: %s\n" "${asmReport}" 1>&2
     d2=`echo $numbers | cut -c4-6`
     d3=`echo $numbers | cut -c7-9`
     queryBuildDir="/hive/data/genomes/asmHubs/$gcPrefix/$d1/$d2/$d3/$otherDb"
+    otherTwoBit="/gbdb/genark/$gcPrefix/$d1/$d2/$d3/$otherDb/$otherDb.2bit"
     queryAsmReport=`ls -d $queryBuildDir/*assembly_report.txt 2> /dev/null || true`
     if [ -s "${queryAsmReport}" ]; then
       sciName=`grep -i 'organism name:' ${queryAsmReport} | head -1 | tr -d "\r" | sed -e 's/.*organism name: *//i; s/ *(.*//;'`
@@ -94,7 +95,13 @@ printf "asmReport: %s\n" "${asmReport}" 1>&2
     sciName=`/cluster/bin/x86_64/hgsql -N -e "select scientificName from dbDb where name=\"$otherDb\"" hgcentraltest`
     taxId=`/cluster/bin/x86_64/hgsql -N -e "select taxId from dbDb where name=\"$otherDb\"" hgcentraltest`
     o_date=`/cluster/bin/x86_64/hgsql -N -e "select description from dbDb where name=\"$otherDb\"" hgcentraltest`
+    otherTwoBit="/gbdb/$otherDb/$otherDb.2bit"
   fi
+  # base coloring of the chain blocks by the other assembly's sequence
+  baseColorLines="
+        baseColorUseSequence 2bit
+        baseColorDefault diffBases
+        otherTwoBitUrl $otherTwoBit"
 
   printf "##############################################################################
 # $otherDb - $organism - $sciName - taxId: $taxId
@@ -134,7 +141,7 @@ html html/$asmId.miniMap2ChainNet
         longLabel $organism ($o_date) minimap2 Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chainMiniMap2$OtherDb.bb
-        linkDataUrl bbi/$asmId.chainMiniMap2${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chainMiniMap2${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))
@@ -155,7 +162,7 @@ printf "    track chainNetMiniMap2${OtherDb}ViewLiftOver
         longLabel $organism ($o_date) minimap2 Lift Over Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chainLiftOverMiniMap2$OtherDb.bb
-        linkDataUrl bbi/$asmId.chainLiftOverMiniMap2${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chainLiftOverMiniMap2${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))
