@@ -12,6 +12,10 @@
 #include "portable.h"
 #include "chromSizes.h"
 #include "errCatch.h"
+#include "bigBed.h"
+#include "cirTree.h"
+#include "udc.h"
+#include <zlib.h>
 
 void usage()
 /* Explain usage and exit. */
@@ -20,6 +24,7 @@ errAbort(
 "mafValidate - report obvious problems in a MAF file\n"
 "usage:\n"
 "   mafValidate in.maf\n"
+"in.maf may also be a bigMaf file; see below.\n"
 "The file may be compressed, stdin, or a pipe.  It is read one line at a time, so memory\n"
 "use does not grow with the size of the file or of a block.  It grows with the number of\n"
 "species, the longest line and the number of threads.  Each problem is printed on one\n"
@@ -39,7 +44,7 @@ errAbort(
 "     the block before\n"
 "   - an s, e, i or q line outside a block, or a line of an unknown type\n"
 "   - a block with no s line\n"
-"   - a species with more than one s or e line in a block\n"
+"   - a species with more than one s or e line in a block, unless -allowDuplicates\n"
 "   - an s or e line with the wrong number of fields, a start, size or sequence size\n"
 "     that is not a number, a strand other than + or -, or a sequence name longer than\n"
 "     1,000,000 characters\n"
@@ -58,22 +63,34 @@ errAbort(
 "     before it, when that block's first row is on the same sequence\n"
 "   - with -sizes, an s or e line whose sequence size differs from the sizes file, or\n"
 "     whose sequence is not in it\n"
+"A bigMaf file, a bigBed file whose items are MAF blocks, is read item by item, as\n"
+"bigMafToMaf reads it.  Line numbers are those of the MAF text that bigMafToMaf writes\n"
+"for the whole file, and each problem also gives the position of its item.  Each item\n"
+"should hold one block.  Two more checks are made on a bigMaf file:\n"
+"   - the first s line of an item must cover the item's chrom, start and end\n"
+"   - its sequence size must be the size the bigMaf file gives for that chrom\n"
+"For a bigMaf file, memory also holds a list of the file's data blocks, 16 bytes for\n"
+"each (about 60 MB for a 6 GB file), and each thread holds the longest item.\n"
 "options:\n"
 "   -threads=N - check an uncompressed file with N threads, each reading its own part\n"
 "      of the file (default 1, at most 256).  A compressed file, stdin or a pipe is\n"
-"      read with one thread.\n"
+"      read with one thread.  A bigMaf file is split by its data blocks, so threads\n"
+"      help even for a single chromosome.\n"
 "   -sizes=species=file - check the sequence sizes of one species against file, which\n"
 "      may be a chrom.sizes file, a 2bit file or a bigBed file, local or a URL.  species is the species\n"
 "      part of the sequence name, such as hg38 in hg38.chr1.  May be given more than\n"
 "      once, for different species.  A bigBed file lists only the sequences\n"
 "      that have items, so a sequence with none is reported as not in it.\n"
+"   -allowDuplicates - accept more than one s or e line for a species in a block.\n"
+"      Cactus alignments have these rows for paralogs.\n"
 "   -maxProblems=N - stop after printing the first N problems (default 0, no limit).\n"
 "      The exit status is then 1.\n"
 "Speed: one thread checks about 600 MB a second, so for a large file use -threads and\n"
 "keep the file on a fast drive that can serve several readers at once.  Each thread\n"
 "reads its own part of the file, so 16 threads on a drive that keeps up are about 16\n"
 "times faster.  A gzip file is read by one thread at about 260 MB a second, so\n"
-"uncompress a large file to a fast drive first.\n"
+"uncompress a large file to a fast drive first.  A bigMaf file is compressed, and one\n"
+"thread checks 30 to 50 MB of it a second; threads speed it up as for a MAF file.\n"
 );
 }
 
@@ -82,8 +99,12 @@ static struct optionSpec options[] = {
     {"sizes", OPTION_STRING|OPTION_MULTI},
     {"maxBuffered", OPTION_LONG_LONG},
     {"maxProblems", OPTION_LONG_LONG},
+    {"allowDuplicates", OPTION_BOOLEAN},
     {NULL, 0},
 };
+
+/* Accept more than one row for a species in a block, from -allowDuplicates. */
+static boolean allowDuplicates = FALSE;
 
 /* The file being read, for the problem lines. */
 static char *fileName;
@@ -182,6 +203,21 @@ struct worker
     struct dyString *firstRefSrc;
     long long firstRefStart, firstRefLine;
     size_t firstRefOutPos;
+    struct dyString *firstRefLabel;  /* itemLabel of that block, for a bigMaf file. */
+
+    /* For a bigMaf file: this part's data blocks, and the item being read. */
+    struct bbiFile *bbi;        /* Its own handle on the file, or NULL for a MAF file. */
+    long long firstDataBlock;   /* Index in bmBlocks of the first data block of the part. */
+    long long endDataBlock;     /* Index in bmBlocks after its last data block. */
+    struct dyString *itemLabel; /* chrom:start-end of the item, put before each problem. */
+    bits32 itemChromId, itemStart, itemEnd;
+    boolean itemRangePending;   /* The item's first s line is not checked yet. */
+    z_stream zs;                /* Uncompresses one data block at a time, a piece at a time. */
+    boolean zsInit;             /* zs is set up. */
+    char *items;                /* Uncompressed items not checked yet. */
+    size_t itemsSize;           /* Allocated size of items. */
+    size_t itemsUsed;           /* Bytes in items. */
+    size_t itemsScanned;        /* Bytes of the first item already searched for its end. */
     };
 
 /* The threads print in file order.  printTurn is the thread allowed to print now; all
@@ -206,6 +242,20 @@ static boolean droppedProblems = FALSE;  /* A problem past the limit was not pri
 /* Set by the first thread, in file order, that stopped on an error.  Threads after it
  * print nothing, since their line numbers would be wrong. */
 static char *failMessage = NULL;
+
+/* A data block of a bigMaf file. */
+struct dataBlock
+    {
+    bits64 offset;              /* Where it starts in the file. */
+    bits64 size;                /* Its size in the file. */
+    };
+
+/* For a bigMaf file: all its data blocks in file order, and its chroms by id. */
+static struct dataBlock *bmBlocks;
+static long long bmBlockCount;
+static char **bmChromNames;
+static bits32 *bmChromSizes;
+static bits32 bmChromCount;
 
 /* Character classes for the text of an s line, for a fast single pass over it. */
 enum textClass {tcEnd = 0, tcBase, tcDash, tcBad};
@@ -311,8 +361,12 @@ if (w->firstRefPending)
     flushOut(w, 0, w->firstRefOutPos);
     w->firstRefPending = FALSE;
     w->direct = TRUE;
+    /* The problem belongs to that block's item, not to the item being read now. */
+    struct dyString *label = w->itemLabel;
+    w->itemLabel = w->firstRefLabel;
     reportOrder(w, w->firstRefLine, w->firstRefSrc->string, w->firstRefStart,
         printedRefSrc->string, printedRefStart, printedRefLine - w->lineBase);
+    w->itemLabel = label;
     flushOut(w, w->firstRefOutPos, w->out->stringSize);
     }
 else
@@ -330,6 +384,8 @@ if (w->silent)
 va_list args;
 va_start(args, format);
 dyStringClear(w->msg);
+if (w->itemLabel != NULL && w->itemLabel->stringSize > 0)
+    dyStringPrintf(w->msg, "%s: ", w->itemLabel->string);
 dyStringVaPrintf(w->msg, format, args);
 va_end(args);
 char *msg = w->msg->string;
@@ -612,7 +668,9 @@ src[dbSize] = saved;
 si = hel->val;
 if (si->block == w->blockCount)
     {
-    if (sameString(si->src->string, src))
+    if (allowDuplicates)
+        ;
+    else if (sameString(si->src->string, src))
         problem(w, w->lineNum, si->line,
             "%s has a second row in this block, the first is line " REF_LINE, src);
     else
@@ -730,12 +788,33 @@ else if (w->ix > 0 && !w->firstBlockSeen)
         w->firstRefStart = start;
         w->firstRefLine = w->lineNum;
         w->firstRefOutPos = w->out->stringSize;
+        if (w->itemLabel != NULL)
+            dyStringAppend(w->firstRefLabel, w->itemLabel->string);
         }
     }
 dyStringClear(w->refSrc);
 dyStringAppend(w->refSrc, src);
 w->refStart = start;
 w->refLine = w->blockLine;
+}
+
+static void checkItemRange(struct worker *w, char *src, long long start, long long size,
+    long long srcSize)
+/* Check the first s line of a bigMaf item against the item's chrom, start and end, and
+ * against the size of the chrom in the bigMaf file. */
+{
+w->itemRangePending = FALSE;
+if (start < 0)
+    return;
+size_t dbSize;
+char *seq = splitSrc(src, &dbSize);
+char *chrom = bmChromNames[w->itemChromId];
+if (!sameString(seq, chrom) || start != w->itemStart || start + size != w->itemEnd)
+    problem(w, w->lineNum, 0, "first s line is %s %lld to %lld, the bigMaf item is %s %u "
+        "to %u", src, start, start + size, chrom, w->itemStart, w->itemEnd);
+else if (srcSize != bmChromSizes[w->itemChromId])
+    problem(w, w->lineNum, 0, "first s line sequence size is %lld, the bigMaf file gives "
+        "%s a size of %u", srcSize, chrom, bmChromSizes[w->itemChromId]);
 }
 
 static void checkSLine(struct worker *w, char *line)
@@ -750,6 +829,8 @@ if (!parseRowStart(w, "s", &line, &src, &start, &size, &strand, &srcSize))
     }
 char *name;
 checkSize(w, checkSpecies(w, src, &name), "s", src, srcSize);
+if (w->itemRangePending)
+    checkItemRange(w, src, start, size, srcSize);
 if (w->sCount == 0)
     checkOrder(w, src, start, strand);
 w->sCount++;
@@ -1035,6 +1116,242 @@ if (w->blockOpen && !w->lastPart)
 endBlock(w);
 }
 
+static void checkBigMafItem(struct worker *w, bits32 chromId, bits32 start, bits32 end,
+    char *text)
+/* Check one bigMaf item: its MAF text, with ';' in place of each newline. */
+{
+if (chromId >= bmChromCount)
+    errAbort("%s has an item with chrom id %u, but only %u chroms; the file is damaged",
+        fileName, chromId, bmChromCount);
+dyStringClear(w->itemLabel);
+dyStringPrintf(w->itemLabel, "%s:%lld-%u", bmChromNames[chromId], (long long)start + 1, end);
+w->itemChromId = chromId;
+w->itemStart = start;
+w->itemEnd = end;
+w->itemRangePending = TRUE;
+if (*text == 0)
+    {
+    /* bigMafToMaf writes an empty line for it. */
+    w->lineNum++;
+    problem(w, w->lineNum, 0, "bigMaf item has no MAF text");
+    }
+else
+    {
+    /* Each piece between separators is one line of the MAF text, as bigMafToMaf writes
+     * it.  A ';' at the end gives the blank line that ends the block. */
+    char *line = text;
+    for (;;)
+        {
+        size_t size = strcspn(line, ";\n");
+        boolean last = (line[size] == 0);
+        line[size] = 0;
+        w->lineNum++;
+        checkLine(w, line, size);
+        if (last)
+            break;
+        line += size + 1;
+        }
+    }
+/* An item is one block, with or without the blank line. */
+endBlock(w);
+w->itemRangePending = FALSE;
+}
+
+static size_t checkBigMafItems(struct worker *w, char *data, size_t size, bits64 offset,
+    size_t *pScanned)
+/* Check the whole items at the start of size bytes of uncompressed data from the data
+ * block at offset.  Return the number of bytes they take.  *pScanned is the number of
+ * bytes of the first item already searched for its end; it is updated for the item left
+ * over. */
+{
+boolean isSwapped = w->bbi->isSwapped;
+size_t used = 0;
+size_t scanned = *pScanned;
+for (;;)
+    {
+    char *item = data + used;
+    size_t left = size - used;
+    if (left < 12)
+        break;
+    size_t from = max(scanned, 12);
+    char *nul = (from < left) ? memchr(item + from, 0, left - from) : NULL;
+    if (nul == NULL)
+        {
+        scanned = left;
+        break;
+        }
+    char *p = item;
+    bits32 chromId = memReadBits32(&p, isSwapped);
+    bits32 start = memReadBits32(&p, isSwapped);
+    bits32 end = memReadBits32(&p, isSwapped);
+    checkBigMafItem(w, chromId, start, end, p);
+    used = nul + 1 - data;
+    scanned = 0;
+    }
+*pScanned = scanned;
+return used;
+}
+
+static void damagedBlock(bits64 offset)
+/* Stop on a data block that can not be read. */
+{
+errAbort("%s has a damaged data block at byte %llu", fileName, (unsigned long long)offset);
+}
+
+static void inflateStart(struct worker *w)
+/* Get ready for the next compressed data block. */
+{
+int err;
+if (!w->zsInit)
+    {
+    err = inflateInit(&w->zs);
+    w->zsInit = TRUE;
+    w->itemsSize = 1024 * 1024;
+    w->items = needLargeMem(w->itemsSize);
+    }
+else
+    err = inflateReset(&w->zs);
+if (err != Z_OK)
+    errAbort("Can't start zlib to read %s: error %d", fileName, err);
+w->itemsUsed = w->itemsScanned = 0;
+}
+
+static boolean inflatePiece(struct worker *w, char *in, size_t inSize, bits64 offset)
+/* Uncompress the next piece of the data block at offset and check its whole items.
+ * Return TRUE once the end of the block is reached. */
+{
+z_stream *zs = &w->zs;
+zs->next_in = (Bytef *)in;
+zs->avail_in = inSize;
+for (;;)
+    {
+    if (w->itemsUsed == w->itemsSize)
+        {
+        /* An item longer than the buffer. */
+        if (w->itemsSize >= MAX_LINE)
+            damagedBlock(offset);
+        w->items = needLargeMemResize(w->items, w->itemsSize * 2);
+        w->itemsSize *= 2;
+        }
+    zs->next_out = (Bytef *)w->items + w->itemsUsed;
+    zs->avail_out = w->itemsSize - w->itemsUsed;
+    int err = inflate(zs, Z_NO_FLUSH);
+    if (err != Z_OK && err != Z_STREAM_END && err != Z_BUF_ERROR)
+        damagedBlock(offset);
+    size_t made = (w->itemsSize - w->itemsUsed) - zs->avail_out;
+    w->itemsUsed += made;
+    size_t used = checkBigMafItems(w, w->items, w->itemsUsed, offset, &w->itemsScanned);
+    if (used > 0)
+        {
+        memmove(w->items, w->items + used, w->itemsUsed - used);
+        w->itemsUsed -= used;
+        }
+    if (err == Z_STREAM_END)
+        {
+        if (w->itemsUsed != 0 || zs->avail_in != 0)
+            damagedBlock(offset);
+        return TRUE;
+        }
+    /* Stop when all the input is taken and there was room for more output. */
+    if (zs->avail_in == 0 && zs->avail_out > 0)
+        return FALSE;
+    if (made == 0 && zs->avail_out > 0)
+        damagedBlock(offset);
+    }
+}
+
+/* The most bytes of a bigMaf file read at once. */
+#define BIG_MAF_READ (1024 * 1024)
+
+static void checkBigMafPart(struct worker *w)
+/* Check the data blocks of one part of a bigMaf file.  A compressed block is uncompressed
+ * a piece at a time, since some bigMaf files have blocks of a GB uncompressed. */
+{
+struct bbiFile *bbi = w->bbi;
+boolean compressed = (bbi->uncompressBufSize > 0);
+char *readBuf = NULL;
+bits64 readBufSize = 0;
+if (w->ix == 0)
+    {
+    /* bigMafToMaf writes this header, so line 2 is the first line of the first item. */
+    char header[] = "##maf version=1";
+    w->lineNum++;
+    checkLine(w, header, strlen(header));
+    }
+long long i = w->firstDataBlock;
+while (i < w->endDataBlock)
+    {
+    /* Read data blocks that follow each other in the file with one read, up to
+     * BIG_MAF_READ.  A larger compressed block is read in pieces of that size. */
+    bits64 offset = bmBlocks[i].offset;
+    bits64 size = bmBlocks[i].size;
+    long long j = i + 1;
+    while (j < w->endDataBlock && bmBlocks[j].offset == offset + size
+        && size + bmBlocks[j].size <= BIG_MAF_READ)
+        size += bmBlocks[j++].size;
+    bits64 readSize = (compressed && size > BIG_MAF_READ) ? BIG_MAF_READ : size;
+    if (readSize + 1 > readBufSize)
+        {
+        freeMem(readBuf);
+        readBufSize = readSize + 1;
+        readBuf = needLargeMem(readBufSize);
+        }
+    udcSeek(bbi->udc, offset);
+    if (compressed && size > BIG_MAF_READ)
+        {
+        /* One large block. */
+        bits64 left = size;
+        boolean done = FALSE;
+        inflateStart(w);
+        while (left > 0)
+            {
+            bits64 piece = min(left, BIG_MAF_READ);
+            udcMustRead(bbi->udc, readBuf, piece);
+            left -= piece;
+            done = inflatePiece(w, readBuf, piece, offset);
+            if (done && left > 0)
+                damagedBlock(offset);
+            }
+        if (!done)
+            damagedBlock(offset);
+        }
+    else
+        {
+        udcMustRead(bbi->udc, readBuf, size);
+        char *block = readBuf;
+        long long k;
+        for (k = i; k < j; k++)
+            {
+            bits64 blockSize = bmBlocks[k].size;
+            if (compressed)
+                {
+                inflateStart(w);
+                if (!inflatePiece(w, block, blockSize, bmBlocks[k].offset))
+                    damagedBlock(bmBlocks[k].offset);
+                }
+            else
+                {
+                size_t scanned = 0;
+                if (checkBigMafItems(w, block, blockSize, bmBlocks[k].offset, &scanned)
+                    != blockSize)
+                    damagedBlock(bmBlocks[k].offset);
+                }
+            block += blockSize;
+            }
+        }
+    i = j;
+    if (maxProblems > 0 && isStopRequested())
+        {
+        w->stoppedEarly = TRUE;
+        break;
+        }
+    }
+freeMem(readBuf);
+if (w->zsInit)
+    inflateEnd(&w->zs);
+freez(&w->items);
+}
+
 static void *workerRun(void *v)
 /* Check one part of the file, then print its problems in turn.  An error stops this part;
  * its problems so far are printed, and the parts after it print nothing. */
@@ -1042,7 +1359,12 @@ static void *workerRun(void *v)
 struct worker *w = v;
 struct errCatch *errCatch = errCatchNew();
 if (errCatchStart(errCatch))
-    checkPart(w);
+    {
+    if (w->bbi != NULL)
+        checkBigMafPart(w);
+    else
+        checkPart(w);
+    }
 errCatchEnd(errCatch);
 if (errCatch->gotError)
     w->errMessage = cloneString(errCatch->message->string);
@@ -1133,12 +1455,28 @@ for (;;)
     }
 }
 
-static struct worker *workerNew(int ix, int fd, boolean seekable, off_t start, off_t end)
-/* Make a worker for one part of the file. */
+static struct worker *workerNew(int ix)
+/* Make a worker for one part of the file, with no reader yet. */
 {
 struct worker *w;
 AllocVar(w);
 w->ix = ix;
+w->out = dyStringNew(0);
+w->msg = dyStringNew(256);
+w->speciesHash = hashNew(10);
+w->dupSrc = dyStringNew(64);
+w->refSrc = dyStringNew(64);
+w->refStart = -1;
+w->firstRefSrc = dyStringNew(64);
+w->firstRefLabel = dyStringNew(64);
+w->direct = (ix == 0);
+return w;
+}
+
+static struct worker *textWorkerNew(int ix, int fd, boolean seekable, off_t start, off_t end)
+/* Make a worker for one part of a MAF file. */
+{
+struct worker *w = workerNew(ix);
 /* Each thread reads with its own file descriptor.  The kernel and network file systems
  * keep read-ahead state per open file, so threads that share one read many times slower. */
 w->reader.fd = (seekable && ix > 0) ? mustOpenFd(fileName, O_RDONLY) : fd;
@@ -1150,14 +1488,6 @@ w->reader.size = 4 * 1024 * 1024;
 if (seekable && end - start + 1 < (off_t)w->reader.size)
     w->reader.size = max(end - start + 1, 64 * 1024);
 w->reader.buf = needLargeMem(w->reader.size);
-w->out = dyStringNew(0);
-w->msg = dyStringNew(256);
-w->speciesHash = hashNew(10);
-w->dupSrc = dyStringNew(64);
-w->refSrc = dyStringNew(64);
-w->refStart = -1;
-w->firstRefSrc = dyStringNew(64);
-w->direct = (ix == 0);
 return w;
 }
 
@@ -1182,6 +1512,156 @@ for (spec = specList; spec != NULL; spec = spec->next)
     }
 }
 
+static void runWorkers(struct worker **workers, int threads)
+/* Run the workers, each in its own thread if there is more than one. */
+{
+int i;
+if (threads == 1)
+    workerRun(workers[0]);
+else
+    {
+    for (i = 0; i < threads; i++)
+        pthreadCreate(&workers[i]->thread, NULL, workerRun, workers[i]);
+    for (i = 0; i < threads; i++)
+        pthreadJoin(&workers[i]->thread, NULL);
+    }
+}
+
+static void finish(struct worker **workers, int threads)
+/* Print the summary and exit. */
+{
+long long blockCount = 0, problemCount = 0;
+boolean stoppedEarly = FALSE;
+int i;
+for (i = 0; i < threads; i++)
+    {
+    blockCount += workers[i]->blockCount;
+    problemCount += workers[i]->problemCount;
+    stoppedEarly |= workers[i]->stoppedEarly;
+    }
+if (failMessage != NULL)
+    {
+    fflush(stdout);
+    errAbort("%s", failMessage);
+    }
+if (printedLines == 0)
+    {
+    printf("%s: file is empty\n", fileName);
+    problemCount++;
+    }
+if (droppedProblems || stoppedEarly)
+    verbose(1, "stopped after %lld problems, the -maxProblems limit\n", printedProblems);
+else
+    verbose(1, "%lld blocks, %lld problems\n", blockCount, problemCount);
+exit(problemCount > 0 ? 1 : 0);
+}
+
+static int cmpOffset(const void *va, const void *vb)
+/* Compare two data blocks by file offset. */
+{
+const struct dataBlock *a = va, *b = vb;
+if (a->offset < b->offset)
+    return -1;
+return a->offset > b->offset;
+}
+
+static void bigMafValidate(char *inFile, int threads)
+/* Check a bigMaf file, split by its data blocks into parts of about equal size. */
+{
+fileName = inFile;
+initTextClass();
+printedRefSrc = dyStringNew(64);
+struct bbiFile *bbi = bigBedFileOpen(inFile);
+if (bbi->fieldCount != 4)
+    errAbort("%s is a bigBed file with %d fields, not a bigMaf file, which has 4 (bed3 "
+        "plus a MAF block)", inFile, bbi->fieldCount);
+
+/* The chroms by id. */
+struct bbiChromInfo *chrom, *chromList = bbiChromList(bbi);
+bmChromCount = 0;
+for (chrom = chromList; chrom != NULL; chrom = chrom->next)
+    bmChromCount = max(bmChromCount, chrom->id + 1);
+AllocArray(bmChromNames, bmChromCount);
+AllocArray(bmChromSizes, bmChromCount);
+for (chrom = chromList; chrom != NULL; chrom = chrom->next)
+    {
+    bmChromNames[chrom->id] = chrom->name;
+    bmChromSizes[chrom->id] = chrom->size;
+    }
+
+/* All the data blocks, in file order.  A block with items on two chroms is listed for
+ * each, so keep one of each offset.  The list for one chrom at a time is copied into the
+ * array, since a list element takes twice the memory. */
+bbiAttachUnzoomedCir(bbi);
+long long count = 0, alloc = 0, i;
+for (chrom = chromList; chrom != NULL; chrom = chrom->next)
+    {
+    struct fileOffsetSize *el, *next;
+    struct fileOffsetSize *chromBlocks = cirTreeFindOverlappingBlocks(bbi->unzoomedCir,
+        chrom->id, 0, 0xffffffff);
+    for (el = chromBlocks; el != NULL; el = next)
+        {
+        next = el->next;
+        if (count == alloc)
+            {
+            long long newAlloc = max(1024, 2 * alloc);
+            bmBlocks = needLargeMemResize(bmBlocks, newAlloc * sizeof bmBlocks[0]);
+            alloc = newAlloc;
+            }
+        bmBlocks[count].offset = el->offset;
+        bmBlocks[count++].size = el->size;
+        freeMem(el);
+        }
+    }
+/* They come in file order for a file sorted as bedToBigBed sorts it, and then need no
+ * sort, which would take a copy of the array. */
+for (i = 1; i < count; i++)
+    if (bmBlocks[i].offset < bmBlocks[i-1].offset)
+        break;
+if (i < count)
+    qsort(bmBlocks, count, sizeof bmBlocks[0], cmpOffset);
+bmBlockCount = 0;
+bits64 totalSize = 0;
+for (i = 0; i < count; i++)
+    {
+    if (bmBlockCount > 0 && bmBlocks[i].offset == bmBlocks[bmBlockCount-1].offset)
+        continue;
+    bmBlocks[bmBlockCount++] = bmBlocks[i];
+    totalSize += bmBlocks[i].size;
+    }
+verbose(2, "%lld data blocks, %llu bytes, uncompress buffer %u bytes\n", bmBlockCount,
+    (unsigned long long)totalSize, bbi->uncompressBufSize);
+
+/* Parts of about equal size in the file.  Each thread opens the file for itself. */
+if (threads > 256)
+    threads = 256;
+if (threads < 1)
+    threads = 1;
+struct worker **workers;
+AllocArray(workers, threads);
+long long first = 0;
+bits64 sizeSoFar = 0;
+int t;
+for (t = 0; t < threads; t++)
+    {
+    struct worker *w = workers[t] = workerNew(t);
+    w->bbi = (t == 0) ? bbi : bigBedFileOpen(inFile);
+    w->itemLabel = dyStringNew(64);
+    long long end = first;
+    bits64 goal = (t + 1 == threads) ? totalSize : totalSize / threads * (t + 1);
+    while (end < bmBlockCount && (sizeSoFar < goal || t + 1 == threads))
+        sizeSoFar += bmBlocks[end++].size;
+    w->firstDataBlock = first;
+    w->endDataBlock = end;
+    w->lastPart = (end == bmBlockCount);
+    first = end;
+    }
+runWorkers(workers, threads);
+for (t = 0; t < threads; t++)
+    bbiFileClose(&workers[t]->bbi);
+finish(workers, threads);
+}
+
 void mafValidate(char *inFile, int threads)
 /* mafValidate - report obvious problems in a MAF file. */
 {
@@ -1195,8 +1675,6 @@ if (fstat(fd, &st) != 0)
 boolean seekable = (lf->pl == NULL && S_ISREG(st.st_mode));
 struct worker **workers;
 int i;
-long long blockCount = 0, problemCount = 0, lineCount;
-boolean stoppedEarly = FALSE;
 off_t size = 0;
 
 fileName = inFile;
@@ -1223,44 +1701,18 @@ for (i = 0; i < threads; i++)
         if (end < start)
             end = start;
         }
-    workers[i] = workerNew(i, fd, seekable, start, end);
+    workers[i] = textWorkerNew(i, fd, seekable, start, end);
     workers[i]->lastPart = (end == size);
     start = end;
     }
-if (threads == 1)
-    workerRun(workers[0]);
-else
-    {
-    for (i = 0; i < threads; i++)
-        pthreadCreate(&workers[i]->thread, NULL, workerRun, workers[i]);
-    for (i = 0; i < threads; i++)
-        pthreadJoin(&workers[i]->thread, NULL);
-    }
+runWorkers(workers, threads);
 for (i = 0; i < threads; i++)
     {
     if (workers[i]->reader.fd != fd)
         mustCloseFd(&workers[i]->reader.fd);
-    blockCount += workers[i]->blockCount;
-    problemCount += workers[i]->problemCount;
-    stoppedEarly |= workers[i]->stoppedEarly;
-    }
-if (failMessage != NULL)
-    {
-    fflush(stdout);
-    errAbort("%s", failMessage);
-    }
-lineCount = printedLines;
-if (lineCount == 0)
-    {
-    printf("%s: file is empty\n", fileName);
-    problemCount++;
     }
 lineFileClose(&lf);
-if (droppedProblems || stoppedEarly)
-    verbose(1, "stopped after %lld problems, the -maxProblems limit\n", printedProblems);
-else
-    verbose(1, "%lld blocks, %lld problems\n", blockCount, problemCount);
-exit(problemCount > 0 ? 1 : 0);
+finish(workers, threads);
 }
 
 int main(int argc, char *argv[])
@@ -1272,8 +1724,12 @@ if (argc != 2)
 readAllSizes(optionMultiVal("sizes", NULL));
 maxBuffered = optionLongLong("maxBuffered", maxBuffered);
 maxProblems = optionLongLong("maxProblems", 0);
+allowDuplicates = optionExists("allowDuplicates");
 if (maxProblems < 0)
     errAbort("-maxProblems must be 0 or more");
-mafValidate(argv[1], optionInt("threads", 1));
+if (bigBedIsFile(argv[1]))
+    bigMafValidate(argv[1], optionInt("threads", 1));
+else
+    mafValidate(argv[1], optionInt("threads", 1));
 return 0;
 }

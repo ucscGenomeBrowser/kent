@@ -6,7 +6,9 @@ mafValidate = ${DESTBINDIR}/mafValidate
 all:: test
 
 test:: goodTest badTest threadsTest gzTest pipeTest noHeaderTest versionTest emptyTest \
-	sizesTest nulTest ctrlTest fifoTest bad3Test bufferTest longTest maxProblemsTest splitTest longNameTest emptySizesTest hugeNameTest
+	sizesTest nulTest ctrlTest fifoTest bad3Test bufferTest longTest maxProblemsTest splitTest longNameTest emptySizesTest hugeNameTest \
+	bigMafGoodTest bigMafBadTest bigMafThreadsTest bigMafMaxProblemsTest notBigMafTest \
+	allowDuplicatesTest
 
 # 25 blocks of a real multiz30way file: no output and exit status 0.
 goodTest: mkout
@@ -149,6 +151,38 @@ hugeNameTest: mkout
 	    print "s mm10." n " 0 1 + 9 A"; print "i mm10." n " C 0 C 0"; print ""}' > output/hugeName.maf
 	if ${mafValidate} output/hugeName.maf > output/$@.out; then exit 1; fi
 	diff expected/$@.out output/$@.out
+
+# A bigMaf file made from good.maf with mafToBigMaf and bedToBigBed.
+bigMafGoodTest: mkout
+	${mafValidate} input/goodBigMaf.bb > output/$@.out
+	diff expected/$@.out output/$@.out
+
+# The same with problems put into its items: a size that is wrong, an item end that is
+# not the end of its first s line, a sequence size that is not the chrom size, an item
+# with no ';' at the end (not a problem), an item with two 'a' lines, an item with a blank
+# line in it, and a bad character.  Line numbers are those of the bigMafToMaf output.
+bigMafBadTest: mkout
+	if ${mafValidate} input/badBigMaf.bb > output/$@.out; then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# More threads than data blocks, and a small buffer: the same output.
+bigMafThreadsTest: mkout
+	if ${mafValidate} -threads=50 -maxBuffered=10 input/badBigMaf.bb > output/$@.out; then exit 1; fi
+	diff expected/bigMafBadTest.out output/$@.out
+
+bigMafMaxProblemsTest: mkout
+	if ${mafValidate} -threads=7 -maxProblems=5 input/badBigMaf.bb > output/$@.out; then exit 1; fi
+	head -5 expected/bigMafBadTest.out | diff - output/$@.out
+
+# A bigBed file that is not a bigMaf file stops with a message.
+notBigMafTest: mkout
+	if ${mafValidate} input/rn6.bb > output/$@.out 2>&1; then exit 1; fi
+	diff expected/$@.out output/$@.out
+
+# With -allowDuplicates the rows that repeat a species are not reported.
+allowDuplicatesTest: mkout
+	if ${mafValidate} -allowDuplicates input/bad.maf > output/$@.out; then exit 1; fi
+	grep -v "second row" expected/badTest.out | diff - output/$@.out
 
 mkout:
 	@mkdir -p output
