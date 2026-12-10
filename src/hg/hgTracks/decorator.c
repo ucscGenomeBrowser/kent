@@ -162,6 +162,13 @@ return end;
 }
 
 
+static int adjacentBlockRowHeight(struct track *tg, struct decorator *td)
+/* Return the height in pixels of one row of adjacent block decorations: the track's
+ * row height times the decorator's blockHeight setting, by default half a row. */
+{
+return max(1, (int)(tg->lineHeight * decoratorAdjacentBlockHeight(td->decTdb)));
+}
+
 void decoratorDrawItemAt(struct track *tg, void *item,
                          struct hvGfx *hvg, int xOff, int y, double scale,
                          MgFont *font, Color color, enum trackVisibility vis)
@@ -247,7 +254,7 @@ for (td = tg->decoratorGroup->decorators; td != NULL; td = td->next)
         }
     }
 
-// now to draw adjacent blocks underneath the item, but at half height
+// now to draw adjacent blocks underneath the item, at blockHeight times the row height
 yOffset = itemY + tg->lineHeight*primaryItemRows;
 for (td = tg->decoratorGroup->decorators; td != NULL; td = td->next)
     {
@@ -256,16 +263,18 @@ for (td = tg->decoratorGroup->decorators; td != NULL; td = td->next)
             struct spaceSaver *ss = hashFindVal(td->spaceSavers, itemName);
             if (ss == NULL)
                 continue;
+            int rowHeight = adjacentBlockRowHeight(tg, td);
+            int blockHeight = max(1, (int)(tg->heightPer * decoratorAdjacentBlockHeight(td->decTdb)));
             struct spaceNode *sn;
             for (sn = ss->nodeList; sn != NULL; sn = sn->next)
                 {
-                int adjacentY = yOffset + (sn->row * (tg->lineHeight/2));
+                int adjacentY = yOffset + (sn->row * rowHeight);
                 struct decoration *d = (struct decoration*) sn->val;
-                drawDecoration(d, hvg, scale, xOff, adjacentY, (tg->heightPer/2), font, TRUE);
-                drawDecoration(d, hvg, scale, xOff, adjacentY, (tg->heightPer/2), font, FALSE);
-                drawDecorationMouseover(d, td->decTdb, tg, item, hvg, scale, xOff, adjacentY, (tg->heightPer/2), FALSE);
+                drawDecoration(d, hvg, scale, xOff, adjacentY, blockHeight, font, TRUE);
+                drawDecoration(d, hvg, scale, xOff, adjacentY, blockHeight, font, FALSE);
+                drawDecorationMouseover(d, td->decTdb, tg, item, hvg, scale, xOff, adjacentY, blockHeight, FALSE);
                 }
-            yOffset += ss->rowCount*(tg->lineHeight/2);
+            yOffset += ss->rowCount*rowHeight;
         }
     }
 
@@ -1026,13 +1035,14 @@ for (td = tg->decoratorGroup->decorators; td != NULL; td = td->next)
         if ((td->style == DECORATION_STYLE_BLOCK) && 
                 (decoratorDrawMode(td->decTdb, cart, td->style) == DECORATOR_MODE_ADJACENT))
             {
-            // adjacent blocks are drawn at half-height compared to whatever the track height is,
-            // so they only add half a row each to the height of the track.  We do currently
-            // draw an overflow row for adjacent decorations.
+            // adjacent blocks are drawn at a fraction of the track's row height (blockHeight,
+            // by default half), so each adds only that fraction of a row to the height of the
+            // track.  We do currently draw an overflow row for adjacent decorations.
             int extraRow = 0;
             if (itemSaver->hasOverflowRow)
-                extraRow = 1; // overflow half row
-            rowCount += (itemSaver->rowCount + extraRow + 1)/2;
+                extraRow = 1; // overflow row
+            int pixels = (itemSaver->rowCount + extraRow) * adjacentBlockRowHeight(tg, td);
+            rowCount += (pixels + tg->lineHeight - 1) / tg->lineHeight;
             }
         else
             {
@@ -1323,11 +1333,13 @@ else
 
 
 void drawDecorationMouseover(struct decoration *d, struct trackDb *decTdb, struct track *tg,
-        void *item, struct hvGfx *hvg, double scale, int xOff, int y, int heightPer, boolean isOverlay)
-/* Draw the mouseover block for a decoration.  For adjacent decorations, this is just mouseOver text.  For overlay
- * decorations, this also includes an onclick link to hgc or hgGene for the primary item (to match the onClick link
- * drawn for the decorated item.  Must be called before the decorated item's mouseOver code, as whichever mouseOver
- * is written to the page first has priority.
+        void *item, struct hvGfx *hvg, double scale, int xOff, int y, int heightPer,
+        boolean isOverlay)
+/* Draw the mouseover block for a decoration, with an onclick link to hgc or hgGene for the
+ * primary item (to match the onClick link drawn for the decorated item), so the right-click menu
+ * offers zoom and highlight.  For an adjacent decoration on a bigBed or bigGenePred track, these
+ * use the decoration's position, otherwise the item's.  Must be called before the decorated
+ * item's mouseOver code, as whichever mouseOver is written to the page first has priority.
  */
 {
 if (isEmpty(d->mouseOver))
@@ -1342,6 +1354,8 @@ if (decorationGetStyle(d) == DECORATION_STYLE_BLOCK)
         {
         return;  // apparently we don't intersect the window
         }
+    if (endX <= startX)
+        endX = startX + 1;  // a block is drawn at least 1 pixel wide, so is its mouseover
     }
 else if (isEndGlyphDecoration(d))
     {
@@ -1377,11 +1391,18 @@ if (theImgBox && curImgTrack)
         endX = insideWidth - 1;
     #endif//def IMAGEv2_SHORT_MAPITEMS
 
-    if (isOverlay)
-        genericMapItem(tg, hvg, item, d->mouseOver, tg->mapItemName(tg, item), tg->itemStart(tg,item),
-                tg->itemEnd(tg,item), startX, y, endX-startX, heightPer);
-    else
-        imgTrackAddMapItem(curImgTrack,"noLink",d->mouseOver, startX, y, endX, y+heightPer, NULL, NULL);
+    int linkStart = tg->itemStart(tg,item), linkEnd = tg->itemEnd(tg,item);
+    // An adjacent decoration is a feature of its own, so the right-click menu's zoom and highlight
+    // should use its position.  They take it from the link's o= and t=.  hgc finds a bigBed or
+    // bigGenePred item by name among the items overlapping o..t, so the details link still works;
+    // for other track types, it needs the item's own start.
+    if (!isOverlay && (startsWith("bigBed", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)))
+        {
+        linkStart = d->chromStart;
+        linkEnd = d->chromEnd;
+        }
+    genericMapItem(tg, hvg, item, d->mouseOver, tg->mapItemName(tg, item), linkStart, linkEnd,
+            startX, y, endX-startX, heightPer);
     }
 else
     {

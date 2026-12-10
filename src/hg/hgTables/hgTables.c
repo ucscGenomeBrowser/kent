@@ -12,6 +12,7 @@
 #include "cheapcgi.h"
 #include "cart.h"
 #include "cartTrackDb.h"
+#include "decoratorUi.h"
 #include "textOut.h"
 #include "jksql.h"
 #include "hdb.h"
@@ -1960,7 +1961,8 @@ hFreeConn(&conn);
 char *excludeVars[] = {"Submit", "submit", "noCookie", NULL};
 
 static void rAddTablesToHash(struct trackDb *tdbList, struct hash *hash)
-/* Add tracks in list to hash, keyed by tdb->table*/
+/* Add tracks in list to hash, keyed by tdb->table.  The decorations of a decorated track
+ * are added as a bigBed track of their own, see decoratorTableTdb. */
 {
 struct trackDb *tdb;
 for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
@@ -1968,6 +1970,12 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
     hashAdd(hash, tdb->table, tdb);
     if (tdb->subtracks)
         rAddTablesToHash(tdb->subtracks, hash);
+    else
+        {
+        struct trackDb *decTdb = decoratorTableTdb(tdb);
+        if (decTdb != NULL && !hashLookup(hash, decTdb->table))
+            hashAdd(hash, decTdb->table, decTdb);
+        }
     }
 }
 

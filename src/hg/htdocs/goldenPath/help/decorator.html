@@ -342,6 +342,14 @@ setting:</p>
 decorator.default.blockMode adjacent
 </pre>
 <p>
+In adjacent mode, block decorations are drawn at half the height of the track's items. The
+<b>blockHeight</b> setting changes this, as a fraction of the item height between 0 and 1.
+With 1, they are as high as the items, which is useful when each decoration marks a single
+base, e.g. a variant:</p>
+<pre>
+decorator.default.blockHeight 1
+</pre>
+<p>
 You can use the <b>maxLabelBases</b> setting to set a maximum window size (in bases) for which labels
 will be drawn. If not set, the value will default to 200kb. This can be useful to deactivate
 decoration labels when there are too many track items and too many decoration labels to process
@@ -358,6 +366,11 @@ at every zoom level.</p>
 <pre>
 decorator.default.maxDrawBases 2500
 </pre>
+<p>
+In the <a href="hgTablesHelp.html">Table Browser</a>, the decorations of a track are listed
+as a second table of the track, named after the track's table with <tt>_decorations</tt>
+added, e.g. <tt>clinvarMain_decorations</tt>. All bigBed outputs, filters and intersections
+work on it. A track with <tt>tableBrowser off</tt> hides its decorations too.</p>
 <p> A full list of supported decorator
 settings is available in the
 <a href="trackDb/trackDbDoc.html#decorator">trackDb documentation</a>.</p>

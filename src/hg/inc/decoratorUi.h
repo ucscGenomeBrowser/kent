@@ -37,6 +37,24 @@ long decoratorUiMaxLabeledBaseCount(struct trackDb *tdb, struct cart *cart);
  * displays at most that many bases.  This helps reduce confusion in zoomed-out
  * situations. */
 
+char *decoratorTableName(struct trackDb *tdb);
+/* Return the name under which the Table Browser lists the decorations of tdb's default
+ * decorator, e.g. sscv_decorations, or NULL if tdb has no decorator.  Free after use. */
+
+char *decoratorTableParent(char *table);
+/* If table is a name made by decoratorTableName, return the table of the decorated track,
+ * otherwise NULL.  Free after use. */
+
+struct trackDb *decoratorTableTdb(struct trackDb *tdb);
+/* Return a trackDb for the decorations of tdb's default decorator, as a bigBed track of
+ * its own named by decoratorTableName, for the Table Browser.  NULL if tdb has none. */
+
+double decoratorAdjacentBlockHeight(struct trackDb *tdb);
+/* Return the height of adjacent block decorations, as a fraction of the height of a
+ * track row: the trackDb setting decorator.<name>.blockHeight, default 0.5.  1 draws them
+ * as high as the decorated items.  Must be provided with the mock tdb for the decorator
+ * itself. */
+
 long decoratorUiMaxDrawnBaseCount(struct trackDb *tdb, struct cart *cart);
 /* Return the entered (or default) number of bases.  Decorations are only drawn
  * if the size of the global window (spanning all region windows) displays at
