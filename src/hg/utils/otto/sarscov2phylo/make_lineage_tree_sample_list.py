@@ -372,7 +372,7 @@ def add_n_closest(node: bte.MATNode, n: int, config: Config, node_stats: NodeSta
             found_count += 1
             if config.debug:
                 print(f"{search_state.lineage}\t{child.id}\t0", file=search_state.debug_f)
-            if found_count == n:
+            if found_count >= n:
                 break
         elif child.children and not child.annotations[config.lineage_index]:
             # If child makes up 99% of same-lineage descendants then add child too
@@ -380,7 +380,7 @@ def add_n_closest(node: bte.MATNode, n: int, config: Config, node_stats: NodeSta
                 c_node_ix = node_stats.node_to_ix[child.id]
                 c_leaf_count_same_lin = node_stats.leaf_counts_same_lineage[c_node_ix]
                 if c_leaf_count_same_lin / node_leaf_count_same_lin >= config.min_auto_add_child:
-                    add_n_closest(child, n, config, node_stats, search_state, lineage_reps)
+                    found_count += add_n_closest(child, n, config, node_stats, search_state, lineage_reps)
     if found_count < n:
         sorted_children = sorted(node.children, key=lambda c: len(c.mutations))
         for child in sorted_children:
@@ -389,7 +389,7 @@ def add_n_closest(node: bte.MATNode, n: int, config: Config, node_stats: NodeSta
                 found_count += 1
                 if config.debug:
                     print(f"{search_state.lineage}\t{child.id}\t{len(child.mutations)}", file=search_state.debug_f)
-                if found_count == n:
+                if found_count >= n:
                     break
         if found_count < n:
             for child in sorted_children:
