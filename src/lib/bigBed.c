@@ -17,6 +17,8 @@
 #include "zlibFace.h"
 #include "sig.h"
 #include "udc.h"
+#include "net.h"
+#include "portable.h"
 #include "bbiFile.h"
 #include "bigBed.h"
 #include <limits.h>
@@ -714,5 +716,18 @@ errAbort("%s is not indexed in %s", fieldName, bbi->fileName);
 return NULL;
 }
 
-
-
+boolean bigBedIsFile(char *fileName)
+/* Return TRUE if fileName is a local regular file that begins with the bigBed signature.
+ * Unlike bigBedFileCheckSigs, a short or empty file is not an error, and only the first
+ * four bytes are read, so a pipe or a file of another format is left alone.  Unlike
+ * twoBitIsFile, a URL always gives FALSE. */
+{
+if (hasProtocol(fileName) || !isRegularFile(fileName))
+    return FALSE;
+FILE *f = mustOpen(fileName, "r");
+bits32 magic = 0;
+boolean isBig = (fread(&magic, sizeof magic, 1, f) == 1)
+    && (magic == bigBedSig || byteSwap32(magic) == bigBedSig);
+carefulClose(&f);
+return isBig;
+}

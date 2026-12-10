@@ -12,8 +12,7 @@
 #include "localmem.h"
 #include "memalloc.h"
 #include "bigBed.h"
-#include "sig.h"
-#include "portable.h"
+#include "chromSizes.h"
 
 void usage()
 /* Explain usage and exit. */
@@ -48,8 +47,10 @@ errAbort(
 "     -tSizes is given\n"
 "   - a chromosome whose size differs between the bigChain and link files\n"
 "options:\n"
-"   -tSizes=target.chrom.sizes - check target sequence sizes against this file\n"
-"   -qSizes=query.chrom.sizes - check query sequence sizes against this file\n"
+"   -tSizes=target.chrom.sizes - check target sequence sizes against this file, which\n"
+"      may be a chrom.sizes file, a 2bit file or a bigBed file.  A bigBed file lists\n"
+"      only the sequences that have items.\n"
+"   -qSizes=query.chrom.sizes - the same for the query sequence sizes\n"
 "   -joinable - also report a chain that starts exactly where another chain ends on\n"
 "      both assemblies, on the same strand.  Such chains could be one chain.  Most chain\n"
 "      files have some, so they are not reported unless this is given.  They are\n"
@@ -208,24 +209,6 @@ if (id < 0)
     safecpy(buf, bufSize, "?");
 else
     safef(buf, bufSize, "%lld", id);
-}
-
-static struct hash *readSizes(char *fileName)
-/* Read a chrom.sizes file into a hash of long long values keyed by sequence name. */
-{
-struct hash *hash = hashNew(0);
-struct lineFile *lf = lineFileOpen(fileName, TRUE);
-char *row[2];
-while (lineFileRow(lf, row))
-    {
-    long long *size;
-    lmAllocVar(hash->lm, size);
-    if (!parseCount(row[1], size))
-        errAbort("%s line %d: size '%s' is not a number", fileName, lf->lineIx, row[1]);
-    hashAdd(hash, row[0], size);
-    }
-lineFileClose(&lf);
-return hash;
 }
 
 static int checkSize(char *fileName, struct chainInfo *ci, char *side, char *name,
@@ -903,8 +886,8 @@ void chainValidate(char *inFile, char *linkFile, char *tSizesFile, char *qSizesF
 /* chainValidate - report obvious problems in a chain file, or in a bigChain file and
  * its link file if linkFile is not NULL. */
 {
-struct hash *tSizes = (tSizesFile != NULL) ? readSizes(tSizesFile) : NULL;
-struct hash *qSizes = (qSizesFile != NULL) ? readSizes(qSizesFile) : NULL;
+struct hash *tSizes = (tSizesFile != NULL) ? chromSizesRead(tSizesFile) : NULL;
+struct hash *qSizes = (qSizesFile != NULL) ? chromSizesRead(qSizesFile) : NULL;
 struct seqTable tSeen = {hashNew(0), NULL, 0, 0};
 struct seqTable qSeen = {hashNew(0), NULL, 0, 0};
 struct lm *lm = lmInit(0);
@@ -919,21 +902,6 @@ verbose(1, "%lld chains, %d problems\n", chainCount, problemCount);
 freez(&recs);
 }
 
-static boolean startsWithBigBedSig(char *fileName)
-/* Return TRUE if a local file begins with the bigBed signature.  Only the start is
- * read, so an empty or compressed chain file is fine.  Only a regular file is read: from
- * a pipe such as /dev/stdin, the read would take data that the chain reader needs. */
-{
-if (!isRegularFile(fileName))
-    return FALSE;
-FILE *f = mustOpen(fileName, "r");
-bits32 magic = 0;
-boolean isBig = (fread(&magic, sizeof magic, 1, f) == 1)
-    && (magic == bigBedSig || byteSwap32(magic) == bigBedSig);
-carefulClose(&f);
-return isBig;
-}
-
 int main(int argc, char *argv[])
 /* Process command line. */
 {
@@ -941,7 +909,7 @@ optionInit(&argc, argv, options);
 joinable = optionExists("joinable");
 if (argc != 2 && argc != 3)
     usage();
-if (argc == 2 && startsWithBigBedSig(argv[1]))
+if (argc == 2 && bigBedIsFile(argv[1]))
     errAbort("%s is a bigBed file.  To check a bigChain, give its link file too:\n"
         "   chainValidate %s link.bb", argv[1], argv[1]);
 /* The chain record array is one block, over the default 16 GB limit when a file has

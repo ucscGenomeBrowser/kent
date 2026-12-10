@@ -1,0 +1,12 @@
+input/bad3.maf line 1: header has no version
+input/bad3.maf line 2: pass 'x' is not a number
+input/bad3.maf line 4: i line has 5 fields, expecting 6
+input/bad3.maf line 5: i line status is not one of C I N n M T
+input/bad3.maf line 6: q line has 2 fields, expecting 3
+input/bad3.maf line 7: q line has more than 3 fields
+input/bad3.maf line 10: species mm10 has a second row in this block: mm10|chr2, the first is mm10|chr1.x on line 9
+input/bad3.maf line 12: species GCA_000001405.15 has a second row in this block: GCA_000001405.15.chr2, the first is GCA_000001405.15.chr1 on line 11
+input/bad3.maf line 12: s line sequence GCA_000001405.15.chr2 is not in input/gca.sizes
+input/bad3.maf line 14: s line has too few fields
+input/bad3.maf line 15: e line has too few fields
+input/bad3.maf line 16: e line has more than 7 fields
