@@ -12,19 +12,24 @@ done
 # hg38, 1-based, all SNVs; ref allele checked against hg38.2bit for the first 3000: all match
 cd /hive/data/genomes/hg38/bed/sscv
 S=~/kent/src/hg/makeDb/scripts/sscv
+# sscv.bb: one novel junction per variant, with all fields. sscvVariants.bb: the variant as a
+# decorator glyph on its junction.
 python3 -I $S/sscvToBed.py orig/sscvdb.ver1.2.all.variant.tsv orig/sscvdb.ver1.2.all.source.tsv \
-    /hive/data/genomes/hg38/chrom.sizes stdout sscvJunctions.unsorted.bed | sort -k1,1 -k2,2n > sscv.bed
+    /hive/data/genomes/hg38/chrom.sizes sscv.unsorted.bed sscvVariants.unsorted.bed
 #   input rows 48569
 #   output rows 48569
 #   cryptic exon with exon skipping, drawn without the first intron 161
 #   cryptic exon of length 0, drawn as junction only 1
 #   variants only in source file, not in variant file (skipped) 4884
-sort -k1,1 -k2,2n sscvJunctions.unsorted.bed > sscvJunctions.bed
-rm sscvJunctions.unsorted.bed
-bedToBigBed -tab -type=bed9+37 -as=$S/sscv.as -extraIndex=name sscv.bed \
+sort -k1,1 -k2,2n sscv.unsorted.bed > sscv.bed
+sort -k1,1 -k2,2n sscvVariants.unsorted.bed > sscvVariants.bed
+rm sscv.unsorted.bed sscvVariants.unsorted.bed
+bedToBigBed -tab -type=bed12+37 -as=$S/sscv.as -extraIndex=name sscv.bed \
     /hive/data/genomes/hg38/chrom.sizes sscv.bb
-bedToBigBed -tab -type=bed12+14 -as=$S/sscvJunctions.as -extraIndex=name sscvJunctions.bed \
-    /hive/data/genomes/hg38/chrom.sizes sscvJunctions.bb
+bedToBigBed -tab -type=bed12+5 -as=$S/sscvVariants.as sscvVariants.bed \
+    /hive/data/genomes/hg38/chrom.sizes sscvVariants.bb
+mkdir -p /gbdb/hg38/sscv
+ln -sf `pwd`/sscv.bb `pwd`/sscvVariants.bb /gbdb/hg38/sscv/
 
 # Notes:
 # - Sample_count of the variant file is lower than the number of runs in the source file for
@@ -40,8 +45,11 @@ bedToBigBed -tab -type=bed12+14 -as=$S/sscvJunctions.as -extraIndex=name sscvJun
 #   the aberrant junction also skips exons, so primary and hijacked site are in reverse order
 #   (also 238 exon extensions).
 # 2026-12-10: these 161 are now drawn as cryptic exon + novel intron + 10 bp of the matching
-#   exon (the exon before the cryptic exon is unknown). Rebuilt sscvJunctions.bb with the
-#   commands above; sscv.bed did not change. Example PGD chr1-10417351-A-G, cryptic exon
-#   chr1:10417268-10417351, as in the authors' slide.
+#   exon (the exon before the cryptic exon is unknown). Example PGD chr1-10417351-A-G,
+#   cryptic exon chr1:10417268-10417351, as in the authors' slide.
+# 2026-12-10: the two subtracks (variants, junctions) became one track: the junctions with all
+#   variant fields, the variant a yellow diamond decorator. All variants lie within their
+#   junction feature (19821 on an exon block, 28748 on the intron), the script checks this.
+#   sscvJunctions.bb and its /gbdb link were removed.
 #   Issues 1 and 2 (source-only variants, Sample_count < runs): source file is not filtered
 #   like the variant file (blacklist, GT/AG check); fixed in v1.2.1.

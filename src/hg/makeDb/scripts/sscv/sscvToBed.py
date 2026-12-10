@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Convert the SSCV DB download files (variant and source TSVs) to a bed9+ file
-of variants (sscv.as) and a bed12+ file of their novel splice junctions (sscvJunctions.as).
-Usage: sscvToBed.py variant.tsv source.tsv chrom.sizes outVariants.bed outJunctions.bed
-("stdout" is accepted for the variant output)
+"""Convert the SSCV DB download files (variant and source TSVs) to a bed12+ file of the
+novel splice junctions with all variant fields (sscv.as) and a decorator bed file that marks
+the variant on each junction (sscvVariants.as).
+Usage: sscvToBed.py variant.tsv source.tsv chrom.sizes outJunctions.bed outDecorations.bed
 
 One row per SSCV DB variant in each file. Positions in the input are 1-based (Variant_ID is
 chrom-pos-ref-alt like VCF). All splice-site positions (primary, matching, hijacked,
@@ -15,7 +15,8 @@ exon, it goes from the hijacked site to the matching site, with the cryptic exon
 middle block, i.e. the two introns of the predicted transcript. When the novel junction
 also skips the exon of the hijacked site (negative Distance_from_hijacked_SS), the exon
 before the cryptic exon is not known: the feature is then the cryptic exon, the novel
-intron and 10 bp of the matching exon.
+intron and 10 bp of the matching exon. The variant always lies within its junction feature,
+the decoration is a glyph on the variant base.
 """
 import sys, csv
 from collections import defaultdict, Counter
@@ -27,6 +28,11 @@ colors = {
     "Cryptic exon inclusion": "0,107,27",
     "Ambiguous": "140,140,140",
 }
+
+# the variant glyph on the junction, one color for all, distinct from the four above
+VAR_GLYPH = "Diamond"
+VAR_OUTLINE = "0,0,0"
+VAR_FILL = "255,200,0"
 
 sjLocNames = {
     "Start_codon_disruption1": "Start codon disruption",
@@ -96,8 +102,9 @@ def blocksToBed(blocks):
     return start, end, len(blocks), sizes, starts
 
 def main():
-    varFname, srcFname, sizesFname, outFname, juncFname = sys.argv[1:]
+    varFname, srcFname, sizesFname, juncFname, decFname = sys.argv[1:]
     juncOut = open(juncFname, "w")
+    decOut = open(decFname, "w")
     chromSizes = dict(line.split()[:2] for line in open(sizesFname))
 
     # per variant: runs and projects from the source file
@@ -111,7 +118,6 @@ def main():
 
     stats = Counter()
     seen = set()
-    out = sys.stdout if outFname == "stdout" else open(outFname, "w")
     for row in csv.DictReader(open(varFname), delimiter="\t"):
         stats["input rows"] += 1
         varId = row["Variant_ID"]
@@ -145,8 +151,22 @@ def main():
         splType = row["Predicted_splicing_type"]
         pfam = na(row["Protein_domain_URL"]).split("/")[-1]
 
-        bed = [chrom, pos - 1, pos, varId, 0, strand, pos - 1, pos, colors[splType],
-            ref + ">" + alt,
+        secSs = None
+        if splType == "Cryptic exon inclusion":
+            secSs = int(row["Secondary_SS_pos"])
+        elif row["Secondary_SS_pos"] != "NA":
+            sys.exit("secondary site but not a cryptic exon: " + varId)
+        jStart, jEnd, blockCount, sizes, starts, crypticExon, crypticLen = \
+            junctionBlocks(sjStart, sjEnd, int(row["Hijacked_SS_pos"]), secSs, primSs,
+                int(chromSizes[chrom]), stats)
+        if not jStart <= pos - 1 < jEnd:
+            sys.exit("variant outside of its junction feature: " + varId)
+
+        change = ref + ">" + alt
+        bed = [chrom, jStart, jEnd, varId, 0, strand, jStart, jEnd, colors[splType],
+            blockCount, sizes, starts,
+            change,
+            pos,
             row["Gene_ID"],
             row["Gencode_ID"],
             maneNames[row["MANE"]],
@@ -154,6 +174,8 @@ def main():
             motif,
             splType,
             row["SJ_key"],
+            (chrom + ":" + crypticExon) if crypticExon else "",
+            crypticLen,
             primSs,
             int(row["Matching_SS_pos"]),
             int(row["Hijacked_SS_pos"]),
@@ -184,24 +206,15 @@ def main():
             na(row["Mut_pos_in_Alu"]),
             varId + "@" + row["Gene_ID"],
         ]
-        out.write("\t".join([str(x) for x in bed]) + "\n")
+        juncOut.write("\t".join([str(x) for x in bed]) + "\n")
         stats["output rows"] += 1
 
-        secSs = None
-        if splType == "Cryptic exon inclusion":
-            secSs = int(row["Secondary_SS_pos"])
-        elif row["Secondary_SS_pos"] != "NA":
-            sys.exit("secondary site but not a cryptic exon: " + varId)
-        jStart, jEnd, blockCount, sizes, starts, crypticExon, crypticLen = \
-            junctionBlocks(sjStart, sjEnd, int(row["Hijacked_SS_pos"]), secSs, primSs,
-                int(chromSizes[chrom]), stats)
-        junc = [chrom, jStart, jEnd, varId, 0, strand, jStart, jEnd, colors[splType],
-            blockCount, sizes, starts,
-            ref + ">" + alt, pos, row["Gene_ID"], row["Gencode_ID"], motif, splType,
-            row["SJ_key"], (chrom + ":" + crypticExon) if crypticExon else "", crypticLen,
-            na(row["Inframe"]), na(row["PTC_generation"]), na(row["Protein_change_short"]),
-            int(row["Sample_count"]), varId + "@" + row["Gene_ID"]]
-        juncOut.write("\t".join([str(x) for x in junc]) + "\n")
+        # the variant, as a glyph on its junction feature
+        mouseOver = "<b>%s</b> %s, creates a %s site" % (row["Gene_ID"], change, motif.lower())
+        dec = [chrom, pos - 1, pos, varId, 0, strand, pos - 1, pos, VAR_OUTLINE, 1, 1, 0,
+            "%s:%d-%d:%s" % (chrom, jStart, jEnd, varId), "glyph", VAR_FILL, VAR_GLYPH,
+            mouseOver]
+        decOut.write("\t".join([str(x) for x in dec]) + "\n")
 
     srcOnly = set(k[0] for k in runs) - seen
     stats["variants only in source file, not in variant file (skipped)"] = len(srcOnly)

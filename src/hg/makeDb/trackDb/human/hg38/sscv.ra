@@ -1,22 +1,24 @@
 track sscv
 shortLabel SSCV DB
-longLabel SSCV DB: Splice-site creating variants found in public RNA-seq data
+longLabel SSCV DB: Splice-site creating variants found in public RNA-seq data and their novel splice junctions
 parent spliceImpactSuper on
-type bigBed 9 +
+type bigBed 12 +
 bigDataUrl /gbdb/$D/sscv/sscv.bb
 visibility pack
 priority 5
 itemRgb on
 noScoreFilter on
-labelFields change
+labelFields gene,change
 searchIndex name
 dataVersion V1.2 06/26
 url https://sscvdb.io/variant/$<sscvdbId>
 urlLabel SSCV DB page for this variant
-skipFields sscvdbId,thickStart,thickEnd,score,reserved
+skipFields sscvdbId,thickStart,thickEnd,score,reserved,blockCount,blockSizes,chromStarts
 skipEmptyFields on
-urls novelJunction="hgTracks?position=$$" transcript="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=$$" projects="https://trace.ncbi.nlm.nih.gov/Traces/?view=study&acc=$$" clinvarId="https://www.ncbi.nlm.nih.gov/clinvar/variation/$$/" pfam="https://www.ebi.ac.uk/interpro/entry/pfam/$$"
-mouseOver <b>${gene}</b> ${change}, ${motif} creation<br>${splicingType}<br>Protein: ${proteinChangeShort}<br>Samples: ${sampleCount}, SRA runs: ${runCount}
+urls novelJunction="hgTracks?position=$$" crypticExon="hgTracks?position=$$" transcript="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=$$" projects="https://trace.ncbi.nlm.nih.gov/Traces/?view=study&acc=$$" clinvarId="https://www.ncbi.nlm.nih.gov/clinvar/variation/$$/" pfam="https://www.ebi.ac.uk/interpro/entry/pfam/$$"
+mouseOver <b>${gene}</b> ${change}, ${motif} creation<br>${splicingType}<br>Novel junction: ${novelJunction}<br>Protein: ${proteinChangeShort}<br>Samples: ${sampleCount}, SRA runs: ${runCount}
+decorator.default.bigDataUrl /gbdb/$D/sscv/sscvVariants.bb
+decorator.default.mouseOverField mouseover
 filterValues.splicingType Partial exon loss,Exon extension,Cryptic exon inclusion,Ambiguous
 filterLabel.splicingType Predicted splicing consequence
 filterValues.motif Donor,Acceptor
@@ -37,37 +39,3 @@ filterByRange.maxEntDiff on
 filter.maxEntDiff -3:25
 filterLimits.maxEntDiff -3:25
 filterLabel.maxEntDiff MaxEntScan score difference
-
-track sscvJunctions
-shortLabel SSCV DB Junctions
-longLabel SSCV DB: Novel splice junctions and cryptic exons of splice-site creating variants
-parent spliceImpactSuper on
-type bigBed 12 +
-bigDataUrl /gbdb/$D/sscv/sscvJunctions.bb
-html sscv
-visibility pack
-priority 5.1
-itemRgb on
-noScoreFilter on
-labelFields gene,change
-searchIndex name
-dataVersion V1.2 06/26
-url https://sscvdb.io/variant/$<sscvdbId>
-urlLabel SSCV DB page for this variant
-skipFields sscvdbId,thickStart,thickEnd,score,reserved,blockCount,blockSizes,chromStarts
-skipEmptyFields on
-urls novelJunction="hgTracks?position=$$" crypticExon="hgTracks?position=$$" transcript="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=$$"
-mouseOver <b>${gene}</b> ${change}, ${motif} creation<br>${splicingType}<br>Novel junction: ${novelJunction}<br>Protein: ${proteinChangeShort}<br>Samples: ${sampleCount}
-filterValues.splicingType Partial exon loss,Exon extension,Cryptic exon inclusion,Ambiguous
-filterLabel.splicingType Predicted splicing consequence
-filterValues.motif Donor,Acceptor
-filterLabel.motif Created splice site
-filterByRange.sampleCount on
-filter.sampleCount 1:3019
-filterLimits.sampleCount 1:3019
-filterLabel.sampleCount Number of samples
-
-searchTable sscv
-searchType bigBed
-searchDescription SSCV DB splice-site creating variants (chrom-pos-ref-alt)
-searchPriority 50
