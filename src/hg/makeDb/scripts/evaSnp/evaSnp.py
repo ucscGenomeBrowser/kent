@@ -2552,7 +2552,8 @@ def copyBuild(target, source, sourceEvaGca):
     an identical assembly (a GCA/GCF pair, or a GenArk copy of a native db).
 
     Chrom names are translated through the two assemblies' aliases; rows that
-    do not translate, or fall past the chrom end, are dropped. The result
+    do not translate, or fall past the chrom end, are dropped. A sequence of
+    another length that is not an organelle rejects the copy. The result
     must keep COPY_MIN_TRANSLATED_PCT of the rows and pass the REF check on
     the target's own sequence. Consequences are not computed again. Raises
     CandidateRejected when the copy does not fit; the caller then builds the
@@ -2593,6 +2594,23 @@ def copyBuild(target, source, sourceEvaGca):
             translation[srcChrom] = tChrom
         return translation[srcChrom]
 
+    # Any other sequence of another length makes the two assemblies different
+    # versions: panTro3 (chimp 2.1.3) shares all but five sequences with
+    # EVA's 2.1.4, chrY among them. Its build left out EVA's chrY variants,
+    # and a copy would leave them out of panTro4, which is 2.1.4.
+    organelles = (set(organelleChroms(source, srcSizes, srcMap))
+                  | set(organelleChroms(target, sizes, targetMap)))
+    for srcChrom in srcSizes:
+        translate(srcChrom)
+    differ = sorted(c for c, t in otherLength.items()
+                    if c not in organelles and t not in organelles)
+    if differ:
+        c = differ[0]
+        raise CandidateRejected(
+            f"{c} is {srcSizes[c]} bp in {source.key}, {otherLength[c]} is "
+            f"{sizes[otherLength[c]]} bp here; sequences of another length: "
+            f"{len(differ)}")
+
     finalBed = os.path.join(target.workDir, "evaSnp_final.bed")
     total = kept = annotated = 0
     dropped = collections.Counter()
@@ -2618,6 +2636,8 @@ def copyBuild(target, source, sourceEvaGca):
     if proc.wait() != 0:
         raise RuntimeError(f"bigBedToBed failed on {srcBb}")
     for srcChrom, tChrom in sorted(otherLength.items()):
+        if not dropped[srcChrom]:
+            continue
         log.warning("  left out %d rows on %s: %s is %d bp in %s, %s is %d bp "
                     "here; a different sequence", dropped[srcChrom], tChrom,
                     srcChrom, srcSizes.get(srcChrom, 0), source.key, tChrom,

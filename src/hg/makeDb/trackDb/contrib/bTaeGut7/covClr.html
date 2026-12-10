@@ -23,7 +23,7 @@ PacBio CLR reads generated for the earlier bTaeGut1.4 reference, from a differen
 were mapped onto the bTaeGut7 assembly and depth was summarized in fixed windows.
 </p>
 <p>
-The file was taken from GenomeArk at <a href="https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/bTaeGut1/bTaeGut1.4_CLR.cov.bw" target="_blank">https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/bTaeGut1/bTaeGut1.4_CLR.cov.bw</a>. It is already in a binary indexed format that the browser reads over the network, so the track points at it where it is and no copy is kept in the hub. The hub is reproduced by the commands in src/hg/makeDb/doc/contrib/bTaeGut7.txt of the UCSC kent source tree.
+The file was taken from GenomeArk at <a href="https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/bTaeGut1/bTaeGut1.4_CLR.cov.bw" target="_blank">https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/bTaeGut1/bTaeGut1.4_CLR.cov.bw</a>. It is already in a binary indexed format, so it needed no conversion. The hub is reproduced by the commands in src/hg/makeDb/doc/contrib/bTaeGut7/bTaeGut7.txt of the UCSC kent source tree.
 </p>
 
 <h2>Data Access</h2>
@@ -36,8 +36,16 @@ tab-separated tables. From scripts, the data can be accessed through our
 </p>
 
 <p>
-This track points straight at the file on GenomeArk rather than at a copy in the hub, so no
-download step is needed to work with it: <tt>bigWigToBedGraph</tt> reads it over the network, as does the browser.
+For automated download and analysis, this annotation is a bigWig file. The files for the
+maternal assembly are in
+<a href="https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/" target="_blank">https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/</a>
+and those for the paternal assembly in
+<a href="https://hgdownload.soe.ucsc.edu/hubs/GCA/048/772/025/GCA_048772025.1/contrib/bTaeGut7/" target="_blank">https://hgdownload.soe.ucsc.edu/hubs/GCA/048/772/025/GCA_048772025.1/contrib/bTaeGut7/</a>.
+Individual regions or the whole annotation can be obtained with <tt>bigWigToBedGraph</tt>, which can be
+compiled from source or downloaded as a precompiled binary; instructions are
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
+The tool also fetches one chromosome or a range, for example
+<tt>bigWigToBedGraph https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/covClr.bw -chrom=NC_133024.1 -start=0 -end=100000 stdout</tt>.
 </p>
 <p>
 The original annotation files are on GenomeArk, <a href="https://genomeark.s3.amazonaws.com/index.html?prefix=species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/" target="_blank">in the bTaeGut7 annotations directory</a>.

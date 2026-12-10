@@ -67,18 +67,13 @@ return regionHash;
 char *chromFromSrc(char *src)
 /* get chrom name from <db>.<chrom> */
 {
-char *p;
-if ((p = strchr(src, '.')) == NULL)
+char buf[1024];
+safecpy(buf, sizeof(buf), src);
+char *p = mafSplitSrcGetChrom(buf, NULL);
+if (p == buf)
     errAbort("Can't find chrom in MAF component src: %s\n", src);
-return ++p;
+return cloneString(p);
 }
-
-// chromFromSrc returns strchr(src,'.')+1, a valid (possibly empty) C string.
-// At -O3 GCC's -Wstringop-overread mis-sizes that pointer as a 0-byte region
-// when it is handed to strcmp via sameString/differentString below; the reads
-// are safe (strcmp stops at the terminator).
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wstringop-overread"
 
 FILE *startOutFile(char *outFile)
 {
@@ -111,15 +106,30 @@ maf = mafNext(mf);
 while (maf)
     {
     mc = maf->components;
-    if (!chrom || differentString(chrom, chromFromSrc(mc->src)))
-        chrom = cloneString(chromFromSrc(mc->src));         /* new chrom */
+    char *thisChrom = chromFromSrc(mc->src);
+    if (!chrom || differentString(chrom, thisChrom))
+        {
+        char *oldChrom = chrom;
+        chrom = thisChrom;         /* new chrom */
+        if (oldChrom != NULL)
+            freeMem(oldChrom);
+        }
+    else
+        freez(&thisChrom);
     bed = (struct bed *)hashFindVal(regionHash, chrom);
     if (!bed)
         {
         /* no regions on this chrom -- skip to next chrom */
-        do
+        mafAliFree(&maf);
+        while ((maf = mafNext(mf)) != NULL)
+            {
+            char buf[1024];
+            safecpy(buf, sizeof(buf), maf->components->src);
+            thisChrom = mafSplitSrcGetChrom(buf, NULL);
+            if (differentString(thisChrom, chrom))
+                break;
             mafAliFree(&maf);
-        while (((maf = mafNext(mf)) != NULL) && sameString(chromFromSrc(maf->components->src), chrom));
+            }
         continue;  // start over with this maf
         }
     verbose(2, "region: %s:%d-%d\n", 
@@ -133,17 +143,26 @@ while (maf)
         }
 
     /* skip mafs before region, stopping if chrom changes */
-    while (maf && (mc = maf->components) && sameString(chrom, chromFromSrc(mc->src)) &&
-        (mc->start + mc->size) <= bed->chromStart)
+    while (maf && (mc = maf->components))
         {
+        char buf[1024];
+        safecpy(buf, sizeof(buf), mc->src);
+        thisChrom = mafSplitSrcGetChrom(buf, NULL);
+        if (differentString(chrom, thisChrom) || (mc->start + mc->size) > bed->chromStart)
+            break;
         mafAliFree(&maf);
         maf = mafNext(mf);
         }
 
     /* extract all mafs and pieces of mafs in region */
-    while (maf && (mc = maf->components) && sameString(chrom, chromFromSrc(mc->src)) &&
-        (bed->chromStart < mc->start + mc->size && bed->chromEnd > mc->start))
+    while (maf && (mc = maf->components))
         {
+        char buf[1024];
+        safecpy(buf, sizeof(buf), mc->src);
+        thisChrom = mafSplitSrcGetChrom(buf, NULL);
+        if (differentString(chrom, thisChrom) || (bed->chromStart > mc->start + mc->size || bed->chromEnd < mc->start))
+            break;
+
         int mafStart = mc->start;
         int mafEnd = mc->start + mc->size;
         struct mafAli *full = maf;

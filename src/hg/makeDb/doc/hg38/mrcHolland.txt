@@ -33,3 +33,9 @@ unzip bidBed.zip
 # has one row per locus. Oddities in the source data, asked MRC Holland about them:
 # two 1bp probes (P018/P329 13597-L15055 in the PAR) and a single minus-strand probe
 # (P438_23049-SP0849-L32517), all others are on +.
+
+# link the bigBeds into /gbdb
+for db in hg18 hg19 hg38; do
+    mkdir -p /gbdb/$db/mrcHolland
+    ln -s /hive/data/genomes/$db/bed/mrcHolland/{mrcHollandMlpa,mrcHollandDigitalMlpa,mrcHollandMelt}.bb /gbdb/$db/mrcHolland/
+done

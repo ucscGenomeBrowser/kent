@@ -131,15 +131,6 @@ if (genes != NULL)
     }
 }
 
-static char *skipSrcDb(char *src)
-/* skip db. part of a src string, or an error */
-{
-char *p = strchr(src, '.');
-if (p == NULL)
-    errAbort("can't find \".\" in MAF component src name \"%s\"", src);
-
-return p+1;
-}
 
 static int cmpExonsAscend(const void *va, const void *vb)
 /* compare binElement referencing cdsExons into assending order.  Assumes
@@ -166,7 +157,11 @@ struct binElement *orgGenesFind(struct orgGenes *genes, struct mafComp *comp,
  * sorted into assending order sortDir is 1, descending if it's -1.
  * slFreeList the returned list. */
 {
-char *chrom = skipSrcDb(comp->src);
+char buf[1024];
+safecpy(buf, sizeof(buf), comp->src);
+char *chrom = mafSplitSrcGetChrom(buf, NULL);
+if (chrom == buf)
+    errAbort("Unable to locate chrom name in %s.  Expected a [|.] separator.\n", comp->src);
 int start = comp->start;
 int end = (comp->start + comp->size);
 struct binElement *exons;

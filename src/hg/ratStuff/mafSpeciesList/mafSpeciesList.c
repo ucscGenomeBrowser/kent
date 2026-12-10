@@ -36,7 +36,6 @@ void mafSpeciesList(char *inFile, char *outFile)
 struct mafFile *mf = mafOpen(inFile);
 struct mafAli *maf;
 struct hash *speciesHash = hashNew(0);
-char *dot;
 while ((maf = mafNext(mf)) != NULL)
     {
     struct mafComp *comp = maf->components;
@@ -44,10 +43,10 @@ while ((maf = mafNext(mf)) != NULL)
         comp = comp->next;
     for (; comp != NULL; comp = comp->next)
         {
-        dot = strchr(comp->src, '.'); /* The species name is found before the first dot */
-        if (dot != NULL)
-            *dot = 0;
-        hashStore(speciesHash, comp->src);
+        char buf[1024];
+        safecpy(buf, sizeof(buf), comp->src);
+        mafSplitSrcGetChrom(buf, NULL);
+        hashStore(speciesHash, buf);
         }
     mafAliFree(&maf);
     }

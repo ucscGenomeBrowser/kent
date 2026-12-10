@@ -198,13 +198,14 @@ struct speciesInfo *si;
 int foundBreak = 0, copyData = 0;
 
 /* Temporarily split src into species and chrom. */
-if ((p = strchr(mc->src, '.')) != NULL)
-	*p = '\0';
+char buf[1024];
+safecpy(buf, sizeof(buf), mc->src);
+p = mafSplitSrcGetChrom(buf, NULL);
 
-if ((hel = hashLookup(speciesHash, mc->src)) == NULL)
+if ((hel = hashLookup(speciesHash, buf)) == NULL)
 	{
 	AllocVar(si);
-	hel = hashAdd(speciesHash, mc->src, (void *) si);
+	hel = hashAdd(speciesHash, buf, (void *) si);
 	copyData = 1;
 	}
 else
@@ -212,7 +213,7 @@ else
 	si = (struct speciesInfo *) hel->val;
 
 	/* Chromosomal break. */
-	if ((p && !sameString(si->chrom, p + 1)) || (!p && si->chrom != NULL))
+        if (differentStringNullOk(si->chrom, p))
 		{
 		freeMem(si->chrom);
 		si->chrom = NULL;
@@ -223,16 +224,12 @@ else
 if (foundBreak || copyData)
 	{
 	if (p)
-		si->chrom = cloneString(p + 1);
+		si->chrom = cloneString(p);
 	si->start   = mc->start;
 	si->size    = mc->size;
 	si->strand  = mc->strand;
 	si->srcSize = mc->srcSize;
 	}
-
-/* Restore src. */
-if (p)
-	*p = '.';
 
 return(foundBreak);
 }
@@ -506,7 +503,6 @@ int dash = 0;
 int i,j;
 struct mafAli *a;
 struct mafComp *c;
-char *p;
 
 prev = curr = ma->components;
 while (curr != NULL)
@@ -516,17 +512,15 @@ while (curr != NULL)
 	/* Strip out non-core species. */
 	if (coreSpeciesHash != NULL)
 		{
-		if ((p = strchr(curr->src, '.')) != NULL)
-			*p = '\0';
+                char buf[1024];
+                safecpy(buf, sizeof(buf), curr->src);
+                mafSplitSrcGetChrom(buf, NULL);
 
-		if (hashLookup(coreSpeciesHash, curr->src) == NULL)
+		if (hashLookup(coreSpeciesHash, buf) == NULL)
 			{
 			keep = 0;
 			dash = 1;
 			}
-
-		if (p != NULL)
-			*p = '.';
 		}
 
 	/* Strip out "e" components. */

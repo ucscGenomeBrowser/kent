@@ -1,6 +1,6 @@
 <h2>Description</h2>
 <p>
-These tracks are part of the <a href="hgTrackUi?g=genotypeArrays">Array Probesets</a>
+These tracks are part of the <a href="hgTrackUi?db=$db&c=chr1&g=genotypeArrays">Array Probesets</a>
 collection. They show the probes of the targeted copy number assays sold by MRC Holland.
 MLPA (Multiplex Ligation-dependent Probe Amplification) uses pairs of probes that are ligated
 only when both hybridize next to each other on the target DNA. The ligated probes are then
@@ -10,7 +10,7 @@ methylation.
 </p>
 <ul>
 <li><b>MRC Holland MLPA</b>: the probes of more than 350 SALSA MLPA Probemixes. Each
-Probemix contains up to 60 targets. The amplified fragments are separated and quantified by
+Probemix typically contains up to 60 targets. The amplified fragments are separated and quantified by
 capillary electrophoresis. Product codes start with P or ME (methylation-specific MLPA).</li>
 <li><b>MRC Holland digitalMLPA</b>: the probes of the digitalMLPA Assays, which combine MLPA
 with next-generation sequencing and quantify up to 1600 targets in one reaction by read
@@ -33,11 +33,13 @@ e.g. <tt>P147_23084-L32581</tt> is a probe of the SALSA MLPA Probemix P147. A pr
 of several products is shown once for each product. A few probes target two locations, for
 example on a gene and its pseudogene (<em>PMS2</em> and <em>PMS2CL</em>) or in the
 pseudoautosomal regions of chrX and chrY, and are shown at both locations. Clicking an item
-shows the full product name and a link to its product page. Probe identifiers can be typed
-into the position box to find a probe.
+shows the full product name and a link to its product page. The full item name, e.g.
+<tt>P147_23084-L32581</tt>, can be typed into the position box to find a probe. To show only
+the probes of one product, enter its code or part of its name in the <b>Product</b> filter on
+the track settings page, e.g. <tt>*P060*</tt>.
 </p>
 <p>
-Items are colored by product, with a different shade for every product:
+Items are colored by product line, with shades that vary by product:
 </p>
 <table class="stdTbl">
   <tr><th style="background-color:#0083C7;width:2em">&nbsp;</th>
@@ -56,11 +58,13 @@ product line and assembly, with the product name and product page of each probe.
 <p>
 The files were received by email from MRC Holland in November 2026. We converted them to BED
 format and rebuilt them as bigBed files with a name index, without changing the probe
-locations or colors. The commands are in the
+locations or colors. The commands are in the makeDoc file
 <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/mrcHolland.txt"
-target="_blank">makeDoc file</a> and the script in the
+target="_blank">doc/hg38/mrcHolland.txt</a>, the build script in
 <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mrcHolland"
-target="_blank">scripts directory</a>.
+target="_blank">makeDb/scripts/mrcHolland</a> and the track settings in
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/trackDb/human/mrcHolland.ra"
+target="_blank">trackDb/human/mrcHolland.ra</a>.
 </p>
 
 <h2>Data Access</h2>
@@ -74,17 +78,17 @@ track=<i>mrcHollandMlpa</i>, <i>mrcHollandDigitalMlpa</i> or <i>mrcHollandMelt</
 </p>
 <p>
 For automated download and analysis, the probes are stored in bigBed files that can be
-downloaded from <a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/mrcHolland/"
-target="_blank">our download server</a> (replace hg38 with hg19 or hg18 for the other
-assemblies). The files are called <tt>mrcHollandMlpa.bb</tt>, <tt>mrcHollandDigitalMlpa.bb</tt>
-and <tt>mrcHollandMelt.bb</tt>. Individual regions or the whole genome annotation can be
+downloaded from <a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/mrcHolland/"
+target="_blank">our download server</a>. The files are called <tt>mrcHollandMlpa.bb</tt>,
+<tt>mrcHollandDigitalMlpa.bb</tt> and <tt>mrcHollandMelt.bb</tt>. Individual regions or the
+whole genome annotation can be
 obtained using our tool <tt>bigBedToBed</tt>, which can be compiled from the source code or
 downloaded as a precompiled binary for your system. Instructions for downloading source code
 and binaries can be found
 <a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
 target="_blank">here</a>. The tool can also be used to obtain features within a given range,
-e.g. <tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/hg38/mrcHolland/mrcHollandMlpa.bb
--chrom=chr21 -start=0 -end=100000000 stdout</tt>
+e.g. <tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/mrcHolland/mrcHollandMlpa.bb
+-chrom=chr21 -start=30000000 -end=40000000 stdout</tt>
 </p>
 
 <h2>Credits</h2>
@@ -92,5 +96,27 @@ e.g. <tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/hg38/mrcHolland/mrcHol
 Thanks to Bas Lamers and Cansu Yanginlar-Jacobs at
 <a href="https://www.mrcholland.com" target="_blank">MRC Holland</a> for providing the data.
 For questions about the products, please contact MRC Holland Technical Support at
-<a href="mailto:info@mrcholland.com">info@mrcholland.com</a>.
+<a href="mailto:&#105;n&#102;&#111;&#64;&#109;&#114;&#99;&#104;&#111;l&#108;&#97;n&#100;.&#99;&#111;m">
+&#105;n&#102;&#111;&#64;&#109;&#114;&#99;&#104;&#111;l&#108;&#97;n&#100;.&#99;&#111;m</a>.
+</p>
+
+<h2>References</h2>
+<p>
+Benard-Slagter A, Zondervan I, de Groot K, Ghazavi F, Sarhadi V, Van Vlierberghe P, De Moerloose B,
+Schwab C, Vettenranta K, Harrison CJ <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1525-1578(17)30019-3" target="_blank">
+Digital Multiplex Ligation-Dependent Probe Amplification for Detection of Key Copy Number
+Alterations in T- and B-Cell Lymphoblastic Leukemia</a>.
+<em>J Mol Diagn</em>. 2017 Sep;19(5):659-672.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28736295" target="_blank">28736295</a>
+</p>
+
+<p>
+Schouten JP, McElgunn CJ, Waaijer R, Zwijnenburg D, Diepvens F, Pals G.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/12060695/" target="_blank">
+Relative quantification of 40 nucleic acid sequences by multiplex ligation-dependent probe
+amplification</a>.
+<em>Nucleic Acids Res</em>. 2002 Jun 15;30(12):e57.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/12060695" target="_blank">12060695</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC117299/" target="_blank">PMC117299</a>
 </p>

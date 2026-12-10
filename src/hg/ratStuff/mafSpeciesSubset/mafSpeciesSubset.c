@@ -42,16 +42,10 @@ static struct optionSpec options[] = {
 boolean prefixInHash(struct hash *hash, char *name)
 /* Return true  if name, or name up to first dot is in hash. */
 {
-char *dot = strchr(name, '.');
-if (dot == NULL)
-    return hashLookup(hash, name) != NULL;
-else
-    {
-    *dot = 0;
-    boolean inHash = (hashLookup(hash, name) != NULL);
-    *dot = '.';
-    return inHash;
-    }
+char buf[1024];
+safecpy(buf, sizeof(buf), name);
+mafSplitSrcGetChrom(buf);
+return hashLookup(hash, buf) != NULL;
 }
 
 

@@ -25,7 +25,7 @@ centromere analyses are at <a href="https://github.com/gf777/T2T-zebra-finch" ta
 <p>
 The file was taken from GenomeArk at <a href="https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/centromeres/bTaeGut7v0.4_MT_rDNA.centromere_detector.v0.1.gff" target="_blank">https://genomeark.s3.amazonaws.com/species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/centromeres/bTaeGut7v0.4_MT_rDNA.centromere_detector.v0.1.gff</a>. It is a text format that a track hub cannot use directly, so it was converted to a binary indexed file.
 Each GFF line became one BED feature, keeping the color attribute as itemRgb and the
-attributes, including the average methylation, as an extra field. The conversion, and the whole hub, is reproduced by the commands in src/hg/makeDb/doc/contrib/bTaeGut7.txt of the UCSC kent source tree.
+attributes, including the average methylation, as an extra field. The conversion, and the whole hub, is reproduced by the commands in src/hg/makeDb/doc/contrib/bTaeGut7/bTaeGut7.txt of the UCSC kent source tree.
 </p>
 
 <h2>Data Access</h2>
@@ -38,13 +38,16 @@ tab-separated tables. From scripts, the data can be accessed through our
 </p>
 
 <p>
-For automated download and analysis, this annotation is a bigBed file inside the hub. Individual
-regions or the whole annotation can be obtained with <tt>bigBedToBed</tt>, which can be compiled from
-source or downloaded as a precompiled binary; instructions are
+For automated download and analysis, this annotation is a bigBed file. The files for the
+maternal assembly are in
+<a href="https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/" target="_blank">https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/</a>
+and those for the paternal assembly in
+<a href="https://hgdownload.soe.ucsc.edu/hubs/GCA/048/772/025/GCA_048772025.1/contrib/bTaeGut7/" target="_blank">https://hgdownload.soe.ucsc.edu/hubs/GCA/048/772/025/GCA_048772025.1/contrib/bTaeGut7/</a>.
+Individual regions or the whole annotation can be obtained with <tt>bigBedToBed</tt>, which can be
+compiled from source or downloaded as a precompiled binary; instructions are
 <a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
-The tool also fetches a range, for example
-<tt>bigBedToBed &lt;hubUrl&gt;/GCF_048771995.1/centroCores.bb -chrom=NC_133024.1 -start=0 -end=100000 stdout</tt>,
-where &lt;hubUrl&gt; is the directory this hub was loaded from.
+The tool also fetches one chromosome or a range, for example
+<tt>bigBedToBed https://hgdownload.soe.ucsc.edu/hubs/GCF/048/771/995/GCF_048771995.1/contrib/bTaeGut7/centroCores.bb -chrom=NC_133024.1 NC_133024.1.bed</tt>.
 </p>
 <p>
 The original annotation files are on GenomeArk, <a href="https://genomeark.s3.amazonaws.com/index.html?prefix=species/Taeniopygia_guttata/bTaeGut7/manuscript/annotations/" target="_blank">in the bTaeGut7 annotations directory</a>.

@@ -124,10 +124,12 @@ return regionHash;
 char *chromFromSrc(char *src)
 /* get chrom name from <db>.<chrom> */
 {
-char *p;
-if ((p = strchr(src, '.')) == NULL)
+char buf[1024];
+safecpy(buf, sizeof(buf), src);
+char *p = mafSplitSrcGetChrom(buf, NULL);
+if (p == buf)
     errAbort("Can't find chrom in MAF component src: %s\n", src);
-return ++p;
+return cloneString(p);
 }
 
 FILE *startOutFile(char *outFile)
@@ -196,6 +198,7 @@ for(maf = mafNext(mf); maf; mafAliFree(&maf), maf = mafNext(mf) )
 	if (bed->chromEnd > mc->start + mc->size)
 	    break;
 	}
+    freez(&thisChrom);
     }
 
 mafFileFree(&mf);

@@ -756,20 +756,16 @@ else
 	    /* start after the master component */
 	    for(mc = mafList->components->next; mc; mc = mc->next)
 		{
-		char *ptr = strchr(mc->src, '.');
-		if (ptr)
-		    *ptr = 0;
-		char *ptr2 = hOrganism(mc->src);
-		*ptr2 = tolower(*ptr2);
-		if (!hashLookup(nameHash, ptr2))
+                char buf[1024];
+                safecpy(buf, sizeof(buf), mc->src);
+                mafSplitSrcGetChrom(buf, NULL);
+                char *orgName = hOrganism(buf);
+                *orgName = tolower(*orgName);
+                if (!hashLookup(nameHash, orgName))
 		    /* delete this component */
 		    prev->next = mc->next;
 		else
-		    {
-		    if (ptr)
-			*ptr = '.';
 		    prev = mc;
-		    }
 		}
 	    }
 
