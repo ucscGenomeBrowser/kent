@@ -66,7 +66,10 @@
 #include <openssl/sha.h>
 
 #define SMALLBUF 256
-#define MAX_SUBGROUP 9
+// maximum number of subGroupN settings of a composite. With a 'dimensions' setting, subGroups
+// are found by their tag, so only composites without one depend on this. The ABC dimension
+// arrays in membersForAll_t have room for 24, and tagTypes.tab must list subGroup1..MAX_SUBGROUP.
+#define MAX_SUBGROUP 20
 #define ADD_BUTTON_LABEL        "Show All"
 #define CLEAR_BUTTON_LABEL      "Hide All"
 #define JBUFSIZE 2048
@@ -3068,14 +3071,12 @@ if (dimensions && *dimensions)
     }
 }
 
-#define SUBGROUP_MAX 9
-
 int subgroupCount(struct trackDb *parentTdb)
 // How many subGroup setting does this parent have?
 {
 int ix;
 int count = 0;
-for (ix=1;ix<=SUBGROUP_MAX;ix++)
+for (ix=1;ix<=MAX_SUBGROUP;ix++)
     {
     char subGrp[16];
     safef(subGrp, ArraySize(subGrp), "subGroup%d",ix);
@@ -3446,7 +3447,7 @@ else // No 'dimensions" setting: treat any subGroups as abc dimensions
     {
     char letter = 'A';
     // walk through numbered subgroups
-    for (ix=1;ix<SUBGROUP_MAX;ix++)  // how many do we support?
+    for (ix=1;ix<=MAX_SUBGROUP;ix++)
 	{
 	char group[32];
 	safef(group, sizeof group,"subGroup%d",ix);
@@ -9905,7 +9906,7 @@ char option[SMALLBUF];
 int wordCnt;
 char *name, *value;
 char buttonVar[1024];
-char setting[] = "subGroupN";
+char setting[32];
 char *button;
 struct trackDb *subtrack;
 bool hasSubgroups = (trackDbSetting(parentTdb, "subGroup1") != NULL);

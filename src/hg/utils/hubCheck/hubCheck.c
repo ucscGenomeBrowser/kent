@@ -592,7 +592,7 @@ if (!doHtml)
 else
     {
     char *strippedMessage = NULL;
-    char *splitMessages[16]; // SUBGROUP_MAX=9 but add a few extra just in case
+    char *splitMessages[32]; // MAX_SUBGROUP=20 in hui.c but add a few extra just in case
     char parentOrTrackString[512];
     char id[512];
     static int count = 0; // forces unique ID's which the jstree object needs
