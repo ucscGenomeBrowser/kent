@@ -115,7 +115,11 @@ block on each side. For 10,964 variants classified as cryptic exon inclusion, th
 exon was placed between the secondary and the primary novel site (median length 102 bp)
 and the feature was extended to the hijacked site. For 162 of them, this was not possible:
 in 161 the hijacked site is not on the other side of the cryptic exon, and in one the two
-novel sites are adjacent, so only the novel junction is drawn. The commands are in our
+novel sites are adjacent, so only the novel junction is drawn.
+In the 161, the novel junction also skips one or more exons, so the new site lies beyond
+the hijacked site, not between the hijacked and the matching site. The distance to the
+hijacked site is then negative, which the SSCV DB authors confirmed is expected. This is
+also the case for 238 variants classified as exon extension. The commands are in our
 <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/sscv.txt"
 target="_blank">makeDoc</a> file and the conversion script is in the
 <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/sscv"

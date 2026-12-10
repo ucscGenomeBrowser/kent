@@ -36,3 +36,7 @@ bedToBigBed -tab -type=bed12+14 -as=$S/sscvJunctions.as -extraIndex=name sscvJun
 # - junctions: cryptic exon = between secondary and primary novel site, median 102 bp as in
 #   the paper. 161 cryptic exons have the hijacked site on the wrong side (the same rows have
 #   a negative Distance_from_hijacked_SS), these are drawn as the novel junction only.
+#   Authors (Shiraishi, email 2026-12-09): expected. Negative when the aberrant junction also
+#   skips exons, so primary and hijacked site are in reverse order (also 238 exon extensions).
+#   Issues 1 and 2 (source-only variants, Sample_count < runs): source file is not filtered
+#   like the variant file (blacklist, GT/AG check); fixed in v1.2.1.
