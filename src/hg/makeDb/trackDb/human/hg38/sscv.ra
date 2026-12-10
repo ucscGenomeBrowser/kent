@@ -19,6 +19,8 @@ urls novelJunction="hgTracks?position=$$" crypticExon="hgTracks?position=$$" tra
 mouseOver <b>${gene}</b> ${change}, ${motif} creation<br>${splicingType}<br>Novel junction: ${novelJunction}<br>Protein: ${proteinChangeShort}<br>Samples: ${sampleCount}, SRA runs: ${runCount}
 decorator.default.bigDataUrl /gbdb/$D/sscv/sscvVariants.bb
 decorator.default.mouseOverField mouseover
+decorator.default.blockMode adjacent
+decorator.default.blockHeight 1
 filterValues.splicingType Partial exon loss,Exon extension,Cryptic exon inclusion,Ambiguous
 filterLabel.splicingType Predicted splicing consequence
 filterValues.motif Donor,Acceptor

@@ -13,7 +13,7 @@ done
 cd /hive/data/genomes/hg38/bed/sscv
 S=~/kent/src/hg/makeDb/scripts/sscv
 # sscv.bb: one novel junction per variant, with all fields. sscvVariants.bb: the variant as a
-# decorator glyph on its junction.
+# decorator block under its junction.
 python3 -I $S/sscvToBed.py orig/sscvdb.ver1.2.all.variant.tsv orig/sscvdb.ver1.2.all.source.tsv \
     /hive/data/genomes/hg38/chrom.sizes sscv.unsorted.bed sscvVariants.unsorted.bed
 #   input rows 48569
@@ -53,3 +53,6 @@ ln -sf `pwd`/sscv.bb `pwd`/sscvVariants.bb /gbdb/hg38/sscv/
 #   sscvJunctions.bb and its /gbdb link were removed.
 #   Issues 1 and 2 (source-only variants, Sample_count < runs): source file is not filtered
 #   like the variant file (blacklist, GT/AG check); fixed in v1.2.1.
+# 2026-12-10: the variant decoration is now a 1 bp block (fill 255,200,0) drawn under the junction
+#   (decorator.default.blockMode adjacent, blockHeight 1, #38937), with a mouseover
+#   field. sscv.bb and sscvVariants.bb rebuilt with the same commands as above.

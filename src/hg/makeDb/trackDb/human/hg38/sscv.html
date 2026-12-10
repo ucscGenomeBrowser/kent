@@ -30,8 +30,8 @@ Each feature is the novel splice junction of one variant, as seen in the RNA-seq
 drawn as a thin line with a 10 bp block of exon on each side. For a cryptic exon, the
 feature shows the predicted new transcript segment: the intron from the hijacked splice
 site to the cryptic exon, the cryptic exon as a block, and the novel intron from the cryptic
-exon to the matching site. The variant itself is marked on the feature with a yellow
-diamond. The features are labeled with the gene.
+exon to the matching site. The variant itself is marked by a 1 bp yellow block directly
+under the feature. The features are labeled with the gene.
 </p>
 
 <p>
@@ -52,7 +52,7 @@ colored by the predicted splicing consequence:
 
 <p>
 The mouseover shows the gene, the novel junction, the predicted protein change and the
-number of samples; on the yellow diamond, it shows the nucleotide change. Click a feature to see all details: the novel splice junction (with a link to show it in
+number of samples; on the yellow block, it shows the nucleotide change. Click a feature to see all details: the novel splice junction (with a link to show it in
 the browser), the annotated site that it replaces (the &quot;hijacked&quot; site), the
 MaxEntScan scores of the new site with and without the variant, the predicted protein
 change with abnormal splicing and the protein change that a variant annotation tool would
@@ -135,7 +135,8 @@ For automated download and analysis, the annotation is stored in a bigBed file t
 be downloaded from
 <a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/sscv/" target="_blank">our download server</a>.
 The file is called <tt>sscv.bb</tt>, it has one feature per variant, with all fields.
-The yellow diamonds are in <tt>sscvVariants.bb</tt>, as 1 bp features. Individual regions or the whole
+The yellow variant blocks are in <tt>sscvVariants.bb</tt>, as 1 bp features. In the Table Browser,
+they are the table <tt>sscv_decorations</tt> of this track. Individual regions or the whole
 annotation can be obtained using our tool <tt>bigBedToBed</tt>, which can be compiled from
 the source code or downloaded as a precompiled binary for your system. Instructions for
 downloading source code and binaries can be found

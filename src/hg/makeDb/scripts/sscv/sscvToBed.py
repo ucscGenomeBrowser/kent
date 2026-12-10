@@ -16,7 +16,7 @@ middle block, i.e. the two introns of the predicted transcript. When the novel j
 also skips the exon of the hijacked site (negative Distance_from_hijacked_SS), the exon
 before the cryptic exon is not known: the feature is then the cryptic exon, the novel
 intron and 10 bp of the matching exon. The variant always lies within its junction feature,
-the decoration is a glyph on the variant base.
+the decoration is a 1 bp block on the variant base.
 """
 import sys, csv
 from collections import defaultdict, Counter
@@ -29,8 +29,8 @@ colors = {
     "Ambiguous": "140,140,140",
 }
 
-# the variant glyph on the junction, one color for all, distinct from the four above
-VAR_GLYPH = "Diamond"
+# the variant, a 1 bp block decoration on the junction, labeled with the nucleotide change,
+# one color for all, distinct from the four above
 VAR_OUTLINE = "0,0,0"
 VAR_FILL = "255,200,0"
 
@@ -209,10 +209,10 @@ def main():
         juncOut.write("\t".join([str(x) for x in bed]) + "\n")
         stats["output rows"] += 1
 
-        # the variant, as a glyph on its junction feature
+        # the variant, as a block decoration on its junction feature
         mouseOver = "<b>%s</b> %s, creates a %s site" % (row["Gene_ID"], change, motif.lower())
-        dec = [chrom, pos - 1, pos, varId, 0, strand, pos - 1, pos, VAR_OUTLINE, 1, 1, 0,
-            "%s:%d-%d:%s" % (chrom, jStart, jEnd, varId), "glyph", VAR_FILL, VAR_GLYPH,
+        dec = [chrom, pos - 1, pos, change, 0, strand, pos - 1, pos, VAR_OUTLINE, 1, 1, 0,
+            "%s:%d-%d:%s" % (chrom, jStart, jEnd, varId), "block", VAR_FILL, "Ignored",
             mouseOver]
         decOut.write("\t".join([str(x) for x in dec]) + "\n")
 
