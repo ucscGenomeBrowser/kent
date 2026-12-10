@@ -1,0 +1,34 @@
+output/bad.maf.gz line 5: s line text is 11 long, line 4 is 10 long
+output/bad.maf.gz line 7: species mm10 has a second row in this block: mm10.chr7, the first is mm10.chr2 on line 5
+output/bad.maf.gz line 7: s line text is 11 long, line 4 is 10 long
+output/bad.maf.gz line 8: s line end 60 is past the end of rn6.chr1 (size 55)
+output/bad.maf.gz line 9: q line is 11 long, the text of its s line is 10 long
+output/bad.maf.gz line 11: second i line for rn6.chr1
+output/bad.maf.gz line 12: second q line for rn6.chr1
+output/bad.maf.gz line 13: second q line for rn6.chr1
+output/bad.maf.gz line 14: s line size is 9, its text has 10 letters
+output/bad.maf.gz line 16: q line does not follow an s line
+output/bad.maf.gz line 17: species bosTau9 has a second row in this block: bosTau9.chr5, the first is bosTau9.chr4 on line 15
+output/bad.maf.gz line 17: e line status is 'X', expecting one of C I M n T
+output/bad.maf.gz line 18: s line strand is '*', expecting + or -
+output/bad.maf.gz line 18: s line text has character 0x25 at column 7
+output/bad.maf.gz line 19: s line start, size or sequence size is not a number
+output/bad.maf.gz line 20: s line has too few fields
+output/bad.maf.gz line 21: s line has more than 7 fields
+output/bad.maf.gz line 22: i line count is not a number
+output/bad.maf.gz line 23: i line is for felCat9.chr2, the s line before it is for felCat9.chr1
+output/bad.maf.gz line 24: q line has character 0x58
+output/bad.maf.gz line 25: second q line for felCat9.chr1
+output/bad.maf.gz line 25: q line is 3 long, the text of its s line is 10 long
+output/bad.maf.gz line 27: score 'nope' is not a number
+output/bad.maf.gz line 27: 'a' line field 'foo' is not score or pass
+output/bad.maf.gz line 27: 'a' line field 'baz' is not name=value
+output/bad.maf.gz line 28: block starts at hg38.chr1:90, before the block on line 3 at 100
+output/bad.maf.gz line 30: i line has more than 6 fields
+output/bad.maf.gz line 31: e line has too few fields
+output/bad.maf.gz line 32: 'a' line with no blank line before it
+output/bad.maf.gz line 33: first row of the block is on the - strand
+output/bad.maf.gz line 35: s line outside a block
+output/bad.maf.gz line 36: line of unknown type 'x unknown line'
+output/bad.maf.gz line 37: block has no s line
+output/bad.maf.gz line 42: hg38.chr2 has a second row in this block, the first is line 41
