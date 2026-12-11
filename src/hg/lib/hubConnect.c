@@ -470,10 +470,11 @@ char *hubConnectSkipHubPrefix(char *trackName)
 if(!startsWith("hub_", trackName))
     return trackName;
 
-trackName += 4;
-trackName = strchr(trackName, '_');
-assert(trackName != NULL);
-return trackName + 1;
+// a hub's own genome or track can be called hub_<something> without an id; keep it as is
+char *afterId = strchr(trackName + 4, '_');
+if (afterId == NULL)
+    return trackName;
+return afterId + 1;
 }
 
 struct hubConnectStatus *hubFromIdNoAbort(unsigned hubId)
