@@ -43,6 +43,7 @@
 #include "pgSnp.h"
 #include "memgfx.h"
 #include "trackHub.h"
+#include "chromAlias.h"
 #include "genark.h"
 #include "gtexUi.h"
 #include "genbank.h"
@@ -645,9 +646,9 @@ if (hub->genomeList != genome || !isRemoteUrl(hub->url) || !endsWith(hub->url, "
 return hub->url;
 }
 
-static void printIgvDesktopButton(char *db, struct trackDb *tdb, struct cart *cart)
+static void printIgvDesktopLink(char *db, struct trackDb *tdb, struct cart *cart)
 /* If hg.conf igvDesktopButton is on and the track is a single indexed file that IGV Desktop
- * can read (bigBed and relatives, bigWig, BAM/CRAM, VCF), print a button that asks a
+ * can read (bigBed and relatives, bigWig, BAM/CRAM, VCF), print a link that asks a
  * running IGV Desktop to load the file, at the current position, through its batch port. */
 {
 if (!cfgOptionBooleanDefault("igvDesktopButton", FALSE))
@@ -659,7 +660,7 @@ char *bigDataUrl = trackDbSetting(tdb, "bigDataUrl");
 if (startsWithWord("off", trackDbSettingOrDefault(tdb, "tableBrowser", ""))
     || igvDesktopGbdbPrivate(bigDataUrl))
     {
-    // restricted data: say why there is no button, but do not hand out the file
+    // restricted data: say why there is no link, but do not hand out the file
     puts("<p><i>(Track restricted by license - cannot open in IGV Desktop)</i></p>");
     return;
     }
@@ -681,6 +682,9 @@ igvUrlAddParam(igvUrl, "name", tdb->shortLabel);
 char *position = cartOptionalString(cart, "position");
 char *chrom = NULL;
 int start = 0, end = 0;
+// hgParseChromRange accepts an alias like chr1 on a GenArk assembly only if the alias table
+// is loaded; hgTrackUi and hgc do not load it themselves
+chromAliasSetup(db);
 if (position != NULL && hgParseChromRange(db, position, &chrom, &start, &end))
     {
     char locus[512];
@@ -688,16 +692,20 @@ if (position != NULL && hgParseChromRange(db, position, &chrom, &start, &end))
     igvUrlAddParam(igvUrl, "locus", locus);
     }
 
-printf("<p><button type='button' id='igvDesktopButton' data-igv-url='%s' "
+// a link, not a button: it takes the data off our site, like the download links
+char *encUrl = attributeEncode(igvUrl->string);
+printf("<p><a href='%s' id='igvDesktopLink' data-igv-url='%s' "
        "title='Load this file into the IGV Desktop application running on your computer. "
        "In IGV, the port %d must be enabled under View &gt; Preferences &gt; Advanced.'>"
-       "Open in IGV Desktop</button> <span id='igvDesktopMsg'></span></p>\n",
-       attributeEncode(igvUrl->string), IGV_DESKTOP_PORT);
+       "Open in IGV Desktop</a> <span id='igvDesktopMsg'></span></p>\n",
+       encUrl, encUrl, IGV_DESKTOP_PORT);
+freeMem(encUrl);
 // fetch with no-cors: the reply cannot be read, but the promise fails if nothing listens.
 // It also fails when the browser refuses requests to the local machine (Chrome's local
 // network access), so offer the same URL as a link: a top-level navigation is not blocked.
 jsInlineF(
-    "document.getElementById('igvDesktopButton').addEventListener('click', function() {\n"
+    "document.getElementById('igvDesktopLink').addEventListener('click', function(ev) {\n"
+    "    ev.preventDefault();\n"
     "    var url = this.dataset.igvUrl;\n"
     "    var msg = document.getElementById('igvDesktopMsg');\n"
     "    msg.textContent = 'Sending to IGV Desktop...';\n"
@@ -775,7 +783,7 @@ if (downloadLink)
 if (links > 1)
     printf("</td></tr></table>");
 
-printIgvDesktopButton(db, tdb, cart);
+printIgvDesktopLink(db, tdb, cart);
 }
 
 
