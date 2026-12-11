@@ -5,7 +5,7 @@
 # Mukamel 2024 brain aging methylation; PEC3 brainome) with 14326 bigWig/bigNarrowPeak/bigBed subtracks.
 # Total size of all hub files is 17.1 TB. 13.1 TB of it are the 6912 Mukamel 2024 methylation
 # bigWigs (data/Mukamel_2024), these are not copied, the subtracks point to the Weng lab server.
-# The other 7360 files (4.0 TB) are mirrored.
+# The other 7360 files (3.7 TB) are mirrored.
 
 mkdir -p /hive/data/genomes/hg38/bed/psychEncode
 cd /hive/data/genomes/hg38/bed/psychEncode
