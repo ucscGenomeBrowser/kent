@@ -171,6 +171,25 @@ function tbDropdownsInit()
     document.querySelectorAll('select.tbSearchable').forEach(function(sel) {
         tbDropdowns.push(sel.dataset.ajax ? tbSetupAjax(sel) : tbSetupLocal(sel));
     });
+    if (tbDropdowns.length === 0)
+        return;
+    // Selectize 0.15 does not notice when focus leaves it by Tab or Escape+Tab to something that
+    // is not another Selectize (a button, a radio button), so its onBlur, which puts the old
+    // choice back, never runs and the select would be submitted empty.  Blur it ourselves.
+    document.addEventListener('focusin', function(ev) {
+        tbDropdowns.forEach(function(ss) {
+            if (ss.isFocused && !ss.$wrapper[0].contains(ev.target) &&
+                !ss.$dropdown[0].contains(ev.target))
+                ss.blur();
+        });
+    });
+    // Last line of defence: never submit a form with a dropdown left empty by the focus handler.
+    document.addEventListener('submit', function() {
+        tbDropdowns.forEach(function(ss) {
+            if (ss.tbSavedOption !== undefined)
+                ss.blur();
+        });
+    }, true);
 }
 
 if (document.readyState === 'loading')
