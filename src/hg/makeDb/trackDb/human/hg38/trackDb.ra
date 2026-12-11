@@ -922,7 +922,6 @@ include episignatures.ra
 
 include transcriptionStart.ra alpha
 include transcriptionStartPublic.ra beta,public
-include transcriptionStartFaceted.ra alpha
 # include hg38.GCA_040939475.2.chainNet.ra alpha
 # include hg38.GCF_002880755.1.chainNet.ra alpha
 
