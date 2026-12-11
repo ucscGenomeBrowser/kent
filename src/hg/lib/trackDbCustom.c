@@ -302,10 +302,11 @@ struct dyString *incFile = dyStringCreate("%s%s", dir, file);
 return dyStringCannibalize(&incFile);
 }
 
-struct trackDb *trackDbFromOpenRa(struct lineFile *lf, char *releaseTag, struct dyString *incFiles)
-/* Load track info from ra file already opened as lineFile into list.  If releaseTag is
- * non-NULL then only load tracks that mesh with release. If incFiles is not-NULL, put
- * list of included files in there. */
+#define MAX_INCLUDE_DEPTH 50	/* include lines nested deeper than this are an error */
+
+static struct trackDb *trackDbFromOpenRaDepth(struct lineFile *lf, char *releaseTag,
+                                              struct dyString *incFiles, int depth)
+/* trackDbFromOpenRa() for a file that depth include lines lead to. */
 {
 char *raFile = lf->fileName;
 char *line, *word;
@@ -337,10 +338,17 @@ for (;;)
                 trackDbCheckValidRelease(subRelease);
             if (releaseTag && subRelease && !sameString(subRelease, releaseTag))
                 errAbort("Include with release %s inside include with release %s line %d of %s", subRelease, releaseTag, lf->lineIx, lf->fileName);
+            trackHubResolveLocalDots(incFile);
             if (!trackHubUrlAllowed(incFile))
                 errAbort("Include file '%s' is not allowed, line %d of %s", incFile,
                          lf->lineIx, lf->fileName);
-            struct trackDb *incTdb = trackDbFromRa(incFile, subRelease, incFiles);
+            if (depth >= MAX_INCLUDE_DEPTH)
+                errAbort("More than %d nested include lines, line %d of %s", MAX_INCLUDE_DEPTH,
+                         lf->lineIx, lf->fileName);
+            struct lineFile *incLf = udcWrapShortLineFile(incFile, NULL, 16*1024*1024);
+            struct trackDb *incTdb = trackDbFromOpenRaDepth(incLf, subRelease, incFiles,
+                                                            depth + 1);
+            lineFileClose(&incLf);
             btList = slCat(btList, incTdb);
             if (incFiles)
                 dyStringPrintf(incFiles, "%s\n", incFile);
@@ -385,6 +393,14 @@ for (;;)
     }
 slReverse(&btList);
 return btList;
+}
+
+struct trackDb *trackDbFromOpenRa(struct lineFile *lf, char *releaseTag, struct dyString *incFiles)
+/* Load track info from ra file already opened as lineFile into list.  If releaseTag is
+ * non-NULL then only load tracks that mesh with release. If incFiles is not-NULL, put
+ * list of included files in there. */
+{
+return trackDbFromOpenRaDepth(lf, releaseTag, incFiles, 0);
 }
 
 boolean trackDbCheckValidRelease(char *tag)
