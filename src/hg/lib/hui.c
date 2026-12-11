@@ -65,7 +65,6 @@
 #include "trashDir.h"
 #include <openssl/sha.h>
 
-#define SMALLBUF 256
 // maximum number of subGroupN settings of a composite. With a 'dimensions' setting, subGroups
 // are found by their tag, so only composites without one depend on this. The ABC dimension
 // arrays in membersForAll_t have room for 24, and tagTypes.tab must list subGroup1..MAX_SUBGROUP.
@@ -4831,7 +4830,7 @@ boolean tdbRefSortPrioritiesFromCart(struct cart *cart, struct slRef **tdbRefLis
 // Updates the tdb->priority from cart then sorts the list anew.
 // Returns TRUE if priorities obtained from cart
 {
-char htmlIdentifier[256];
+char htmlIdentifier[SMALLBUF];
 struct slRef *tdbRef;
 boolean cartPriorities = FALSE;
 for (tdbRef = *tdbRefList; tdbRef != NULL; tdbRef = tdbRef->next)
@@ -6004,7 +6003,7 @@ boolean compositeHideEmptySubtracks(struct cart *cart, struct trackDb *tdb,
 boolean deflt = FALSE;
 if (!compositeHideEmptySubtracksSetting(tdb, &deflt, retMultiBedFile, retSubtrackIdFile))
     return FALSE;
-char buf[256];
+char buf[SMALLBUF];
 safef(buf, sizeof buf, "%s.%s", tdb->track, SUBTRACK_HIDE_EMPTY);
 return cartUsualBoolean(cart, buf, deflt);
 }
@@ -6033,7 +6032,7 @@ if (!compositeHideEmptySubtracksSetting(tdb, &hideSubtracksDefault, NULL, NULL))
 char *hideLabel = "Hide empty subtracks";
 hideLabel = trackDbSettingOrDefault(tdb, SUBTRACK_HIDE_EMPTY_LABEL, hideLabel);
 printf("<p><b>%s:</b> &nbsp;", hideLabel);
-char buf[256];
+char buf[SMALLBUF];
 safef(buf, sizeof buf, "%s.%s", tdb->track, SUBTRACK_HIDE_EMPTY);
 boolean doHideEmpties = compositeHideEmptySubtracks(cart, tdb, NULL, NULL);
 cgiMakeCheckBox(buf, doHideEmpties);
@@ -6906,7 +6905,7 @@ void getScoreIntRangeFromCart(struct cart *cart, struct trackDb *tdb, boolean pa
 // for any of the pointers provided, will return a value found, if found, else it's contents
 // are undisturbed (use NO_VALUE to recognize unavaliable values)
 {
-char scoreLimitName[256];
+char scoreLimitName[SMALLBUF];
 char *deMin=NULL,*deMax=NULL;
 if ((limitMin || limitMax) && getScoreLimitsFromTdb(tdb,scoreName,NULL,&deMin,&deMax))
     {
@@ -7431,7 +7430,7 @@ if (trackDbFilters)
         printf("<P><B>%s items in '%s' field:</B> ", isHighlight ? "Highlight": "Filter",
                htmlEncode(trackDbLabel));
 
-        char cgiVar[256];
+        char cgiVar[SMALLBUF];
         safef(cgiVar,sizeof(cgiVar),"%s.%s",tdb->track,filter->name);
         cgiMakeTextVar(cgiVar, value, 45);
 
@@ -8222,7 +8221,7 @@ char *labelsNames[][2] = {
 int i;
 for (i = 0; labelsNames[i][0] != NULL; i++)
     {
-    char varName[256], varSuffix[64];
+    char varName[SMALLBUF], varSuffix[64];
     safef(varSuffix, sizeof(varSuffix), "label.%s", labelsNames[i][1]);
     safef(varName, sizeof(varName), "%s.%s", name, varSuffix);
     char *value = cartUsualStringClosestToHome(cart, tdb, parentLevel, varSuffix, NULL);
@@ -8236,7 +8235,7 @@ for (i = 0; labelsNames[i][0] != NULL; i++)
 static void gencodeMaxTransControl(char *db, struct cart *cart, struct trackDb *tdb, char *name, boolean parentLevel)
 {
 static char *varSuffix = "maxTrans";
-char varName[256];
+char varName[SMALLBUF];
 safef(varName, sizeof(varName), "%s.%s", name, varSuffix);
 int maxTrans = cartUsualIntClosestToHome(cart, tdb, parentLevel, varSuffix, 0);
 printf("<br>Maximum number of transcripts to display: ");
@@ -8254,7 +8253,7 @@ if (trackDbSettingClosestToHome(tdb, "maxTransEnabled"))
 static void newGencodeShowOptions(struct cart *cart, struct trackDb *tdb)
 /* Put up line of controls that describe what parts to show. */
 {
-char varName[256];
+char varName[SMALLBUF];
 
 printf("<BR><B>Show:</B> ");
 
@@ -8303,7 +8302,7 @@ if(tdbIsBigBed(tdb))
 void genePredCfgUi(char *db, struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed)
 /* Put up genePred-specific controls */
 {
-char varName[256];
+char varName[SMALLBUF];
 boolean parentLevel = isNameAtParentLevel(tdb,name);
 char *geneLabel = cartUsualStringClosestToHome(cart, tdb,parentLevel, "label", "gene");
 boxed = cfgBeginBoxAndTitle(tdb, boxed, title);
@@ -8705,7 +8704,7 @@ if (framesTable)
     {
     int nodeCount = slCount(wmSpeciesList) + 1;   /* +1 for reference db */
     char **nodeNames;
-    char buffer[256];
+    char buffer[SMALLBUF];
 
     AllocArray(nodeNames, nodeCount);
     printf("<BR><B>Codon Translation:</B><BR>");

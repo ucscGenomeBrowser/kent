@@ -198,7 +198,7 @@ static void addGencodeFilters(struct cart *cart, struct trackDb *tdb, struct big
 /* Add GENCODE custom bigBed filters. */
 {
 struct bigBedFilter *filter;
-char varName[256];
+char varName[SMALLBUF];
 struct hash *hash;
 
 /* canonical */

@@ -349,7 +349,7 @@ static char *pslChromFilterWhere(struct track *tg, char *extraWhere, int extraWh
 /* Return the SQL clause for this track's chromFilter setting, written into extraWhere,
  * or NULL when the setting asks for every chromosome. */
 {
-char optionChr[256]; /* Option -  chromosome filter */
+char optionChr[SMALLBUF]; /* Option -  chromosome filter */
 
 safef( optionChr, sizeof(optionChr), "%s.chromFilter", tg->track);
 char *optionChrStr = cartUsualString(cart, optionChr, "All");
@@ -467,7 +467,7 @@ lfFromPslsInRange(tg, winStart,winEnd, chromName, TRUE, TRUE, 1);
 void pslChromMethods(struct track *tg, char *colorChromDefault)
 /* Fill in custom parts of xeno psl <otherdb> track */
 {
-char option[256]; /* Option -  rainbow chromosome color */
+char option[SMALLBUF]; /* Option -  rainbow chromosome color */
 char *optionStr ;
 safef( option, sizeof(option), "%s.color", tg->track);
 optionStr = cartUsualString(cart, option, colorChromDefault);

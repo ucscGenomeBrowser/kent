@@ -494,7 +494,7 @@ into a linkedFeaturesSeries as determined by
 filter type */
 {
 struct bed *bedList = NULL;
-char varName[256];
+char varName[SMALLBUF];
 char *affyMap;
 enum affyOptEnum affyType;
 

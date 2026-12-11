@@ -66,7 +66,7 @@ struct slList *item;
 int lines = 0;
 
 int heightFromCart;
-char o1[256];
+char o1[SMALLBUF];
 
 safef( o1, sizeof(o1), "%s.heightPer", tg->track);
 
@@ -248,12 +248,12 @@ int fill;
 int lineGapSize;
 double min0, max0;
 
-char o1[256]; /* Option 1 - linear interp */
-char o2[256]; /* Option 2 - anti alias */
-char o3[256]; /* Option 3 - fill */
-char o4[256]; /* Option 4 - minimum vertical range cutoff of plot */	
-char o5[256]; /* Option 5 - maximum vertical range cutoff of plot */
-char o6[256]; /* Option 6 - max gap where interpolation is still done */
+char o1[SMALLBUF]; /* Option 1 - linear interp */
+char o2[SMALLBUF]; /* Option 2 - anti alias */
+char o3[SMALLBUF]; /* Option 3 - fill */
+char o4[SMALLBUF]; /* Option 4 - minimum vertical range cutoff of plot */	
+char o5[SMALLBUF]; /* Option 5 - maximum vertical range cutoff of plot */
+char o6[SMALLBUF]; /* Option 6 - max gap where interpolation is still done */
 char cartStr[64];
 char *fillStr;
 

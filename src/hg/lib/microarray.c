@@ -1163,14 +1163,14 @@ return redGreen;
 
 char *expRatioCombineDLName(char *trackName)
 {
-char dropDownName[256];
+char dropDownName[SMALLBUF];
 safef(dropDownName, sizeof(dropDownName), "%s.combine", trackName);
 return cloneString(dropDownName);
 }
 
 char *expRatioSubsetRadioName(char *trackName, struct microarrayGroups *groupings)
 {
-char radioVarName[256];
+char radioVarName[SMALLBUF];
 safef(radioVarName, sizeof(radioVarName), "%s.subset", trackName);
 return cloneString(radioVarName);
 }
