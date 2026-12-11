@@ -313,6 +313,11 @@ int mgFontWidth(MgFont *font, char *chars, int charCount);
 int mgFontStringWidth(MgFont *font, char *string);
 /* How wide is a string? */
 
+int mgBitmapFontStringWidth(MgFont *font, char *string);
+/* How wide is a string in a bitmap font, whatever text engine is loaded?  A UTF-8 label is
+ * measured by character, the ones beyond Latin-1 by the fallback font that draws them, as
+ * the image and the PostScript output draw it. */
+
 int mgFontCharWidth(MgFont *font, char c);
 /* How wide is a character? */
 

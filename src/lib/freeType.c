@@ -960,6 +960,8 @@ for (i = 0; i < ftFallbackCount; i++)
             }
         }
     FT_Face fbFace = fb->psFace;
+    if (!FT_IS_SCALABLE(fbFace) || (fbFace->units_per_EM == 0))   // a bitmap font has no outlines
+        continue;
     FT_UInt glyph = FT_Get_Char_Index(fbFace, ch);
     if (glyph == 0)
         continue;
