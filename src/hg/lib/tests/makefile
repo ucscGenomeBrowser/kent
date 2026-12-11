@@ -28,7 +28,7 @@ ${BIN_DIR}/%: %.c ${MYLIBS}
 
 #test: binTest spDbTest hdbTest genePredTest pslReaderTest annoGratorTest customTrackTest hgvsTest
 test: binTest quickLiftTest quickLiftJoinedTest sessionDataTest trashDirTest mallocTopPadTest \
-	hVarSubstHtmlTest dataVersionPathTest genarkLiftOverTest trackDbLoopTest \
+	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest genarkLiftOverTest trackDbLoopTest \
 	snapshotTypeTest sessionDirTest geoMirrorSelfTest asForDbTest vcfInfoFilterTest pgSnpManyAllelesTest \
 	trackHubSkipHubNameTest hubSpaceKeysTest asmAliasActiveDbTest cartHubDatabaseTest collectionHubCopyTest ctClearVisTest quickLiftContainerTest quickLiftMergeTest quickLiftMafSummaryTest refLinkNoRowTest ctLongFieldTest cartContentsValTest cartPcrVarTest botDelayTest spDbTest hdbTest genePredTest pslReaderTest customTrackTest hgvsTest cartParseTest
 	rm -r output
@@ -209,6 +209,15 @@ dataVersionPathTest: mkdirs
 	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/dataVersionPathTester dataVersionPathTester.c ${MYLIBS} $L
 	${BIN_DIR}/dataVersionPathTester > output/dataVersionPathTest
 	diff expected/dataVersionPathTest output/dataVersionPathTest
+
+# No ~/.hg.conf: the conf names the only two settings the rule reads, so nothing inherited
+# (hubAnyLocalFile=on on hgwdev) can change the answer.  refs #38942
+hubLocalPathTest: mkdirs
+	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/hubLocalPathTester hubLocalPathTester.c ${MYLIBS} $L
+	echo "hubAnyLocalFile=off" > output/hubLocalPath.conf
+	echo "udc.localDir=${CURDIR}/input/hubLocalPath/data" >> output/hubLocalPath.conf
+	HGDB_CONF=output/hubLocalPath.conf ${BIN_DIR}/hubLocalPathTester ${CURDIR}/input/hubLocalPath > output/hubLocalPathTest
+	diff expected/hubLocalPathTest output/hubLocalPathTest
 
 # Writes dbDb, asmAlias and genark rows to hgcentralregress, like hubSpaceKeysTest.
 # genarkHubPrefix is set by name, since isGenArk() needs it and ~/.hg.conf need not have it.

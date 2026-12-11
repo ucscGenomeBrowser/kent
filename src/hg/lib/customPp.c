@@ -16,6 +16,7 @@
 #include "customPp.h"
 #include "hgConfig.h"
 #include "customTrack.h"
+#include "trashDir.h"
 #ifdef PROGRESS_METER
 #include "udc.h"
 #endif
@@ -114,7 +115,7 @@ while ((lf = cpp->fileStack) != NULL)
         {
         // if user pastes just a URL, create a track line automatically
         // also allow a filename from a local directory if it has been allowed via udc.localDir in hg.conf
-        bool isLocalFile = cfgOption("udc.localDir")!=NULL && startsWith(cfgOption("udc.localDir"), line);
+        bool isLocalFile = pathIsUnderDir(cfgOption("udc.localDir"), line);
 	if (startsWith("http://", line) || startsWith("https://", line) || startsWith("ftp://", line) ||
             isLocalFile)
 	    {

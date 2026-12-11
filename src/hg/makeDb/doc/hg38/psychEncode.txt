@@ -5,7 +5,7 @@
 # Mukamel 2024 brain aging methylation; PEC3 brainome) with 14326 bigWig/bigNarrowPeak/bigBed subtracks.
 # Total size of all hub files is 17.1 TB. 13.1 TB of it are the 6912 Mukamel 2024 methylation
 # bigWigs (data/Mukamel_2024), these are not copied, the subtracks point to the Weng lab server.
-# The other 7360 files (4.0 TB) are mirrored.
+# The other 7360 files (3.7 TB) are mirrored.
 
 mkdir -p /hive/data/genomes/hg38/bed/psychEncode
 cd /hive/data/genomes/hg38/bed/psychEncode
@@ -22,10 +22,12 @@ done
 # pre-commit hook does not accept files over 2.2 MB (all stanzas are 9 MB).
 # The three hub superTracks (phase I, II, III) are replaced by the superTrack psychEncode
 # (trackDb/human/hg38/psychEncode.ra). The phase is not shown in the labels, only on the description pages.
-# Track names get the composite name as a prefix and only [A-Za-z0-9_], subGroup tags that start
-# with a digit get an "n" prefix (required by hgTrackDb), the subGroups specimenID (ChIP, ATAC) and
-# ethnicity (ChIP) are removed, as hgTracks supports only 9 subGroups per composite (the hub has 11
-# and 10, the last ones are ignored there). A typo in a filterComposite setting is fixed.
+# Track names get the composite name as a prefix and only [A-Za-z0-9_]. Names longer than 80
+# characters are shortened (the ChIP-seq input control part, a long ATAC-seq prefix), the longest hub
+# names overflowed the 128-byte cart variable buffers in hgTrackUi. subGroup tags that start
+# with a digit get an "n" prefix (required by hgTrackDb). A typo in a filterComposite setting is fixed.
+# The ChIP-seq and ATAC-seq composites have 11 and 10 subGroups. Up to Dec 2026, trackDb allowed
+# only subGroup1 to 9 (tagTypes.tab, hg/lib/hui.c), this was raised to 20 for this track.
 # Subtrack subGroup values that differ from the composite's tags only by case (schizophrenia vs
 # Schizophrenia, 579 subtracks) get the composite's spelling, hgTrackDb -strict rejects them otherwise.
 # The first four subtracks of each composite are on by default.

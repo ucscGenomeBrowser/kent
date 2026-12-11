@@ -1,0 +1,11 @@
+include from data/myHub/hg38/trackDb.txt: loaded rm38942inc, included data/myHub/trackDb.extra.txt
+include from data/outHub/hg38/trackDb.txt: refused: Include file 'outside.ra' is not allowed, line 1 of data/outHub/hg38/trackDb.txt
+include from data/loopHub/trackDb.txt: refused: More than 50 nested include lines, line 1 of data/loopHub/trackDb.txt
+sub/../../bbi/x.bw relative to data/myHub/hg38/trackDb.txt: data/myHub/bbi/x.bw
+./x.bb relative to data/myHub/hg38/trackDb.txt: data/myHub/hg38/x.bb
+../../../outside.bw relative to data/myHub/hg38/trackDb.txt: refused: Hub file 'outside.bw' is not allowed: it must be an http, https or ftp URL, or a file under a directory this Genome Browser allows (udc.localDir in hg.conf)
+sub/../x.bb relative to https://example.com/hub/hg38/trackDb.txt: https://example.com/hub/hg38/sub/../x.bb
+paste data/ct.bed: track name=rm38942inside
+paste data2/ct.bed: data2/ct.bed
+as a command-line program:
+sub/../../bbi/x.bw relative to data/myHub/hg38/trackDb.txt: data/myHub/hg38/sub/../../bbi/x.bw

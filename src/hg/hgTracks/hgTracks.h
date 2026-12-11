@@ -1901,7 +1901,6 @@ char *getScoreFilterClause(struct cart *cart,struct trackDb *tdb,char *scoreColu
 // Returns "score >= ..." extra where clause if one is needed
 
 /* useful for declaring small arrays */
-#define SMALLBUF 128
 #define LARGEBUF 256
 /* and for dyStringNew */
 #define SMALLDYBUF 64

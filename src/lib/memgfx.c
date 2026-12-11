@@ -837,6 +837,14 @@ if (isUtf8NonAscii((unsigned char *)chars, charCount))
 return fnstring_width(font, (unsigned char *)chars, charCount);
 }
 
+int mgBitmapFontStringWidth(MgFont *font, char *string)
+/* How wide is a string in a bitmap font, whatever text engine is loaded?  A UTF-8 label is
+ * measured by character, the ones beyond Latin-1 by the fallback font that draws them, as
+ * the image and the PostScript output draw it. */
+{
+return bitmapTextWidth(font, string, strlen(string));
+}
+
 void mgText(struct memGfx *mg, int x, int y, Color color,
 	MgFont *font, char *text)
 /* Draw a line of text with upper left corner x,y. */

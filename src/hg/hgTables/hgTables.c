@@ -1776,57 +1776,112 @@ if (end != NULL)
 return hDbExists(dbTable) && tableIsDenied(dbTable, table);
 }
 
-static void checkTableAccess()
-/* errAbort if any table that this request reads may not be used in the Table Browser. */
+static char *selectedDb()
+/* Return the database of the table picked on the filter and other pages, hgta_database,
+ * or the current database if hgta_database is not set or names a database that does not
+ * exist here, e.g. one left in the cart from a hub assembly. */
 {
-char *tableVars[] = {hgtaTable, hgtaHistoTable, hgtaIdentifierTable, hgtaFilterTable,
-                     hgtaFieldSelectTable, hgtaMafTable, hgtaIntersectTable,
-                     hgtaNextIntersectTable, hgtaInvertTable, hgtaNextInvertTable,
-                     hgtaInvertTable2, hgtaNextInvertTable2, hgtaCorrelateTable,
-                     hgtaNextCorrelateTable};
 char *selDb = cartUsualString(cart, hgtaDatabase, database);
+if (differentString(selDb, database) && !trackHubDatabase(selDb) && !hDbExists(selDb))
+    return database;
+return selDb;
+}
+
+static boolean tableVarIsDenied(char *var)
+/* Return TRUE if the table named by cart variable var may not be used in the Table Browser. */
+{
+char *table = cartOptionalString(cart, var);
+return tableIsDenied(database, table) || tableIsDenied(selectedDb(), table);
+}
+
+static void dropDeniedMenuChoices()
+/* A table that may not be used can be left in the cart by an older session, as the choice
+ * in the intersection or correlation menu, or as a ticked box on the selected fields page.
+ * Those only remember what the menu or box showed, so remove them rather than refuse every
+ * page.  The intersection and correlation pages that read the menu choice still refuse it. */
+{
+char *menuVars[] = {hgtaNextIntersectTable, hgtaNextInvertTable, hgtaNextInvertTable2,
+                    hgtaNextCorrelateTable};
+boolean readsMenu = cartVarExists(cart, hgtaDoIntersectSubmit) ||
+                    cartVarExists(cart, hgtaDoIntersectMore) ||
+                    cartVarExists(cart, hgtaDoCorrelateSubmit) ||
+                    cartVarExists(cart, hgtaDoCorrelateMore);
 int i;
-for (i = 0; i < ArraySize(tableVars); i++)
+for (i = 0; i < ArraySize(menuVars); i++)
     {
-    char *table = cartOptionalString(cart, tableVars[i]);
-    if (tableIsDenied(database, table) || tableIsDenied(selDb, table))
-        errAbort("Sorry, the table %s is not available in the Table Browser.", table);
+    if (!tableVarIsDenied(menuVars[i]))
+        continue;
+    if (readsMenu)
+        errAbort("Sorry, the table %s is not available in the Table Browser.",
+                 cartString(cart, menuVars[i]));
+    cartRemove(cart, menuVars[i]);
     }
-if (curTable != NULL && tableIsDenied(database, curTable))
-    errAbort("Sorry, the table %s is not available in the Table Browser.", curTable);
-char *schemaTable = cartOptionalString(cart, hgtaDoSchemaTable);
-if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
-    errAbort("Sorry, the table %s is not available in the Table Browser.", schemaTable);
-// selected fields and filters name their tables in the variable name: <prefix><db>.<table>.
-char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked.",
-                    hgtaFilterVarPrefix};
+// selected fields name their tables in the variable name: <prefix><db>.<table>.<field>
+char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked."};
 for (i = 0; i < ArraySize(prefixes); i++)
     {
     struct hashEl *var, *varList = cartFindPrefix(cart, prefixes[i]);
     for (var = varList; var != NULL; var = var->next)
         if (prefixedTableIsDenied(var->name, strlen(prefixes[i])))
-            errAbort("Sorry, a table in %s is not available in the Table Browser.", var->name);
+            cartRemove(cart, var->name);
     hashElFreeList(&varList);
     }
 }
 
+static void checkTableAccess()
+/* errAbort if any table that this request reads may not be used in the Table Browser. */
+{
+char *tableVars[] = {hgtaTable, hgtaHistoTable, hgtaIdentifierTable, hgtaFieldSelectTable,
+                     hgtaMafTable};
+// set up on the intersection, correlation and filter pages, removed by their clear buttons
+char *setupVars[] = {hgtaFilterTable, hgtaIntersectTable, hgtaInvertTable, hgtaInvertTable2,
+                     hgtaCorrelateTable};
+int i;
+for (i = 0; i < ArraySize(tableVars); i++)
+    if (tableVarIsDenied(tableVars[i]))
+        errAbort("Sorry, the table %s is not available in the Table Browser.",
+                 cartString(cart, tableVars[i]));
+for (i = 0; i < ArraySize(setupVars); i++)
+    if (tableVarIsDenied(setupVars[i]))
+        errAbort("Sorry, the table %s is not available in the Table Browser. To remove it from "
+                 "your intersection, correlation or filter, use the clear button on the main "
+                 "Table Browser page.", cartString(cart, setupVars[i]));
+if (curTable != NULL && tableIsDenied(database, curTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", curTable);
+char *schemaTable = cartOptionalString(cart, hgtaDoSchemaTable);
+if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", schemaTable);
+// filters name their tables in the variable name: <prefix><db>.<table>.<field>
+struct hashEl *var, *varList = cartFindPrefix(cart, hgtaFilterVarPrefix);
+for (var = varList; var != NULL; var = var->next)
+    if (prefixedTableIsDenied(var->name, strlen(hgtaFilterVarPrefix)))
+        errAbort("Sorry, a table in %s is not available in the Table Browser. To remove it "
+                 "from your filter, use the clear button on the main Table Browser page.",
+                 var->name);
+hashElFreeList(&varList);
+}
+
 static boolean isTableAccessFree()
 /* Return TRUE if this request only shows the main page, which may name a restricted table
- * but does not read from it. */
+ * but does not read from it, or only clears an intersection, correlation or filter and then
+ * shows the main page. */
 {
+char *freeDoVars[] = {hgtaDoMainPage, hgtaDoClearIntersect, hgtaDoClearCorrelate,
+                      hgtaDoClearFilter};
 struct hashEl *var, *varList = cartFindPrefix(cart, "hgta_do");
-boolean onlyMainPage = TRUE;
+boolean isFree = TRUE;
 for (var = varList; var != NULL; var = var->next)
-    if (differentString(var->name, hgtaDoMainPage))
-        onlyMainPage = FALSE;
+    if (stringArrayIx(var->name, freeDoVars, ArraySize(freeDoVars)) < 0)
+        isFree = FALSE;
 hashElFreeList(&varList);
-return onlyMainPage;
+return isFree;
 }
 
 void dispatch()
 /* Scan for 'do' variables and dispatch to appropriate page-generator.
  * By default head to the main page. */
 {
+dropDeniedMenuChoices();
 if (!isTableAccessFree())
     checkTableAccess();
 struct hashEl *varList;

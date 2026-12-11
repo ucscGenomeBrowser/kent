@@ -21,19 +21,40 @@ The metrics include:
 
 <h2>Display Conventions and Configuration</h2>
 <p>
-There are three &quot;groups&quot; of tracks in this set:
+There are three &quot;groups&quot; of tracks in this set. The colors of the first two are the
+same as in the constraint table on the gene pages of the
+<a href="https://gnomad.broadinstitute.org/" target="_blank">gnomAD browser</a>.
 <ol>
   <li><b>Gene/Transcript LoF Constraint tracks</b>: Predicted constraint metrics at the whole gene
     level or whole transcript level for three different types of variation: missense, synonymous,
-    and predicted loss of function. The Gene Constraint track displays metrics for a canonical 
-    transcript per gene defined as the longest isoform. The Transcript Constraint track displays 
-    metrics for all transcript isoforms. Items on both tracks are shaded according to the pLI score,
-    with outlier items shaded in grey.
-  <br><img src="../images/gnomAD_LOEUFkey.png"  width='33%'alt="LOEUF score legend"><br>
+    and predicted loss of function. The Gene Constraint track displays metrics for a canonical
+    transcript per gene defined as the longest isoform. The Transcript Constraint track displays
+    metrics for all transcript isoforms. Items on both tracks are colored by the LOEUF score
+    (the upper bound of the O/E confidence interval, see Methods below):
+    <table class="stdTbl">
+      <tr><th style="background-color:#FF2600;width:2em">&nbsp;</th>
+          <td>LOEUF below 0.33</td></tr>
+      <tr><th style="background-color:#FF9300;width:2em">&nbsp;</th>
+          <td>LOEUF from 0.33 to below 0.66</td></tr>
+      <tr><th style="background-color:#FFC000;width:2em">&nbsp;</th>
+          <td>LOEUF from 0.66 to below 1</td></tr>
+      <tr><th style="background-color:#000000;width:2em">&nbsp;</th>
+          <td>LOEUF of 1 or higher</td></tr>
+      <tr><th style="background-color:#A0A0A0;width:2em">&nbsp;</th>
+          <td>No LOEUF or pLI available. These items are hidden by the default pLI filter.</td></tr>
+    </table>
   <li><b>Gene/Transcript Missense Constraint tracks</b>: The missense constraint tracks are built
-    similarly to the LoF constraint tracks, however the items displayed are based on 
+    similarly to the LoF constraint tracks, however the items displayed are based on
     <a href="https://gnomad.broadinstitute.org/help/constraint" target="_blank">missense Z scores</a>.
-    All items are colored black, and individual Z scores can be seen on mouseover. 
+    Individual Z scores can be seen on mouseover.
+    <table class="stdTbl">
+      <tr><th style="background-color:#FF9300;width:2em">&nbsp;</th>
+          <td>Missense Z-score above 3.09</td></tr>
+      <tr><th style="background-color:#000000;width:2em">&nbsp;</th>
+          <td>Missense Z-score of 3.09 or lower</td></tr>
+      <tr><th style="background-color:#A0A0A0;width:2em">&nbsp;</th>
+          <td>No missense Z-score available</td></tr>
+    </table>
   <li><b>Regional Constraint track</b>: Missense-variation constrained regions at the sub-genic
     level. This track displays metrics for transcripts that have two or more regions with 
     significantly different levels of missense constraint. All items are colored black.

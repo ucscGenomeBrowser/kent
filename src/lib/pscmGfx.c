@@ -58,9 +58,9 @@ return font_cel_height(font);
 }
 
 int pscmGetFontStringWidth(struct pscmGfx *pscm, MgFont *font, char *string)
-/* How wide is a string? */
+/* How wide is a string?  A UTF-8 label is measured by character, not byte by byte. */
 {
-return fnstring_width(font, (unsigned char *)string, strlen(string));
+return mgBitmapFontStringWidth(font, string);
 }
 
 void pscmSetClip(struct pscmGfx *pscm, int x, int y, int width, int height)

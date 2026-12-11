@@ -56,7 +56,7 @@ visibility hide
         filterByRange._zscore on
         parent constraintV2 off
         priority 2
-        mouseOver Z: $_zscore<br> $synonymous<br> $missense
+        mouseOver $_mouseOver<br> $synonymous<br> $missense
 
         track pliByTranscript
         shortLabel Transcript LoF v2
@@ -91,7 +91,7 @@ visibility hide
         filterByRange._zscore on
         parent constraintV2 off
         priority 2
-        mouseOver Z: $_zscore<br> $synonymous<br> $missense
+        mouseOver $_mouseOver<br> $synonymous<br> $missense
 
     track constraintV4
     parent gnomadPLI off
@@ -134,7 +134,7 @@ visibility hide
         filterByRange._zscore on
         parent constraintV4 off
         priority 2
-        mouseOver Z: $_zscore<br> $synonymous<br> $missense
+        mouseOver $_mouseOver<br> $synonymous<br> $missense
 
     track constraintV4_1
     parent gnomadPLI off
@@ -177,7 +177,7 @@ visibility hide
         filterByRange._zscore on
         parent constraintV4_1 off
         priority 2
-        mouseOver Z: $_zscore<br> $synonymous<br> $missense
+        mouseOver $_mouseOver<br> $synonymous<br> $missense
 
     track constraintV4_1_1
     parent gnomadPLI off

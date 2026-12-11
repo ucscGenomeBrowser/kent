@@ -203,8 +203,8 @@ if (prefix == NULL)
     {
     if (doAbort)
         errAbort("Only network protocols http, https, or ftp allowed in bigDataUrl: '%s', unless " \
-                "the udc.localDir variable is set to a prefix of the file's path in the " \
-                "cgi-bin/hg.conf of this UCSC Genome Browser", url);
+                "the udc.localDir variable in the cgi-bin/hg.conf of this UCSC Genome Browser " \
+                "is set to a directory that holds the file", url);
     return FALSE;
     }
 else if (!pathIsUnderDir(prefix, url))
@@ -213,7 +213,8 @@ else if (!pathIsUnderDir(prefix, url))
         errAbort("bigDataUrl '%s' is not an internet URL but udc.localDir is set in cgi-bin/hg.conf of this " \
                 "UCSC Genome Browser, so the bigDataUrl can be a file " \
                 "on the local hard disk of this UCSC Genome Browser instance. However, for such a file path to be acceptable from  "
-                "the local file system, bigDataUrl has to start with the prefix set by udc.localDir, which is '%s' on this Genome Browser.", url, prefix);
+                "the local file system, bigDataUrl has to be inside the directory set by udc.localDir, which is '%s' on this Genome Browser.%s",
+                url, prefix, sameString(prefix, "/") ? " A udc.localDir of '/' allows no files." : "");
     return FALSE;
     }
 else

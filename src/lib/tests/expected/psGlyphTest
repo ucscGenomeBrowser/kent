@@ -1,0 +1,24 @@
+== no fallback fonts
+labels as plain strings: 10, otherwise: 0
+== fallback fonts
+(plain \(ASCII\) \\ text) show
+(Latin café €) show
+ucGlyphs /U3A8 [...]
+[(m1)/U3A8( x)] mshow
+[/U3A8/U3A8( again)] mshow
+ucGlyphs /U3419 [...]
+[/U3419] showBefore
+ucGlyphs /U2192 [...]
+[(to )/U2192( \(b\))] showMiddle
+ucGlyphs /U3B1 [...]
+[(box )/U3B1] fillTextBox
+[(in)/U3B1(box)] mshow
+ucGlyphs /U3B2 [...]
+[(down)/U3B2] mshow
+(Devanagari ?) show
+psi outline: yes
+U+3419 outline, one em wide: yes
+U+0905 outline: none
+ASCII width as bitmap font: yes
+UTF-8 e-acute as one Latin-1 letter: yes
+psi from a fallback font: yes

@@ -397,6 +397,13 @@ else
    endif
 endif
 
+# Put ${ZLIB} in front of the MySQL/MariaDB client.  A static libmariadbclient.a or
+# libmysqlclient.a carries its own copy of zlib, and a static link takes the first
+# archive that defines a symbol.  userApp.mk links MYSQLLIBS before L, so without
+# this the utilities, including the distributed userApps, got the client's zlib and
+# not the one chosen above.  refs #38128
+MYSQLLIBS := ${ZLIB} ${MYSQLLIBS}
+
 #global external libraries
 L+=${PNGLIB} ${MLIB} ${ZLIB} ${BZ2LIB} ${ICONVLIB}
 HG_INC+=${PNGINCL}

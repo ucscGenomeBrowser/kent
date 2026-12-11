@@ -38,7 +38,7 @@ tg->items = itemList;
 void scoreFilterSqlClause(struct track *tg, char *extraWhere, size_t size, int defaultFilterScore)
 /* Make a 'where' clause for the sql query if the scoreFilter has been set. */
 {
-char option[128]; /* Option -  score filter */
+char option[SMALLBUF]; /* Option -  score filter */
 char *optionScoreVal;
 int  optionScore = defaultFilterScore;
 

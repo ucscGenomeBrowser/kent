@@ -10,6 +10,8 @@
 #include "common.h"
 #include "psPoly.h"
 #include "psGfx.h"
+#include "hash.h"
+#include "memgfx.h"
 #include "linefile.h"
 #include "pipeline.h"
 #include "iconv.h"
@@ -155,6 +157,7 @@ if (ps != NULL)
     if (ps->newTransOps)
         fprintf(ps->f, ".poppdf14devicefilter\n");
     carefulClose(&ps->f);
+    hashFree(&ps->glyphs);
     freez(pPs);
     }
 }
@@ -333,22 +336,117 @@ while ((c = *text++) != 0)
     }
 }
 
+static boolean inWindows1252(unsigned long ch)
+/* TRUE if Unicode character ch is in Windows-1252, the encoding the fonts are set up with. */
+{
+static unsigned long above7f[] = {0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021,
+    0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022,
+    0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178};
+if ((ch < 0x80) || ((ch >= 0xa0) && (ch <= 0xff)))
+    return TRUE;
+int i;
+for (i = 0; i < ArraySize(above7f); i++)
+    if (ch == above7f[i])
+        return TRUE;
+return FALSE;
+}
+
+static boolean psFallbackGlyph(struct psGfx *ps, unsigned long ch, char *name, int nameSize)
+/* If a fallback font has character ch, put its glyph name in name and return TRUE.  The
+ * first time, write the definition of its outline to the output. */
+{
+safef(name, nameSize, "U%lX", ch);
+if (ps->glyphs == NULL)
+    ps->glyphs = hashNew(8);
+int state = hashIntValDefault(ps->glyphs, name, 0);
+if (state == 0)
+    {
+    int advance;
+    char *path = ftFallbackGlyphPs(ch, &advance);
+    if (path != NULL)
+        {
+        fprintf(ps->f, "ucGlyphs /%s [%d {\n%s}] put\n", name, advance, path);
+        freeMem(path);
+        state = 1;
+        }
+    else
+        state = 2;
+    hashAddInt(ps->glyphs, name, state);
+    }
+return (state == 1);
+}
+
+static void psStringOut(struct psGfx *ps, char *start, char *end)
+/* Write the text from start to end as a PostScript string, unless it is empty. */
+{
+if (end == start)
+    return;
+char *run = cloneStringZ(start, end - start);
+fprintf(ps->f, "(");
+psTextOutEscaped(ps, run);
+fprintf(ps->f, ")");
+freeMem(run);
+}
+
+static boolean psTextOut(struct psGfx *ps, char *text)
+/* Write text for a show operator to take.  The PostScript fonts have Windows-1252 only, so a
+ * character outside it that one of the fallback fonts has is drawn from that font's outline:
+ * then the text is written as an array of strings and glyph names, for mshow and the
+ * operators in common.pss, and this returns TRUE.  Otherwise, and when no fallback font is
+ * set, it is a string as before. */
+{
+char name[32];
+unsigned char *s, *end = (unsigned char *)text + strlen(text);
+unsigned long ch;
+int len;
+boolean mixed = FALSE;
+// The outline definitions go out first: they must come before the text that uses them.
+for (s = (unsigned char *)text; s < end; s += (len > 0 ? len : 1))
+    {
+    len = 0;
+    if ((*s >= 0x80) && ((len = utf8CharLen(s, end - s, &ch)) > 0) && !inWindows1252(ch)
+        && psFallbackGlyph(ps, ch, name, sizeof name))
+        mixed = TRUE;
+    }
+if (!mixed)
+    {
+    fprintf(ps->f, "(");
+    psTextOutEscaped(ps, text);
+    fprintf(ps->f, ")");
+    return FALSE;
+    }
+fprintf(ps->f, "[");
+char *runStart = text;
+for (s = (unsigned char *)text; s < end; s += (len > 0 ? len : 1))
+    {
+    len = 0;
+    if ((*s >= 0x80) && ((len = utf8CharLen(s, end - s, &ch)) > 0) && !inWindows1252(ch)
+        && psFallbackGlyph(ps, ch, name, sizeof name))
+        {
+        psStringOut(ps, runStart, (char *)s);
+        fprintf(ps->f, "/%s", name);
+        runStart = (char *)s + len;
+        }
+    }
+psStringOut(ps, runStart, (char *)end);
+fprintf(ps->f, "]");
+return TRUE;
+}
+
 void psTextBox(struct psGfx *ps, double x, double y, char *text)
 /* Output text in current font at given position. */
 {
 psMoveTo(ps, x, y + ps->fontHeight);
-fprintf(ps->f, "(");
-psTextOutEscaped(ps, text);
-fprintf(ps->f, ") fillTextBox\n");
+psTextOut(ps, text);
+fprintf(ps->f, " fillTextBox\n");
 }
 
 void psTextAt(struct psGfx *ps, double x, double y, char *text)
 /* Output text in current font at given position. */
 {
 psMoveTo(ps, x, y + ps->fontHeight);
-fprintf(ps->f, "(");
-psTextOutEscaped(ps, text);
-fprintf(ps->f, ") show\n");
+boolean mixed = psTextOut(ps, text);
+fprintf(ps->f, " %s\n", mixed ? "mshow" : "show");
 }
 
 void psTextRight(struct psGfx *ps, double x, double y, 
@@ -358,9 +456,8 @@ void psTextRight(struct psGfx *ps, double x, double y,
 {
 y += (height - ps->fontHeight)/2;
 psMoveTo(ps, x+width, y + ps->fontHeight);
-fprintf(ps->f, "(");
-psTextOutEscaped(ps, text);
-fprintf(ps->f, ") showBefore\n");
+psTextOut(ps, text);
+fprintf(ps->f, " showBefore\n");
 }
 
 void psTextInBox(struct psGfx *ps, double x, double y, 
@@ -376,9 +473,8 @@ if (height > 0)
     fprintf(ps->f, "gsave\n");
     psSetFont(ps, "Courier", 1.0);
     fprintf(ps->f, "%g %g scale\n", width,height);
-    fprintf(ps->f, "(");
-    psTextOutEscaped(ps, text);
-    fprintf(ps->f, ") show\n");
+    boolean mixed = psTextOut(ps, text);
+    fprintf(ps->f, " %s\n", mixed ? "mshow" : "show");
     fprintf(ps->f, "grestore\n");
     }
 else
@@ -388,9 +484,8 @@ else
     fprintf(ps->f, "gsave\n");
     psSetFont(ps, "Courier", 1.0);
     fprintf(ps->f, "%g %g scale\n", width,height);
-    fprintf(ps->f, "(");
-    psTextOutEscaped(ps, text);
-    fprintf(ps->f, ") show\n");
+    boolean mixed = psTextOut(ps, text);
+    fprintf(ps->f, " %s\n", mixed ? "mshow" : "show");
     fprintf(ps->f, "grestore\n");
     }
 }
@@ -402,9 +497,8 @@ void psTextCentered(struct psGfx *ps, double x, double y,
 {
 y += (height - ps->fontHeight)/2;
 psMoveTo(ps, x+width/2, y + ps->fontHeight);
-fprintf(ps->f, "(");
-psTextOutEscaped(ps, text);
-fprintf(ps->f, ") showMiddle\n");
+psTextOut(ps, text);
+fprintf(ps->f, " showMiddle\n");
 }
 
 void psTextDown(struct psGfx *ps, double x, double y, char *text)
@@ -413,9 +507,8 @@ void psTextDown(struct psGfx *ps, double x, double y, char *text)
 psMoveTo(ps, x, y);
 fprintf(ps->f, "gsave\n");
 fprintf(ps->f, "-90 rotate\n");
-fprintf(ps->f, "(");
-psTextOutEscaped(ps, text);
-fprintf(ps->f, ") show\n");
+boolean mixed = psTextOut(ps, text);
+fprintf(ps->f, " %s\n", mixed ? "mshow" : "show");
 fprintf(ps->f, "grestore\n");
 }
 

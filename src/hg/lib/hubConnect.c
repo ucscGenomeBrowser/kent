@@ -470,10 +470,11 @@ char *hubConnectSkipHubPrefix(char *trackName)
 if(!startsWith("hub_", trackName))
     return trackName;
 
-trackName += 4;
-trackName = strchr(trackName, '_');
-assert(trackName != NULL);
-return trackName + 1;
+// a hub's own genome or track can be called hub_<something> without an id; keep it as is
+char *afterId = strchr(trackName + 4, '_');
+if (afterId == NULL)
+    return trackName;
+return afterId + 1;
 }
 
 struct hubConnectStatus *hubFromIdNoAbort(unsigned hubId)
@@ -900,7 +901,10 @@ for(; urls; urls = urls->next)
 
                 for(; genomeList; genomeList = genomeList->next)
                     {
-                    if (sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
+                    // genome= can give the bare name or the full name; a track hub's genome
+                    // can itself be a hub_<id>_ name from another hub.  refs #30832
+                    if (sameString(assemblyDb, genomeList->name)
+                        || sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
                         {
                         if (hub->errorMessage)
                             errAbort("Hub error: %s", hub->errorMessage);

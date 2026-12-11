@@ -847,3 +847,56 @@ bedToBigBed -type=bed12+8 -tab -extraIndex=name,geneName \
 # trackDb: a "Constraint V4.1.1" view group (pliByTranscriptV4_1_1,
 # missenseByTranscriptV4_1_1) was added to gnomad.constraint.alpha.ra, which is
 # included alpha-only while gnomad.constraint.public.ra is included beta,public.
+
+##############################################################################
+# gnomAD constraint tracks recolored to the gnomAD browser colors
+# 2026-12-11 Claude (lrnassar), refs #37797 (includes the color bugs of #38090)
+##############################################################################
+# The LoF and missense constraint bigBeds of every version (hg38 v2.1.1 gene and
+# transcript, v4.0, v4.1, v4.1.1, and hg19 v2.1.1) now use the colors of the
+# constraint table on the gnomAD browser gene pages. No metric was recomputed:
+# recolorConstraint.py reads a bigBed, picks each item's color from the values
+# already in it, and rebuilds it with the same autoSql and extra indexes.
+#   LoF:      LOEUF < 0.33 255,38,0; < 0.66 255,147,0; < 1 255,192,0; >= 1 black;
+#             pLI NA 160,160,160 (hidden by the default pLI filter)
+#   missense: Z > 3.09 255,147,0 (the red/black decision of the original build,
+#             made on the unrounded Z); otherwise black; Z NA or NaN 160,160,160
+# Two old combine.awk bugs are fixed in the same rows: with pLI NA, _loeuf held the
+# LOEUF of the previous row (now -1, like _pli); with Z NA or NaN, awk compared
+# "NA" > 3.09 as text, so the item was red with Z 0.00 (now grey with "Z: NA" in
+# _mouseOver and "Z = NA" in the missense text).
+# combine.awk and combine.v4.1.1.awk were changed the same way: rerunning the v4.1
+# and v4.1.1 steps above with them gives files identical to the recolored ones.
+# Run those steps with LC_ALL=C, otherwise join stops with "not sorted".
+
+export PATH=~/bin/x86_64:$PATH
+S=~/kent/src/hg/makeDb/gnomad/recolorConstraint.py
+for f in /hive/data/genomes/hg38/bed/gnomAD.2.1.1/{pliByGene,pliByTranscript,missenseByGene,missenseByTranscript}.bb \
+    /hive/data/outside/gnomAD.4/constraint/{pliByTranscript,missenseByTranscript}.bb \
+    /hive/data/outside/gnomAD.4/constraint/v4.1/{pliByTranscript,missenseByTranscript}.bb \
+    /hive/data/inside/gnomAD/v4/v4.1.1/constraint/{pliByTranscript,missenseByTranscript}.v4.1.1.bb; do
+    python3 $S $f ${f%.bb}.recolor.bb /hive/data/genomes/hg38/chrom.sizes
+done
+for f in /hive/data/outside/gnomAD.2/constraint/{pliByGene,pliByTranscript,missenseByGene,missenseByTranscript}.bb; do
+    python3 $S $f ${f%.bb}.recolor.bb /hive/data/genomes/hg19/chrom.sizes
+done
+# The /gbdb names of these tracks are unchanged and now point to the .recolor.bb files.
+
+# Items per color. Item counts and every field other than the color are unchanged,
+# except the NA fixes above.
+#   LoF                  red     orange  yellow  black   NA
+#   hg38 v2.1.1 genes    2673    3921    4028    8488    457
+#   hg38 v2.1.1          8700    14492   15038   34709   1611
+#   hg38 v4.0            12742   30055   39644   66069   19639
+#   hg38 v4.1            12769   30148   39754   65997   19658
+#   hg38 v4.1.1          14122   33746   41426   60306   27140
+#   hg19 v2.1.1 genes    2675    3922    4035    8565    507
+#   hg19 v2.1.1          9647    15797   16333   37397   1776
+#   missense             orange  black   NA
+#   hg38 v2.1.1 genes    956     18610   1
+#   hg38 v2.1.1          2819    71707   24
+#   hg38 v4.0            14540   153415  194
+#   hg38 v4.1            14746   153385  195
+#   hg38 v4.1.1          22741   153575  424
+#   hg19 v2.1.1 genes    956     18747   1
+#   hg19 v2.1.1          3122    77795   33

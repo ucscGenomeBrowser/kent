@@ -22,6 +22,14 @@ function tbRegionIsGenome()
     return el !== null && el.value === 'genome';
 }
 
+function tbActivateFirst(ss)
+/* Highlight the first entry that can be picked in the open list of the Selectize ss. */
+{
+    var first = ss.$dropdown_content.find('[data-selectable]').first();
+    if (first.length > 0)
+        ss.setActiveOption(first);
+}
+
 function tbTypeToSearch(config)
 /* Add focus and blur handlers to the Selectize config, so that typing starts a search.
  * A single-choice Selectize ignores typing while an item is selected; the user would have to
@@ -49,6 +57,11 @@ function tbTypeToSearch(config)
         this.settings.placeholder = opt[this.settings.labelField];
         this.clear(true);
         this.updatePlaceholder();
+    };
+    // Selectize keeps the earlier highlighted entry while the list narrows; Enter should pick the
+    // best match, so highlight the top one after every keystroke.
+    config.onType = function() {
+        tbActivateFirst(this);
     };
     config.onBlur = function() {
         var saved = this.tbSavedOption;
@@ -100,6 +113,8 @@ function tbTableLoader(sel)
                 // Selectize would not ask again for a query it has loaded once.
                 self.loadedSearches = {};
                 callback(items);
+                if (query !== '')
+                    tbActivateFirst(self);
             })
             .catch(function() {
                 callback();
@@ -169,8 +184,37 @@ function tbDropdownsInit()
     if (typeof $ === 'undefined' || typeof $.fn.selectize === 'undefined')
         return;
     document.querySelectorAll('select.tbSearchable').forEach(function(sel) {
-        tbDropdowns.push(sel.dataset.ajax ? tbSetupAjax(sel) : tbSetupLocal(sel));
+        var ss = sel.dataset.ajax ? tbSetupAjax(sel) : tbSetupLocal(sel);
+        // Enter with no highlighted entry (list closed after Escape, or no match) would submit
+        // the form through its first button; open the list instead.  Selectize's own handler
+        // runs first and, if it picked a highlighted entry, has already prevented the default.
+        ss.$control_input.on('keydown', function(ev) {
+            if (ev.key === 'Enter' && !ev.isDefaultPrevented()) {
+                ev.preventDefault();
+                ss.open();
+            }
+        });
+        tbDropdowns.push(ss);
     });
+    if (tbDropdowns.length === 0)
+        return;
+    // Selectize 0.15 does not notice when focus leaves it by Tab or Escape+Tab to something that
+    // is not another Selectize (a button, a radio button), so its onBlur, which puts the old
+    // choice back, never runs and the select would be submitted empty.  Blur it ourselves.
+    document.addEventListener('focusin', function(ev) {
+        tbDropdowns.forEach(function(ss) {
+            if (ss.isFocused && !ss.$wrapper[0].contains(ev.target) &&
+                !ss.$dropdown[0].contains(ev.target))
+                ss.blur();
+        });
+    });
+    // Last line of defence: never submit a form with a dropdown left empty by the focus handler.
+    document.addEventListener('submit', function() {
+        tbDropdowns.forEach(function(ss) {
+            if (ss.tbSavedOption !== undefined)
+                ss.blur();
+        });
+    }, true);
 }
 
 if (document.readyState === 'loading')
