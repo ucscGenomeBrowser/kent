@@ -301,6 +301,26 @@ else
     }
 }
 
+static void acHashAddSubtracks(struct hash *acHash, struct trackDb *tdb)
+/* Add the tables of all tracks below tdb, views and the subtracks inside them included, each
+ * with the tableBrowser setting closest to it: its own, a view's, or the container's. */
+{
+struct trackDb *subTdb;
+for (subTdb = tdb->subtracks; subTdb != NULL; subTdb = subTdb->next)
+    {
+    char *subTdbOff = cloneString(trackDbSetting(subTdb, "tableBrowser"));
+    if (subTdbOff != NULL && subTdb->table != NULL)
+        {
+        char *subTdbType = nextWord(&subTdbOff);
+        boolean subTdbIsDenied = sameOk(subTdbType, "off");
+        boolean subTdbIsNoGenome = subTdbIsDenied || sameOk(subTdbType, "noGenome") ||
+                                   sameOk(subTdbType, "tbNoGenome");
+        acHashAddOneTable(acHash, subTdb->table, NULL, subTdbIsNoGenome, subTdbIsDenied);
+        }
+    acHashAddSubtracks(acHash, subTdb);
+    }
+}
+
 static struct hash *accessControlInit(char *db)
 /* Return a hash associating restricted table/track names in the given db/conn
  * with virtual hosts -- hash is empty if there is no tableAccessControl table and no
@@ -347,23 +367,7 @@ for (tdbRef = accessControlTrackRefList; tdbRef != NULL; tdbRef = tdbRef->next)
     char *tbl;
     while ((tbl = nextWord(&tbOff)) != NULL)
         acHashAddOneTable(acHash, tbl, NULL, isNoGenome, isFullDeny);
-    // add any subtracks that don't have their own setting overriding us
-    struct trackDb *subTdb;
-    for (subTdb = tdb->subtracks; subTdb != NULL; subTdb = subTdb->next)
-        {
-        char *subTdbOff = cloneString(trackDbSetting(tdb, "tableBrowser"));
-        if (!subTdbOff)
-            acHashAddOneTable(acHash, subTdb->table, NULL, isNoGenome, isFullDeny);
-        else
-            {
-            char *subTdbType = nextWord(&subTdbOff);
-            boolean subTdbIsNoGenome = sameString(subTdbType, "noGenome");
-            boolean subTdbIsDenied = sameString(subTdbType, "off");
-            if (!subTdbIsNoGenome)
-                subTdbIsNoGenome = sameString(subTdbType, "off") || sameString(subTdbType, "tbNoGenome");
-            acHashAddOneTable(acHash, subTdb->table, NULL, subTdbIsNoGenome, subTdbIsDenied);
-            }
-        }
+    acHashAddSubtracks(acHash, tdb);
     }
 return acHash;
 }
