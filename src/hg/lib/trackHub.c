@@ -26,6 +26,7 @@
 #include "ra.h"
 #include "filePath.h"
 #include "htmlPage.h"
+#include <limits.h>
 #include "trackDb.h"
 #include "htmlSanitize.h"
 #include "trackHub.h"
@@ -58,6 +59,7 @@
 #include "trashDir.h"
 #include "hgConfig.h"
 #include "cartTrackDb.h"
+#include "cheapcgi.h"
 #include "quickLift.h"
 #include "portable.h"
 #include "multiRegionSpace.h"
@@ -115,22 +117,73 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
 
 
 
+static boolean isUdcCachePath(char *path)
+/* Return TRUE if path names a file inside the udc cache directory.  The cache directory and
+ * the path may be spelled differently (relative or through a symlink), so compare the
+ * resolved spellings too. */
+{
+char *cacheDir = udcDefaultDir();
+if (pathIsUnderDir(cacheDir, path))
+    return TRUE;
+char resolvedDir[PATH_MAX], resolvedPath[PATH_MAX];
+if (realpath(cacheDir, resolvedDir) == NULL || realpath(path, resolvedPath) == NULL)
+    return FALSE;
+return pathIsUnderDir(resolvedDir, resolvedPath);
+}
+
+boolean trackHubUrlAllowed(char *url)
+/* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
+ * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
+ * trash or session-data directories, or udc.localDir.  With hubAnyLocalFile=on in hg.conf
+ * (development servers) any absolute path is allowed.  Command-line tools may read any
+ * file. */
+{
+if (url == NULL)
+    return FALSE;
+if (isRemoteUrl(url) || udcIsResolvable(url))
+    return TRUE;
+if (!cgiIsOnWeb())
+    return TRUE;
+if (url[0] == '/' && cfgOptionBooleanDefault("hubAnyLocalFile", FALSE))
+    return TRUE;
+return pathIsUnderDir("/gbdb", url)
+    || pathIsUnderDir(cfgOption("gbdbLoc1"), url)
+    || pathIsUnderDir(cfgOption("udc.localDir"), url)
+    || (isTrashOrSessionDataPath(url) && !isUdcCachePath(url));
+}
+
+static void trackHubCheckUrl(char *url)
+/* Abort unless trackHubUrlAllowed(url). */
+{
+if (!trackHubUrlAllowed(url))
+    errAbort("Hub file '%s' is not allowed: it must be an http, https or ftp URL, "
+             "or a file under a directory this Genome Browser allows (udc.localDir in hg.conf)",
+             url);
+}
+
 char *trackHubRelativeUrl(char *hubUrl, char *path)
 /* Return full path (in URL form if it's a remote hub) given
  * path possibly relative to hubUrl. Do a freeMem of result
  * when done. */
 {
+char *ret;
+
 /* If path itself is a URL then just return a copy of it. */
 if (hasProtocol(path))
-    return cloneString(path);
+    ret = cloneString(path);
 
 /* If it's a remote hub, let html path expander handle it. */
-if (hasProtocol(hubUrl) && !startsWith("/gbdb",path))
-    return expandUrlOnBase(hubUrl, path);
+else if (hasProtocol(hubUrl) && !startsWith("/gbdb",path))
+    ret = expandUrlOnBase(hubUrl, path);
 
 /* If we got to here hub is local, and so is path.  Do standard
  * path parsing. */
-return pathRelativeToFile(hubUrl, path);
+else
+    ret = pathRelativeToFile(hubUrl, path);
+
+if (ret != NULL)
+    trackHubCheckUrl(ret);
+return ret;
 }
 
 static void badGenomeStanza(struct lineFile *lf)
@@ -831,6 +884,7 @@ struct trackHub *hub = grabHashedHub(hubName);
 if (hub != NULL)
     return hub;
 
+trackHubCheckUrl(url);
 struct lineFile *lf = udcWrapShortLineFile(url, NULL, MAX_HUB_TRACKDB_FILE_SIZE);
 struct hash *hubRa = raNextRecord(lf);
 if (hubRa == NULL)
@@ -958,7 +1012,7 @@ if (hel != NULL)
 	{
 	// allow local url with udc.localDir path prefix
 	char *prefix = cfgOption("udc.localDir");
-	if (!(prefix && startsWith(prefix, newPath)))
+	if (!pathIsUnderDir(prefix, newPath))
 	    {
 	    errAbort("setting %s local URL %s not allowed with non-local host URL %s", variable, newPath, hubUrl);
 	    }

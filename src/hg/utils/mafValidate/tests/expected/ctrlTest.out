@@ -1,0 +1,5 @@
+output/ctrl.maf line 1: first line is not a ##maf header
+output/ctrl.maf line 2: score 'nan' is not a number
+output/ctrl.maf line 5: hg38.ch?r1 has a second row in this block, the first is line 4
+output/ctrl.maf line 6: s line text is 3 long, line 4 is 2 long
+output/ctrl.maf line 8: 'a' line with no blank line before it

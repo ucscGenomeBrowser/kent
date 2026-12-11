@@ -1,0 +1,43 @@
+##maf version=1 scoring=test
+# a comment line
+a score=10.0
+s hg38.chr1     100 10 + 1000 ACGTACGTAC
+s mm10.chr2     200 10 - 2000 ACGTA-CGTAC
+i mm10.chr2     C 0 I 5
+s mm10.chr7     300 10 + 3000 ACGTACGTA-C
+s rn6.chr1      50 10 + 55 ACGTACGTAC
+q rn6.chr1      99999999999
+i rn6.chr1      C 0 C 0
+i rn6.chr1      C 0 C 0
+q rn6.chr1      9999999999
+q rn6.chr1      9999999999
+s canFam3.chr1  10 9 + 1000 ACGTACGTAC
+e bosTau9.chr4  10 100 + 50 I
+q bosTau9.chr4  9999999999
+e bosTau9.chr5  10 100 + 50 X
+s hg19.chr1     10 10 * 1000 ACGTAC%TAC
+s panTro6.chr1  ten 10 + 1000 ACGTACGTAC
+s susScr3.chr1  10 10 + 1000
+s felCat9.chr1  10 10 + 1000 ACGTACGTAC extra
+i felCat9.chr1  C zero C 0
+i felCat9.chr2  C 0 C 0
+q felCat9.chr1  99999999X9
+q felCat9.chr1  999
+
+a score=nope pass=2 foo=bar baz
+s hg38.chr1     90 10 + 1000 ACGTACGTAC
+s mm10.chr2     200 10 + 2000 ACGTACGTAC
+i mm10.chr2     Q 0 C 0 extra
+e rn6.chr1      10 10 + 60
+a score=1
+s hg38.chr1     95 10 - 1000 ACGTACGTAC
+
+s hg38.chr1     95 10 + 1000 ACGTACGTAC
+x unknown line
+a score=1
+e rn6.chr1      10 10 + 60 I
+
+a score=2
+s hg38.chr2     5 10 + 1000 ACGTACGTAC
+s hg38.chr2     5 10 + 1000 ACGTACGTAC
+s mm10.chrX     5 10 + 1000 acgtacgtac

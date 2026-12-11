@@ -1,0 +1,697 @@
+##maf version=1 scoring=roast.v3.3
+a score=61336.000000
+s hg38.chr21             5010000 10 +  46709983 gatccacccg
+s panTro5.chr21          2641225 10 -  33445071 gatccacccg
+i panTro5.chr21          N 0 C 0
+s panPan2.chr21          2469996 10 -  46275980 gatccacccg
+i panPan2.chr21          N 0 C 0
+s gorGor5.CYUI01015809v1  123810 10 +    697143 gatccacccg
+i gorGor5.CYUI01015809v1 N 0 C 0
+s rheMac8.chr3           2464020 10 + 185818997 gatccacccg
+i rheMac8.chr3           N 0 C 0
+s macFas5.chr3           2508734 10 + 192294377 gatccacccg
+i macFas5.chr3           N 0 C 0
+s macNem1.NW_012015021v1 2520303 10 +  30496662 gatccacccg
+i macNem1.NW_012015021v1 N 0 C 0
+s cerAty1.NW_012004166v1 2485226 10 -  16258934 gatccacccg
+i cerAty1.NW_012004166v1 N 0 C 0
+s chlSab2.chr2           2374592 10 -  90373283 gatccacccg
+i chlSab2.chr2           N 0 C 0
+s manLeu1.NW_012107474v1 1458235 10 +   4307903 gatccacccg
+i manLeu1.NW_012107474v1 N 0 C 0
+s calJac3.chr21          2400102 10 -  50472720 gatccacctg
+i calJac3.chr21          N 0 C 0
+s saiBol1.JH378129        838989 10 +  25294431 gatccactcg
+i saiBol1.JH378129       N 0 C 0
+
+a score=45396.000000
+s hg38.chr21             5010010 6 +  46709983 ccttgg
+s panTro5.chr21          2641235 6 -  33445071 ccttgg
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470006 6 -  46275980 ccttgg
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123820 6 +    697143 ccttgg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464030 6 + 185818997 ccttgg
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508744 6 + 192294377 ccttgg
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520313 6 +  30496662 ccttgg
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485236 6 -  16258934 ccttgg
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374602 6 -  90373283 ccttgg
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458245 6 +   4307903 ccttgg
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515564 6 -  10410103 ccttgg
+i colAng1.NW_012117154v1 N 0 C 0
+s calJac3.chr21          2400112 6 -  50472720 ccttgg
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        838999 6 +  25294431 ccttgg
+i saiBol1.JH378129       C 0 C 0
+
+a score=9100.000000
+s hg38.chr21             5010016 1 +  46709983 c
+s panTro5.chr21          2641241 1 -  33445071 c
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470012 1 -  46275980 c
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123826 1 +    697143 c
+i gorGor5.CYUI01015809v1 C 0 C 0
+s ponAbe2.chr21          2638745 1 -  48394510 c
+i ponAbe2.chr21          N 0 I 79
+s rheMac8.chr3           2464036 1 + 185818997 c
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508750 1 + 192294377 c
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520319 1 +  30496662 c
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485242 1 -  16258934 c
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374608 1 -  90373283 c
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458251 1 +   4307903 c
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515570 1 -  10410103 c
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400118 1 -  50472720 c
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839005 1 +  25294431 c
+i saiBol1.JH378129       C 0 C 0
+
+a score=274242.000000
+s hg38.chr21             5010017 44 +  46709983 ctcctaaagtgctgggattacaggtgttagccaccacgtccagc
+s panTro5.chr21          2641242 44 -  33445071 ctcctaaagtgctgggattacaggtgttggccaccgcgtccagc
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470013 44 -  46275980 ctcctaaagtgctgggattacaggtgttggccaccgcgtccagc
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123827 44 +    697143 ctcctaaagtgctgggattacaggtgttagccaccacgtccagc
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464037 44 + 185818997 ctcctaaagtgctgggattataggcattagccaccgtgcctagc
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508751 44 + 192294377 ctcctaaagtgctgggattataggcattagccaccgtgcctagc
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520320 44 +  30496662 ctcctaaagtgctgggattataggcattagccacggtgcctagc
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485243 44 -  16258934 ctcctaaagtgctgggattataggcattagccaccgtgcctagc
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374609 44 -  90373283 ctcctaaagtgctgggattataggcattagccaccgtgcccggc
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458252 44 +   4307903 ctcctaaagtgctgggattacaggcattagccaccgtgcctagc
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515571 44 -  10410103 ctcctaaagtactcggattgtaggcattagctaccgtgcccagc
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400119 44 -  50472720 ctcccaaagtgctgggattacaagcatgagccaccgcgcccagc
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839006 44 +  25294431 ctcccaaagtgctgggattacaggcatgagccaccgcgcccagc
+i saiBol1.JH378129       C 0 C 0
+e ponAbe2.chr21          2638746 79 -  48394510 I
+
+a score=194741.000000
+s hg38.chr21             5010061 33 +  46709983 TGTTAATTTttatttaataaga-----atgacagagtg
+s panTro5.chr21          2641286 33 -  33445071 TGTTAATTTttatttaagaaga-----atgacagagtg
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470057 33 -  46275980 TGTTAATTTttatttaagaaga-----atgacagagtg
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123871 33 +    697143 tgttaatttttatttaagaaga-----atgacagagtg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464081 33 + 185818997 cATTAATTTTTATTTAAGAAGA-----ATGACAGAGTG
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508795 33 + 192294377 cATTAATTTttatttaagaaga-----atgacagagtg
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520364 33 +  30496662 cATTAATTTTTATTTAAGAAGA-----ATGACAGAGTG
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485287 33 -  16258934 cATTAATTTTTATTTAAGAAGA-----ATGACAGAGTG
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374653 33 -  90373283 cATTAATTTttatttaagaaga-----atgacagagtg
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458296 33 +   4307903 cATTAATTTTTATTTAAGAAGA-----ATGACAGAGTG
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515615 33 -  10410103 cATTAATTTTTATTTAAGAAGA-----ATGACAGAGTG
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400163 33 -  50472720 cATTGATGTTTTCTGAAGAAGA-----AAGACAGGGTG
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839050 31 +  25294431 TGTTGATGTTTTCTGAAGAAGATTATGAAGA-------
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2203798 31 -   5949947 tgttaattgttatt--aggaga-----atggcacaggg
+i otoGar3.GL873647       N 0 C 0
+e ponAbe2.chr21          2638746 79 -  48394510 I
+
+a score=6695.000000
+s hg38.chr21             5010094 1 +  46709983 a
+s panTro5.chr21          2641319 1 -  33445071 a
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470090 1 -  46275980 a
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123904 1 +    697143 a
+i gorGor5.CYUI01015809v1 C 0 C 0
+s ponAbe2.chr21          2638825 1 -  48394510 a
+i ponAbe2.chr21          I 79 I 137
+s rheMac8.chr3           2464114 1 + 185818997 A
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508828 1 + 192294377 a
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520397 1 +  30496662 A
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485320 1 -  16258934 A
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374686 1 -  90373283 a
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458329 1 +   4307903 A
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515648 1 -  10410103 A
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400196 1 -  50472720 A
+i calJac3.chr21          C 0 C 0
+s otoGar3.GL873647       2203829 1 -   5949947 g
+i otoGar3.GL873647       C 0 I 2
+e saiBol1.JH378129        839081 0 +  25294431 C
+
+a score=774365.000000
+s hg38.chr21             5010095 123 +  46709983 gggccatcactgttaatgaagccagtgttgctcacagcctc------------cccttggtcaCTTTTTGTGACTGAAGGGCA---------------TGTGTTCAGGCAAG-----------------ATTGTTGGGTGGCTGTGTTTTGTCTTCTTCCAGCTCGG
+s panTro5.chr21          2641320 123 -  33445071 gggccatcactgttaatgaagccagtgttgctcacagcctc------------cccttggtcaCTTTTTGTGACTAAAGGGCA---------------CATGTTCAGGCAAG-----------------ATTGTTGGGTGGCTGTGTTTTGTCTTCTTCCAGCTCGG
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470091 123 -  46275980 gggccatcactgttaatgaagccagtgttgctcacagcctc------------cccttggtcaCTTTTTGTGACTAAAGGGCA---------------CATGTTCAGGCAAG-----------------ATTGTTGGGTGGCTGTGTTTTGTCTTCTTCCAGCTCGG
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  123905 123 +    697143 gggccatcactgttaatgaagccagtgttgctcacagcctc------------cccttggtcactttttgtgactaaagggca---------------cgagttcgggcaag-----------------attgttgggtggctatgttttgtcttcttccagctcgg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464115 136 + 185818997 GGGCCATCACTGTTAATGAAGCCAGCGTTGCTCACAGCCTC------------CCCttggtcactttttgggactaaagggca-cccttgtcgtgtc-tgtgttcaggcaag-----------------attgttgggtggctgtgttttgtcttcttccagcttgg
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508829 153 + 192294377 gggccatcactgttaatgaagccagcgttgctcacagcctc------------cccttggtcaCTTTTTGGGACTAAAGGGCA-CCCTTGTCGTGTC-TGTGTTTTGGTGGGTGTGTTTGGTGGGTTTTGTTGTTGGGTGGCTGTGTTTTGTCTTCTTCCAGCTTGG
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520398 137 +  30496662 GGGCCATCACTGTTAATGAAGCCAGCGTTGCTCACAGCCTC------------CCCttggtcactttttgggactaaagggca-cccttgtcttgtcttgtgttcaggcaag-----------------attgttgggtgactgtgttttgtcttcttccagctcgg
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485321 136 -  16258934 GGGCCATCACTGTTAATGAAGCCAGCGTTGCTCACAGCCTC------------CCCTTGGTCGCTTTTTGGGACTAAAGGGCA-CCCTTGCCGtgtc-tgtgttcaggcaag-----------------attgttgggtggctgtgttttgtcttcttctggcttgg
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374687 136 -  90373283 gggccatcactgttaatgaagtcagcgttgctcacagcctc------------cccttggtcaCTTTTTGGGACTAAAGGGCA-CCCTTGTCATGTC-TGTGTTCAGGCAAG-----------------ATTGTTGGGTGGCTGTGTTTTGTCTTCTTCCAGCTTGG
+i chlSab2.chr2           C 0 I 36
+s manLeu1.NW_012107474v1 1458330 136 +   4307903 GGGCCATCACTGTTGATGAAGCCAGCGTTGCTCACAGCCTC------------CCCTTGGTCGCTTTTTGGGACTAAAGGGCA-CCCTTGCCGTGTC-TGTGTTCAGGCAAG-----------------ACTGTTGGGTGGCTGTGCTTTGTCTTCTTCCGGCTTGG
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515649 137 -  10410103 GGGCCATCACTGTTAATGAAGCCAGCACTGCTCACAGCCTC------------CCCttggtcactttttgggactcaagggcaccccttgtcgtgtc-tgtgtccaggcaag-----------------attgttgggtggctgtgttttgtcttcttccagcttgg
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400197 132 -  50472720 GGGCCGTCACTGTTTATGAAGCCAGCGCTGCCCACAGCCCC------------CACTTGGTCAC-TTTCATGGCTGAAGGGCA-CCCTGGTTTTGTC-TGTGTTGGGGCAGG-----------------ACTGTGGGGTGGCTGTGATTTG---TCTTCCAGCTCAG
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839081 103 +  25294431 -------------TTATGAAGCCAGCGCTGCCCACAGCCCC------------ACCTTGGTCAC-TTTCGTGGCTGAAGGGCA-CCCTTGTCTT-----------------G-----------------ACTGTGGGGTGGCTGCGATTTG---TCTTCCAGCTTAG
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2203832 144 -   5949947 gaggcatcactgttaacaaagtcagtgtccctcatgtcaccttagagtgggggccttggatcac---ttgtgggtgaagagca-cccttgcctggcc-tttgttcaggcagg-----------------atc-tggggcagctgggttttgtcttcctccaGGTGGG
+i otoGar3.GL873647       I 2 C 0
+e ponAbe2.chr21          2638826 137 -  48394510 I
+
+a score=32100.000000
+s hg38.chr21             5010218 5 +  46709983 CCATG
+s panTro5.chr21          2641443 5 -  33445071 CCATG
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470214 5 -  46275980 CCATG
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124028 5 +    697143 ccatg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464251 5 + 185818997 ccatg
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508982 5 + 192294377 CCATG
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520535 5 +  30496662 ccatg
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485457 5 -  16258934 ccatg
+i cerAty1.NW_012004166v1 C 0 C 0
+s manLeu1.NW_012107474v1 1458466 5 +   4307903 CCGTG
+i manLeu1.NW_012107474v1 C 0 I 17
+s colAng1.NW_012117154v1 2515786 5 -  10410103 ccatg
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400329 5 -  50472720 CCATG
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839184 5 +  25294431 CCATG
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2203976 5 -   5949947 CCACT
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2638826 137 -  48394510 I
+e chlSab2.chr2           2374823 36 -  90373283 I
+
+a score=24904.000000
+s hg38.chr21             5010223 8 +  46709983 GAATAGCC
+s panTro5.chr21          2641448 8 -  33445071 GAATAGCC
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470219 8 -  46275980 GAATAGCC
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124033 8 +    697143 gaatagcc
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464256 8 + 185818997 gagcagcc
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2508987 8 + 192294377 GAGCAGCC
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520540 8 +  30496662 gagcagcc
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485462 8 -  16258934 gagcagcc
+i cerAty1.NW_012004166v1 C 0 C 0
+s colAng1.NW_012117154v1 2515791 8 -  10410103 gagcagcc
+i colAng1.NW_012117154v1 C 0 C 0
+s saiBol1.JH378129        839189 8 +  25294431 GAGCAGCC
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2203981 2 -   5949947 GA------
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2638826 137 -  48394510 I
+e calJac3.chr21          2400334 0 -  50472720 C
+e manLeu1.NW_012107474v1 1458471 17 +   4307903 I
+e chlSab2.chr2           2374823 36 -  90373283 I
+
+a score=10505.000000
+s hg38.chr21             5010231 2 +  46709983 TG
+s panTro5.chr21          2641456 2 -  33445071 TG
+i panTro5.chr21          C 0 I 5
+s panPan2.chr21          2470227 2 -  46275980 TG
+i panPan2.chr21          C 0 I 5
+s gorGor5.CYUI01015809v1  124041 2 +    697143 tg
+i gorGor5.CYUI01015809v1 C 0 I 5
+s ponAbe2.chr21          2638963 2 -  48394510 tg
+i ponAbe2.chr21          I 137 I 106
+s rheMac8.chr3           2464264 2 + 185818997 tg
+i rheMac8.chr3           C 0 I 8
+s macFas5.chr3           2508995 2 + 192294377 TG
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520548 2 +  30496662 tg
+i macNem1.NW_012015021v1 C 0 I 8
+s cerAty1.NW_012004166v1 2485470 2 -  16258934 tg
+i cerAty1.NW_012004166v1 C 0 I 8
+s colAng1.NW_012117154v1 2515799 2 -  10410103 tg
+i colAng1.NW_012117154v1 C 0 I 8
+s otoGar3.GL873647       2203983 2 -   5949947 TG
+i otoGar3.GL873647       C 0 C 0
+e saiBol1.JH378129        839197 0 +  25294431 C
+e calJac3.chr21          2400334 0 -  50472720 C
+e manLeu1.NW_012107474v1 1458471 17 +   4307903 I
+e chlSab2.chr2           2374823 36 -  90373283 I
+
+a score=-8950.000000
+s hg38.chr21             5010233 30 +  46709983 TGGGGACCTACTCTGTGGTCCCCAGGGAGC
+s panTro5.chr21          2641463 30 -  33445071 TGGGGACCTACTCTGTGGTCCCCAGGGAGC
+i panTro5.chr21          I 5 C 0
+s panPan2.chr21          2470234 30 -  46275980 TGGGGACCTACTCTGTGGTCCCCAGGGAGC
+i panPan2.chr21          I 5 C 0
+s gorGor5.CYUI01015809v1  124048  8 +    697143 tggggac----------------------c
+i gorGor5.CYUI01015809v1 I 5 C 0
+s macFas5.chr3           2508997  8 + 192294377 -----------------GTCACTGG-----
+i macFas5.chr3           C 0 C 0
+s calJac3.chr21          2400334  2 -  50472720 -----------------------GG-----
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839197 10 +  25294431 ---------------TGGTCACAGG-----
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2203985 30 -   5949947 GAAGGAAGCACTTGGCTGCTATGAGGGGCG
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2638965 106 -  48394510 I
+e colAng1.NW_012117154v1 2515801  8 -  10410103 I
+e manLeu1.NW_012107474v1 1458471 17 +   4307903 I
+e chlSab2.chr2           2374823 36 -  90373283 I
+e cerAty1.NW_012004166v1 2485472  8 -  16258934 I
+e macNem1.NW_012015021v1 2520550  8 +  30496662 I
+e rheMac8.chr3           2464266  8 + 185818997 I
+
+a score=7098.000000
+s hg38.chr21             5010263 1 +  46709983 T
+s panTro5.chr21          2641493 1 -  33445071 T
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470264 1 -  46275980 T
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124056 1 +    697143 t
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464274 1 + 185818997 t
+i rheMac8.chr3           I 8 C 0
+s macFas5.chr3           2509005 1 + 192294377 T
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520558 1 +  30496662 t
+i macNem1.NW_012015021v1 I 8 C 0
+s cerAty1.NW_012004166v1 2485480 1 -  16258934 t
+i cerAty1.NW_012004166v1 I 8 C 0
+s manLeu1.NW_012107474v1 1458488 1 +   4307903 T
+i manLeu1.NW_012107474v1 I 17 C 0
+s colAng1.NW_012117154v1 2515809 1 -  10410103 t
+i colAng1.NW_012117154v1 I 8 C 0
+s calJac3.chr21          2400336 1 -  50472720 T
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839207 1 +  25294431 T
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2204015 1 -   5949947 T
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2638965 106 -  48394510 I
+e chlSab2.chr2           2374823 36 -  90373283 I
+
+a score=505386.000000
+s hg38.chr21             5010264 97 +  46709983 ACTCTGTGGGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGCTGTTAGCTCCTGGAGGGCTGCGGACGGCACCTGCTGTGTTCACAGATGAC
+s panTro5.chr21          2641494 97 -  33445071 ACTCTGTGGGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGCTGTTAGCTCCTGGAGGGCTGCGGACGGCACCTGCTGTGTTCACAGATGAC
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470265 97 -  46275980 ACTCTGTGGGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGCTGTTAGCTCCTGGAGGGCTGCGGACGGCACCTGCTGTGTTCACAGATGAC
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124057 97 +    697143 actctgtgggggctgtttctgttcagcagggaa-ggctctgcccttgctgttagCTCCTGGAGGGCTGCGGACGGCACCTGCTGTGTTCACAGATGAC
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464275 96 + 185818997 gctctgc-ggggctgtttctgttcagcaggGAA-GGCTCTGCCCTTGACATTAGCTCCTGGAGGGCTGTGGACAGCGCCTGCCGTGTTCACGGATGAC
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509006 96 + 192294377 GCTCTGC-GGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGACATTAGCTCCTGGAGGGCTGTGGACAGCGCCTGCCGTGTTCACGGATGAC
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520559 96 +  30496662 gctctgc-ggggctgtttctgttcagcaggGAA-GGCTCTGCCCTTGACATTAGCTCCTGGAGGGCTGTGGACAGCGCCTGCCGTGTTCACGGATGAC
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485481 96 -  16258934 gctctgt-ggggctgtttctgttcagcaggGAA-GGCTCTGCCCTTGACATTAGCTCCTGGAGGGCTGTGGACGGCGCCTGCCGTGTTCACCGATGAC
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374859 97 -  90373283 GCTCTGTGGGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGCTGTTAGTTCCTGGAGGGCTGCGGATGGCGCCTGCCGTGTTCACGGATGAC
+i chlSab2.chr2           I 36 C 0
+s manLeu1.NW_012107474v1 1458489 96 +   4307903 GCTCTGC-GGGGCTGTTTCTGTTCAGCAGGGAA-GGCTCTGCCCTTGACATTAGCTCCTGGAGGGCTGTGGACGGCGCCTGCCGTGTTCACCAATGAC
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515810 97 -  10410103 gctctgcgggggctgtttctgttcagcaggGAA-GGCTCTGCCCTTACCGTTAGCTCCTGGAGGGCTGCGGACGGCGCCTGCCGTGTTCACGGATGAC
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400337 78 -  50472720 GCTCTGCAGGGGCTGTTTCCGTCCAGCAGGGAA-GGCTGTCCCGCTGAGA-----------------GCGGACACTGCCTGCTGTGTTCACAC--GAC
+i calJac3.chr21          C 0 I 2
+s saiBol1.JH378129        839208 71 +  25294431 GCTCTGCAGGAGCTATTTCTGTCCGGCAGGGAGCAGCTGT---------------------------GCGGGCACTGCCTGCTGTGTTCACACAGGAC
+i saiBol1.JH378129       C 0 I 2
+s otoGar3.GL873647       2204016 69 -   5949947 ---ATGTGGCACCTCATTGTGTT---------A-GGT-----CCCAGCTGCCAGCCCCCACAG-----------CCACACTGTATGTTCCCTGACAAC
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2638965 106 -  48394510 I
+
+a score=29116.000000
+s hg38.chr21             5010361  4 +  46709983 ------AGTT
+s panTro5.chr21          2641591  4 -  33445071 ------AGTT
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470362  4 -  46275980 ------AGTT
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124154  4 +    697143 ------AGTT
+i gorGor5.CYUI01015809v1 C 0 C 0
+s ponAbe2.chr21          2639071  4 -  48394510 ------AGTT
+i ponAbe2.chr21          I 106 I 4254
+s rheMac8.chr3           2464371  4 + 185818997 ------AGTC
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509102  4 + 192294377 ------AGTC
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520655  4 +  30496662 ------AGTC
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485577  4 -  16258934 ------AGTC
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374956  4 -  90373283 ------AGTC
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458585  4 +   4307903 ------AGTC
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515907  4 -  10410103 ------AGTC
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400417  4 -  50472720 ------AGTC
+i calJac3.chr21          I 2 I 4
+s saiBol1.JH378129        839281  4 +  25294431 ------AGTC
+i saiBol1.JH378129       I 2 C 0
+s otoGar3.GL873647       2204085 10 -   5949947 ACACAAAATC
+i otoGar3.GL873647       C 0 C 0
+
+a score=8535.000000
+s hg38.chr21             5010365 8 +  46709983 ACTTCCCT
+s panTro5.chr21          2641595 8 -  33445071 ACTTCCTT
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470366 8 -  46275980 ACTTCCTT
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124158 8 +    697143 ACTTCCTT
+i gorGor5.CYUI01015809v1 C 0 C 0
+s calJac3.chr21          2400425 8 -  50472720 ACCTCCTC
+i calJac3.chr21          I 4 C 0
+s saiBol1.JH378129        839285 8 +  25294431 ACCTCCTC
+i saiBol1.JH378129       C 0 C 0
+s otoGar3.GL873647       2204095 7 -   5949947 ACTTACT-
+i otoGar3.GL873647       C 0 C 0
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2515911 0 -  10410103 C
+e manLeu1.NW_012107474v1 1458589 0 +   4307903 C
+e chlSab2.chr2           2374960 0 -  90373283 C
+e cerAty1.NW_012004166v1 2485581 0 -  16258934 C
+e macNem1.NW_012015021v1 2520659 0 +  30496662 C
+e macFas5.chr3           2509106 0 + 192294377 C
+e rheMac8.chr3           2464375 0 + 185818997 C
+
+a score=32268.000000
+s hg38.chr21             5010373 12 +  46709983 AGGTAGTCTGCA
+s panTro5.chr21          2641603 12 -  33445071 AGGTAGTCTGCA
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470374 12 -  46275980 AGGTAGTCTGCA
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124166 12 +    697143 AGGTAGTCTGCA
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464375  6 + 185818997 ------TGTGCA
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509106  6 + 192294377 ------TGTGCA
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520659  6 +  30496662 ------TGTGCA
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485581  6 -  16258934 ------TGTGCA
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374960  6 -  90373283 ------TGTGCA
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458589  6 +   4307903 ------TGTGCA
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515911  6 -  10410103 ------TGTGCG
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400433 12 -  50472720 GGGTGGTCTGAG
+i calJac3.chr21          C 0 I 1
+s saiBol1.JH378129        839293 12 +  25294431 GGTTGCTCTGCG
+i saiBol1.JH378129       C 0 I 1
+s cebCap1.NW_016107427v1 2509784 12 +   6062217 AGGTGGTCTGCA
+i cebCap1.NW_016107427v1 N 0 I 1
+e otoGar3.GL873647       2204102  0 -   5949947 C
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+
+a score=341422.000000
+s hg38.chr21             5010385 37 +  46709983 T---GTTGGGCCTCCCAGGACTGGTTCTCTAAGGGCAATG
+s panTro5.chr21          2641615 37 -  33445071 T---GTTGGGCCTCCCAGGACTGGTTCTCTAAGGGCAATG
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470386 37 -  46275980 T---GTTGGGCCTCCCAGGACTGGTTCTCTAAGGGCAATG
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124178 37 +    697143 T---GTTGGGCCTCCCAGGACTGGTTCTCTAAGGGCAATG
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464381 40 + 185818997 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAATG
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509112 40 + 192294377 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAATG
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520665 40 +  30496662 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAATG
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485587 40 -  16258934 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAATG
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2374966 40 -  90373283 TTGGGTGGGGCCTCCCGGGACTGGTTCTCCAAGGGCAATG
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458595 40 +   4307903 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAATG
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515917 40 -  10410103 TTGGGTTGGGCCTCCCAGGACTGGTTCTCCAAGGGCAGTG
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400446 37 -  50472720 ---TGTTGGGGCTCCCAGGACCGGTTCTCCAAGGGCAATG
+i calJac3.chr21          I 1 C 0
+s saiBol1.JH378129        839306 37 +  25294431 ---TGTTGGGGCTCCCGGGACTGGTTCTCCAAGGGCAATG
+i saiBol1.JH378129       I 1 C 0
+s cebCap1.NW_016107427v1 2509797 37 +   6062217 ---TGTTGGGGCTCCCAGGACTGGTTCTCCAAGGGCAAAG
+i cebCap1.NW_016107427v1 I 1 C 0
+s aotNan1.NW_018514732v1 1644857 37 +  17091723 ---TGTTGGGGCTCCCAGGACTGGCTCTCCAAGGGCAATG
+i aotNan1.NW_018514732v1 N 0 C 0
+s otoGar3.GL873647       2204102 30 -   5949947 ----------CCCTCCAGGACTGGGTCTCTTAGGGCAGTG
+i otoGar3.GL873647       C 0 I 29
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+
+a score=504643.000000
+s hg38.chr21             5010422 60 +  46709983 TGAGGACAGACagaaaaaccaaattctgccaaagtttttaaataggtttattctgagcca
+s panTro5.chr21          2641652 60 -  33445071 TGATGACAGACagaaaaaccaaattctgccaaagttttaaaataggtttattctgagcca
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470423 60 -  46275980 TGATGACAGACagaaaaaccaaattctgccaaagttttaaaataggtttattctgagcca
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124215 59 +    697143 TGATGACAGACag-aaaaccaaattctgccaaagtttttaaataggtttattctgagcca
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464421 60 + 185818997 GGATGGCAGACagaaaaaccaaattctgccaaagtatttaaataggtttattctgagcca
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509152 60 + 192294377 GGATGACAGACagaaaaaccaaattctgccaaagtatttaaataggtttattctgagcca
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520705 60 +  30496662 GGATGACAGACagaaaaaccaaattctgccaaagtatttaaataggtttattctgagcca
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485627 60 -  16258934 GGATGACAGACagaaaaaccaaattctgccaaagtatttaaataggtttattctgagcca
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2375006 60 -  90373283 GGATGACAGACagaaaaaccaaattctgccaaagtatttacataggtttattctgagcca
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458635 60 +   4307903 GGATGACAGACagaaaaaccaaattctgccaaagtatttaaataggtttattctgagcct
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2515957 60 -  10410103 GGATGACAGACagaaaaaccaaattctgccaaagtatttaagtaggtttattctgagcca
+i colAng1.NW_012117154v1 C 0 C 0
+s calJac3.chr21          2400483 56 -  50472720 TGATGACAGACAGAAAAACCAAATTCTGCCAAAGTGTTTAAACGGGTTTATCCTGA----
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839343 56 +  25294431 TGATGACAGACagaaaaaccaaattctgccaaagtacttaaacaggtttattctga----
+i saiBol1.JH378129       C 0 C 0
+s cebCap1.NW_016107427v1 2509834 60 +   6062217 TGATGACAGACagaaaaaccaaattctgccaaagtacttaaacaagtttattctgagcca
+i cebCap1.NW_016107427v1 C 0 I 63
+s aotNan1.NW_018514732v1 1644894 60 +  17091723 TGATGACAGACagaaaaaccaaattctgccaaagtatttaaacaggcttattctgaacca
+i aotNan1.NW_018514732v1 C 0 I 63
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+
+a score=357323.000000
+s hg38.chr21             5010482 67 +  46709983 ataagagtgaccatggcctgggaaatacagtcttaagagatcccgaggaagtgcacctgaggcggtc
+s panTro5.chr21          2641712 67 -  33445071 ataagagtgaccatggcctgggaaatacagtcttaagaggtcccgaggaagtgcacctgaggcggtc
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470483 67 -  46275980 ataagagtgaccatggcctgggaaatacagtcttaagaggtcccgaggaagtgcacctgaggcggtc
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124274 67 +    697143 ataagagtgaccatggcctgggaaatacagtcttaagagatcccgaggaagtgcacctgagacggtc
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464481 67 + 185818997 gtaagagtgaccatggcctgggaaacacagtcttaagaggtcccgaggaagtgcacccaaggcggtc
+i rheMac8.chr3           C 0 C 0
+s macFas5.chr3           2509212 67 + 192294377 gtaagagtgaccatggcctgggaaacacagtcttaagaggtcccgaggaagtgcacccaaggcggtc
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520765 67 +  30496662 gtaagagtgaccatggcctgggaaacacagtcttaagaggtcccgaggaagtgcacccaaggcggtc
+i macNem1.NW_012015021v1 C 0 C 0
+s cerAty1.NW_012004166v1 2485687 67 -  16258934 gtaagagtgaccatggcctgggaaacatagtcttaagaggtcccgaggaagtgcacccgaggcggtc
+i cerAty1.NW_012004166v1 C 0 C 0
+s chlSab2.chr2           2375066 67 -  90373283 gtaagagtgaccatggcctgggaaacacagtcttaagaggtcctgaggaggtgcacccaaggcggtc
+i chlSab2.chr2           C 0 C 0
+s manLeu1.NW_012107474v1 1458695 67 +   4307903 gtaagagtgaccatggcctgggaaacacagtcttaagaggtcccgaggaagtgcacccgaggcggtc
+i manLeu1.NW_012107474v1 C 0 C 0
+s colAng1.NW_012117154v1 2516017 67 -  10410103 gtaagagggaccatggcctgggaaacacagtcttcagaggtccagaggaagtgcacctgaggcggtc
+i colAng1.NW_012117154v1 C 0 I 263
+s calJac3.chr21          2400539 21 -  50472720 ---------ACCATGGTCCGGGAA--ACAG-----------------------------------TC
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839399 56 +  25294431 ---------accatggtccgggaa--acagtctcgagaggtcccaaagaagggcacccaaggcgctc
+i saiBol1.JH378129       C 0 C 0
+e aotNan1.NW_018514732v1 1644954 63 +  17091723 I
+e cebCap1.NW_016107427v1 2509894 63 +   6062217 I
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+
+a score=14916.000000
+s hg38.chr21             5010549 3 +  46709983 agt
+s panTro5.chr21          2641779 3 -  33445071 agt
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470550 3 -  46275980 agt
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124341 3 +    697143 aat
+i gorGor5.CYUI01015809v1 C 0 C 0
+s rheMac8.chr3           2464548 3 + 185818997 agt
+i rheMac8.chr3           C 0 I 104
+s macFas5.chr3           2509279 3 + 192294377 agt
+i macFas5.chr3           C 0 C 0
+s macNem1.NW_012015021v1 2520832 3 +  30496662 agt
+i macNem1.NW_012015021v1 C 0 I 104
+s cerAty1.NW_012004166v1 2485754 3 -  16258934 agt
+i cerAty1.NW_012004166v1 C 0 I 104
+s chlSab2.chr2           2375133 3 -  90373283 agt
+i chlSab2.chr2           C 0 I 143
+s manLeu1.NW_012107474v1 1458762 3 +   4307903 agt
+i manLeu1.NW_012107474v1 C 0 I 104
+s calJac3.chr21          2400560 3 -  50472720 Agt
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839455 3 +  25294431 agg
+i saiBol1.JH378129       C 0 C 0
+e aotNan1.NW_018514732v1 1644954 63 +  17091723 I
+e cebCap1.NW_016107427v1 2509894 63 +   6062217 I
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+
+a score=21482.000000
+s hg38.chr21             5010552 15 +  46709983 tacaa-tttggtttta
+s panTro5.chr21          2641782 15 -  33445071 tacaa-tttggtttta
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470553 15 -  46275980 tacaa-tttggtttta
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124344 15 +    697143 tacag-tttggtttta
+i gorGor5.CYUI01015809v1 C 0 C 0
+s macFas5.chr3           2509282 16 + 192294377 aacagttttggtttta
+i macFas5.chr3           C 0 C 0
+s calJac3.chr21          2400563 15 -  50472720 tacaa-ttcggcttca
+i calJac3.chr21          C 0 C 0
+s saiBol1.JH378129        839458 15 +  25294431 tacaa-ttcggtttta
+i saiBol1.JH378129       C 0 C 0
+e aotNan1.NW_018514732v1 1644954 63 +  17091723 I
+e cebCap1.NW_016107427v1 2509894 63 +   6062217 I
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+e manLeu1.NW_012107474v1 1458765 104 +   4307903 I
+e chlSab2.chr2           2375136 143 -  90373283 I
+e cerAty1.NW_012004166v1 2485757 104 -  16258934 I
+e macNem1.NW_012015021v1 2520835 104 +  30496662 I
+e rheMac8.chr3           2464551 104 + 185818997 I
+
+a score=7666.000000
+s hg38.chr21             5010567 7 +  46709983 tgtattt
+s panTro5.chr21          2641797 7 -  33445071 tgtattt
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470568 7 -  46275980 tgtattt
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124359 7 +    697143 tgtattt
+i gorGor5.CYUI01015809v1 C 0 C 0
+s macFas5.chr3           2509298 7 + 192294377 tacattt
+i macFas5.chr3           C 0 I 81
+s saiBol1.JH378129        839473 7 +  25294431 tacattt
+i saiBol1.JH378129       C 0 I 955
+e aotNan1.NW_018514732v1 1644954 63 +  17091723 I
+e cebCap1.NW_016107427v1 2509894 63 +   6062217 I
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+e calJac3.chr21          2400578 0 -  50472720 C
+e manLeu1.NW_012107474v1 1458765 104 +   4307903 I
+e chlSab2.chr2           2375136 143 -  90373283 I
+e cerAty1.NW_012004166v1 2485757 104 -  16258934 I
+e macNem1.NW_012015021v1 2520835 104 +  30496662 I
+e rheMac8.chr3           2464551 104 + 185818997 I
+
+a score=171715.000000
+s hg38.chr21             5010574 322 +  46709983 attta-------tttttattttatttatttatttatttgtttttgagacggaggcttgctctgtcgcccaggctggagtgcagtggcgtgatctcggctcaccgcaagctccgcctcccgcgttcctgccattctcctgcctcagcctcccgagtagctgggactacaggcgcccgccaccatgcctggctaatttttttatatttttagtagagacggggtttcaccgtgttagccaggatggtctcaatctcctgacctcgtgatccgcccgcctctgcctcccaaagtgctgggattacaggcgtgagccaccactcccagcacaa
+s panTro5.chr21          2641804 322 -  33445071 attta-------tttttattttatttatttatttatttGtttttgagacggagtcttgctctgtcgcccaggctggagtgcagtggcgtgatctcggctcactgcaagctccgcctcccgcgttcctgccactctcctgcctcagcctcccgagtagctgggactacaggtgcccgccaccacgcctggctaatttttttatatttttactagagacggggtttcctcgtattagccaggatggtctcgatctcctgacctcgtgatccgcctgcctcagcctcccaaagtgctgggattacaggcgtgagccaccacgcccagcacaa
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470575 322 -  46275980 attta-------tttttattttatttatttatttgtttgtttttgagacggagtcttgctctgtcgcccaggctggagtgcagtggcgtgatctcggctcactgcaagctccgcctcccgcgttcctgccactctcctgcctcagcctcccgagtagctgggactacaggtgcccaccaccacgcctggctaatttttttatatttttagtagagacggggtttccacgtgttagccaggatggtctcgatctcctgacctcgtgatccacctgcctcagcctcccaaagtgctgggattacaggcgtgagccaccacgcccagcacaa
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124366 328 +    697143 atttatttttattttttattttatttatttattt-tttgtttttgagacggagtcttgctctgtcgcccaggctggagtgcagtggcgtgatctcggctcaccgcaagctccgcctcccgggttcctgccattctcctgcctcagcctcccgagtagctgggactacaggtgcccgccaccacgcctggctaacttttttatatttttagtagagacggggtttcatcgtgttagccaggatggtctcgatctcctgacctcatgatccgcctgcctcggcctcccaaagtgctgggattacaggcgtgagccaccacgcccagcacaa
+i gorGor5.CYUI01015809v1 C 0 C 0
+e aotNan1.NW_018514732v1 1644954  63 +  17091723 I
+e cebCap1.NW_016107427v1 2509894  63 +   6062217 I
+e otoGar3.GL873647       2204132  29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+e saiBol1.JH378129        839480 955 +  25294431 I
+e calJac3.chr21          2400578   0 -  50472720 C
+e manLeu1.NW_012107474v1 1458765 104 +   4307903 I
+e chlSab2.chr2           2375136 143 -  90373283 I
+e cerAty1.NW_012004166v1 2485757 104 -  16258934 I
+e macNem1.NW_012015021v1 2520835 104 +  30496662 I
+e macFas5.chr3           2509305  81 + 192294377 I
+e rheMac8.chr3           2464551 104 + 185818997 I
+
+a score=3820.000000
+s hg38.chr21             5010896 4 +  46709983 ttgg
+s panTro5.chr21          2642126 4 -  33445071 ttgg
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470897 4 -  46275980 ttgg
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124694 4 +    697143 ttgg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s aotNan1.NW_018514732v1 1645017 4 +  17091723 ttgg
+i aotNan1.NW_018514732v1 I 63 C 0
+e cebCap1.NW_016107427v1 2509894 63 +   6062217 I
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+e saiBol1.JH378129        839480 955 +  25294431 I
+e calJac3.chr21          2400578 0 -  50472720 C
+e manLeu1.NW_012107474v1 1458765 104 +   4307903 I
+e chlSab2.chr2           2375136 143 -  90373283 I
+e cerAty1.NW_012004166v1 2485757 104 -  16258934 I
+e macNem1.NW_012015021v1 2520835 104 +  30496662 I
+e macFas5.chr3           2509305 81 + 192294377 I
+e rheMac8.chr3           2464551 104 + 185818997 I
+
+a score=5903.000000
+s hg38.chr21             5010900 5 +  46709983 ttttg
+s panTro5.chr21          2642130 5 -  33445071 ttttg
+i panTro5.chr21          C 0 C 0
+s panPan2.chr21          2470901 5 -  46275980 ttttg
+i panPan2.chr21          C 0 C 0
+s gorGor5.CYUI01015809v1  124698 5 +    697143 ttttg
+i gorGor5.CYUI01015809v1 C 0 C 0
+s cebCap1.NW_016107427v1 2509957 5 +   6062217 tttta
+i cebCap1.NW_016107427v1 I 63 C 0
+s aotNan1.NW_018514732v1 1645021 5 +  17091723 tttta
+i aotNan1.NW_018514732v1 C 0 C 0
+e otoGar3.GL873647       2204132 29 -   5949947 I
+e ponAbe2.chr21          2639075 4254 -  48394510 I
+e colAng1.NW_012117154v1 2516084 263 -  10410103 I
+e saiBol1.JH378129        839480 955 +  25294431 I
+e calJac3.chr21          2400578 0 -  50472720 C
+e manLeu1.NW_012107474v1 1458765 104 +   4307903 I
+e chlSab2.chr2           2375136 143 -  90373283 I
+e cerAty1.NW_012004166v1 2485757 104 -  16258934 I
+e macNem1.NW_012015021v1 2520835 104 +  30496662 I
+e macFas5.chr3           2509305 81 + 192294377 I
+e rheMac8.chr3           2464551 104 + 185818997 I
+

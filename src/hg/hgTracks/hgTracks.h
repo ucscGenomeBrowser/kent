@@ -467,6 +467,9 @@ struct linkedFeatures
                                          * coding bases of the whole gene 5' of each exon's
                                          * first coding base (-1 for none), so codons keep
                                          * their numbers.  NULL otherwise. */
+    int liftPiece, liftPieceCount;      /* A quickLifted item drawn in liftPieceCount pieces
+                                         * is piece liftPiece of them, counted from 1 along
+                                         * the reference.  0 when it is drawn whole. */
     };
 
 struct linkedFeaturesSeries

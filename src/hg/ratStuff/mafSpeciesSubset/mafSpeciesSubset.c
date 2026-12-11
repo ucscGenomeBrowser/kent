@@ -44,7 +44,7 @@ boolean prefixInHash(struct hash *hash, char *name)
 {
 char buf[1024];
 safecpy(buf, sizeof(buf), name);
-mafSplitSrcGetChrom(buf);
+mafSplitSrcGetChrom(buf, NULL);
 return hashLookup(hash, buf) != NULL;
 }
 

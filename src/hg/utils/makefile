@@ -54,6 +54,7 @@ UTILS_APPLIST = \
 	hubPublicCheck \
 	mafToBigMaf \
 	mafToBigMafSummary \
+	mafValidate \
 	makeTableList \
 	netToBigNet \
 	oligoMatch \
@@ -122,6 +123,7 @@ TEST_DIRS = \
 	hgvsToVcf \
 	hubCheck \
 	mafToBigMafSummary \
+	mafValidate \
 	netToBigNet \
 	overlapSelect \
 	pslToBigPsl \

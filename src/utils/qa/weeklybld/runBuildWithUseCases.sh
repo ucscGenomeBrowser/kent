@@ -94,7 +94,9 @@ if [ -s $lastClean ]; then
 fi
 } > $body 2>&1
 
-if ! mail -s "$subject" $buildmeister $qaEmail < $body; then
+# cron runs with no locale, so s-nail would take the body as US-ASCII and refuse
+# to send a commit subject with non-ASCII letters in it; git writes UTF-8
+if ! mail -Sttycharset=utf-8 -s "$subject" $buildmeister $qaEmail < $body; then
     # mail failed, so let cron send it instead
     echo "$subject"
     cat $body

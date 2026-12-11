@@ -185,7 +185,7 @@ if (udcIsResolvable(url))
 
 if (allowLocals)
     {
-    if (startsWith("/gbdb/genark/", url))
+    if (pathIsUnderDir("/gbdb/genark", url))
 	{
 	char gbdbSection[256];
 	safef(gbdbSection, sizeof gbdbSection, "/%s/", trackHubSkipHubName(db));
@@ -193,8 +193,8 @@ if (allowLocals)
 	    return TRUE;
 	}
     char gbdbPrefix[256];
-    safef(gbdbPrefix, sizeof gbdbPrefix, "/gbdb/%s/", trackHubSkipHubName(db));
-    if (startsWith(gbdbPrefix, url))
+    safef(gbdbPrefix, sizeof gbdbPrefix, "/gbdb/%s", trackHubSkipHubName(db));
+    if (pathIsUnderDir(gbdbPrefix, url))
 	return TRUE;
     }
 
@@ -207,7 +207,7 @@ if (prefix == NULL)
                 "cgi-bin/hg.conf of this UCSC Genome Browser", url);
     return FALSE;
     }
-else if (!startsWith(prefix, url))
+else if (!pathIsUnderDir(prefix, url))
     {
     if (doAbort)
         errAbort("bigDataUrl '%s' is not an internet URL but udc.localDir is set in cgi-bin/hg.conf of this " \

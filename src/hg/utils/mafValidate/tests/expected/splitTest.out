@@ -1,0 +1,675 @@
+input/split.maf line 6: line of unknown type 'a?X'
+input/split.maf line 7: hg38.chr1 has a second row in this block, the first is line 4
+input/split.maf line 8: mm10.chr2 has a second row in this block, the first is line 5
+input/split.maf line 9: line has a NUL byte at column 11
+input/split.maf line 10: hg38.chr1 has a second row in this block, the first is line 4
+input/split.maf line 11: mm10.chr2 has a second row in this block, the first is line 5
+input/split.maf line 12: line of unknown type 'a?'
+input/split.maf line 13: hg38.chr1 has a second row in this block, the first is line 4
+input/split.maf line 14: mm10.chr2 has a second row in this block, the first is line 5
+input/split.maf line 19: line of unknown type 'a?X'
+input/split.maf line 20: hg38.chr1 has a second row in this block, the first is line 17
+input/split.maf line 21: mm10.chr2 has a second row in this block, the first is line 18
+input/split.maf line 22: line has a NUL byte at column 11
+input/split.maf line 23: hg38.chr1 has a second row in this block, the first is line 17
+input/split.maf line 24: mm10.chr2 has a second row in this block, the first is line 18
+input/split.maf line 25: line of unknown type 'a?'
+input/split.maf line 26: hg38.chr1 has a second row in this block, the first is line 17
+input/split.maf line 27: mm10.chr2 has a second row in this block, the first is line 18
+input/split.maf line 32: line of unknown type 'a?X'
+input/split.maf line 33: hg38.chr1 has a second row in this block, the first is line 30
+input/split.maf line 34: mm10.chr2 has a second row in this block, the first is line 31
+input/split.maf line 35: line has a NUL byte at column 11
+input/split.maf line 36: hg38.chr1 has a second row in this block, the first is line 30
+input/split.maf line 37: mm10.chr2 has a second row in this block, the first is line 31
+input/split.maf line 38: line of unknown type 'a?'
+input/split.maf line 39: hg38.chr1 has a second row in this block, the first is line 30
+input/split.maf line 40: mm10.chr2 has a second row in this block, the first is line 31
+input/split.maf line 45: line of unknown type 'a?X'
+input/split.maf line 46: hg38.chr1 has a second row in this block, the first is line 43
+input/split.maf line 47: mm10.chr2 has a second row in this block, the first is line 44
+input/split.maf line 48: line has a NUL byte at column 11
+input/split.maf line 49: hg38.chr1 has a second row in this block, the first is line 43
+input/split.maf line 50: mm10.chr2 has a second row in this block, the first is line 44
+input/split.maf line 51: line of unknown type 'a?'
+input/split.maf line 52: hg38.chr1 has a second row in this block, the first is line 43
+input/split.maf line 53: mm10.chr2 has a second row in this block, the first is line 44
+input/split.maf line 58: line of unknown type 'a?X'
+input/split.maf line 59: hg38.chr1 has a second row in this block, the first is line 56
+input/split.maf line 60: mm10.chr2 has a second row in this block, the first is line 57
+input/split.maf line 61: line has a NUL byte at column 11
+input/split.maf line 62: hg38.chr1 has a second row in this block, the first is line 56
+input/split.maf line 63: mm10.chr2 has a second row in this block, the first is line 57
+input/split.maf line 64: line of unknown type 'a?'
+input/split.maf line 65: hg38.chr1 has a second row in this block, the first is line 56
+input/split.maf line 66: mm10.chr2 has a second row in this block, the first is line 57
+input/split.maf line 71: line of unknown type 'a?X'
+input/split.maf line 72: hg38.chr1 has a second row in this block, the first is line 69
+input/split.maf line 73: mm10.chr2 has a second row in this block, the first is line 70
+input/split.maf line 74: line has a NUL byte at column 11
+input/split.maf line 75: hg38.chr1 has a second row in this block, the first is line 69
+input/split.maf line 76: mm10.chr2 has a second row in this block, the first is line 70
+input/split.maf line 77: line of unknown type 'a?'
+input/split.maf line 78: hg38.chr1 has a second row in this block, the first is line 69
+input/split.maf line 79: mm10.chr2 has a second row in this block, the first is line 70
+input/split.maf line 84: line of unknown type 'a?X'
+input/split.maf line 85: hg38.chr1 has a second row in this block, the first is line 82
+input/split.maf line 86: mm10.chr2 has a second row in this block, the first is line 83
+input/split.maf line 87: line has a NUL byte at column 11
+input/split.maf line 88: hg38.chr1 has a second row in this block, the first is line 82
+input/split.maf line 89: mm10.chr2 has a second row in this block, the first is line 83
+input/split.maf line 90: line of unknown type 'a?'
+input/split.maf line 91: hg38.chr1 has a second row in this block, the first is line 82
+input/split.maf line 92: mm10.chr2 has a second row in this block, the first is line 83
+input/split.maf line 97: line of unknown type 'a?X'
+input/split.maf line 98: hg38.chr1 has a second row in this block, the first is line 95
+input/split.maf line 99: mm10.chr2 has a second row in this block, the first is line 96
+input/split.maf line 100: line has a NUL byte at column 11
+input/split.maf line 101: hg38.chr1 has a second row in this block, the first is line 95
+input/split.maf line 102: mm10.chr2 has a second row in this block, the first is line 96
+input/split.maf line 103: line of unknown type 'a?'
+input/split.maf line 104: hg38.chr1 has a second row in this block, the first is line 95
+input/split.maf line 105: mm10.chr2 has a second row in this block, the first is line 96
+input/split.maf line 110: line of unknown type 'a?X'
+input/split.maf line 111: hg38.chr1 has a second row in this block, the first is line 108
+input/split.maf line 112: mm10.chr2 has a second row in this block, the first is line 109
+input/split.maf line 113: line has a NUL byte at column 11
+input/split.maf line 114: hg38.chr1 has a second row in this block, the first is line 108
+input/split.maf line 115: mm10.chr2 has a second row in this block, the first is line 109
+input/split.maf line 116: line of unknown type 'a?'
+input/split.maf line 117: hg38.chr1 has a second row in this block, the first is line 108
+input/split.maf line 118: mm10.chr2 has a second row in this block, the first is line 109
+input/split.maf line 123: line of unknown type 'a?X'
+input/split.maf line 124: hg38.chr1 has a second row in this block, the first is line 121
+input/split.maf line 125: mm10.chr2 has a second row in this block, the first is line 122
+input/split.maf line 126: line has a NUL byte at column 11
+input/split.maf line 127: hg38.chr1 has a second row in this block, the first is line 121
+input/split.maf line 128: mm10.chr2 has a second row in this block, the first is line 122
+input/split.maf line 129: line of unknown type 'a?'
+input/split.maf line 130: hg38.chr1 has a second row in this block, the first is line 121
+input/split.maf line 131: mm10.chr2 has a second row in this block, the first is line 122
+input/split.maf line 136: line of unknown type 'a?X'
+input/split.maf line 137: hg38.chr1 has a second row in this block, the first is line 134
+input/split.maf line 138: mm10.chr2 has a second row in this block, the first is line 135
+input/split.maf line 139: line has a NUL byte at column 11
+input/split.maf line 140: hg38.chr1 has a second row in this block, the first is line 134
+input/split.maf line 141: mm10.chr2 has a second row in this block, the first is line 135
+input/split.maf line 142: line of unknown type 'a?'
+input/split.maf line 143: hg38.chr1 has a second row in this block, the first is line 134
+input/split.maf line 144: mm10.chr2 has a second row in this block, the first is line 135
+input/split.maf line 149: line of unknown type 'a?X'
+input/split.maf line 150: hg38.chr1 has a second row in this block, the first is line 147
+input/split.maf line 151: mm10.chr2 has a second row in this block, the first is line 148
+input/split.maf line 152: line has a NUL byte at column 11
+input/split.maf line 153: hg38.chr1 has a second row in this block, the first is line 147
+input/split.maf line 154: mm10.chr2 has a second row in this block, the first is line 148
+input/split.maf line 155: line of unknown type 'a?'
+input/split.maf line 156: hg38.chr1 has a second row in this block, the first is line 147
+input/split.maf line 157: mm10.chr2 has a second row in this block, the first is line 148
+input/split.maf line 162: line of unknown type 'a?X'
+input/split.maf line 163: hg38.chr1 has a second row in this block, the first is line 160
+input/split.maf line 164: mm10.chr2 has a second row in this block, the first is line 161
+input/split.maf line 165: line has a NUL byte at column 11
+input/split.maf line 166: hg38.chr1 has a second row in this block, the first is line 160
+input/split.maf line 167: mm10.chr2 has a second row in this block, the first is line 161
+input/split.maf line 168: line of unknown type 'a?'
+input/split.maf line 169: hg38.chr1 has a second row in this block, the first is line 160
+input/split.maf line 170: mm10.chr2 has a second row in this block, the first is line 161
+input/split.maf line 175: line of unknown type 'a?X'
+input/split.maf line 176: hg38.chr1 has a second row in this block, the first is line 173
+input/split.maf line 177: mm10.chr2 has a second row in this block, the first is line 174
+input/split.maf line 178: line has a NUL byte at column 11
+input/split.maf line 179: hg38.chr1 has a second row in this block, the first is line 173
+input/split.maf line 180: mm10.chr2 has a second row in this block, the first is line 174
+input/split.maf line 181: line of unknown type 'a?'
+input/split.maf line 182: hg38.chr1 has a second row in this block, the first is line 173
+input/split.maf line 183: mm10.chr2 has a second row in this block, the first is line 174
+input/split.maf line 188: line of unknown type 'a?X'
+input/split.maf line 189: hg38.chr1 has a second row in this block, the first is line 186
+input/split.maf line 190: mm10.chr2 has a second row in this block, the first is line 187
+input/split.maf line 191: line has a NUL byte at column 11
+input/split.maf line 192: hg38.chr1 has a second row in this block, the first is line 186
+input/split.maf line 193: mm10.chr2 has a second row in this block, the first is line 187
+input/split.maf line 194: line of unknown type 'a?'
+input/split.maf line 195: hg38.chr1 has a second row in this block, the first is line 186
+input/split.maf line 196: mm10.chr2 has a second row in this block, the first is line 187
+input/split.maf line 201: line of unknown type 'a?X'
+input/split.maf line 202: hg38.chr1 has a second row in this block, the first is line 199
+input/split.maf line 203: mm10.chr2 has a second row in this block, the first is line 200
+input/split.maf line 204: line has a NUL byte at column 11
+input/split.maf line 205: hg38.chr1 has a second row in this block, the first is line 199
+input/split.maf line 206: mm10.chr2 has a second row in this block, the first is line 200
+input/split.maf line 207: line of unknown type 'a?'
+input/split.maf line 208: hg38.chr1 has a second row in this block, the first is line 199
+input/split.maf line 209: mm10.chr2 has a second row in this block, the first is line 200
+input/split.maf line 214: line of unknown type 'a?X'
+input/split.maf line 215: hg38.chr1 has a second row in this block, the first is line 212
+input/split.maf line 216: mm10.chr2 has a second row in this block, the first is line 213
+input/split.maf line 217: line has a NUL byte at column 11
+input/split.maf line 218: hg38.chr1 has a second row in this block, the first is line 212
+input/split.maf line 219: mm10.chr2 has a second row in this block, the first is line 213
+input/split.maf line 220: line of unknown type 'a?'
+input/split.maf line 221: hg38.chr1 has a second row in this block, the first is line 212
+input/split.maf line 222: mm10.chr2 has a second row in this block, the first is line 213
+input/split.maf line 227: line of unknown type 'a?X'
+input/split.maf line 228: hg38.chr1 has a second row in this block, the first is line 225
+input/split.maf line 229: mm10.chr2 has a second row in this block, the first is line 226
+input/split.maf line 230: line has a NUL byte at column 11
+input/split.maf line 231: hg38.chr1 has a second row in this block, the first is line 225
+input/split.maf line 232: mm10.chr2 has a second row in this block, the first is line 226
+input/split.maf line 233: line of unknown type 'a?'
+input/split.maf line 234: hg38.chr1 has a second row in this block, the first is line 225
+input/split.maf line 235: mm10.chr2 has a second row in this block, the first is line 226
+input/split.maf line 240: line of unknown type 'a?X'
+input/split.maf line 241: hg38.chr1 has a second row in this block, the first is line 238
+input/split.maf line 242: mm10.chr2 has a second row in this block, the first is line 239
+input/split.maf line 243: line has a NUL byte at column 11
+input/split.maf line 244: hg38.chr1 has a second row in this block, the first is line 238
+input/split.maf line 245: mm10.chr2 has a second row in this block, the first is line 239
+input/split.maf line 246: line of unknown type 'a?'
+input/split.maf line 247: hg38.chr1 has a second row in this block, the first is line 238
+input/split.maf line 248: mm10.chr2 has a second row in this block, the first is line 239
+input/split.maf line 253: line of unknown type 'a?X'
+input/split.maf line 254: hg38.chr1 has a second row in this block, the first is line 251
+input/split.maf line 255: mm10.chr2 has a second row in this block, the first is line 252
+input/split.maf line 256: line has a NUL byte at column 11
+input/split.maf line 257: hg38.chr1 has a second row in this block, the first is line 251
+input/split.maf line 258: mm10.chr2 has a second row in this block, the first is line 252
+input/split.maf line 259: line of unknown type 'a?'
+input/split.maf line 260: hg38.chr1 has a second row in this block, the first is line 251
+input/split.maf line 261: mm10.chr2 has a second row in this block, the first is line 252
+input/split.maf line 266: line of unknown type 'a?X'
+input/split.maf line 267: hg38.chr1 has a second row in this block, the first is line 264
+input/split.maf line 268: mm10.chr2 has a second row in this block, the first is line 265
+input/split.maf line 269: line has a NUL byte at column 11
+input/split.maf line 270: hg38.chr1 has a second row in this block, the first is line 264
+input/split.maf line 271: mm10.chr2 has a second row in this block, the first is line 265
+input/split.maf line 272: line of unknown type 'a?'
+input/split.maf line 273: hg38.chr1 has a second row in this block, the first is line 264
+input/split.maf line 274: mm10.chr2 has a second row in this block, the first is line 265
+input/split.maf line 279: line of unknown type 'a?X'
+input/split.maf line 280: hg38.chr1 has a second row in this block, the first is line 277
+input/split.maf line 281: mm10.chr2 has a second row in this block, the first is line 278
+input/split.maf line 282: line has a NUL byte at column 11
+input/split.maf line 283: hg38.chr1 has a second row in this block, the first is line 277
+input/split.maf line 284: mm10.chr2 has a second row in this block, the first is line 278
+input/split.maf line 285: line of unknown type 'a?'
+input/split.maf line 286: hg38.chr1 has a second row in this block, the first is line 277
+input/split.maf line 287: mm10.chr2 has a second row in this block, the first is line 278
+input/split.maf line 292: line of unknown type 'a?X'
+input/split.maf line 293: hg38.chr1 has a second row in this block, the first is line 290
+input/split.maf line 294: mm10.chr2 has a second row in this block, the first is line 291
+input/split.maf line 295: line has a NUL byte at column 11
+input/split.maf line 296: hg38.chr1 has a second row in this block, the first is line 290
+input/split.maf line 297: mm10.chr2 has a second row in this block, the first is line 291
+input/split.maf line 298: line of unknown type 'a?'
+input/split.maf line 299: hg38.chr1 has a second row in this block, the first is line 290
+input/split.maf line 300: mm10.chr2 has a second row in this block, the first is line 291
+input/split.maf line 305: line of unknown type 'a?X'
+input/split.maf line 306: hg38.chr1 has a second row in this block, the first is line 303
+input/split.maf line 307: mm10.chr2 has a second row in this block, the first is line 304
+input/split.maf line 308: line has a NUL byte at column 11
+input/split.maf line 309: hg38.chr1 has a second row in this block, the first is line 303
+input/split.maf line 310: mm10.chr2 has a second row in this block, the first is line 304
+input/split.maf line 311: line of unknown type 'a?'
+input/split.maf line 312: hg38.chr1 has a second row in this block, the first is line 303
+input/split.maf line 313: mm10.chr2 has a second row in this block, the first is line 304
+input/split.maf line 318: line of unknown type 'a?X'
+input/split.maf line 319: hg38.chr1 has a second row in this block, the first is line 316
+input/split.maf line 320: mm10.chr2 has a second row in this block, the first is line 317
+input/split.maf line 321: line has a NUL byte at column 11
+input/split.maf line 322: hg38.chr1 has a second row in this block, the first is line 316
+input/split.maf line 323: mm10.chr2 has a second row in this block, the first is line 317
+input/split.maf line 324: line of unknown type 'a?'
+input/split.maf line 325: hg38.chr1 has a second row in this block, the first is line 316
+input/split.maf line 326: mm10.chr2 has a second row in this block, the first is line 317
+input/split.maf line 331: line of unknown type 'a?X'
+input/split.maf line 332: hg38.chr1 has a second row in this block, the first is line 329
+input/split.maf line 333: mm10.chr2 has a second row in this block, the first is line 330
+input/split.maf line 334: line has a NUL byte at column 11
+input/split.maf line 335: hg38.chr1 has a second row in this block, the first is line 329
+input/split.maf line 336: mm10.chr2 has a second row in this block, the first is line 330
+input/split.maf line 337: line of unknown type 'a?'
+input/split.maf line 338: hg38.chr1 has a second row in this block, the first is line 329
+input/split.maf line 339: mm10.chr2 has a second row in this block, the first is line 330
+input/split.maf line 344: line of unknown type 'a?X'
+input/split.maf line 345: hg38.chr1 has a second row in this block, the first is line 342
+input/split.maf line 346: mm10.chr2 has a second row in this block, the first is line 343
+input/split.maf line 347: line has a NUL byte at column 11
+input/split.maf line 348: hg38.chr1 has a second row in this block, the first is line 342
+input/split.maf line 349: mm10.chr2 has a second row in this block, the first is line 343
+input/split.maf line 350: line of unknown type 'a?'
+input/split.maf line 351: hg38.chr1 has a second row in this block, the first is line 342
+input/split.maf line 352: mm10.chr2 has a second row in this block, the first is line 343
+input/split.maf line 357: line of unknown type 'a?X'
+input/split.maf line 358: hg38.chr1 has a second row in this block, the first is line 355
+input/split.maf line 359: mm10.chr2 has a second row in this block, the first is line 356
+input/split.maf line 360: line has a NUL byte at column 11
+input/split.maf line 361: hg38.chr1 has a second row in this block, the first is line 355
+input/split.maf line 362: mm10.chr2 has a second row in this block, the first is line 356
+input/split.maf line 363: line of unknown type 'a?'
+input/split.maf line 364: hg38.chr1 has a second row in this block, the first is line 355
+input/split.maf line 365: mm10.chr2 has a second row in this block, the first is line 356
+input/split.maf line 370: line of unknown type 'a?X'
+input/split.maf line 371: hg38.chr1 has a second row in this block, the first is line 368
+input/split.maf line 372: mm10.chr2 has a second row in this block, the first is line 369
+input/split.maf line 373: line has a NUL byte at column 11
+input/split.maf line 374: hg38.chr1 has a second row in this block, the first is line 368
+input/split.maf line 375: mm10.chr2 has a second row in this block, the first is line 369
+input/split.maf line 376: line of unknown type 'a?'
+input/split.maf line 377: hg38.chr1 has a second row in this block, the first is line 368
+input/split.maf line 378: mm10.chr2 has a second row in this block, the first is line 369
+input/split.maf line 383: line of unknown type 'a?X'
+input/split.maf line 384: hg38.chr1 has a second row in this block, the first is line 381
+input/split.maf line 385: mm10.chr2 has a second row in this block, the first is line 382
+input/split.maf line 386: line has a NUL byte at column 11
+input/split.maf line 387: hg38.chr1 has a second row in this block, the first is line 381
+input/split.maf line 388: mm10.chr2 has a second row in this block, the first is line 382
+input/split.maf line 389: line of unknown type 'a?'
+input/split.maf line 390: hg38.chr1 has a second row in this block, the first is line 381
+input/split.maf line 391: mm10.chr2 has a second row in this block, the first is line 382
+input/split.maf line 396: line of unknown type 'a?X'
+input/split.maf line 397: hg38.chr1 has a second row in this block, the first is line 394
+input/split.maf line 398: mm10.chr2 has a second row in this block, the first is line 395
+input/split.maf line 399: line has a NUL byte at column 11
+input/split.maf line 400: hg38.chr1 has a second row in this block, the first is line 394
+input/split.maf line 401: mm10.chr2 has a second row in this block, the first is line 395
+input/split.maf line 402: line of unknown type 'a?'
+input/split.maf line 403: hg38.chr1 has a second row in this block, the first is line 394
+input/split.maf line 404: mm10.chr2 has a second row in this block, the first is line 395
+input/split.maf line 409: line of unknown type 'a?X'
+input/split.maf line 410: hg38.chr1 has a second row in this block, the first is line 407
+input/split.maf line 411: mm10.chr2 has a second row in this block, the first is line 408
+input/split.maf line 412: line has a NUL byte at column 11
+input/split.maf line 413: hg38.chr1 has a second row in this block, the first is line 407
+input/split.maf line 414: mm10.chr2 has a second row in this block, the first is line 408
+input/split.maf line 415: line of unknown type 'a?'
+input/split.maf line 416: hg38.chr1 has a second row in this block, the first is line 407
+input/split.maf line 417: mm10.chr2 has a second row in this block, the first is line 408
+input/split.maf line 422: line of unknown type 'a?X'
+input/split.maf line 423: hg38.chr1 has a second row in this block, the first is line 420
+input/split.maf line 424: mm10.chr2 has a second row in this block, the first is line 421
+input/split.maf line 425: line has a NUL byte at column 11
+input/split.maf line 426: hg38.chr1 has a second row in this block, the first is line 420
+input/split.maf line 427: mm10.chr2 has a second row in this block, the first is line 421
+input/split.maf line 428: line of unknown type 'a?'
+input/split.maf line 429: hg38.chr1 has a second row in this block, the first is line 420
+input/split.maf line 430: mm10.chr2 has a second row in this block, the first is line 421
+input/split.maf line 435: line of unknown type 'a?X'
+input/split.maf line 436: hg38.chr1 has a second row in this block, the first is line 433
+input/split.maf line 437: mm10.chr2 has a second row in this block, the first is line 434
+input/split.maf line 438: line has a NUL byte at column 11
+input/split.maf line 439: hg38.chr1 has a second row in this block, the first is line 433
+input/split.maf line 440: mm10.chr2 has a second row in this block, the first is line 434
+input/split.maf line 441: line of unknown type 'a?'
+input/split.maf line 442: hg38.chr1 has a second row in this block, the first is line 433
+input/split.maf line 443: mm10.chr2 has a second row in this block, the first is line 434
+input/split.maf line 448: line of unknown type 'a?X'
+input/split.maf line 449: hg38.chr1 has a second row in this block, the first is line 446
+input/split.maf line 450: mm10.chr2 has a second row in this block, the first is line 447
+input/split.maf line 451: line has a NUL byte at column 11
+input/split.maf line 452: hg38.chr1 has a second row in this block, the first is line 446
+input/split.maf line 453: mm10.chr2 has a second row in this block, the first is line 447
+input/split.maf line 454: line of unknown type 'a?'
+input/split.maf line 455: hg38.chr1 has a second row in this block, the first is line 446
+input/split.maf line 456: mm10.chr2 has a second row in this block, the first is line 447
+input/split.maf line 461: line of unknown type 'a?X'
+input/split.maf line 462: hg38.chr1 has a second row in this block, the first is line 459
+input/split.maf line 463: mm10.chr2 has a second row in this block, the first is line 460
+input/split.maf line 464: line has a NUL byte at column 11
+input/split.maf line 465: hg38.chr1 has a second row in this block, the first is line 459
+input/split.maf line 466: mm10.chr2 has a second row in this block, the first is line 460
+input/split.maf line 467: line of unknown type 'a?'
+input/split.maf line 468: hg38.chr1 has a second row in this block, the first is line 459
+input/split.maf line 469: mm10.chr2 has a second row in this block, the first is line 460
+input/split.maf line 474: line of unknown type 'a?X'
+input/split.maf line 475: hg38.chr1 has a second row in this block, the first is line 472
+input/split.maf line 476: mm10.chr2 has a second row in this block, the first is line 473
+input/split.maf line 477: line has a NUL byte at column 11
+input/split.maf line 478: hg38.chr1 has a second row in this block, the first is line 472
+input/split.maf line 479: mm10.chr2 has a second row in this block, the first is line 473
+input/split.maf line 480: line of unknown type 'a?'
+input/split.maf line 481: hg38.chr1 has a second row in this block, the first is line 472
+input/split.maf line 482: mm10.chr2 has a second row in this block, the first is line 473
+input/split.maf line 487: line of unknown type 'a?X'
+input/split.maf line 488: hg38.chr1 has a second row in this block, the first is line 485
+input/split.maf line 489: mm10.chr2 has a second row in this block, the first is line 486
+input/split.maf line 490: line has a NUL byte at column 11
+input/split.maf line 491: hg38.chr1 has a second row in this block, the first is line 485
+input/split.maf line 492: mm10.chr2 has a second row in this block, the first is line 486
+input/split.maf line 493: line of unknown type 'a?'
+input/split.maf line 494: hg38.chr1 has a second row in this block, the first is line 485
+input/split.maf line 495: mm10.chr2 has a second row in this block, the first is line 486
+input/split.maf line 500: line of unknown type 'a?X'
+input/split.maf line 501: hg38.chr1 has a second row in this block, the first is line 498
+input/split.maf line 502: mm10.chr2 has a second row in this block, the first is line 499
+input/split.maf line 503: line has a NUL byte at column 11
+input/split.maf line 504: hg38.chr1 has a second row in this block, the first is line 498
+input/split.maf line 505: mm10.chr2 has a second row in this block, the first is line 499
+input/split.maf line 506: line of unknown type 'a?'
+input/split.maf line 507: hg38.chr1 has a second row in this block, the first is line 498
+input/split.maf line 508: mm10.chr2 has a second row in this block, the first is line 499
+input/split.maf line 513: line of unknown type 'a?X'
+input/split.maf line 514: hg38.chr1 has a second row in this block, the first is line 511
+input/split.maf line 515: mm10.chr2 has a second row in this block, the first is line 512
+input/split.maf line 516: line has a NUL byte at column 11
+input/split.maf line 517: hg38.chr1 has a second row in this block, the first is line 511
+input/split.maf line 518: mm10.chr2 has a second row in this block, the first is line 512
+input/split.maf line 519: line of unknown type 'a?'
+input/split.maf line 520: hg38.chr1 has a second row in this block, the first is line 511
+input/split.maf line 521: mm10.chr2 has a second row in this block, the first is line 512
+input/split.maf line 526: line of unknown type 'a?X'
+input/split.maf line 527: hg38.chr1 has a second row in this block, the first is line 524
+input/split.maf line 528: mm10.chr2 has a second row in this block, the first is line 525
+input/split.maf line 529: line has a NUL byte at column 11
+input/split.maf line 530: hg38.chr1 has a second row in this block, the first is line 524
+input/split.maf line 531: mm10.chr2 has a second row in this block, the first is line 525
+input/split.maf line 532: line of unknown type 'a?'
+input/split.maf line 533: hg38.chr1 has a second row in this block, the first is line 524
+input/split.maf line 534: mm10.chr2 has a second row in this block, the first is line 525
+input/split.maf line 539: line of unknown type 'a?X'
+input/split.maf line 540: hg38.chr1 has a second row in this block, the first is line 537
+input/split.maf line 541: mm10.chr2 has a second row in this block, the first is line 538
+input/split.maf line 542: line has a NUL byte at column 11
+input/split.maf line 543: hg38.chr1 has a second row in this block, the first is line 537
+input/split.maf line 544: mm10.chr2 has a second row in this block, the first is line 538
+input/split.maf line 545: line of unknown type 'a?'
+input/split.maf line 546: hg38.chr1 has a second row in this block, the first is line 537
+input/split.maf line 547: mm10.chr2 has a second row in this block, the first is line 538
+input/split.maf line 552: line of unknown type 'a?X'
+input/split.maf line 553: hg38.chr1 has a second row in this block, the first is line 550
+input/split.maf line 554: mm10.chr2 has a second row in this block, the first is line 551
+input/split.maf line 555: line has a NUL byte at column 11
+input/split.maf line 556: hg38.chr1 has a second row in this block, the first is line 550
+input/split.maf line 557: mm10.chr2 has a second row in this block, the first is line 551
+input/split.maf line 558: line of unknown type 'a?'
+input/split.maf line 559: hg38.chr1 has a second row in this block, the first is line 550
+input/split.maf line 560: mm10.chr2 has a second row in this block, the first is line 551
+input/split.maf line 565: line of unknown type 'a?X'
+input/split.maf line 566: hg38.chr1 has a second row in this block, the first is line 563
+input/split.maf line 567: mm10.chr2 has a second row in this block, the first is line 564
+input/split.maf line 568: line has a NUL byte at column 11
+input/split.maf line 569: hg38.chr1 has a second row in this block, the first is line 563
+input/split.maf line 570: mm10.chr2 has a second row in this block, the first is line 564
+input/split.maf line 571: line of unknown type 'a?'
+input/split.maf line 572: hg38.chr1 has a second row in this block, the first is line 563
+input/split.maf line 573: mm10.chr2 has a second row in this block, the first is line 564
+input/split.maf line 578: line of unknown type 'a?X'
+input/split.maf line 579: hg38.chr1 has a second row in this block, the first is line 576
+input/split.maf line 580: mm10.chr2 has a second row in this block, the first is line 577
+input/split.maf line 581: line has a NUL byte at column 11
+input/split.maf line 582: hg38.chr1 has a second row in this block, the first is line 576
+input/split.maf line 583: mm10.chr2 has a second row in this block, the first is line 577
+input/split.maf line 584: line of unknown type 'a?'
+input/split.maf line 585: hg38.chr1 has a second row in this block, the first is line 576
+input/split.maf line 586: mm10.chr2 has a second row in this block, the first is line 577
+input/split.maf line 591: line of unknown type 'a?X'
+input/split.maf line 592: hg38.chr1 has a second row in this block, the first is line 589
+input/split.maf line 593: mm10.chr2 has a second row in this block, the first is line 590
+input/split.maf line 594: line has a NUL byte at column 11
+input/split.maf line 595: hg38.chr1 has a second row in this block, the first is line 589
+input/split.maf line 596: mm10.chr2 has a second row in this block, the first is line 590
+input/split.maf line 597: line of unknown type 'a?'
+input/split.maf line 598: hg38.chr1 has a second row in this block, the first is line 589
+input/split.maf line 599: mm10.chr2 has a second row in this block, the first is line 590
+input/split.maf line 604: line of unknown type 'a?X'
+input/split.maf line 605: hg38.chr1 has a second row in this block, the first is line 602
+input/split.maf line 606: mm10.chr2 has a second row in this block, the first is line 603
+input/split.maf line 607: line has a NUL byte at column 11
+input/split.maf line 608: hg38.chr1 has a second row in this block, the first is line 602
+input/split.maf line 609: mm10.chr2 has a second row in this block, the first is line 603
+input/split.maf line 610: line of unknown type 'a?'
+input/split.maf line 611: hg38.chr1 has a second row in this block, the first is line 602
+input/split.maf line 612: mm10.chr2 has a second row in this block, the first is line 603
+input/split.maf line 617: line of unknown type 'a?X'
+input/split.maf line 618: hg38.chr1 has a second row in this block, the first is line 615
+input/split.maf line 619: mm10.chr2 has a second row in this block, the first is line 616
+input/split.maf line 620: line has a NUL byte at column 11
+input/split.maf line 621: hg38.chr1 has a second row in this block, the first is line 615
+input/split.maf line 622: mm10.chr2 has a second row in this block, the first is line 616
+input/split.maf line 623: line of unknown type 'a?'
+input/split.maf line 624: hg38.chr1 has a second row in this block, the first is line 615
+input/split.maf line 625: mm10.chr2 has a second row in this block, the first is line 616
+input/split.maf line 630: line of unknown type 'a?X'
+input/split.maf line 631: hg38.chr1 has a second row in this block, the first is line 628
+input/split.maf line 632: mm10.chr2 has a second row in this block, the first is line 629
+input/split.maf line 633: line has a NUL byte at column 11
+input/split.maf line 634: hg38.chr1 has a second row in this block, the first is line 628
+input/split.maf line 635: mm10.chr2 has a second row in this block, the first is line 629
+input/split.maf line 636: line of unknown type 'a?'
+input/split.maf line 637: hg38.chr1 has a second row in this block, the first is line 628
+input/split.maf line 638: mm10.chr2 has a second row in this block, the first is line 629
+input/split.maf line 643: line of unknown type 'a?X'
+input/split.maf line 644: hg38.chr1 has a second row in this block, the first is line 641
+input/split.maf line 645: mm10.chr2 has a second row in this block, the first is line 642
+input/split.maf line 646: line has a NUL byte at column 11
+input/split.maf line 647: hg38.chr1 has a second row in this block, the first is line 641
+input/split.maf line 648: mm10.chr2 has a second row in this block, the first is line 642
+input/split.maf line 649: line of unknown type 'a?'
+input/split.maf line 650: hg38.chr1 has a second row in this block, the first is line 641
+input/split.maf line 651: mm10.chr2 has a second row in this block, the first is line 642
+input/split.maf line 656: line of unknown type 'a?X'
+input/split.maf line 657: hg38.chr1 has a second row in this block, the first is line 654
+input/split.maf line 658: mm10.chr2 has a second row in this block, the first is line 655
+input/split.maf line 659: line has a NUL byte at column 11
+input/split.maf line 660: hg38.chr1 has a second row in this block, the first is line 654
+input/split.maf line 661: mm10.chr2 has a second row in this block, the first is line 655
+input/split.maf line 662: line of unknown type 'a?'
+input/split.maf line 663: hg38.chr1 has a second row in this block, the first is line 654
+input/split.maf line 664: mm10.chr2 has a second row in this block, the first is line 655
+input/split.maf line 669: line of unknown type 'a?X'
+input/split.maf line 670: hg38.chr1 has a second row in this block, the first is line 667
+input/split.maf line 671: mm10.chr2 has a second row in this block, the first is line 668
+input/split.maf line 672: line has a NUL byte at column 11
+input/split.maf line 673: hg38.chr1 has a second row in this block, the first is line 667
+input/split.maf line 674: mm10.chr2 has a second row in this block, the first is line 668
+input/split.maf line 675: line of unknown type 'a?'
+input/split.maf line 676: hg38.chr1 has a second row in this block, the first is line 667
+input/split.maf line 677: mm10.chr2 has a second row in this block, the first is line 668
+input/split.maf line 682: line of unknown type 'a?X'
+input/split.maf line 683: hg38.chr1 has a second row in this block, the first is line 680
+input/split.maf line 684: mm10.chr2 has a second row in this block, the first is line 681
+input/split.maf line 685: line has a NUL byte at column 11
+input/split.maf line 686: hg38.chr1 has a second row in this block, the first is line 680
+input/split.maf line 687: mm10.chr2 has a second row in this block, the first is line 681
+input/split.maf line 688: line of unknown type 'a?'
+input/split.maf line 689: hg38.chr1 has a second row in this block, the first is line 680
+input/split.maf line 690: mm10.chr2 has a second row in this block, the first is line 681
+input/split.maf line 695: line of unknown type 'a?X'
+input/split.maf line 696: hg38.chr1 has a second row in this block, the first is line 693
+input/split.maf line 697: mm10.chr2 has a second row in this block, the first is line 694
+input/split.maf line 698: line has a NUL byte at column 11
+input/split.maf line 699: hg38.chr1 has a second row in this block, the first is line 693
+input/split.maf line 700: mm10.chr2 has a second row in this block, the first is line 694
+input/split.maf line 701: line of unknown type 'a?'
+input/split.maf line 702: hg38.chr1 has a second row in this block, the first is line 693
+input/split.maf line 703: mm10.chr2 has a second row in this block, the first is line 694
+input/split.maf line 708: line of unknown type 'a?X'
+input/split.maf line 709: hg38.chr1 has a second row in this block, the first is line 706
+input/split.maf line 710: mm10.chr2 has a second row in this block, the first is line 707
+input/split.maf line 711: line has a NUL byte at column 11
+input/split.maf line 712: hg38.chr1 has a second row in this block, the first is line 706
+input/split.maf line 713: mm10.chr2 has a second row in this block, the first is line 707
+input/split.maf line 714: line of unknown type 'a?'
+input/split.maf line 715: hg38.chr1 has a second row in this block, the first is line 706
+input/split.maf line 716: mm10.chr2 has a second row in this block, the first is line 707
+input/split.maf line 721: line of unknown type 'a?X'
+input/split.maf line 722: hg38.chr1 has a second row in this block, the first is line 719
+input/split.maf line 723: mm10.chr2 has a second row in this block, the first is line 720
+input/split.maf line 724: line has a NUL byte at column 11
+input/split.maf line 725: hg38.chr1 has a second row in this block, the first is line 719
+input/split.maf line 726: mm10.chr2 has a second row in this block, the first is line 720
+input/split.maf line 727: line of unknown type 'a?'
+input/split.maf line 728: hg38.chr1 has a second row in this block, the first is line 719
+input/split.maf line 729: mm10.chr2 has a second row in this block, the first is line 720
+input/split.maf line 734: line of unknown type 'a?X'
+input/split.maf line 735: hg38.chr1 has a second row in this block, the first is line 732
+input/split.maf line 736: mm10.chr2 has a second row in this block, the first is line 733
+input/split.maf line 737: line has a NUL byte at column 11
+input/split.maf line 738: hg38.chr1 has a second row in this block, the first is line 732
+input/split.maf line 739: mm10.chr2 has a second row in this block, the first is line 733
+input/split.maf line 740: line of unknown type 'a?'
+input/split.maf line 741: hg38.chr1 has a second row in this block, the first is line 732
+input/split.maf line 742: mm10.chr2 has a second row in this block, the first is line 733
+input/split.maf line 747: line of unknown type 'a?X'
+input/split.maf line 748: hg38.chr1 has a second row in this block, the first is line 745
+input/split.maf line 749: mm10.chr2 has a second row in this block, the first is line 746
+input/split.maf line 750: line has a NUL byte at column 11
+input/split.maf line 751: hg38.chr1 has a second row in this block, the first is line 745
+input/split.maf line 752: mm10.chr2 has a second row in this block, the first is line 746
+input/split.maf line 753: line of unknown type 'a?'
+input/split.maf line 754: hg38.chr1 has a second row in this block, the first is line 745
+input/split.maf line 755: mm10.chr2 has a second row in this block, the first is line 746
+input/split.maf line 760: line of unknown type 'a?X'
+input/split.maf line 761: hg38.chr1 has a second row in this block, the first is line 758
+input/split.maf line 762: mm10.chr2 has a second row in this block, the first is line 759
+input/split.maf line 763: line has a NUL byte at column 11
+input/split.maf line 764: hg38.chr1 has a second row in this block, the first is line 758
+input/split.maf line 765: mm10.chr2 has a second row in this block, the first is line 759
+input/split.maf line 766: line of unknown type 'a?'
+input/split.maf line 767: hg38.chr1 has a second row in this block, the first is line 758
+input/split.maf line 768: mm10.chr2 has a second row in this block, the first is line 759
+input/split.maf line 773: line of unknown type 'a?X'
+input/split.maf line 774: hg38.chr1 has a second row in this block, the first is line 771
+input/split.maf line 775: mm10.chr2 has a second row in this block, the first is line 772
+input/split.maf line 776: line has a NUL byte at column 11
+input/split.maf line 777: hg38.chr1 has a second row in this block, the first is line 771
+input/split.maf line 778: mm10.chr2 has a second row in this block, the first is line 772
+input/split.maf line 779: line of unknown type 'a?'
+input/split.maf line 780: hg38.chr1 has a second row in this block, the first is line 771
+input/split.maf line 781: mm10.chr2 has a second row in this block, the first is line 772
+input/split.maf line 786: line of unknown type 'a?X'
+input/split.maf line 787: hg38.chr1 has a second row in this block, the first is line 784
+input/split.maf line 788: mm10.chr2 has a second row in this block, the first is line 785
+input/split.maf line 789: line has a NUL byte at column 11
+input/split.maf line 790: hg38.chr1 has a second row in this block, the first is line 784
+input/split.maf line 791: mm10.chr2 has a second row in this block, the first is line 785
+input/split.maf line 792: line of unknown type 'a?'
+input/split.maf line 793: hg38.chr1 has a second row in this block, the first is line 784
+input/split.maf line 794: mm10.chr2 has a second row in this block, the first is line 785
+input/split.maf line 799: line of unknown type 'a?X'
+input/split.maf line 800: hg38.chr1 has a second row in this block, the first is line 797
+input/split.maf line 801: mm10.chr2 has a second row in this block, the first is line 798
+input/split.maf line 802: line has a NUL byte at column 11
+input/split.maf line 803: hg38.chr1 has a second row in this block, the first is line 797
+input/split.maf line 804: mm10.chr2 has a second row in this block, the first is line 798
+input/split.maf line 805: line of unknown type 'a?'
+input/split.maf line 806: hg38.chr1 has a second row in this block, the first is line 797
+input/split.maf line 807: mm10.chr2 has a second row in this block, the first is line 798
+input/split.maf line 812: line of unknown type 'a?X'
+input/split.maf line 813: hg38.chr1 has a second row in this block, the first is line 810
+input/split.maf line 814: mm10.chr2 has a second row in this block, the first is line 811
+input/split.maf line 815: line has a NUL byte at column 11
+input/split.maf line 816: hg38.chr1 has a second row in this block, the first is line 810
+input/split.maf line 817: mm10.chr2 has a second row in this block, the first is line 811
+input/split.maf line 818: line of unknown type 'a?'
+input/split.maf line 819: hg38.chr1 has a second row in this block, the first is line 810
+input/split.maf line 820: mm10.chr2 has a second row in this block, the first is line 811
+input/split.maf line 825: line of unknown type 'a?X'
+input/split.maf line 826: hg38.chr1 has a second row in this block, the first is line 823
+input/split.maf line 827: mm10.chr2 has a second row in this block, the first is line 824
+input/split.maf line 828: line has a NUL byte at column 11
+input/split.maf line 829: hg38.chr1 has a second row in this block, the first is line 823
+input/split.maf line 830: mm10.chr2 has a second row in this block, the first is line 824
+input/split.maf line 831: line of unknown type 'a?'
+input/split.maf line 832: hg38.chr1 has a second row in this block, the first is line 823
+input/split.maf line 833: mm10.chr2 has a second row in this block, the first is line 824
+input/split.maf line 838: line of unknown type 'a?X'
+input/split.maf line 839: hg38.chr1 has a second row in this block, the first is line 836
+input/split.maf line 840: mm10.chr2 has a second row in this block, the first is line 837
+input/split.maf line 841: line has a NUL byte at column 11
+input/split.maf line 842: hg38.chr1 has a second row in this block, the first is line 836
+input/split.maf line 843: mm10.chr2 has a second row in this block, the first is line 837
+input/split.maf line 844: line of unknown type 'a?'
+input/split.maf line 845: hg38.chr1 has a second row in this block, the first is line 836
+input/split.maf line 846: mm10.chr2 has a second row in this block, the first is line 837
+input/split.maf line 851: line of unknown type 'a?X'
+input/split.maf line 852: hg38.chr1 has a second row in this block, the first is line 849
+input/split.maf line 853: mm10.chr2 has a second row in this block, the first is line 850
+input/split.maf line 854: line has a NUL byte at column 11
+input/split.maf line 855: hg38.chr1 has a second row in this block, the first is line 849
+input/split.maf line 856: mm10.chr2 has a second row in this block, the first is line 850
+input/split.maf line 857: line of unknown type 'a?'
+input/split.maf line 858: hg38.chr1 has a second row in this block, the first is line 849
+input/split.maf line 859: mm10.chr2 has a second row in this block, the first is line 850
+input/split.maf line 864: line of unknown type 'a?X'
+input/split.maf line 865: hg38.chr1 has a second row in this block, the first is line 862
+input/split.maf line 866: mm10.chr2 has a second row in this block, the first is line 863
+input/split.maf line 867: line has a NUL byte at column 11
+input/split.maf line 868: hg38.chr1 has a second row in this block, the first is line 862
+input/split.maf line 869: mm10.chr2 has a second row in this block, the first is line 863
+input/split.maf line 870: line of unknown type 'a?'
+input/split.maf line 871: hg38.chr1 has a second row in this block, the first is line 862
+input/split.maf line 872: mm10.chr2 has a second row in this block, the first is line 863
+input/split.maf line 877: line of unknown type 'a?X'
+input/split.maf line 878: hg38.chr1 has a second row in this block, the first is line 875
+input/split.maf line 879: mm10.chr2 has a second row in this block, the first is line 876
+input/split.maf line 880: line has a NUL byte at column 11
+input/split.maf line 881: hg38.chr1 has a second row in this block, the first is line 875
+input/split.maf line 882: mm10.chr2 has a second row in this block, the first is line 876
+input/split.maf line 883: line of unknown type 'a?'
+input/split.maf line 884: hg38.chr1 has a second row in this block, the first is line 875
+input/split.maf line 885: mm10.chr2 has a second row in this block, the first is line 876
+input/split.maf line 890: line of unknown type 'a?X'
+input/split.maf line 891: hg38.chr1 has a second row in this block, the first is line 888
+input/split.maf line 892: mm10.chr2 has a second row in this block, the first is line 889
+input/split.maf line 893: line has a NUL byte at column 11
+input/split.maf line 894: hg38.chr1 has a second row in this block, the first is line 888
+input/split.maf line 895: mm10.chr2 has a second row in this block, the first is line 889
+input/split.maf line 896: line of unknown type 'a?'
+input/split.maf line 897: hg38.chr1 has a second row in this block, the first is line 888
+input/split.maf line 898: mm10.chr2 has a second row in this block, the first is line 889
+input/split.maf line 903: line of unknown type 'a?X'
+input/split.maf line 904: hg38.chr1 has a second row in this block, the first is line 901
+input/split.maf line 905: mm10.chr2 has a second row in this block, the first is line 902
+input/split.maf line 906: line has a NUL byte at column 11
+input/split.maf line 907: hg38.chr1 has a second row in this block, the first is line 901
+input/split.maf line 908: mm10.chr2 has a second row in this block, the first is line 902
+input/split.maf line 909: line of unknown type 'a?'
+input/split.maf line 910: hg38.chr1 has a second row in this block, the first is line 901
+input/split.maf line 911: mm10.chr2 has a second row in this block, the first is line 902
+input/split.maf line 916: line of unknown type 'a?X'
+input/split.maf line 917: hg38.chr1 has a second row in this block, the first is line 914
+input/split.maf line 918: mm10.chr2 has a second row in this block, the first is line 915
+input/split.maf line 919: line has a NUL byte at column 11
+input/split.maf line 920: hg38.chr1 has a second row in this block, the first is line 914
+input/split.maf line 921: mm10.chr2 has a second row in this block, the first is line 915
+input/split.maf line 922: line of unknown type 'a?'
+input/split.maf line 923: hg38.chr1 has a second row in this block, the first is line 914
+input/split.maf line 924: mm10.chr2 has a second row in this block, the first is line 915
+input/split.maf line 929: line of unknown type 'a?X'
+input/split.maf line 930: hg38.chr1 has a second row in this block, the first is line 927
+input/split.maf line 931: mm10.chr2 has a second row in this block, the first is line 928
+input/split.maf line 932: line has a NUL byte at column 11
+input/split.maf line 933: hg38.chr1 has a second row in this block, the first is line 927
+input/split.maf line 934: mm10.chr2 has a second row in this block, the first is line 928
+input/split.maf line 935: line of unknown type 'a?'
+input/split.maf line 936: hg38.chr1 has a second row in this block, the first is line 927
+input/split.maf line 937: mm10.chr2 has a second row in this block, the first is line 928
+input/split.maf line 942: line of unknown type 'a?X'
+input/split.maf line 943: hg38.chr1 has a second row in this block, the first is line 940
+input/split.maf line 944: mm10.chr2 has a second row in this block, the first is line 941
+input/split.maf line 945: line has a NUL byte at column 11
+input/split.maf line 946: hg38.chr1 has a second row in this block, the first is line 940
+input/split.maf line 947: mm10.chr2 has a second row in this block, the first is line 941
+input/split.maf line 948: line of unknown type 'a?'
+input/split.maf line 949: hg38.chr1 has a second row in this block, the first is line 940
+input/split.maf line 950: mm10.chr2 has a second row in this block, the first is line 941
+input/split.maf line 955: line of unknown type 'a?X'
+input/split.maf line 956: hg38.chr1 has a second row in this block, the first is line 953
+input/split.maf line 957: mm10.chr2 has a second row in this block, the first is line 954
+input/split.maf line 958: line has a NUL byte at column 11
+input/split.maf line 959: hg38.chr1 has a second row in this block, the first is line 953
+input/split.maf line 960: mm10.chr2 has a second row in this block, the first is line 954
+input/split.maf line 961: line of unknown type 'a?'
+input/split.maf line 962: hg38.chr1 has a second row in this block, the first is line 953
+input/split.maf line 963: mm10.chr2 has a second row in this block, the first is line 954
+input/split.maf line 968: line of unknown type 'a?X'
+input/split.maf line 969: hg38.chr1 has a second row in this block, the first is line 966
+input/split.maf line 970: mm10.chr2 has a second row in this block, the first is line 967
+input/split.maf line 971: line has a NUL byte at column 11
+input/split.maf line 972: hg38.chr1 has a second row in this block, the first is line 966
+input/split.maf line 973: mm10.chr2 has a second row in this block, the first is line 967
+input/split.maf line 974: line of unknown type 'a?'
+input/split.maf line 975: hg38.chr1 has a second row in this block, the first is line 966
+input/split.maf line 976: mm10.chr2 has a second row in this block, the first is line 967
