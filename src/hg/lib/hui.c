@@ -68,6 +68,8 @@
 // maximum number of subGroupN settings of a composite. With a 'dimensions' setting, subGroups
 // are found by their tag, so only composites without one depend on this. The ABC dimension
 // arrays in membersForAll_t have room for 24, and tagTypes.tab must list subGroup1..MAX_SUBGROUP.
+// Must be <= 21: without 'dimensions', subGroups get the letters A, B, C..., and the 22nd would
+// be 'V', which is reserved for views ('X' and 'Y' for the matrix).
 #define MAX_SUBGROUP 20
 #define ADD_BUTTON_LABEL        "Show All"
 #define CLEAR_BUTTON_LABEL      "Hide All"
