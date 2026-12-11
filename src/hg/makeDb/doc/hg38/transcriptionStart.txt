@@ -190,3 +190,16 @@ cd ~/kent/src/hg/makeDb/outside/proCapNet
 # re-encoding, the ENCODE per-replicate files for the summing.  /hive charges
 # twice the apparent size, so this returns about 580 GB of disk.
 rm -rf /hive/data/outside/proCapNet/hg38/pred /hive/data/outside/proCapNet/encode
+
+##############################################################################
+# Faceted comparison copy, alpha only (2026-12-11, max)
+
+# The faceted composite version (66fafe88184^) as a second container,
+# transcriptionStartFaceted, with short labels suffixed FACETED, so the two UIs
+# can be compared on hgwdev.  All track names carry a Faceted suffix.  The data
+# files are the same; only the faceted metadata and color files are new.
+cd ~/kent/src/hg/makeDb/outside/proCapNet
+./proCapNetFacetedTrackDb hg38 proCapNetExperiments.tsv \
+    ~/kent/src/hg/makeDb/trackDb/human/hg38/transcriptionStartFaceted.ra \
+    /hive/data/genomes/hg38/bed/proCapNet/faceted
+ln -sfn /hive/data/genomes/hg38/bed/proCapNet/faceted /gbdb/hg38/proCapNetFaceted
