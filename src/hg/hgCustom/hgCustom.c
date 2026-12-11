@@ -1018,11 +1018,22 @@ char *ip = getenv("REMOTE_ADDR");
 botDelayMessage(ip, botDelayMillis);
 }
 
+static void showRemovalRefused()
+/* Show why a My Annotations track was not removed, if it was not.  Call after
+ * the page has started. */
+{
+char *message = myVariantsRemovalRefusedMessage();
+if (message != NULL)
+    warn("%s", message);
+freeMem(message);
+}
+
 void doAddCustom(char *err, boolean warnOnly)
 /* display form for adding custom tracks.
  * Include error message, if any */
 {
 cartWebStart(cart, database, "Add Custom Tracks");
+showRemovalRefused();
 addCustomForm(NULL, err, warnOnly);
 helpCustom();
 if (issueBotWarning)
@@ -1049,6 +1060,7 @@ static void doManageCustom(char *warnMsg)
  * Include warning message, if any */
 {
 cartWebStart(cart, database, "Manage Custom Tracks");
+showRemovalRefused();
 jsIncludeFile("jquery.js", NULL);
 manageCustomForm(warnMsg);
 webNewSection("Managing Custom Tracks");

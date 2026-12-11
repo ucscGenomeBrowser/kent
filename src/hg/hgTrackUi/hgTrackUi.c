@@ -34,6 +34,7 @@
 #include "customTrack.h"
 #include "customFactory.h"
 #include "myVariants.h"
+#include "myVariantsShare.h"
 #include "wikiLink.h"
 #include "dupTrack.h"
 #include "dbRIP.h"
@@ -3430,6 +3431,24 @@ slPairFreeValsAndList(&dataTypes);
 hashFree(&defaultOn);
 }
 
+static void myVariantsLoginPrompt(char *trackName, char *toDo)
+/* Ask a logged-out user to log in to do toDo, with a login link that comes
+ * back to the settings page of trackName. */
+{
+if (!loginSystemEnabled() && !wikiLinkEnabled())
+    {
+    printf("<p>Log in to %s.</p>\n", toDo);
+    return;
+    }
+char suffix[512];
+safef(suffix, sizeof suffix, "&g=%s", trackName);
+char *retUrl = wikiLinkEncodeReturnUrl(cartSessionId(cart), "hgTrackUi", suffix);
+char *loginUrl = wikiLinkUserLoginUrlReturning(cartSessionId(cart), retUrl);
+htmlPrintf("<p>Please <a href='%s|attr|'>log in</a> to %s.</p>\n", loginUrl, toDo);
+freez(&retUrl);
+freez(&loginUrl);
+}
+
 static void myVariantsDownloadLink(char *db, boolean allDbs, char *trackName,
     boolean forExcel, char *label)
 /* Print one download link for a myVariants track, limited to trackName unless
@@ -3525,7 +3544,7 @@ static void myVariantsShareUi(char *trackName, char *projectLabel)
 char *userName = getUserName();
 if (userName == NULL)
     {
-    printf("<p>Please <a href=\"./hgSession\">log in</a> to manage shares.</p>\n");
+    myVariantsLoginPrompt(trackName, "manage shares");
     return;
     }
 
@@ -3782,7 +3801,11 @@ if (cfgOptionBooleanDefault("doMyVariants", FALSE) && isMyVariantsTrack(tdb->tra
     filterBy_t *filters = filterBySetGet(tdb, cart, tdb->track);
     if (filters != NULL)
         {
+        printf("<BR>\n");
         filterBySetCfgUi(cart, tdb, filters, TRUE, tdb->track);
+        printf("<p>A subtype only applies to its own type, so picking a CNV type still "
+            "shows all of your other annotations.  The filter only affects the browser "
+            "image: details pages, the Table Browser and downloads include everything.</p>\n");
         filterBySetFree(&filters);
         }
     if (!isMyVariantsSharedTrack(tdb->track))
@@ -4369,7 +4392,8 @@ if (!tdbIsDownloadsOnly(tdb))
             char renameVar[256];
             safef(renameVar, sizeof renameVar, "%s.projectLabel", tdb->track);
             puts("<div style='margin-top:0.5em'><b>Rename track:</b> ");
-            cgiMakeTextVar(renameVar, tdb->shortLabel, 30);
+            htmlPrintf("<input type='text' name='%s|attr|' value='%s|attr|' size='30' "
+                "maxlength='255'>", renameVar, tdb->shortLabel);
             puts(" <span style='color:#888'>This is the track's name on every"
                  " assembly.</span></div>");
             }
@@ -4771,7 +4795,7 @@ cartWebStart(cart, database, "My Annotations");
 char *userName = getUserName();
 if (userName == NULL)
     {
-    printf("<p>Please <a href=\"./hgSession\">log in</a> to use My Annotations.</p>\n");
+    myVariantsLoginPrompt(track, "use My Annotations");
     webEnd();
     return;
     }
@@ -4872,13 +4896,33 @@ freez(&mvTrack);
 webEnd();
 }
 
-static void myVariantsSharedGonePage()
-/* Stand in for the track settings page of a shared track that no longer
+static void myVariantsSharedGonePage(char *track)
+/* Stand in for the track settings page of a shared track that is not in the
+ * track list: one with no annotations on this assembly, or one that no longer
  * resolves, because its share was revoked or its link was never valid. */
 {
 cartWebStart(cart, database, "My Annotations");
-printf("<p>This shared track is no longer available.  The person who shared it may "
-    "have stopped sharing it or deleted it.</p>\n");
+struct myVariantsShare *share = myVariantsResolveSharedTrack(track, cart);
+char *dbTable = myVariantsShareDbTable(share);
+struct slPair *counts = myVariantsTableDbCounts(dbTable), *count;
+if (dbTable == NULL)
+    printf("<p>This shared track is no longer available.  The person who shared it may "
+        "have stopped sharing it or deleted it.</p>\n");
+else if (counts == NULL)
+    printf("<p>This shared track has no annotations yet.</p>\n");
+else
+    {
+    htmlPrintf("<p>This shared track has no annotations on %s.  It has annotations on:</p>\n"
+        "<ul>\n", database);
+    for (count = counts; count != NULL; count = count->next)
+        htmlPrintf("<li><a href='%s|attr|?db=%s|url|&amp;hgsid=%s|url|'>%s</a>: %d</li>\n",
+            hgTracksName(), count->name, cartSessionId(cart), count->name,
+            ptToInt(count->val));
+    printf("</ul>\n");
+    }
+slPairFreeList(&counts);
+freeMem(dbTable);
+myVariantsShareFree(&share);
 printf("<p><a href=\"%s?db=%s&amp;hgsid=%s\">Return to the Genome Browser</a></p>\n",
     hgTracksName(), cgiEncode(database), cartSessionId(cart));
 webEnd();
@@ -5043,7 +5087,7 @@ if (tdb == NULL)
        && cartOptionalString(cart, "ajax") == NULL)
        {
        if (isMyVariantsSharedTrack(track))
-           myVariantsSharedGonePage();
+           myVariantsSharedGonePage(track);
        else
            myVariantsNoAnnotationsPage(track);
        return;

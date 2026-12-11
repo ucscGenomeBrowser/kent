@@ -371,12 +371,19 @@ if (item != NULL)
                 "<B>Shared from %s</B></div>\n", htmlEncode(dataOwner));
         else if (permission == MYVAR_PERM_READWRITE
                  && (loginSystemEnabled() || wikiLinkEnabled()))
-            /* A logged-out recipient of an edit link. */
-            printf("<div style='padding:6px; margin-bottom:8px; background:#e3f2fd; "
+            {
+            /* A logged-out recipient of an edit link.  The login returns to
+             * the browser, where the shared track is. */
+            char *retUrl = wikiLinkEncodeReturnUrl(cartSessionId(cart), "hgTracks", "");
+            char *loginUrl = wikiLinkUserLoginUrlReturning(cartSessionId(cart), retUrl);
+            htmlPrintf("<div style='padding:6px; margin-bottom:8px; background:#e3f2fd; "
                 "border:1px solid #90caf9; border-radius:4px'>"
                 "<B>Shared from %s (read-only)</B> This link lets you edit. "
-                "<A HREF='%s'>Log in</A> to make changes.</div>\n",
-                htmlEncode(dataOwner), wikiLinkUserLoginUrl(cartSessionId(cart)));
+                "<A HREF='%s|attr|'>Log in</A> to make changes.</div>\n",
+                dataOwner, loginUrl);
+            freez(&retUrl);
+            freez(&loginUrl);
+            }
         else
             printf("<div style='padding:6px; margin-bottom:8px; background:#e3f2fd; "
                 "border:1px solid #90caf9; border-radius:4px'>"
@@ -485,19 +492,42 @@ if (item != NULL)
              * switched here; the browser shows or hides them. */
             printf("<div id=\"mvTranscriptFields\"%s>\n",
                 isTranscript ? "" : " style=\"display:none\"");
-            /* Editable CDS Start / CDS End (stored as thickStart/thickEnd). */
+            /* Editable CDS start and end, stored as thickStart and thickEnd.  The
+             * start is shown 1-based, like the position.  A transcript with no
+             * coding region shows both blank. */
             int chromSize = hChromSize(database, item->chrom);
             char chromSizeString[16];
             safef(chromSizeString, sizeof(chromSizeString), "%d", chromSize);
-            printf("<B>CDS Start (0-based):</B> ");
+            boolean coding = item->thickStart < item->thickEnd;
+            char cdsStart[16], cdsEnd[16];
+            safef(cdsStart, sizeof cdsStart, "%d", item->thickStart + 1);
+            safef(cdsEnd, sizeof cdsEnd, "%d", item->thickEnd);
+            printf("<B>CDS start:</B> ");
             safef(varName, sizeof(varName), "%s_%s", trackName, "thickStart");
-            cgiMakeIntVarInRange(varName, item->thickStart, NULL, 80, "0", chromSizeString);
-            printInfoIcon("BED thickStart: start of the coding region.");
+            htmlPrintf("<input type='number' name='%s|attr|' value='%s|attr|' min='1' max='%s|attr|' "
+                "style='width:80px'>", varName, coding ? cdsStart : "", chromSizeString);
+            printInfoIcon("Position of the first base of the coding region.  Leave CDS start "
+                "and CDS end blank for a transcript with no coding region.");
             printf("<BR>\n");
-            printf("<B>CDS End:</B> ");
+            printf("<B>CDS end:</B> ");
             safef(varName, sizeof(varName), "%s_%s", trackName, "thickEnd");
-            cgiMakeIntVarInRange(varName, item->thickEnd, NULL, 80, "0", chromSizeString);
-            printInfoIcon("BED thickEnd: end of the coding region.");
+            htmlPrintf("<input type='number' name='%s|attr|' value='%s|attr|' min='1' max='%s|attr|' "
+                "style='width:80px'>", varName, coding ? cdsEnd : "", chromSizeString);
+            printInfoIcon("Position of the last base of the coding region.");
+            printf("<BR>\n");
+            /* Codons are read off the strand, so a transcript needs one. */
+            safef(varName, sizeof(varName), "%s_%s", trackName, "strand");
+            printf("<B>Strand:</B> ");
+            htmlPrintf("<select name='%s|attr|'>", varName);
+            htmlPrintf("<option value='.'%s|none|>none</option>",
+                item->strand[0] != '+' && item->strand[0] != '-' ? " selected" : "");
+            htmlPrintf("<option value='+'%s|none|>+ (forward)</option>",
+                item->strand[0] == '+' ? " selected" : "");
+            htmlPrintf("<option value='-'%s|none|>- (reverse)</option>",
+                item->strand[0] == '-' ? " selected" : "");
+            printf("</select>");
+            printInfoIcon("The strand the transcript is read from.  Codons and exon frames "
+                "need it.");
             printf("<BR>\n");
             printf("</div>\n");
 
@@ -635,7 +665,7 @@ if (item != NULL)
                 else if (sameString(type, "primer"))
                     printInfoIcon("A pair is one annotation covering the PCR product, "
                         "drawn with a block at each primer.  Forward, reverse and probe "
-                        "are a single oligo.");
+                        "are a single oligo.  Put the primer sequences in the Description.");
                 printf("<BR>\n</div>\n");
                 }
             }
@@ -646,14 +676,16 @@ if (item != NULL)
         printf("<div id=\"mvRefField\"%s>\n", isSnv ? "" : " style=\"display:none\"");
         safef(varName, sizeof(varName), "%s_%s", trackName, "ref");
         printf("<B>Ref:</B> ");
-        makeVarcharTextVar(varName, item->ref, 17);
+        /* No maxlength on an allele: cutting it short would change it without a
+         * word, and hgTracks says when it is too long. */
+        cgiMakeTextVar(varName, item->ref, 17);
         printInfoIcon("Reference allele sequence at this position.");
         printf("<BR>\n</div>\n");
 
         printf("<div id=\"mvAltField\"%s>\n", isSnv || isCnv ? "" : " style=\"display:none\"");
         printf("<B id=\"mvAltLabel\">%s</B> ", isCnv ? "Sequence:" : "Alt:");
         safef(varName, sizeof(varName), "%s_%s", trackName, "alt");
-        makeVarcharTextVar(varName, item->alt, isCnv ? 40 : 17);
+        cgiMakeTextVar(varName, item->alt, isCnv ? 40 : 17);
         printInfoIcon("Alternate allele, or the inserted or duplicated sequence "
                       "for a copy number variant.");
         printf("<BR>\n</div>\n");
@@ -799,15 +831,18 @@ if (item != NULL)
                 "  var confirmed = false;\n"
                 "  btn.addEventListener('click', function(ev) {\n"
                 "    if (confirmed) { return; }\n"
-                "    if (localStorage.getItem('myVariants_deleteNoConfirm') === 'yes') "
-                          "{ return; }\n"
+                "    var noConfirm = null;\n"
+                "    try { noConfirm = localStorage.getItem('myVariants_deleteNoConfirm'); }\n"
+                "    catch (e) { noConfirm = null; }\n"
+                "    if (noConfirm === 'yes') { return; }\n"
                 "    ev.preventDefault();\n"
                 "    panel.style.display = '';\n"
                 "  });\n"
                 "  document.getElementById('myVariantsDeleteYes')"
                     ".addEventListener('click', function() {\n"
                 "    if (document.getElementById('myVariantsDeleteRemember').checked)\n"
-                "      localStorage.setItem('myVariants_deleteNoConfirm', 'yes');\n"
+                "      try { localStorage.setItem('myVariants_deleteNoConfirm', 'yes'); }\n"
+                "      catch (e) { }\n"
                 "    confirmed = true;\n"
                 "    btn.click();\n"
                 "  });\n"

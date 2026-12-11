@@ -530,6 +530,19 @@ function initPage() {
                     return;
                 }
                 newInput.value = name;
+                // A name the user already has picks that track, with its own
+                // warning about the fields it lacks.
+                var existing = Array.from(sel.options).find(function(opt) {
+                    return opt !== newOption &&
+                           opt.textContent.toLowerCase() === name.toLowerCase();
+                });
+                if (existing) {
+                    sel.value = existing.value;
+                    sel.dispatchEvent(new Event('change'));
+                    saveMsg.textContent = " You already have a track named '" +
+                        existing.textContent + "', so the annotation moves there.";
+                    return;
+                }
                 newOption.textContent = name + ' (new)';
                 saveMsg.textContent = " New track '" + name +
                     "' is created when you save this annotation.";

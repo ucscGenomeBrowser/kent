@@ -688,7 +688,7 @@ MY_ANNOTATIONS = {
                "Coordinates alone are ignored.  In hgTracks' excludeVars.  "
                "refs #33808"),
         c("myVarProjectCmd", "action", "hg/hgTracks/mainMain.c",
-          value="getProjects|createProject|renameProject|deleteProject",
+          value="getProjects|createProject|renameProject|deleteProject|getItem",
           verified=True, leaks=True,
           partialDrop="cartRemove at myVariantsTrack.c:2988 and 3044 covers "
                       "createProject and deleteProject, the two commands that "
@@ -697,7 +697,15 @@ MY_ANNOTATIONS = {
                       "it there.",
           note="JSON track manager command, answered by "
                "myVariantsProjectApiHandler() (myVariantsTrack.c).  All but "
-               "getProjects need a POST with myVarToken.  refs #33808"),
+               "getProjects and getItem need a POST with myVarToken.  getItem "
+               "takes track and itemId and returns one annotation, for a "
+               "right-click copy.  refs #33808"),
+        c("itemId", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", verified=True, leaks=True,
+          partialDrop="Nothing removes it.  getItem answers without saving "
+                      "the cart, so it is stored only when it reaches an "
+                      "ordinary hgTracks page, as with doMyVariants off.",
+          note="Annotation id for myVarProjectCmd=getItem.  refs #33808"),
         c("myVarLabel", "action", "hg/hgTracks/myVariantsTrack.c",
           value="<text>", verified=True, leaks=True,
           partialDrop="cartRemove at myVariantsTrack.c:2989 covers "

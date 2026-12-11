@@ -1750,7 +1750,17 @@ function myVariantsShareRender(content, s) {
     copyLink.addEventListener("click", function(e) {
         e.preventDefault();
         urlInput.select();
-        navigator.clipboard.writeText(urlInput.value);
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+        if (copied) {
+            copyButtonSaysCopied(copyLink);
+        } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(urlInput.value).then(
+                function() { copyButtonSaysCopied(copyLink); },
+                function() { copyLink.textContent = "Select the link and copy it"; });
+        } else {
+            copyLink.textContent = "Select the link and copy it";
+        }
     });
     p.appendChild(copyLink);
     content.appendChild(p);
@@ -1771,7 +1781,13 @@ function myVariantsShareRender(content, s) {
         myVariantsShareSetPermission(s.shareToken, this.value);
     });
     p.appendChild(permSel);
-    p.appendChild(document.createTextNode(" this track. Link made " + s.createdAt + ". "));
+    // createdAt is a MySQL timestamp, "YYYY-MM-DD HH:MM:SS"; the date is enough.
+    let made = String(s.createdAt || "");
+    let madeDate = new Date(made.substring(0, 10) + "T00:00:00");
+    if (!isNaN(madeDate.getTime()))
+        made = madeDate.toLocaleDateString(undefined,
+                                           {year: "numeric", month: "long", day: "numeric"});
+    p.appendChild(document.createTextNode(" this track. Link made " + made + ". "));
     let revokeLink = document.createElement("a");
     revokeLink.href = "#";
     revokeLink.className = "shareRevokeLink";

@@ -327,13 +327,24 @@ boolean myVariantsHandleCtRemoval(struct customTrack *ct, struct cart *cart,
                                   char *database);
 /* Handle "Remove custom track" on a My Annotations track.  For an own track
  * this deletes the project: its share, its registry row and its table.  That
- * needs the write token in the cart, so a link from another site cannot do it;
- * without the token the project is left alone with a warning.  For a shared
- * track it drops the acceptance so the recipient stops seeing it, and leaves
- * the owner's data alone.  Returns TRUE when ct was a My Annotations track and
- * this function handled the cart cleanup, so the caller must skip its own.  The
- * confirmation is the caller's job; by the time we are here the user has
- * agreed. */
+ * needs the write token in the request, so a link from another site cannot do
+ * it; without the token the project is left alone, and
+ * myVariantsRemovalRefusedMessage says why.  For a shared track it drops the
+ * acceptance so the recipient stops seeing it, and leaves the owner's data
+ * alone.  Returns TRUE when ct was a My Annotations track and this function
+ * handled the cart cleanup, so the caller must skip its own.  The confirmation
+ * is the caller's job; by the time we are here the user has agreed. */
+
+char *myVariantsRemovalRefusedMessage();
+/* Return the message saying why myVariantsHandleCtRemoval refused to remove a
+ * track, or NULL if it did not.  The message is handed over once; the caller
+ * frees it.  Custom tracks load with the cart, before a page is started, so
+ * the CGI shows this on its page instead of in an early error. */
+
+struct slPair *myVariantsTableDbCounts(char *dbTable);
+/* Return the assemblies one project's table has annotations on, each val an
+ * item count made with intToPt, sorted by assembly name.  NULL if the table is
+ * empty or gone.  Caller must slPairFreeList the result. */
 
 struct slPair *myVariantsGetDbCounts(char *userName);
 /* Return a list of assemblies this user has annotations on, each val an item

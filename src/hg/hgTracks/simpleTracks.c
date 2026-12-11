@@ -5065,13 +5065,18 @@ if (vis == tvSquish)
     }
 
 struct genePred *gp = NULL;
+boolean isMyVariants = isMyVariantsType(tg->tdb->type);
 if (startsWith("genePred", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)
-    || isMyVariantsType(tg->tdb->type))
+    || isMyVariants)
     gp = (struct genePred *)(lf->original);
 
 boolean baseColorNeedsCodons = (drawOpt == baseColorDrawItemCodons ||
 				drawOpt == baseColorDrawDiffCodons ||
 				drawOpt == baseColorDrawGenomicCodons);
+/* Only a My Annotations transcript has codons; its other items are drawn as
+ * plain boxes. */
+if (isMyVariants && gp == NULL && baseColorNeedsCodons)
+    drawOpt = baseColorDrawOff;
 if (psl && baseColorNeedsCodons)
     {
     boolean isXeno = ((tg->subType == lfSubXeno) || (tg->subType == lfSubChain) ||

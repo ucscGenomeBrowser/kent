@@ -9312,6 +9312,8 @@ if (cfgOptionBooleanDefault("doMyVariants", FALSE))
     myVariantsApplyPendingEdits();
 
 ctList = customTracksParseCart(database, cart, &browserLines, &ctFileName);
+if (cfgOptionBooleanDefault("doMyVariants", FALSE))
+    myVariantsShowRemovalRefused();
 
 for (bl = browserLines; bl != NULL; bl = bl->next)
     {

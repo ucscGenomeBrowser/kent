@@ -1730,7 +1730,8 @@ for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
         continue;
     char *ctBare = (ct->dbTableName != NULL) ? strrchr(ct->dbTableName, '.') : NULL;
     ctBare = (ctBare != NULL) ? ctBare + 1 : ct->dbTableName;
-    if (sameOk(ct->tdb->track, table) || sameOk(ct->dbTableName, table) || sameOk(ctBare, bare))
+    if (sameOk(ct->tdb->track, table) || sameOk(ct->tdb->track, bare)
+        || sameOk(ct->dbTableName, table) || sameOk(ctBare, bare))
         return TRUE;
     }
 return FALSE;
