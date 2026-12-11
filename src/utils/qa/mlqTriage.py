@@ -32,8 +32,6 @@ import socket
 import sqlite3
 import logging
 import argparse
-import shutil
-import tempfile
 import subprocess
 import email
 import html as htmlModule
@@ -744,6 +742,9 @@ def dbQuery(sql, args=()):
                               user=user, password=password,
                               database=HG_CONF.get('redmine.db.name', DB_DEFAULTS['name']),
                               charset='utf8mb4', connect_timeout=10, read_timeout=60,
+                              # Each query sees current data, not a snapshot taken at
+                              # the run's first read (Jonathan, #38718).
+                              autocommit=True,
                               cursorclass=pymysql.cursors.DictCursor)
     with _db.cursor() as cur:
         cur.execute(sql, args)
@@ -991,18 +992,29 @@ _callCount = 0
 
 
 def ask(prompt, schema, model, fallbackModel=None, systemPrompt='', tools=None, cwd=None,
-        allowedTools=None, timeout=None):
+        allowedTools=None, timeout=None, images=()):
     """Run one claude -p call and return its schema-validated answer as a dict.
 
-    The prompt goes in on stdin (a single argv string is capped at 128 KB). No
+    The prompt goes in on stdin (a single argv string is capped at 128 KB). Images,
+    as [(mediaType, bytes)], go in the same message, so seeing them needs no tool. No
     tools unless the caller names them; no user settings, MCP servers, skills or
     CLAUDE.md, so the call carries only what is passed here."""
     global _callCount
     if _callCount >= CONFIG['CALL_CAP']:
         raise CallCapReached(f"call cap of {CONFIG['CALL_CAP']} reached")
     _callCount += 1
+    stdin = prompt
+    if images:
+        # A message with images has to be sent as stream-json, and the answer comes back
+        # the same way: one JSON object per line.
+        content = [{'type': 'text', 'text': prompt}] + [
+            {'type': 'image', 'source': {'type': 'base64', 'media_type': mediaType,
+                                         'data': base64.b64encode(blob).decode('ascii')}}
+            for mediaType, blob in images]
+        stdin = json.dumps({'type': 'user',
+                            'message': {'role': 'user', 'content': content}}) + '\n'
     cmd = [CONFIG['CLAUDE_CLI'], '-p',
-           '--output-format', 'json',
+           '--output-format', 'stream-json' if images else 'json',
            '--json-schema', json.dumps(schema),
            '--model', model,
            '--system-prompt', systemPrompt or 'Answer only through the provided JSON schema.',
@@ -1015,16 +1027,23 @@ def ask(prompt, schema, model, fallbackModel=None, systemPrompt='', tools=None, 
         cmd += ['--fallback-model', fallbackModel]
     if allowedTools:
         cmd += ['--allowedTools', ','.join(allowedTools)]
+    if images:
+        cmd += ['--input-format', 'stream-json', '--verbose']
     started = time.time()
     try:
-        result = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
+        result = subprocess.run(cmd, input=stdin, capture_output=True, text=True,
                                 timeout=timeout or CONFIG['ASK_TIMEOUT'],
                                 cwd=cwd or os.path.expanduser('~'))
     except subprocess.TimeoutExpired:
         raise AskError(f"claude -p timed out after {timeout or CONFIG['ASK_TIMEOUT']}s")
     try:
-        envelope = json.loads(result.stdout)
-    except ValueError:
+        if images:
+            # The last 'result' line is the same envelope --output-format json prints.
+            lines = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+            envelope = [x for x in lines if isinstance(x, dict) and x.get('type') == 'result'][-1]
+        else:
+            envelope = json.loads(result.stdout)
+    except (ValueError, IndexError):
         detail = (result.stderr or result.stdout or '').strip()[:500]
         if re.search(r'auth|login|token|401|403', detail, re.IGNORECASE):
             raise AskAuthError(f"claude -p could not authenticate: {detail}")
@@ -2124,9 +2143,9 @@ def draftPrompt(playbook, email, pastTickets, withDump, images=()):
                      "(<number>.txt with QUESTION and STAFF ANSWER). Search them with Grep "
                      "if the past tickets above do not cover the question.")
     if images:
-        parts.append("IMAGES: the images attached to this email are in the current folder. "
-                     "Open each one with the Read tool before you write the reply:\n"
-                     + '\n'.join(f"- {name} (the email's {orig})" for name, orig in images))
+        parts.append("IMAGES: the email's images follow this message, in this order. Look at "
+                     "each one before you write the reply:\n"
+                     + '\n'.join(f"- {name}" for name in images))
     parts.append(f"EMAIL:\nFrom: {email['from']}\nSubject: {email['subject']}\n\n"
                  f"{email['body']}")
     return '\n\n'.join(parts)
@@ -2199,25 +2218,23 @@ def draftProblems(draft, email):
     return problems
 
 
-def draftReply(playbook, email, pastTickets, dumpDir=None, model=None, imageDir=None,
-               images=()):
+def draftReply(playbook, email, pastTickets, dumpDir=None, model=None, images=()):
     """Write one draft; check it; if it fails a check, retry once with the reasons.
 
-    The email's images, if any, are in imageDir as [(fileName, originalName)], and the
-    drafter gets the Read tool and that folder only. A call takes a dumpDir or images,
-    not both.
+    images, as [(fileName, mediaType, bytes)], go in the message to the drafter.
     Returns (draft, problems, attempts). `problems` is empty for a clean draft."""
-    tools = ['Read', 'Grep', 'Glob'] if dumpDir else ['Read'] if images else None
-    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir), images)
+    tools = ['Read', 'Grep', 'Glob'] if dumpDir else None
+    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir),
+                         [name for name, _, _ in images])
     problems = []
     for attempt in (1, 2):
         if problems:
             prompt += ("\n\nYOUR PREVIOUS DRAFT HAD THESE PROBLEMS; fix them:\n- "
                        + '\n- '.join(problems))
         draft = ask(prompt, DRAFT_SCHEMA, model or CONFIG['MODEL_DRAFT'],
-                    CONFIG['MODEL_DRAFT_FALLBACK'], DRAFT_SYSTEM, tools=tools,
-                    cwd=dumpDir or (imageDir if images else None),
-                    timeout=600 if dumpDir else 300)
+                    CONFIG['MODEL_DRAFT_FALLBACK'], DRAFT_SYSTEM, tools=tools, cwd=dumpDir,
+                    timeout=600 if dumpDir else 300,
+                    images=[(mediaType, blob) for _, mediaType, blob in images])
         draft['draftTextile'] = tidyTextile(draft['draftTextile'])
         problems = draftProblems(draft, email)
         if not problems:
@@ -2226,14 +2243,15 @@ def draftReply(playbook, email, pastTickets, dumpDir=None, model=None, imageDir=
 
 
 # ---------------------------------------------------------------------------
-# Draft stage (step 4): playbook + 5 similar past tickets (trial, plan 6c); the only
-# tool is Read, for the ticket's images
+# Draft stage (step 4): playbook + 5 similar past tickets, no tools (trial, plan 6c)
 
 DRAFT_PAST_TICKETS = 5
 # The drafter is shown the images on the ticket: an error screenshot often says more
-# than the email's text (Matt, #38234, 2026-12-02).
+# than the email's text (Matt, #38234, 2026-12-02). They go in the message itself, so
+# the drafter needs no file tool (Jonathan, #38718). The API takes at most 5 MB per
+# image once base64-encoded, which is 3.75 MB of image.
 DRAFT_MAX_IMAGES = 4
-DRAFT_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+DRAFT_MAX_IMAGE_BYTES = int(3.5 * 1024 * 1024)
 INDEX_MAX_AGE_HOURS = 20
 # MLQ category -> playbook file. Categories without a playbook draft from past tickets only.
 PLAYBOOK_FILES = {
@@ -2295,25 +2313,25 @@ def relatedTicketsBlock(stateDir, ticketIds):
 
 
 def imageType(blob):
-    """The file extension for an image the drafter can read, from its first bytes, or None."""
+    """The media type of an image the drafter can be shown, from its first bytes, or None."""
     if blob.startswith(b'\x89PNG\r\n\x1a\n'):
-        return 'png'
+        return 'image/png'
     if blob.startswith(b'\xff\xd8\xff'):
-        return 'jpg'
+        return 'image/jpeg'
     if blob.startswith((b'GIF87a', b'GIF89a')):
-        return 'gif'
+        return 'image/gif'
     if blob[:4] == b'RIFF' and blob[8:12] == b'WEBP':
-        return 'webp'
+        return 'image/webp'
     return None
 
 
-def ticketImages(ticketId, folder):
-    """Copy up to DRAFT_MAX_IMAGES images from a ticket into folder for the drafter.
+def ticketImages(ticketId):
+    """Up to DRAFT_MAX_IMAGES images from a ticket, for the drafter, held in memory.
 
     These are the files this script uploaded, so logos and signatures are already
-    left out. Each is saved as imageN.<type>, with the type read from the file
-    itself, so no name the sender chose reaches the disk. Returns
-    [(fileName, originalName)]; a file that fails to download is logged and skipped."""
+    left out. The media type is read from the file itself, not taken from the sender.
+    Returns [(fileName, mediaType, bytes)]; a file that fails to download is logged
+    and skipped."""
     issue = redmineGet(f"/issues/{ticketId}.json", {'include': 'attachments'})['issue']
     images = []
     for att in sorted(issue.get('attachments', []), key=lambda a: a['id']):
@@ -2330,13 +2348,10 @@ def ticketImages(ticketId, folder):
         except requests.exceptions.RequestException as e:
             logger.warning(f"  draft image {att.get('filename')} not downloaded: {e}")
             continue
-        kind = imageType(resp.content)
-        if not kind or len(resp.content) > DRAFT_MAX_IMAGE_BYTES:
+        mediaType = imageType(resp.content)
+        if not mediaType or len(resp.content) > DRAFT_MAX_IMAGE_BYTES:
             continue
-        name = f"image{len(images) + 1}.{kind}"
-        with open(os.path.join(folder, name), 'wb') as f:
-            f.write(resp.content)
-        images.append((name, att.get('filename', '')))
+        images.append((att.get('filename', ''), mediaType, resp.content))
     return images
 
 
@@ -2405,33 +2420,35 @@ def draftStage(conn, stateDir, rec, verdict, act, ticketId=None):
                           before=toDbTime(rec['receivedAt']))
     email = {'from': rec['from'], 'subject': verdict['canonicalSubject'] or rec['subject'],
              'body': verdict['cleanBodyTextile']}
-    # mkdtemp makes the folder mode 700: the images are user mail.
-    imageDir = tempfile.mkdtemp(prefix='draftImages.', dir=stateDir) if ticketId else None
     images = []
+    if ticketId:
+        try:
+            images = ticketImages(ticketId)
+        except (RuntimeError, OSError) as e:
+            logger.warning(f"  draft images for #{ticketId} not fetched, drafting without: {e}")
     try:
-        if imageDir:
-            try:
-                images = ticketImages(ticketId, imageDir)
-            except (RuntimeError, OSError) as e:
-                logger.warning(f"  draft images for #{ticketId} not fetched, drafting without: {e}")
-        draft, problems, attempts = draftReply(playbook, email, past, imageDir=imageDir,
-                                               images=images)
+        try:
+            draft, problems, attempts = draftReply(playbook, email, past, images=images)
+        except AskError as e:
+            if not images or isinstance(e, (AskAuthError, AskLimitError, CallCapReached)):
+                raise
+            # An image the API will not take must not cost the whole draft.
+            logger.warning(f"  draft with images failed, drafting without: {e}")
+            images = []
+            draft, problems, attempts = draftReply(playbook, email, past)
     except (AskAuthError, AskLimitError, CallCapReached):
         raise
     except AskError as e:
         logDecision('draft', rec['messageId'], error=str(e), fromAddr=rec['fromAddr'],
                     subject=rec['subject'])
         return f"failed: {e}"
-    finally:
-        if imageDir:
-            shutil.rmtree(imageDir, ignore_errors=True)
     used = [t for t in draft['ticketsUsed'] if t in {p['id'] for p in past}]
     post = ("--- AI Suggested Response (Draft) ---\n\n" + draft['draftTextile']
             + relatedTicketsBlock(stateDir, used))
     act['_draftPost'] = post
     logDecision('draft', rec['messageId'], fromAddr=rec['fromAddr'], subject=rec['subject'],
                 category=verdict['category'], playbooksUsed=playbooksUsed,
-                images=[orig for _, orig in images],
+                images=[name for name, _, _ in images],
                 pastGiven=[p['id'] for p in past], ticketsUsed=used,
                 ticketsClaimedNotGiven=[t for t in draft['ticketsUsed'] if t not in used],
                 urlsCited=draft['urlsCited'], confidence=draft['confidence'],
@@ -2845,6 +2862,11 @@ def factsForTicket(conn, rec, ticket, matchedBy, notes, accountsOk):
     return facts
 
 
+# Stage 1 tries a message once per run, so 12 attempts ride out an hour-long model
+# outage. A usage limit, login failure or call cap does not use an attempt.
+STAGE1_ATTEMPTS = 12
+
+
 def runStage1(conn, rec, facts, counts):
     """Run Stage 1 on one message and record the outcome in the state file."""
     # A usage-limit, login or call-cap failure in any model call (Stages 1-4 or the draft)
@@ -2866,6 +2888,17 @@ def runStage1(conn, rec, facts, counts):
         drafted = f"due {CONFIG['DRAFT_DELAY_MINUTES']} min after arrival"
     conn.execute("update messages set attempts=coalesce(attempts, 0)+1 where messageId=?",
                  (rec['messageId'],))
+    if not act:
+        attempts = conn.execute("select attempts from messages where messageId=?",
+                                (rec['messageId'],)).fetchone()[0]
+        if attempts >= STAGE1_ATTEMPTS:
+            sendAlert(f"stage1:{rec['messageId']}", 'A message could not be classified',
+                      f"From {rec['fromAddr']} to {', '.join(rec['lists'])}, subject "
+                      f"{rec['subject']!r}: Stage 1 failed {attempts} times, about an hour of "
+                      f"runs, and the script has stopped trying. Nothing was done with it: a "
+                      f"genome-www message needs a ticket filed by hand, and a genome@ or "
+                      f"genome-mirror@ message is still in the moderation queue. The "
+                      f"'disposition' errors in the decision log say why it failed.")
     status = 'classified' if act else 'error'
     if act and not SHADOW:
         conn.execute("update messages set writeAttempts=coalesce(writeAttempts, 0)+1 "
@@ -2926,11 +2959,12 @@ def runShadowInner(conn, days, started):
         if row:
             known += 1
             # Retry Stage 1 for a message whose classification failed (or that was
-            # recorded before Stage 1 existed), up to 3 attempts.
+            # recorded before Stage 1 existed), up to STAGE1_ATTEMPTS attempts.
             # At cutover: a message the shadow classified but mlqAutomate.py never acted
             # on (it arrived after the old script's last run) is filed now.
             cutoverGap = not SHADOW and row[0] == 'classified' and row[3] is None
-            if (row[0] in ('seen', 'facts', 'error') and (row[1] or 0) < 3) or cutoverGap or \
+            if (row[0] in ('seen', 'facts', 'error') and (row[1] or 0) < STAGE1_ATTEMPTS) or \
+                    cutoverGap or \
                     (row[0] == 'write-error' and (row[2] or 0) < WRITE_ATTEMPTS):
                 classified['retried'] += 1
                 runStage1(conn, rec, messageFacts(conn, rec, accountsOk), classified)
