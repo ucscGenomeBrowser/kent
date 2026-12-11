@@ -13849,16 +13849,11 @@ if (!hideControls)
         hPrintf("<div id='gnomadColorKeyLegend'>");
         hPrintf("<B>gnomAD Loss-of-Function Constraint (LOEUF) Color Key:</B><BR> ");
         hPrintf("<table style=\"border: 1px solid black\"><tr>\n");
-        hPrintf("<td style=\"background-color:rgb(244,0,2)\">&lt; 0.1</td>\n");
-        hPrintf("<td style=\"background-color:rgb(240,74,3)\">&lt; 0.2</td>\n");
-        hPrintf("<td style=\"background-color:rgb(233,127,5)\">&lt; 0.3</td>\n");
-        hPrintf("<td style=\"background-color:rgb(224,165,8)\">&lt; 0.4</td>\n");
-        hPrintf("<td style=\"background-color:rgb(210,191,13)\">&lt; 0.5</td>\n");
-        hPrintf("<td style=\"background-color:rgb(191,210,22)\">&lt; 0.6</td>\n");
-        hPrintf("<td style=\"background-color:rgb(165,224,26)\">&lt; 0.7</td>\n");
-        hPrintf("<td style=\"background-color:rgb(127,233,58)\">&lt; 0.8</td>\n");
-        hPrintf("<td style=\"background-color:rgb(74,240,94)\">&lt; 0.9</td>\n");
-        hPrintf("<td style=\"background-color:rgb(0,244,153)\">&ge; 0.9</td>\n");
+        // same colors as in the pliBy* bigBeds, which follow the gnomAD browser
+        hPrintf("<td style=\"background-color:rgb(255,38,0)\">&lt; 0.33</td>\n");
+        hPrintf("<td style=\"background-color:rgb(255,147,0)\">&lt; 0.66</td>\n");
+        hPrintf("<td style=\"background-color:rgb(255,192,0)\">&lt; 1</td>\n");
+        hPrintf("<td style=\"color: white; background-color:rgb(0,0,0)\">&ge; 1</td>\n");
         hPrintf("<td style=\"color: white; background-color:rgb(160,160,160)\">No LOEUF score</td>\n");
         hPrintf("</tr></table>\n");
         hPrintf("</div>"); // gnomadColorKeyLegend

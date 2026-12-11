@@ -387,3 +387,30 @@
 # metadata rows match the subtracks 1:1, and all 587 longLabels are unique.
 # Every subtrack has a broad cell class and a palette color (0 unclassified);
 # the 89 allen-basal-ganglia-atac tracks were the ones fixed by section 4b.
+
+##############################################################################
+# 6. CATLAS datasets moved into one catlas/ directory  (2026-12-10, Matt Speir, Claude)
+##############################################################################
+# The three CATLAS Cell Browser datasets became one "catlas" collection, and the
+# CATLAS track downloads moved in with them, one directory per CATLAS dataset:
+#   datasets/catlas-mouse-brain   -> datasets/catlas/mouse-brain   (?ds=catlas+mouse-brain)
+#   datasets/catlas-mouse-aging   -> datasets/catlas/mouse-aging   (?ds=catlas+mouse-aging)
+#   datasets/catlas-paired-tag    -> datasets/catlas/paired-tag    (?ds=catlas+paired-tag)
+#   datasets/catlas-decoder/catlas_<id>/ -> datasets/catlas/<dataset>/tracks/
+# The hub serves them from htdocs-cells/catlas/<dataset>/tracks, a symlink to the hive
+# tracks/ dir that publish_hub.sh makes only for catlas datasets the hub uses (cbPush
+# catlas copies whatever is linked there; the RR push follows the links). The bed dir
+# follows the served path, so the 415 copied files were moved, not recopied:
+#   cd /hive/data/genomes/mm10/bed/singleCellSignalsPeaks
+#   mv catlas-decoder/catlas_mousebrain/bw     catlas/mouse-brain/tracks/bw
+#   mv catlas-decoder/catlas_mouseaging/bigwig catlas/mouse-aging/tracks/bigwig
+#   mv catlas-decoder/catlas_pairedTag/bw      catlas/paired-tag/tracks/bw
+# Collection ids (catlas-mouse-brain etc.) and so track names are unchanged; the
+# Dataset facet links come from hub_config collection_cells_dataset. Then:
+#   python3 makeSingleCellSignalsPeaksRa.py --assembly mm10 \
+#       --stanzas /hive/data/inside/cells/all-tracks-hub-build/stanzas/mm10.trackDb.txt \
+#       --out ~/kent/src/hg/makeDb/trackDb/mouse/mm10/singleCellSignalsPeaks.ra
+#   python3 copySingleCellSignalsPeaksFiles.py --assembly mm10
+#   make alpha DBS="hg38 mm10"
+# .ra diff: 403 bigDataUrl lines, path only. Metadata diff: 403 Dataset cells, id only.
+# Description page: the three CATLAS dataset links updated.
