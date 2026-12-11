@@ -2107,6 +2107,20 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("browser.quickLiftPieceLabel", "flag", "hg/lib/quickLift.c",
+          default="FALSE", ticket="38816",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOptionBooleanDefault in "
+               "hg/lib/quickLift.c.  Came in at 1844a1df22f, quickLift: say "
+               "which piece a lifted item is when it is drawn in pieces, refs "
+               "#38816.  Needs a description and a gate or knob call."),
+        h("hubAnyLocalFile", "flag", "hg/lib/trackHub.c", default="FALSE",
+          ticket="38942",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOptionBooleanDefault in "
+               "hg/lib/trackHub.c.  Came in at 45237c58cb8, hub file path "
+               "handling: refactor checks, refs #38942.  Needs a description "
+               "and a gate or knob call."),
     ],
 }
 
