@@ -1291,7 +1291,7 @@ void affyUi(struct trackDb *tdb)
 {
 char *affyMap;
 char *col;
-char varName[128];
+char varName[256];
 
 safef(varName, sizeof(varName), "%s.%s", tdb->track, "type");
 affyMap = cartUsualString(cart, varName, affyEnumToString(affyTissue));
@@ -1441,7 +1441,7 @@ void affyAllExonUi(struct trackDb *tdb)
 {
 char *affyAllExonMap;
 char *col;
-char varName[128];
+char varName[256];
 
 safef(varName, sizeof(varName), "%s.%s", tdb->track, "type");
 affyAllExonMap = cartUsualString(cart, varName, affyAllExonEnumToString(affyAllExonTissue));
@@ -1500,11 +1500,11 @@ cartMakeCheckBox(cart, pseudo, FALSE);
 
 void blastSGUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[256];
+char accName[256];
+char sprotName[256];
+char posName[256];
+char cModeStr[256];
 boolean useGene, useAcc, useSprot, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1544,11 +1544,11 @@ baseColorDrawOptDropDown(cart, tdb);
 
 void blastFBUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[256];
+char accName[256];
+char sprotName[256];
+char posName[256];
+char cModeStr[256];
 boolean useGene, useAcc, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1584,11 +1584,11 @@ baseColorDrawOptDropDown(cart, tdb);
 
 void blastUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[256];
+char accName[256];
+char sprotName[256];
+char posName[256];
+char cModeStr[256];
 boolean useGene, useAcc, useSprot, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1629,7 +1629,7 @@ baseColorDrawOptDropDown(cart, tdb);
 void hg17KgIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[256];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "gene symbol");
@@ -1650,7 +1650,7 @@ baseColorDrawOptDropDown(cart, tdb);
 void omimLocationConfig(struct trackDb *tdb)
 /* Put up OMIM Location track controls */
 {
-char varName[64];
+char varName[256];
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 printf("<BR><B>Include Entries of:</B> ");
 printf("<UL>\n");
@@ -1672,7 +1672,7 @@ printf("</UL>");
 void omimGene2Config(struct trackDb *tdb)
 /* Put up OMIM Genes track controls */
 {
-char varName[64];
+char varName[256];
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 printf("<BR><B>Include Entries of:</B> ");
 printf("<UL>\n");
@@ -1692,7 +1692,7 @@ printf("</UL>");
 void omimGeneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[256];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "OMIM ID");
@@ -1732,7 +1732,7 @@ printf("<BR>\n");
 void knownGeneShowWhatUi(struct trackDb *tdb)
 /* Put up line of controls that describe what parts to show. */
 {
-char varName[64];
+char varName[256];
 printf("<B>Show:</B> ");
 safef(varName, sizeof(varName), "%s.show.noncoding", tdb->track);
 boolean option = cartUsualBoolean(cart, varName, TRUE);
@@ -1803,7 +1803,7 @@ omimGeneIdConfig(tdb);
 void ensGeneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[256];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "ENST* identifier");
@@ -1816,7 +1816,7 @@ radioButton(varName, geneLabel, "gene symbol");
 void geneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[256];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "gene");
@@ -1832,7 +1832,7 @@ static void hideNoncodingOpt(struct trackDb *tdb)
 {
 /* Put up option to hide non-coding elements. */
 printf("<B>Hide non-coding genes:</B> ");
-char varName[64];
+char varName[256];
 safef(varName, sizeof(varName), "%s.%s", tdb->track, HIDE_NONCODING_SUFFIX);
 cartMakeCheckBox(cart, varName, HIDE_NONCODING_DEFAULT);
 }
@@ -2231,7 +2231,7 @@ char *pubFilter  = cartUsualStringClosestToHome(cart, tdb, FALSE, PUBS_PUBFILT_T
 
 // print keyword input box
 puts("<P><B>Filter articles by keywords in abstract, title or authors:</B>");
-char cgiVar[128];
+char cgiVar[256];
 safef(cgiVar,sizeof(cgiVar),"%s.%s",tdb->track,PUBS_KEYWORDS_TAG);
 cgiMakeTextVar(cgiVar, keywords, 45);
 
@@ -2773,7 +2773,7 @@ if (filters != NULL)
     filterBySetCfgUi(cart, tdb, filters, TRUE, tdb->track);
     filterBySetFree(&filters);
     }
-char varName[64];
+char varName[256];
 if (trackDbSetting(tdb, "motifTable") != NULL)
     {
     printf("<BR><B>Highlight motifs: </B> ");
@@ -3995,7 +3995,7 @@ if (!ajax)
     jsIncludeFile("hui.js",NULL);
     }
 #define RESET_TO_DEFAULTS "defaults"
-char setting[128];
+char setting[256];
 
 // NOTE: Currently only composite multi-view tracks because
 // reset relies upon all cart vars following naming convention:
