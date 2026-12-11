@@ -5,7 +5,7 @@ chainValidate = ${DESTBINDIR}/chainValidate
 
 all:: test
 
-test:: goodTest badTest joinableTest sizesTest bad2Test sizes2Test bad3Test sizes3Test \
+test:: goodTest badTest joinableTest sizesTest sizesAnyTest bad2Test sizes2Test bad3Test sizes3Test \
 	pipeTest bigGoodTest bigBadTest bigArgTest bigMinusTest bigMinusBadTest \
 	bigSizeTest
 
@@ -30,6 +30,12 @@ sizesTest: mkout
 	if ${chainValidate} -tSizes=input/t.sizes -qSizes=input/q.sizes input/good.chain \
 	    > output/$@.out; then exit 1; fi
 	diff expected/$@.out output/$@.out
+
+# The same sizes as a 2bit file (target) and a bigBed file (query).
+sizesAnyTest: mkout
+	if ${chainValidate} -tSizes=input/t.2bit -qSizes=input/q.bb input/good.chain \
+	    > output/$@.out; then exit 1; fi
+	diff expected/sizesTest.out output/$@.out
 
 # Problems bad.chain does not cover: a line before the first header, a non-numeric
 # chain ID, a bad query strand, a query end past the sequence, too many header fields,

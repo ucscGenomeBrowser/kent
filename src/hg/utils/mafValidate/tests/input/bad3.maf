@@ -1,0 +1,17 @@
+##maf scoring=test
+a pass=x
+s hg38.chr1     0 2 + 100 AC
+i hg38.chr1     C 0 C
+i hg38.chr1     Q 0 C 0
+q hg38.chr1
+q hg38.chr1     99 x
+r hg38.chr1     2 region
+s mm10|chr1.x   0 2 + 100 AC
+s mm10|chr2     0 2 + 100 AC
+s GCA_000001405.15.chr1  0 2 + 100 AC
+s GCA_000001405.15.chr2  0 2 + 100 AC
+s GCA_000001405.16.chr1  0 2 + 100 AC
+s rn6.chr1      0 2 +
+e rn6.chr2      0 2
+e canFam3.chr1  0 2 + 100 I extra
+

@@ -54,8 +54,10 @@ across overlapping transcripts. Multiple HGVS.p terms may still appear for a
 single rsID when more than one transcript yields a non-equivalent protein
 change.</p>
 <p>
-For all organisms, the gene models used were the NCBI RefSeq curated when available, if not, then
-ensembl genes, or finally, UCSC mappings of RefSeq if neither of the previous models was possible.
+Starting with Release 10, consequences are predicted with all NCBI RefSeq transcripts, curated
+and predicted, when the assembly has them; otherwise with Ensembl genes, NCBI gene annotations or,
+failing those, RefSeq transcripts of other species aligned by UCSC. Earlier releases used the NCBI
+RefSeq curated transcripts first, then Ensembl genes, then UCSC mappings of RefSeq.
 </p>
 
 <h3>Track colors</h3>
@@ -132,9 +134,11 @@ target="_blank">current_ids.vcf.gz</a> files corresponding to the proper assembl
 Chromosome names were converted to UCSC-style,
 and the variants were passed through the
 <a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a> to
-predict consequence. For every organism, the NCBI RefSeq curated models were used when available,
-followed by ensembl genes, and finally UCSC mapping of RefSeq when neither of the previous models
-were possible.</p>
+predict consequence. From Release 10 on, all NCBI RefSeq models (curated and predicted) were used
+when available, followed by Ensembl genes, NCBI gene annotations, and UCSC mappings of RefSeq from
+other species. A gene set with fewer than a tenth of the transcripts of the largest one available
+for the assembly was passed over. Earlier releases used the NCBI RefSeq curated models first,
+followed by Ensembl genes and UCSC mappings of RefSeq.</p>
 <p>
 Variants were then colored according to their predicted consequence in the following fashion:
 <ul>

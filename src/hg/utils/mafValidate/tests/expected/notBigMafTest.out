@@ -1,0 +1,1 @@
+input/rn6.bb is a bigBed file with 3 fields, not a bigMaf file, which has 4 (bed3 plus a MAF block)

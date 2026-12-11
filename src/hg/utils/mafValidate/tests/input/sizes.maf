@@ -1,0 +1,11 @@
+##maf version=1
+a score=0
+s hg38.chr1     0 4 + 1000 ACGT
+s mm10.chr2     0 4 + 2000 ACGT
+s rn6.chr1      0 4 + 60 ACGT
+e canFam3.chr1  0 4 + 50 I
+
+a score=0
+s hg38.chr9     0 4 + 1000 ACGT
+s mm10.chr7     0 4 + 2999 ACGT
+e rn6.chrUn     0 4 + 60 I

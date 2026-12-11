@@ -41,6 +41,14 @@
 #
 #   Step 4 can no longer fail on its own: with the fallback, a Ψ missing from Arimo would be
 #   drawn by DejaVu Sans. It stays as the check that Arimo itself renders.
+#   Steps 7-8: a Chinese character in a label is drawn, by the second fallback font, Noto
+#   Sans SC. The fixture is ~braney/public_html/docentFixtures/rm38872/rm38872cjk.bb, one
+#   item at chr1:901-1000 named with twelve U+3419, the MODOMICS RNAmods character named in
+#   bdddabb425f. Helvetica, Arimo and DejaVu Sans have no CJK glyphs, so only Noto Sans SC
+#   can ink the column. Like Arimo, it is used only when NotoSansSC-Regular.ttf is in
+#   freeTypeDir. Without that file the check fails with "nothing is drawn", an install
+#   answer:
+#          ls /usr/local/apache/htdocs/urw-fonts/NotoSansSC-Regular.ttf
 #
 # NOT asserted: the MySQL half of #38872 (a plain-text BED custom track is stored in a latin1
 # table and read back double-encoded as "Î¨"). That is hg.conf db.binaryCharset, #38874.
@@ -50,6 +58,7 @@ proof:
   - "sandbox-ab 2026-12-01 -- hgwdev-max (with 4bb54d99185, freeTypeArimo=on) passes; the same script with textFont=Helvetica fails step 4: nothing is drawn in ct_rm38872psi_*"
   - "sandbox-ab 2026-12-01 -- Helvetica case (steps 5-6): genome-test without bdddabb425f fails, nothing is drawn in ct_rm38872psi_*; hgwdev-max with bdddabb425f passes"
   - "server-flip 2026-12-02 -- passes on genome-test since #38872 (4bb54d99185 and bdddabb425f) was pushed and installed there; the 2026-12-02 nightly was its first run there"
+  - "sandbox-ab 2026-12-10 -- CJK case (steps 7-8): park 38872 (master CGIs) with NotoSansSC-Regular.ttf removed from freeTypeDir fails, nothing is drawn in ct_rm38872cjk_*; the same park with the file put back passes, as does genome-test"
 
 target: genome-test
 db: hg38
@@ -69,3 +78,10 @@ steps:
   - goto: "/cgi-bin/hgTracks?db=hg38&position=chr1:1-1000&textFont=Helvetica&textSize=12"
   - expect:
       color: {track: "ct_rm38872psi_*", x: 700, wide: 10, is: "0,0,0"}
+
+  # A Chinese character: neither the chosen font nor DejaVu Sans has it, so this is the
+  # second fallback font, Noto Sans SC.
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr1:1-1000&textFont=Helvetica&textSize=12&hgt.customText=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~braney%2FdocentFixtures%2Frm38872%2Frm38872cjk.ct.txt"
+  - expect:
+      noText: "Unable to open"
+      color: {track: "ct_rm38872cjk_*", x: 700, wide: 10, is: "0,0,0"}
