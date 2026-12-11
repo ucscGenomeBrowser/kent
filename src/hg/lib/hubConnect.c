@@ -900,7 +900,10 @@ for(; urls; urls = urls->next)
 
                 for(; genomeList; genomeList = genomeList->next)
                     {
-                    if (sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
+                    // genome= can give the bare name or the full name; a track hub's genome
+                    // can itself be a hub_<id>_ name from another hub.  refs #30832
+                    if (sameString(assemblyDb, genomeList->name)
+                        || sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
                         {
                         if (hub->errorMessage)
                             errAbort("Hub error: %s", hub->errorMessage);
