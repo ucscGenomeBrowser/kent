@@ -97,3 +97,53 @@ cd ~/kent/src/hg/makeDb/scripts/evaSnp
 # and panTro3's chrY is another sequence. panTro4 now has EVA's 373 chrY
 # variants.
 # Logs: /hive/data/outside/eva10/redo-2026-12-09/ and redo-2026-12-09-mito/
+
+# --- 2026-12-10: gene track order and copy groups; rebuilt in rounds 3-6 ---
+# Gene track: the first of ncbiRefSeq, ncbiRefSeqCurated, ensGene, ncbiGene,
+# Tiberius, xenoRefGene, augustus that has at least 10% as many transcripts
+# as the largest of them other than xenoRefGene. Tiberius
+# (contrib/tiberius/tiberius.bigGenePred.bb) is used only on hubs whose
+# hgcentraltest.assemblyList clade is mammals or primates.
+# Copies: of the identical assemblies matched to one EVA assembly, the one
+# with the best gene track is built and the others copy it (ties: native db,
+# then GenBank); a native db never copies a hub. A copy is rejected, and the
+# target built in full, when EVA has variants on a sequence the source does
+# not have: GCF_000002765.5 has no mitochondrion, GCA_000002765.3 does.
+# hgVai's HGVS output for ncbiRefSeq reads all.joiner; evaSnp.py sets
+# ALL_JOINER_FILE=/usr/local/apache/cgi-bin/all.joiner for vai.pl.
+# Rebuilt as on 2026-12-09, keys in each round's rebuild.keys:
+#   EVASNP_HGVAI=<hgVai with the fixes> ./evaSnp.py --release 10 build <keys> -j 8 -v
+#   round 3 (redo-2026-12-10-genes): the 153 builds whose gene track or copy
+#     source changed
+#   round 4 (redo-2026-12-10-round4):
+#     Tiberius: GCA_005887515.3 GCA_014523465.1 GCA_900108605.1
+#     copy groups: GCF_000002655.1 GCA_000002655.1 GCF_000002765.5
+#       GCF_000002765.6 GCA_000002765.3 GCF_000004695.1 GCA_000004695.1
+#       GCF_000005575.2 GCA_000005575.1 GCF_000149615.1 GCA_000149615.1
+#       GCF_000260195.1 GCA_000260195.2 GCF_000710875.1 GCA_000710875.1
+#       GCA_000754665.1 GCF_000754665.1 GCF_002114115.1 GCA_002114115.1
+#       GCF_003957565.1 GCA_003957565.2 GCF_018492685.1 GCA_018492685.1
+#       GCF_905237065.1 GCA_905237065.2 GCA_000247795.2
+#     mouse lemur: GCF_000165445.2 GCA_000165445.3, after its hub was
+#       regenerated with a codonTable line:
+#       /cluster/bin/scripts/ottoBuildGenArkHub.py GCF_000165445.2
+#     dm6 mm10 panTro5 rn6: round 3 ran their hgVai before all.joiner was there
+#   round 5 (redo-2026-12-10-round5): danRer10, for the same reason, and
+#     GCF_000001735.4: EBI released Arabidopsis again on 2026-12-10 and left
+#     the TAIR10.1 folder, GCA_000001735.2, empty. An empty EVA folder now
+#     rejects the candidate, so it is built from GCA_000001735.1 (TAIR10).
+#   round 6 (redo-2026-12-11-round6): GCA_000002765.3
+# Logs: /hive/data/outside/eva10/<round dir>/redo.log, redo.status
+./evaSnp.py --release 10 classify
+#   Discovery: 62 native, 230 contrib (60 from another version of their
+#   assembly), 55 EVA assemblies unused (of 260 EVA-10)
+#   GCA_001651475.1 is new and its EBI folder is empty: not built.
+# Built: 250 (51 native, 199 GenArk), failed 41 (11 native, 30 GenArk).
+# GenArk gene tracks: ncbiRefSeq 160 (46 of them copies), xenoRefGene 19,
+# ncbiGene 12, ensGene 3, Tiberius 3, augustus 2.
+./evaSnp.py --release 10 pages
+./evaSnp.py --release 10 deploy contrib
+#   199 updated: evaSnp.trackDb.txt has the new filter values and mouseOver
+./evaSnp.py --release 10 check
+#   GenArk hubs checked OK, by release: v10: 199
+#   native dbs with evaSnp10: 51; with only older releases: 0
