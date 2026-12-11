@@ -11,6 +11,30 @@
 #include "kxTok.h"
 
 
+static boolean isReservedFieldName(struct kxTok *tok)
+/* Return TRUE if tok is a bare word that MariaDB reserves, such as order, used
+ * as a field name, so it must be quoted.  The operator words a filter is
+ * written with, and a word followed by a parenthesis, which is a function
+ * call, are left as they are. */
+{
+static char *operatorWords[] = {
+    "and", "or", "not", "xor", "like", "rlike", "regexp", "in", "is", "null",
+    "between", "div", "mod", "true", "false", "case", "when", "then", "else", "end",
+    "escape", "interval", "binary", "collate",
+};
+if (tok->type != kxtString || !sqlIsReservedWord(tok->string))
+    return FALSE;
+char *lower = cloneString(tok->string);
+tolowers(lower);
+boolean isOperator = (stringArrayIx(lower, operatorWords, ArraySize(operatorWords)) >= 0);
+freeMem(lower);
+if (isOperator)
+    return FALSE;
+if (tok->next != NULL && tok->next->type == kxtOpenParen)
+    return FALSE;
+return TRUE;
+}
+
 void sqlSanityCheckWhere(char *rawQuery, struct dyString *clause)
 /* Let the user type in an expression that may contain
  * - field names
@@ -137,10 +161,14 @@ for (tokPtr = tokList;  tokPtr != NULL;  tokPtr = tokPtr->next)
 		else
 		    sqlDyStringPrintf(clause, "\"%s\"", tokPtr->string+1);
 		}
-	    else
-		{
-		sqlDyStringPrintf(clause, "%s", tokPtr->string);
-		}
+            else if (isReservedFieldName(tokPtr))
+                {
+                sqlDyStringPrintf(clause, "`%s`", tokPtr->string);
+                }
+            else
+                {
+                sqlDyStringPrintf(clause, "%s", tokPtr->string);
+                }
 	    }
 	}
     else if (tokPtr->type == kxtPunct &&
