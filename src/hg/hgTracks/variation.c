@@ -1687,7 +1687,7 @@ if (theImgBox && curImgTrack)
     char link[512];
     safef(link,sizeof(link),"%s?%s=%s&db=%s&g=%s&i=%s",hgTrackUiName(),
           cartSessionVarName(), cartSessionId(cart), database, track, track);
-    char title[128];
+    char title[256];
     safef(title,sizeof(title),"%s controls", tg->track);
     // Add map item to currnent map (TODO: pass in map)
     #ifdef IMAGEv2_SHORT_MAPITEMS

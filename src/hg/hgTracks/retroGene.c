@@ -109,7 +109,7 @@ static unsigned getLabelTypes(struct track *tg)
 unsigned labelSet = 0;
 
 // label setting are on parent track
-char prefix[128];
+char prefix[256];
 safef(prefix, sizeof(prefix), "%s.label", tg->tdb->track);
 struct hashEl *labels = cartFindPrefix(cart, prefix);
 
@@ -117,7 +117,7 @@ if (labels == NULL)
     {
     // default to common name+accession and save this in cart so it makes sense in trackUi
     labelSet = useAcc;
-    char setting[64];
+    char setting[256];
     safef(setting, sizeof(setting), "%s.label.gene", tg->tdb->track);
     cartSetBoolean(cart, setting, TRUE);
     }

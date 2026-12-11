@@ -54,7 +54,7 @@ AllocVar(fsInfo);
 track->extraUiData = fsInfo;
 
 // Check UI setting to show cell abbreviations or counts
-char varName[64];
+char varName[256];
 safef(varName, sizeof(varName), "%s.showCellAbbrevs", track->track);
 fsInfo->showCellAbbrevs = cartUsualBoolean(cart, varName, TRUE);
 safef(varName, sizeof(varName), "%s.showExpCounts", track->track);

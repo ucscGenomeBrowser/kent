@@ -10141,7 +10141,7 @@ char *bdgpGeneName(struct track *tg, void *item)
 {
 struct linkedFeatures *lf = item;
 char *name = cloneString(lf->name);
-char infoTable[128];
+char infoTable[256];
 safef(infoTable, sizeof(infoTable), "%sInfo", tg->table);
 if (hTableExists(database,  infoTable))
     {
@@ -12310,7 +12310,7 @@ return ((Color)getChromColor(chromStr, hvg));
 
 void mouseOrthoMethods(struct track *tg)
 {
-char option[128];
+char option[256];
 char *optionStr ;
 tg->loadItems = loadMouseOrtho;
 tg->freeItems = freeMouseOrtho;
@@ -12357,7 +12357,7 @@ return ((Color)getChromColor(chromStr, hvg));
 
 void humanParalogMethods(struct track *tg)
 {
-char option[128];
+char option[256];
 char *optionStr ;
 tg->loadItems = loadHumanParalog;
 tg->freeItems = freeHumanParalog;

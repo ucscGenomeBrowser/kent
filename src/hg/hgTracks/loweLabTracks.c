@@ -334,7 +334,7 @@ char **row;
 char *tempstring;
 int x;
 int cutoff;
-char cMode[64];
+char cMode[256];
 
 /*The most common names used to display method*/
 char *codeNames[18] = {"within genus", "\t", "crenarchaea", "euryarchaea", "\t", "bacteria", 

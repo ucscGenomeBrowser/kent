@@ -66,9 +66,9 @@ struct slList *item;
 int lines = 0;
 
 int heightFromCart;
-char o1[128];
+char o1[256];
 
-safef( o1, 128, "%s.heightPer", tg->track);
+safef( o1, sizeof(o1), "%s.heightPer", tg->track);
 
 heightFromCart = atoi(cartUsualString(cart, o1, "50"));
 
@@ -248,12 +248,12 @@ int fill;
 int lineGapSize;
 double min0, max0;
 
-char o1[128]; /* Option 1 - linear interp */
-char o2[128]; /* Option 2 - anti alias */
-char o3[128]; /* Option 3 - fill */
-char o4[128]; /* Option 4 - minimum vertical range cutoff of plot */	
-char o5[128]; /* Option 5 - maximum vertical range cutoff of plot */
-char o6[128]; /* Option 6 - max gap where interpolation is still done */
+char o1[256]; /* Option 1 - linear interp */
+char o2[256]; /* Option 2 - anti alias */
+char o3[256]; /* Option 3 - fill */
+char o4[256]; /* Option 4 - minimum vertical range cutoff of plot */	
+char o5[256]; /* Option 5 - maximum vertical range cutoff of plot */
+char o6[256]; /* Option 6 - max gap where interpolation is still done */
 char cartStr[64];
 char *fillStr;
 
@@ -268,12 +268,12 @@ lf=tg->items;
 if(lf==NULL) return;
 
 //take care of cart options
-safef( o1, 128,"%s.linear.interp", tg->track);
-safef( o2, 128, "%s.anti.alias", tg->track);
-safef( o3, 128,"%s.fill", tg->track);
-safef( o4, 128,"%s.min.cutoff", tg->track);
-safef( o5, 128,"%s.max.cutoff", tg->track);
-safef( o6, 128,"%s.interp.gap", tg->track);
+safef( o1, sizeof(o1),"%s.linear.interp", tg->track);
+safef( o2, sizeof(o2), "%s.anti.alias", tg->track);
+safef( o3, sizeof(o3),"%s.fill", tg->track);
+safef( o4, sizeof(o4),"%s.min.cutoff", tg->track);
+safef( o5, sizeof(o5),"%s.max.cutoff", tg->track);
+safef( o6, sizeof(o6),"%s.interp.gap", tg->track);
 
 interpolate = cartUsualString(cart, o1, "Linear Interpolation");
 wiggleType = wiggleStringToEnum(interpolate);
