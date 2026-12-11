@@ -1,0 +1,57 @@
+# #30832 -- a track hub whose genomes.txt names an assembly the browser does not have used to
+# open hg38 without a word.  With hubGenomeNotFoundError=on it now shows the "Genome assembly
+# not found" page instead.  The main cases (Brian's hgBogus1 hub, Add Hub) were tested by QA;
+# this script watches the two that came after:
+#
+#   1. hubUrl=...&genome=hub_42380_GCF_000002285.5.  The track hub names its genome with
+#      another hub's hub_<id>_ prefix.  checkForNew() in hg/lib/hubConnect.c compared
+#      genome= only with the hub's genome names minus that prefix, so nothing matched, the
+#      new check in cart.c never ran, and the page was hg38.  QA found this on beta
+#      (2026-12-10).  Fixed in 8d6ba38ce1f.
+#   2. A hub whose genome is called hub_foo, with no second underscore.
+#      hubConnectSkipHubPrefix() asserted that there is one, so every link to such a hub
+#      killed hgTracks (HTTP 500, also on the RR).  Found in code review of 8d6ba38ce1f.
+#
+# GATE: everything here needs hubGenomeNotFoundError=on in the server's hg.conf.  With it off
+# both cases open hg38, and case 1 and case 2 fail.  That is configuration, not a regression:
+#   grep hubGenomeNotFoundError /usr/local/apache/cgi-bin/hg.conf
+#
+# Hub 42380 is the GenArk dog hub in hgcentraltest, so case 1 is specific to genome-test and
+# hgwdev sandboxes.  Fixtures: ~braney/docentFixtures/rm30832/{hubId,hubFoo}.txt.
+#
+# Checks: the ticket's own heading "Genome assembly not found" plus a phrase that only the
+# right paragraph has (the hub_ number note for case 1, the genome name for case 2).  A crash
+# gives an empty page, where these text checks fail rather than pass.  The last case is a
+# control: a genome= the hub does not have is not a request for a hub genome, so the page is
+# the normal browser on hg38, as before.
+proof:
+  - "assertion-only 2026-12-11 -- written from Jairo's beta note on #30832 and the code review of 8d6ba38ce1f"
+  - "xfail 2026-12-11 -- genome-test (v507, before 8d6ba38ce1f was installed) fails step 2: the hub_42380_ link opens hg38 with the track image; curl shows the hub_foo link is an HTTP 500 there and on the RR"
+  - "sandbox-ab 2026-12-11 -- passes on hgwdev-max built from master with 8d6ba38ce1f and the hubConnectSkipHubPrefix() fix, fails on genome-test without them"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  # Case 1: genome= gives the full hub_<id>_ name that the track hub's genomes.txt uses.
+  - goto: "/cgi-bin/hgTracks?hubUrl=https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm30832/hubId.txt&genome=hub_42380_GCF_000002285.5"
+  - expect:
+      text: ["Genome assembly not found", "the number is different on every server"]
+      noHas: "#imgTbl"
+
+  # Case 2: a genome called hub_foo.  Before the fix, an HTTP 500 with an empty page.
+  - goto: "/cgi-bin/cartReset"
+  - sleep: 3000
+  - goto: "/cgi-bin/hgTracks?hubUrl=https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm30832/hubFoo.txt&genome=hub_foo"
+  - expect:
+      text: ["Genome assembly not found", "hub_foo"]
+      noHas: "#imgTbl"
+
+  # Control: same hub, a genome= it does not list.  Normal hg38 browser, as before #30832.
+  - goto: "/cgi-bin/cartReset"
+  - sleep: 3000
+  - goto: "/cgi-bin/hgTracks?hubUrl=https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm30832/hubFoo.txt&genome=bar"
+  - expect:
+      has: "#imgTbl"
+      noText: "Genome assembly not found"

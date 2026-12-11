@@ -19,6 +19,9 @@ struct psGfx
     double xOff, yOff;            /* Offset from pixels to points. */
     double fontHeight;		  /* Height of current font. */
     boolean newTransOps;          /* Local GS supports newer transparency operators */
+    struct hash *glyphs;          /* Characters looked up in the fallback fonts, by glyph name
+                                   * (U3419): 1 if its outline is defined in the output,
+                                   * 2 if no fallback font has it. */
     };
 
 struct psGfx *psOpen(char *fileName, 

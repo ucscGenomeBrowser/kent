@@ -1528,7 +1528,7 @@ static void myVariantsEditOrDelete(char *trackName, struct sqlConnection *conn, 
 /* Troll through cart variables looking for things that indicate user edited item
  * or deleted it in hgc,  and carry out edits. See hgc/myVariantsClick.c. */
 {
-char varName[128];
+char varName[SMALLBUF];
 char sql[256];
 safef(varName, sizeof(varName), "%s_%s", trackName, "id");
 char *idString = cartOptionalString(cart, varName);

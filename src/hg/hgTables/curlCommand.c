@@ -306,6 +306,8 @@ void doCurlCommand(struct sqlConnection *conn, char *nextStep)
  * nextStep is hgtaDoTopSubmit on the main page.  If the output type has an options page,
  * the main page's button shows that page first, which then has its own curl button. */
 {
+if (!curlButtonEnabled())
+    errAbort("Sorry, the curl command is not available on this server.");
 char *output = cartUsualString(cart, hgtaOutputType, outPrimaryTable);
 if (!isKnownNextStep(nextStep))
     errAbort("Unknown output step for the curl command.");
@@ -348,6 +350,10 @@ if (sameString(regionType, hgtaRegionTypeRange))
 addArg(&args, hgtaOutputType, output);
 addCartArg(&args, hgtaOutSep);
 char *fileName = textOutSanitizeHttpFileName(cartUsualString(cart, hgtaOutFileName, ""));
+// the command writes this file in the user's current directory, where a link must not be
+// able to name a hidden file like .bashrc or a name that curl reads as an option
+while (*fileName == '.' || *fileName == '-')
+    fileName++;
 if (isNotEmpty(fileName))
     {
     addArg(&args, hgtaOutFileName, fileName);

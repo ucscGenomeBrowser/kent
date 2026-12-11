@@ -313,6 +313,11 @@ int mgFontWidth(MgFont *font, char *chars, int charCount);
 int mgFontStringWidth(MgFont *font, char *string);
 /* How wide is a string? */
 
+int mgBitmapFontStringWidth(MgFont *font, char *string);
+/* How wide is a string in a bitmap font, whatever text engine is loaded?  A UTF-8 label is
+ * measured by character, the ones beyond Latin-1 by the fallback font that draws them, as
+ * the image and the PostScript output draw it. */
+
 int mgFontCharWidth(MgFont *font, char c);
 /* How wide is a character? */
 
@@ -364,6 +369,12 @@ void ftSetFallbackFonts(char **fontFiles, int count);
 /* Set the font files tried, in order, for a character the chosen FreeType font has no
  * glyph for, e.g. a Chinese character in Arimo.  Call it after the font engine is loaded.
  * A file that does not exist is skipped. */
+
+char *ftFallbackGlyphPs(unsigned long ch, int *retAdvance);
+/* For PostScript output: the outline of character ch in the first fallback font that has
+ * it, as PostScript path operators in 1/1000 em with y going up, the units of a Type 1
+ * font program, and in retAdvance its width in the same units.  NULL if no fallback font
+ * has ch, or FreeType is not compiled in.  Free the result. */
 
 void mgLoadFontEngine(unsigned int method, char *fontFile);
 /* Load a text engine without attaching it to an image.  Text measurement

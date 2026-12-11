@@ -520,7 +520,7 @@ return wigList;
 char *wigMafWiggleVar(char *prefix, struct consWiggle *wig,char **suffix)
 // Return name of cart variable (and optionally the suffix) for this cons wiggle
 {
-char option[128];
+char option[SMALLBUF];
 safef(option, sizeof option, "%s.cons.%s", prefix, wig->leftLabel);
 if (suffix != NULL)
     *suffix = option + strlen(prefix) + 1;

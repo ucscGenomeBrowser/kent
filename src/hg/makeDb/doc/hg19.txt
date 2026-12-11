@@ -36194,3 +36194,12 @@ cd ~/kent/src/hg/makeDb/trackDb && make DBS=hg19 FIND=find
 # (shared via $D), all build steps for hg18, hg19 and hg38 are in:
 #   ~/kent/src/hg/makeDb/doc/hg38/mrcHolland.txt
 # Files: /gbdb/hg19/mrcHolland/{mrcHollandMlpa,mrcHollandDigitalMlpa,mrcHollandMelt}.bb
+
+##############################################################################
+# gnomAD constraint tracks (pliByGene, pliByTranscript, missenseByGene,
+# missenseByTranscript) recolored to the gnomAD browser colors, 2026-12-11
+# Claude (lrnassar), refs #37797. The stanzas live in
+# trackDb/human/hg19/trackDb.gnomad.ra; the steps for hg19 and hg38 are in:
+#   ~/kent/src/hg/makeDb/doc/hg38/gnomad.txt
+# Files: /gbdb/hg19/gnomAD/pLI/{pliByGene,pliByTranscript}.bb,
+#        /gbdb/hg19/gnomAD/missense/{missenseByGene,missenseByTranscript}.bb

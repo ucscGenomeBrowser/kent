@@ -12,7 +12,7 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest bbiZoomCapTest utf8LabelTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -54,6 +54,18 @@ utf8LabelTest: utf8LabelTest.o ${MYLIBS} mkdirs
 	${CC} ${COPT} -o ${BIN_DIR}/utf8LabelTest utf8LabelTest.o ${MYLIBS} ${L}
 	${BIN_DIR}/utf8LabelTest > output/utf8LabelTest
 	diff expected/utf8LabelTest output/utf8LabelTest
+
+# PostScript output draws a label character the PostScript fonts lack from a fallback
+# font's outline, and Ghostscript reads the result.  The fonts are not in git, so the test
+# runs only where hgTracks' font directory has them.  refs #38948
+PS_GLYPH_FONTS = /usr/local/apache/htdocs/urw-fonts
+psGlyphTest: psGlyphTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/psGlyphTest psGlyphTest.o ${MYLIBS} ${L}
+	@if [ -f ${PS_GLYPH_FONTS}/NotoSansSC-Regular.ttf ] ; then \
+	    ${BIN_DIR}/psGlyphTest ${PS_GLYPH_FONTS} output/psGlyphTest.eps > output/psGlyphTest && \
+	    diff expected/psGlyphTest output/psGlyphTest && \
+	    ps2pdf -dALLOWPSTRANSPARENCY output/psGlyphTest.eps output/psGlyphTest.pdf ; \
+	else echo "psGlyphTest skipped: no fallback fonts in ${PS_GLYPH_FONTS}" ; fi
 
 htmlEncodeTest: htmlEncodeTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)

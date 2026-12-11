@@ -74,6 +74,7 @@ GENARK_BUILD_DIRS = ("/hive/data/genomes/asmHubs/genbankBuild",
                      "/hive/data/genomes/asmHubs/refseqBuild")
 GENARK_GROUP = "genecats"   # group of Hiram's build dirs; new dirs/links get it
 ACC_RE = re.compile(r"^GC[AF]_\d{9}\.\d+$")
+SEQ_ACC_RE = re.compile(r"^[A-Z]{1,6}_?\d+\.\d+$")    # LR605957.1, NC_006853.1
 
 # GenArk hubs whose data up to a given release must not be deployed:
 # {acc: (last excluded release, reason)}. A newer release deploys normally.
@@ -106,6 +107,9 @@ VAI_PL = "/cluster/bin/scripts/vai.pl"
 # An hgVai binary for vai.pl to run instead of its default
 # (/usr/local/apache/cgi-bin/hgVai), e.g. a build with a fix not yet installed.
 HGVAI_BIN = os.environ.get("EVASNP_HGVAI", "")
+# vai.pl looks for all.joiner next to the hgVai binary, and hgVai needs it for
+# the ncbiRefSeq tables of a native db. Name it, so another binary still works.
+ALL_JOINER = "/usr/local/apache/cgi-bin/all.joiner"
 # EBI's server refuses some connections at busy times, so every request to it
 # retries. --fail turns an HTTP error page into a failed command.
 CURL = ("curl -sS --fail --retry 6 --retry-delay 10 --retry-connrefused "
@@ -202,9 +206,20 @@ NATIVE_EXTRA_ACCESSIONS = {
 PRIOR_RELEASE_MIN_RATIO = 0.5
 
 GENE_TRACK_PRIORITY = [
-    "ncbiRefSeqCurated", "ncbiRefSeq", "ncbiGene", "ensGene",
-    "xenoRefGene", "augustus",
+    "ncbiRefSeq", "ncbiRefSeqCurated", "ensGene", "ncbiGene",
+    "Tiberius", "xenoRefGene", "augustus",
 ]
+# Tiberius: ab initio gene models from the GenArk "tiberius" contrib
+# collection. Its model was trained on mammals, so it is used on mammal hubs
+# only (hgcentraltest.assemblyList clade, which legacy hubs keep too).
+TIBERIUS_BB = "contrib/tiberius/tiberius.bigGenePred.bb"
+TIBERIUS_CLADES = {"mammals", "primates"}
+# A gene track with fewer transcripts than this share of the largest one on
+# the assembly is passed over. Where NCBI's annotation is mostly predicted
+# models, the curated subset can be just the mitochondrial genes, and some
+# hubs have an empty or nearly empty track. xenoRefGene does not count as the
+# largest: its cross-species alignments are many times redundant.
+GENE_TRACK_MIN_SHARE = 0.1
 
 # Assemblies to skip outright, per release. Either the EVA data is for a
 # different assembly version than what UCSC hosts (so ref alleles don't match),
@@ -311,7 +326,7 @@ _TRACKDB_FILTER_BLOCK = """\
 filterValues.varClass SNV|SNV,deletion|Deletion,insertion|Insertion,indel|Indel,MNV|MNV,sequence_alteration|Sequence alteration
 filterLabel.varClass Variant class from EVA SO term
 filterLabel.ucscClass Functional effect per UCSC Variant Annotation
-filterValues.ucscClass downstream_gene_variant|Downstream gene variant,upstream_gene_variant|Upstream gene variant,intron_variant|Intron variant,NMD_transcript_variant|Nonsense-mediated mRNA decay (NMD) variant,5_prime_UTR_variant|5 prime UTR variant,3_prime_UTR_variant|3 prime UTR variant,missense_variant|Missense variant,synonymous_variant|Synonymous variant,non_coding_transcript_exon_variant|Non-coding transcript exon variant,no_sequence_alteration|No sequence alteration,splice_region_variant|Splice region variant,frameshift_variant|Frameshift variant,stop_gained|Stop gained,splice_acceptor_variant|Splice acceptor variant,inframe_deletion|Inframe deletion,inframe_insertion|Inframe insertion,splice_donor_variant|Splice donor variant,coding_sequence_variant|Coding sequence variant,initiator_codon_variant|Initiator codon variant,stop_lost|Stop lost,stop_retained_variant|Stop retained variant,intergenic_variant|Intergenic variant
+filterValues.ucscClass downstream_gene_variant|Downstream gene variant,upstream_gene_variant|Upstream gene variant,intron_variant|Intron variant,NMD_transcript_variant|Nonsense-mediated mRNA decay (NMD) variant,5_prime_UTR_variant|5 prime UTR variant,3_prime_UTR_variant|3 prime UTR variant,missense_variant|Missense variant,synonymous_variant|Synonymous variant,non_coding_transcript_exon_variant|Non-coding transcript exon variant,no_sequence_alteration|No sequence alteration,splice_region_variant|Splice region variant,frameshift_variant|Frameshift variant,stop_gained|Stop gained,splice_acceptor_variant|Splice acceptor variant,inframe_deletion|Inframe deletion,inframe_insertion|Inframe insertion,splice_donor_variant|Splice donor variant,coding_sequence_variant|Coding sequence variant,initiator_codon_variant|Initiator codon variant,stop_lost|Stop lost,stop_retained_variant|Stop retained variant,exon_loss_variant|Exon loss variant,transcript_ablation|Transcript ablation,complex_transcript_variant|Complex transcript variant,intergenic_variant|Intergenic variant
 filterType.ucscClass multipleListOnlyOr
 filterValues.itemRgb 255,,0,,0|Protein-altering and splice variants,0,,128,,0|Synonymous variants,0,,0,,255|Non-coding transcripts or UTR variants,0,,0,,0|Intergenic and intronic variants
 filterLabel.itemRgb General variant types by color grouping
@@ -319,7 +334,7 @@ maxWindowCoverage 250000
 maxItems 1000000
 """
 
-_MOUSEOVER = ("mouseOver <b>Ref/Alt allele(s)</b>: $ref>$alt<br> <b>Var type</b>: "
+_MOUSEOVER = ("mouseOver <b>Ref/Alt allele(s)</b>: $ref>$alt<br> <b>Consequence</b>: "
               "$ucscClass<br> <b>AA change</b>: $aaChange\n")
 
 
@@ -376,6 +391,19 @@ def genarkPath(acc):
     """GCA_000002325.2 -> GCA/000/002/325/GCA_000002325.2, the layout under
     /gbdb/genark and /hive/data/genomes/asmHubs."""
     return f"{acc[0:3]}/{acc[4:7]}/{acc[7:10]}/{acc[10:13]}/{acc}"
+
+
+def pickGeneTrack(counts):
+    """The gene track to annotate with. `counts` maps each usable track, in
+    priority order, to its transcript count (None when unknown). The first
+    track with at least GENE_TRACK_MIN_SHARE of the largest count wins; if
+    none has, the first one with any transcripts."""
+    known = [n for t, n in counts.items() if n is not None and t != "xenoRefGene"]
+    floor = GENE_TRACK_MIN_SHARE * max(known) if known else 0
+    for t, n in counts.items():
+        if n is None or (n > 0 and n >= floor):
+            return t
+    return next((t for t, n in counts.items() if n), None)
 
 
 def renderGenArkTrackDb(acc):
@@ -663,12 +691,14 @@ class AssemblyTarget:
                 self.key, "select tableName, type from trackDb") if len(r) > 1}
             # refGene and sgdGene: legacy native fallbacks not in the GenArk
             # priority list
+            counts = {}
             for t in GENE_TRACK_PRIORITY + ["refGene", "sgdGene"]:
                 if t in tables and t in trackTypes:
-                    return t
-                if trackTypes.get(t + "BGP", "").startswith("bigGenePred"):
-                    return t + "BGP"
-            return None
+                    rows = hgsqlRows(self.key, f"select count(*) from {t}")
+                    counts[t] = int(rows[0][0]) if rows and rows[0] else None
+                elif trackTypes.get(t + "BGP", "").startswith("bigGenePred"):
+                    counts[t + "BGP"] = None
+            return pickGeneTrack(counts)
         # contrib: scan bbi/. hgVai can only use a bigGenePred gene track;
         # some hubs have a bigBed 12 one (ensGene on GCA_900108605.1), and
         # hgVai crashes on it.
@@ -687,16 +717,30 @@ class AssemblyTarget:
                         track = words[1].strip()
                     elif words[0] == "type" and track:
                         trackTypes[track] = words[1].strip()
+        counts = {}
         for t in GENE_TRACK_PRIORITY:
-            if (glob.glob(os.path.join(bbiPath, f"*.{t}.bb"))
-                    and trackTypes.get(t) == "bigGenePred"):
-                return t
-        return None
+            if t == "Tiberius":
+                bb = os.path.join(self._hub, TIBERIUS_BB)
+                if os.path.exists(bb) and self.clade() in TIBERIUS_CLADES:
+                    counts[t] = _bigBedItemCount(bb)
+                continue
+            found = sorted(glob.glob(os.path.join(bbiPath, f"*.{t}.bb")))
+            if found and trackTypes.get(t) == "bigGenePred":
+                counts[t] = _bigBedItemCount(found[0])
+        return pickGeneTrack(counts)
+
+    def clade(self):
+        """The GenArk hub's clade (mammals, primates, birds, ...), or None."""
+        rows = hgsqlRows("hgcentraltest", "select clade from assemblyList "
+                         f"where name = '{self.key}'")
+        return rows[0][0] if rows and rows[0] else None
 
     def geneBigBed(self, geneTrack):
         """The gene track's bigBed on a GenArk hub; None for a native db."""
         if self.kind == "native":
             return None
+        if geneTrack == "Tiberius":
+            return os.path.join(self._hub, TIBERIUS_BB)
         found = sorted(glob.glob(os.path.join(self._hub, "bbi",
                                               f"*.{geneTrack}.bb")))
         return found[0] if found else None
@@ -997,13 +1041,17 @@ def resolveEvaVcfUrls(gcaAccession):
     barely overlap (2,440 shared of 508,816 and 2,520,777 for pepper,
     GCA_000512255.2), so v9's habit of keeping only the largest dropped whole
     data sets, e.g. 15M tilapia and 25M rice variants. The build merges them.
+
+    A folder without data rejects the candidate, so the build tries the next
+    one: EVA emptied GCA_000001735.2 when it released Arabidopsis again on
+    2026-12-10.
     """
     dirUrl = f"{EVA_FTP_BASE}{gcaAccession}/"
     stdout, _, _ = curlGet(dirUrl)
     speciesDirs = re.findall(r'href="([A-Za-z0-9_.-]+/)"\s*>', stdout)
     speciesDirs = [d for d in speciesDirs if not d.startswith("..")]
     if not speciesDirs:
-        raise RuntimeError(f"no species dirs at {dirUrl}")
+        raise CandidateRejected(f"no species dirs at {dirUrl}")
     urls = []
     for species in speciesDirs:
         speciesUrl = f"{dirUrl}{species}"
@@ -1013,7 +1061,8 @@ def resolveEvaVcfUrls(gcaAccession):
         if vcfFiles:
             urls.append(f"{speciesUrl}{vcfFiles[0]}")
     if not urls:
-        raise RuntimeError(f"no current_ids VCF in any species dir at {dirUrl}")
+        raise CandidateRejected(
+            f"no current_ids VCF in any species dir at {dirUrl}")
     return urls
 
 
@@ -1963,6 +2012,7 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
     outPath = os.path.join(workDir, "vep_all.txt")
     env = os.environ.copy()
     env["HGDB_CONF"] = HGDB_CONF
+    env.setdefault("ALL_JOINER_FILE", ALL_JOINER)
     big, single, small = [], [], []
     for chrom, n in _vcfChromCounts(vcfGzPath):
         size = chromSizes.get(chrom)
@@ -2255,6 +2305,34 @@ def _bigBedCounts(bbPath):
         elif line.startswith("chromCount:"):
             chroms = int(line.split(":", 1)[1].strip().replace(",", ""))
     return items, chroms
+
+
+def _exampleRange(bbPath):
+    """(chrom, start, end) for the Data Access examples on a GenArk page: the
+    100,000-base window of the longest sequence that holds its first variant,
+    cut at the sequence end (bigBedToBed refuses an end past it). So the
+    example returns rows as printed."""
+    try:
+        stdout, _, _ = runCmd(f"bigBedInfo -chroms {sh(bbPath)}", timeout=120)
+    except RuntimeError:
+        return None, None, None
+    chrom, size = None, 0
+    for line in stdout.splitlines():
+        words = line.split()
+        if (line.startswith("\t") and len(words) == 3
+                and words[2].isdigit() and int(words[2]) > size):
+            chrom, size = words[0], int(words[2])
+    if chrom is None:
+        return None, None, None
+    # only the first row is needed: read it and stop bigBedToBed
+    proc = subprocess.Popen(["bigBedToBed", f"-chrom={chrom}", bbPath, "stdout"],
+                            stdout=subprocess.PIPE, text=True)
+    line = proc.stdout.readline()
+    proc.kill()
+    proc.wait()
+    first = int(line.split("\t")[1]) if line.strip() else 0
+    start = first // 100000 * 100000
+    return chrom, start, min(start + 100000, size)
 
 
 def _bigBedItemCount(bbPath):
@@ -2553,7 +2631,8 @@ def copyBuild(target, source, sourceEvaGca):
 
     Chrom names are translated through the two assemblies' aliases; rows that
     do not translate, or fall past the chrom end, are dropped. A sequence of
-    another length that is not an organelle rejects the copy. The result
+    another length that is not an organelle rejects the copy, and so does a
+    sequence the source lacks that EVA has variants on. The result
     must keep COPY_MIN_TRANSLATED_PCT of the rows and pass the REF check on
     the target's own sequence. Consequences are not computed again. Raises
     CandidateRejected when the copy does not fit; the caller then builds the
@@ -2611,6 +2690,22 @@ def copyBuild(target, source, sourceEvaGca):
             f"{sizes[otherLength[c]]} bp here; sequences of another length: "
             f"{len(differ)}")
 
+    # A sequence that no source sequence translates to stays empty in a copy,
+    # but a full build places EVA's variants on it when EVA names it by
+    # accession (EVA's header lists only sequences with variants): GenBank's
+    # Plasmodium falciparum GCA_000002765.3 has the mitochondrion LR605957.1,
+    # which RefSeq's GCF_000002765.5 left out.
+    cached = glob.glob(os.path.join(OUTPUT_BASE, "vcfCache", sourceEvaGca,
+                                    "*.vcf.gz"))
+    notInSource = sorted({targetMap.get(acc) for path in cached
+                          for acc in vcfContigAccessions(path).values()
+                          if SEQ_ACC_RE.match(acc)}
+                         - set(translation.values()) - {None})
+    if notInSource:
+        raise CandidateRejected(
+            f"{', '.join(notInSource[:3])}: not in {source.key}, and EVA has "
+            f"variants on it; building in full")
+
     finalBed = os.path.join(target.workDir, "evaSnp_final.bed")
     total = kept = annotated = 0
     dropped = collections.Counter()
@@ -2653,8 +2748,6 @@ def copyBuild(target, source, sourceEvaGca):
     missing = [c for c in refseqOwnOrganelles(target, sizes) if not keptOn[c]]
     if missing and not any(srcRows[c] for c in
                            organelleChroms(source, srcSizes, srcMap)):
-        cached = glob.glob(os.path.join(OUTPUT_BASE, "vcfCache",
-                                        sourceEvaGca, "*.vcf.gz"))
         taken = {targetMap.get(name) for path in cached
                  for contigId, acc in vcfContigAccessions(path).items()
                  for name in (contigId, acc)}
@@ -2796,10 +2889,13 @@ def planCopies(targets):
     """Split targets into full builds and copies.
 
     Targets whose first EVA candidate is an exact match for the same EVA
-    assembly have identical sequence: one of them (native first, then the
-    GCA hub) runs the full pipeline, and the others copy its result. A target
-    that would use another version of its assembly always builds on its own,
-    since its coordinates can differ. Returns (primaries, [(copy, source)]).
+    assembly have identical sequence: the one with the best gene track (then
+    native first, then the GCA hub) runs the full pipeline, and the others
+    copy its result, so a RefSeq hub with ncbiRefSeq does not get consequences
+    from its GenBank twin's xenoRefGene. A native db does not copy a hub: it
+    builds on its own. A target that would use another version of its
+    assembly always builds on its own, since its coordinates can differ.
+    Returns (primaries, [(copy, source)]).
     """
     groups = collections.defaultdict(list)
     primaries = []
@@ -2811,12 +2907,23 @@ def planCopies(targets):
             primaries.append(t)
         else:
             groups[evaGca].append(t)
+    order = GENE_TRACK_PRIORITY + ["refGene", "sgdGene"]
     copies = []
     for evaGca, ts in sorted(groups.items()):
-        ts.sort(key=lambda t: (t.kind != "native", not t.key.startswith("GCA_"),
-                               t.key))
+        rank = {}
+        if len(ts) > 1:
+            for t in ts:
+                g = t.getGeneTrack() or ""
+                g = g[:-3] if g.endswith("BGP") else g
+                rank[t.key] = order.index(g) if g in order else len(order)
+        ts.sort(key=lambda t: (rank.get(t.key, 0), t.kind != "native",
+                               not t.key.startswith("GCA_"), t.key))
         primaries.append(ts[0])
-        copies.extend((t, ts[0]) for t in ts[1:])
+        for t in ts[1:]:
+            if t.kind == "native" and ts[0].kind != "native":
+                primaries.append(t)
+            else:
+                copies.append((t, ts[0]))
     return primaries, copies
 
 
@@ -3177,7 +3284,9 @@ comma-separated string.
 <p>
 The gene model used for functional annotation varies by assembly based on
 availability, with the following priority:
-ncbiRefSeqCurated, ncbiRefSeq, ncbiGene, ensGene, xenoRefGene, augustus.
+ncbiRefSeq, ncbiRefSeqCurated, ensGene, ncbiGene, Tiberius (mammals only),
+xenoRefGene, augustus. A gene set with fewer than a tenth of the transcripts
+of the largest one on the assembly is passed over.
 </p>
 
 <h3>Track colors</h3>
@@ -3965,6 +4074,12 @@ def parsePipelineLog(logPath):
             m = re.search(r"(https?://\S+/by_assembly/\S+\.vcf\.gz)\s*$", line)
             if m:
                 info.setdefault("urls", []).append(m.group(1))
+            m = re.search(r"chrom convert: \d+ mapped, (\d+) unmapped", line)
+            if m:
+                info["unmapped"] = int(m.group(1))
+            m = re.search(r"copied (\d+) of (\d+) rows", line)
+            if m:
+                info["copiedRows"] = (int(m.group(1)), int(m.group(2)))
             m = re.search(r"final BED: (\d+) total, (\d+) annotated \(([0-9.]+)%\)",
                           line)
             if m:
@@ -4034,7 +4149,6 @@ def _renderDescriptionHtml(target, info):
     # The bigBed's item count is what the track shows; totalVariants is the
     # count before validateFinalBed drops rows, so it is only a fallback.
     totalVariants = int(info.get("itemCount") or info.get("totalVariants") or 0)
-    annotationPct = info.get("annotationPct", "?")
     geneTrack = info.get("geneTrack", "none")
     geneTrackDisplay = geneTrack if geneTrack != "none" else "none (no gene models)"
     processDate = info.get("processDate") or datetime.date.today().isoformat()
@@ -4049,19 +4163,28 @@ def _renderDescriptionHtml(target, info):
     mismatchNote = ""
     if info.get("versionMismatch", target.versionMismatch):
         mismatchNote = (
-            f"\n<p><b>Note:</b> The EVA data was generated for "
-            f"<code>{evaGca}</code>, a different version than the GenArk "
-            f"assembly <code>{acc}</code>. Chromosome coordinates were mapped "
-            f"where possible; some variants on version-specific scaffolds may "
-            f"have been excluded.</p>"
-        )
+            f"\n<p><b>Note:</b> The EVA data is for <code>{evaGca}</code>, "
+            f"another version of the GenArk assembly <code>{acc}</code>. "
+            f"Variants are shown on the sequences the two versions share, at "
+            f"the same positions.</p>")
     removedNote = _removedNote(info.get("removedSeqs", []))
+    # Variants on sequences with no counterpart in this assembly. A copy also
+    # misses those its source left out, and its own untranslated rows (the
+    # rows its "left out" lines name are in removedNote already).
+    unmatched = info.get("unmapped", 0)
     if info.get("copiedFrom"):
         src = info["copiedFrom"]
         srcLog = os.path.join(CONTRIB_DIR if src.startswith(("GCA_", "GCF_"))
                               else OUTPUT_BASE, src, "pipeline.log")
-        removedNote += _removedNote(
-            parsePipelineLog(srcLog).get("removedSeqs", []), src)
+        srcInfo = parsePipelineLog(srcLog)
+        removedNote += _removedNote(srcInfo.get("removedSeqs", []), src)
+        kept, copyTotal = info.get("copiedRows", (0, 0))
+        unmatched = (srcInfo.get("unmapped", 0) + copyTotal - kept
+                     - sum(n for n, _ in info.get("removedSeqs", [])))
+    if unmatched > 0:
+        removedNote += (
+            f"\n<p>{unmatched:,} variants in EVA's data are on sequences that "
+            f"could not be matched to this assembly and were left out.</p>")
     if info.get("regionsRemoved"):
         n, regionsGca = info["regionsRemoved"]
         regions, bp = info.get("regionStats", (0, 0))
@@ -4073,18 +4196,29 @@ def _renderDescriptionHtml(target, info):
             f"<code>{regionsGca}</code>, the assembly EVA's data is on; their "
             f"positions there would be wrong.</p>")
 
+    exChrom, exStart, exEnd = _exampleRange(os.path.join(target.workDir,
+                                                         f"{TRACK_NAME}.bb"))
+    hubUrl = f"https://hgdownload.soe.ucsc.edu/hubs/{genarkPath(acc)}"
+    bbUrl = f"{hubUrl}/contrib/{GENARK_TRACK}/{GENARK_TRACK}.bb"
+    apiExample = bbExample = ""
+    if exChrom:   # no examples when the bigBed cannot be read
+        apiExample = (f", for example\n<tt>https://api.genome.ucsc.edu/getData/"
+                      f"track?genome={acc};track={GENARK_TRACK};chrom={exChrom};"
+                      f"start={exStart};end={exEnd}</tt>")
+        bbExample = (f" For example:\n<tt>bigBedToBed {bbUrl} -chrom={exChrom} "
+                     f"-start={exStart} -end={exEnd} stdout</tt>")
+    kentUrl = "https://github.com/ucscGenomeBrowser/kent"
     return f"""\
-<h2>Build Information</h2>
+<h2>Build information</h2>
 <table cellpadding='2' cellspacing='0' border='1' style='border-collapse:collapse;'>
-<tr><td><b>GenArk Assembly</b></td><td>{acc}</td></tr>
-<tr><td><b>EVA Source Assembly</b></td><td>{evaGca}</td></tr>
+<tr><td><b>GenArk assembly</b></td><td>{acc}</td></tr>
+<tr><td><b>EVA source assembly</b></td><td>{evaGca}</td></tr>
 <tr><td><b>Organism</b></td><td><em>{species}</em></td></tr>
-<tr><td><b>Total Variants</b></td><td>{totalVariants:,}</td></tr>
-<tr><td><b>Annotation Rate</b></td><td>{annotationPct}%</td></tr>
-<tr><td><b>Gene Model</b></td><td>{geneTrackDisplay}</td></tr>
+<tr><td><b>Total variants</b></td><td>{totalVariants:,}</td></tr>
+<tr><td><b>Gene model</b></td><td>{geneTrackDisplay}</td></tr>
 <tr><td><b>Sequences</b></td><td>{chromCount}</td></tr>
 <tr><td><b>Processed</b></td><td>{processDate}</td></tr>
-<tr><td><b>EVA Release</b></td><td>{VERSION}</td></tr>
+<tr><td><b>EVA release</b></td><td>{VERSION}</td></tr>
 </table>
 {mismatchNote}{removedNote}
 
@@ -4097,7 +4231,7 @@ for the <em>{species}</em> {acc} assembly. The track always shows the most
 recent EVA release available for this assembly.
 </p>
 
-<h2>Interpreting and Configuring the Graphical Display</h2>
+<h2>Interpreting and configuring the graphical display</h2>
 <p>
 Variants are shown as single tick marks at most zoom levels. When viewing the
 track at or near base-level resolution, the displayed width corresponds to the
@@ -4154,6 +4288,32 @@ using GenArk chromAlias tables. Variants were passed through the
 <a target="_blank" href="/cgi-bin/hgVai">Variant Annotation Integrator</a>
 using <b>{geneTrackDisplay}</b> gene models to predict consequence.
 </p>{copyNote}
+<p>
+The build steps are recorded in the
+<a href="{kentUrl}/blob/master/src/hg/makeDb/doc/evaSnp{VERSION}.txt"
+target="_blank">makedoc</a>, and the build script is in
+<a href="{kentUrl}/tree/master/src/hg/makeDb/scripts/evaSnp"
+target="_blank">makeDb/scripts/evaSnp</a>.
+</p>
+
+<h2>Data access</h2>
+<p>
+The data can be explored interactively with the
+<a href="../cgi-bin/hgTables?hgta_track={GENARK_TRACK}">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there
+to spreadsheet or tab-separated tables. From scripts, the data can be
+accessed through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>
+as track <tt>{GENARK_TRACK}</tt>{apiExample}.
+</p>
+<p>
+The bigBed file is <tt>{GENARK_TRACK}.bb</tt> on our
+<a href="{hubUrl}/contrib/{GENARK_TRACK}/" target="_blank">download server</a>.
+Individual regions or the whole file can be extracted with our tool
+<tt>bigBedToBed</tt>, which can be compiled from the source code or downloaded
+as a precompiled binary for your system from
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">our utilities page</a>.{bbExample}
+</p>
 
 <h2>Credits</h2>
 <p>
@@ -4294,7 +4454,8 @@ def main():
 
     pBuild = sub.add_parser("build", help="run per-assembly pipeline")
     pBuild.add_argument("target",
-                        help="'all' or a UCSC db name or GenArk accession")
+                        help="'all', or UCSC db names and GenArk accessions "
+                             "separated by commas")
     pBuild.add_argument("-j", "--parallel", type=int, default=1)
     pBuild.add_argument("-v", "--verbose", action="store_true")
 
@@ -4386,12 +4547,18 @@ def main():
         if args.target == "all":
             runBuild(allT, max(1, args.parallel), args.verbose)
         else:
-            match = [t for t in allT if t.key == args.target or t.evaGca == args.target]
-            if not match:
-                log.error("target %s not found in match list", args.target)
+            wanted = set(args.target.split(","))
+            # A name that is a target's own key selects only that target;
+            # otherwise it is an EVA accession and selects its targets.
+            keys = {t.key for t in allT}
+            match = [t for t in allT if t.key in wanted
+                     or (t.evaGca in wanted and t.evaGca not in keys)]
+            unknown = wanted - {t.key for t in match} - {t.evaGca for t in match}
+            if unknown:
+                log.error("not in the match list: %s", ", ".join(sorted(unknown)))
                 sys.exit(1)
-            runBuild(match, 1, args.verbose, reportTargets=allT,
-                     planTargets=allT)
+            runBuild(match, max(1, args.parallel), args.verbose,
+                     reportTargets=allT, planTargets=allT)
         return
 
     if args.cmd == "deploy":

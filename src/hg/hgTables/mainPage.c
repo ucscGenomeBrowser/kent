@@ -78,13 +78,14 @@ webIncludeResourceFile("selectize-0.15.2.default.min.css");
 jsIncludeFile("jquery.js", NULL);
 jsIncludeFile("selectize-0.15.2.min.js", NULL);
 jsIncludeFile("hgTablesDropdowns.js", NULL);
-// Selectize copies the select's class onto its wrapper: keep it inline with the labels and
-// buttons around it, and make it look like the page's buttons (solid grey, no gradient)
+// Selectize copies the select's class onto its wrapper and its list: keep it inline with the
+// labels and buttons around it, white like the page's text boxes, and highlight the active
+// entry in the list like the position box's autocomplete does (blue, white text)
 hPrintf("<style>\n"
         ".selectize-control.tbSearchable { display: inline-block; min-width: 12em; "
         "vertical-align: baseline; }\n"
         ".selectize-control.tbSearchable .selectize-input { padding: 2px 28px 2px 6px; "
-        "min-height: 0; background: #eee; border: 1px solid rgba(100,100,100,0.5); "
+        "min-height: 0; background: #fff; border: 1px solid rgba(100,100,100,0.5); "
         "border-radius: 3px; box-shadow: none; font: 13.3333px Arial, sans-serif; "
         "line-height: 17px; }\n"
         ".selectize-control.tbSearchable .selectize-input > input { "
@@ -92,6 +93,8 @@ hPrintf("<style>\n"
         ".selectize-control.tbSearchable .selectize-input.dropdown-active { "
         "border-radius: 3px 3px 0 0; }\n"
         ".selectize-dropdown { font: 13.3333px Arial, sans-serif; }\n"
+        ".selectize-dropdown.tbSearchable .active:not(.selected) { background: #007fff; "
+        "color: #fff; }\n"
         "</style>\n");
 }
 

@@ -94,7 +94,7 @@ if (setting)
         }
     if (invalid)
         {
-        char filterLimitName[64];
+        char filterLimitName[SMALLBUF];
         safef(filterLimitName, sizeof(filterLimitName), "%s%s", filterName, _MIN);
         cartRemoveVariableClosestToHome(cart,tdb,FALSE,filterLimitName);
         safef(filterLimitName, sizeof(filterLimitName), "%s%s", filterName, _MAX);

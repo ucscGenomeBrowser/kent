@@ -6,8 +6,11 @@ set -beEu -o pipefail
 db=$1
 mode=${2:-}
 
-# the columns where the CGIs store text that users typed or that came from a hub
+# the columns where the CGIs store text that users typed or that came from a hub.
+# A user name is in several tables and must be converted in all of them, or the user
+# no longer finds their sessions, hubs or files.
 columns="gbMembers.userName gbMembers.realName gbMembers.email gbMembers.recovEmail
+    gbMemberIdentity.email namedSessionDb.userName namedSessionDb.sessionName
     hubSpace.userName hubSpace.fileName hubSpace.location hubSpace.parentDir
     hubSpaceQuotas.userName apiKeys.userName namedHub.name namedHub.ownerUser
     hubStatus.shortLabel hubStatus.longLabel
