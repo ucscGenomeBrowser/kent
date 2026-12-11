@@ -1,5 +1,6 @@
 
 #include "freeType.h"
+#include "dystring.h"
 #include "iconv.h"
 #include <pthread.h>
 
@@ -112,6 +113,11 @@ void ftFallbackChar(struct memGfx *mg, int x, int y, Color color, MgFont *font,
 {
 }
 
+char *ftFallbackGlyphPs(unsigned long ch, int *retAdvance)
+{
+return NULL;
+}
+
 #else
 
 FT_Library    library;
@@ -130,6 +136,8 @@ struct ftFallback
     FT_UInt width, height;   /* Pixel sizes last set on face. */
     FT_Matrix matrix;        /* Transform last set on face. */
     FT_Vector pen;
+    FT_Face psFace;          /* A second face for PostScript outlines, NULL until needed. */
+    boolean psFailed;        /* That face could not be opened. */
     };
 static struct ftFallback ftFallbacks[ftMaxFallbacks];
 static int ftFallbackCount = 0;
@@ -145,8 +153,12 @@ void ftSetFallbackFonts(char **fontFiles, int count)
 {
 int i;
 for (i = 0; i < ftFallbackCount; i++)
+    {
     if (ftFallbacks[i].face != NULL)
         FT_Done_Face(ftFallbacks[i].face);
+    if (ftFallbacks[i].psFace != NULL)
+        FT_Done_Face(ftFallbacks[i].psFace);
+    }
 for (i = 0; i < ftFallbackCount; i++)
     freeMem(ftFallbacks[i].file);
 ZeroVar(&ftFallbacks);
@@ -850,5 +862,122 @@ if ((fbFace != NULL) && (FT_Load_Char(fbFace, ch, FT_LOAD_RENDER | FT_LOAD_TARGE
         }
     }
 pthread_mutex_unlock(&ftWidthMutex);
+}
+
+struct ftPsPath
+/* An outline being written as PostScript path operators. */
+    {
+    struct dyString *dy;     /* The operators. */
+    double scale;            /* Font units to 1/1000 em. */
+    double lastX, lastY;     /* Current point in font units, to make a quadratic curve cubic. */
+    boolean open;            /* A contour has been started. */
+    };
+
+static void ftPsXy(struct ftPsPath *pp, double x, double y)
+/* Write a point in 1/1000 em, to a tenth. */
+{
+dyStringPrintf(pp->dy, "%g %g ", floor(x * pp->scale * 10 + 0.5) / 10,
+               floor(y * pp->scale * 10 + 0.5) / 10);
+}
+
+static int ftPsMoveTo(const FT_Vector *to, void *user)
+{
+struct ftPsPath *pp = user;
+if (pp->open)
+    dyStringAppend(pp->dy, "closepath\n");
+ftPsXy(pp, to->x, to->y);
+dyStringAppend(pp->dy, "moveto\n");
+pp->open = TRUE;
+pp->lastX = to->x;
+pp->lastY = to->y;
+return 0;
+}
+
+static int ftPsLineTo(const FT_Vector *to, void *user)
+{
+struct ftPsPath *pp = user;
+ftPsXy(pp, to->x, to->y);
+dyStringAppend(pp->dy, "lineto\n");
+pp->lastX = to->x;
+pp->lastY = to->y;
+return 0;
+}
+
+static int ftPsConicTo(const FT_Vector *control, const FT_Vector *to, void *user)
+/* TrueType curves are quadratic, PostScript's are cubic: the cubic control points lie
+ * two thirds of the way from each end point to the quadratic one. */
+{
+struct ftPsPath *pp = user;
+ftPsXy(pp, pp->lastX + 2.0/3 * (control->x - pp->lastX),
+           pp->lastY + 2.0/3 * (control->y - pp->lastY));
+ftPsXy(pp, to->x + 2.0/3 * (control->x - to->x), to->y + 2.0/3 * (control->y - to->y));
+ftPsXy(pp, to->x, to->y);
+dyStringAppend(pp->dy, "curveto\n");
+pp->lastX = to->x;
+pp->lastY = to->y;
+return 0;
+}
+
+static int ftPsCubicTo(const FT_Vector *control1, const FT_Vector *control2, const FT_Vector *to,
+                       void *user)
+{
+struct ftPsPath *pp = user;
+ftPsXy(pp, control1->x, control1->y);
+ftPsXy(pp, control2->x, control2->y);
+ftPsXy(pp, to->x, to->y);
+dyStringAppend(pp->dy, "curveto\n");
+pp->lastX = to->x;
+pp->lastY = to->y;
+return 0;
+}
+
+char *ftFallbackGlyphPs(unsigned long ch, int *retAdvance)
+/* For PostScript output: the outline of character ch in the first fallback font that has
+ * it, as PostScript path operators in 1/1000 em with y going up, the units of a Type 1
+ * font program, and in retAdvance its width in the same units.  NULL if no fallback font
+ * has ch.  Free the result. */
+{
+if (!ftLibraryInit())
+    return NULL;
+int i;
+for (i = 0; i < ftFallbackCount; i++)
+    {
+    struct ftFallback *fb = &ftFallbacks[i];
+    if (fb->psFailed)
+        continue;
+    // A face of its own, so loading an unscaled outline leaves the size and transform the
+    // image code set on the other one alone.
+    if (fb->psFace == NULL)
+        {
+        if ((FT_New_Face(library, fb->file, 0, &fb->psFace) != 0) || (fb->psFace == NULL)
+            || (FT_Select_Charmap(fb->psFace, FT_ENCODING_UNICODE) != 0))
+            {
+            if (fb->psFace != NULL)
+                FT_Done_Face(fb->psFace);
+            fb->psFace = NULL;
+            fb->psFailed = TRUE;
+            continue;
+            }
+        }
+    FT_Face fbFace = fb->psFace;
+    FT_UInt glyph = FT_Get_Char_Index(fbFace, ch);
+    if (glyph == 0)
+        continue;
+    if ((FT_Load_Glyph(fbFace, glyph, FT_LOAD_NO_SCALE | FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP)
+         != 0) || (fbFace->glyph->format != FT_GLYPH_FORMAT_OUTLINE))
+        continue;
+    FT_Outline_Funcs funcs = {ftPsMoveTo, ftPsLineTo, ftPsConicTo, ftPsCubicTo, 0, 0};
+    struct ftPsPath pp = {dyStringNew(0), 1000.0 / fbFace->units_per_EM, 0, 0, FALSE};
+    if (FT_Outline_Decompose(&fbFace->glyph->outline, &funcs, &pp) != 0)
+        {
+        dyStringFree(&pp.dy);
+        continue;
+        }
+    if (pp.open)
+        dyStringAppend(pp.dy, "closepath\n");
+    *retAdvance = floor(fbFace->glyph->metrics.horiAdvance * pp.scale + 0.5);
+    return dyStringCannibalize(&pp.dy);
+    }
+return NULL;
 }
 #endif /*USE_FREETYPE */

@@ -365,6 +365,12 @@ void ftSetFallbackFonts(char **fontFiles, int count);
  * glyph for, e.g. a Chinese character in Arimo.  Call it after the font engine is loaded.
  * A file that does not exist is skipped. */
 
+char *ftFallbackGlyphPs(unsigned long ch, int *retAdvance);
+/* For PostScript output: the outline of character ch in the first fallback font that has
+ * it, as PostScript path operators in 1/1000 em with y going up, the units of a Type 1
+ * font program, and in retAdvance its width in the same units.  NULL if no fallback font
+ * has ch, or FreeType is not compiled in.  Free the result. */
+
 void mgLoadFontEngine(unsigned int method, char *fontFile);
 /* Load a text engine without attaching it to an image.  Text measurement
  * (mgFontStringWidth) answers from whichever engine is loaded, so a caller that
