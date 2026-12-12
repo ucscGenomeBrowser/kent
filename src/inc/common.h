@@ -177,7 +177,7 @@
 #define uglyOut stdout /* debugging fprintf target. */
 
 size_t memCheckPoint();
-/* Return the amount of memory allocated since last called. */
+/* Return the amount of memory this thread allocated since it last called. */
 
 void *needMem(size_t size);
 /* Need mem calls abort if the memory allocation fails. The memory
