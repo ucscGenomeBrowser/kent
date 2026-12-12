@@ -28,6 +28,7 @@ proof:
   - "assertion-only 2026-12-11 -- written from Jairo's beta note on #30832 and the code review of 8d6ba38ce1f"
   - "xfail 2026-12-11 -- genome-test (v507, before 8d6ba38ce1f was installed) fails step 2: the hub_42380_ link opens hg38 with the track image; curl shows the hub_foo link is an HTTP 500 there and on the RR"
   - "sandbox-ab 2026-12-11 -- passes on hgwdev-max built from master with 8d6ba38ce1f and the hubConnectSkipHubPrefix() fix, fails on genome-test without them"
+  - "server-flip 2026-12-12 -- passes on genome-test in the 2026-12-12 nightly now that 8d6ba38ce1f and c8b006bb395 are installed there with hubGenomeNotFoundError=on in its hg.conf, having been an xfail there on 2026-12-11"
 
 target: genome-test
 db: hg38

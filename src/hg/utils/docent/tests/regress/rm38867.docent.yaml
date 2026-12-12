@@ -51,6 +51,7 @@
 proof:
   - "xfail 2026-12-05 -- on genome-test the second step fails: the colliding genome opens at the curated row's defaultPos and hgTracks reports Unable to resolve default position 'NC_073249.2:75901684-75911684' for database 'hub_210132_mPanPan1_v2.0', so no image is drawn"
   - "sandbox-ab 2026-12-05 -- the whole script passes against hgwdev-markd built with the fix, and fails against genome-test"
+  - "server-flip 2026-12-12 -- passes on genome-test in the 2026-12-12 nightly now that 039dfbee1ee is installed there, having failed there as an xfail on 2026-12-05"
 
 target: genome-test
 db: hg38
