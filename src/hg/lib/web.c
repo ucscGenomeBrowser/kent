@@ -667,7 +667,7 @@ char *defaultClade = hClade(genome);
 char *defaultLabel = NULL;
 int numClades = 0;
 
-if (hubConnectIsCurated(trackHubSkipHubName(genome)))
+if (hubConnectIsCuratedDb(genome))
     defaultClade = hClade(trackHubSkipHubName(genome));
 else
     defaultClade = hClade(genome);

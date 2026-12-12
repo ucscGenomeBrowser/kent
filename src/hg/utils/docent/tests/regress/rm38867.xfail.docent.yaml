@@ -1,0 +1,80 @@
+# #38867 -- a user hub's genome whose name matches a curated assembly in dbDb was served as
+# the curated assembly.  The reporter's hub, NHGRI's T2T primates, had genomes named
+# mPanPan1_v2.0, mPanTro3_v2.0 and mPonAbe1_v2.0, and hgcentral has a curated hub row of
+# each of those names.
+#
+# Two separate paths, and the script asserts both, because the first fix covered only one:
+#
+#   * hDbDbOptionalField() in hg/lib/hdb.c took the genome's dbDb fields from the curated
+#     row, so the view opened at the curated assembly's defaultPos and the page named the
+#     curated assembly's organism.  That is the FIRST request, step 2 here.
+#   * lookForCuratedHubs(), reached from hubConnectLoadHubs() in hg/lib/hubConnect.c, reads
+#     the cart's db, strips the hub_<id>_ prefix, finds the curated row of that name and
+#     attaches the curated hub in place of the one the cart is on.  That replaces the whole
+#     assembly, and it happens on every request after the first.  That is step 3.
+#
+# The fix is hubConnectIsCuratedDb(), which requires the attached hub to be the curated hub
+# itself rather than any hub with a genome of that name, and the matching guard on
+# lookForCuratedHubs().
+#
+# The fixture is ours, ~/public_html/docentFixtures/rm38867/, and is two genomes on one
+# small test sequence: rm38867Control, whose name collides with nothing, and
+# mPanPan1_v2.0.  Both carry the same bigBed track, rm38867Items, and the same
+# defaultPos, chrTest:1-10000.  The control is step 1 and passes on both builds: it is
+# there so that a fixture that has stopped answering reads as a fixture problem rather
+# than as this bug.
+#
+# What each step asserts, and why it is a positive check: on the build with the bug the
+# colliding genome opens at a sequence the hub does not have, so hgTracks draws no image at
+# all and every noText: on that page would pass.  So each step names the track that must be
+# drawn, which only the hub's own assembly has, and reads the position box, which holds the
+# hub's own defaultPos.
+#
+# THE PREMISE IS A ROW IN hgcentral.dbDb.  This script means nothing unless
+#
+#     select name, nibPath from dbDb where name = 'mPanPan1_v2.0'
+#
+# returns a row whose nibPath starts with "hub:".  Three of those four primate rows are
+# misnamed (GCF_029289425.2 is NHGRI_mPanPan1-v2.1_pri, not v2.0) and may be renamed one
+# day.  If they are, this script goes green without testing anything, and the fixture genome
+# has to be renamed to whatever curated name is left.
+#
+# pix=850 is written into each URL because goto: is the raw navigation verb and does not add
+# the image variables that go: and hub: add.  Without it hgTracks answers with the page that
+# asks the browser for its width and reloads, and an assertion can read the page before the
+# reload.
+#
+# On genome-test the run stops at the second step, so the third step is not exercised there.
+# It was watched by hand instead: before the hubConnect.c half of the fix, a sandbox with
+# only the hdb.c half drew the colliding genome correctly on the first request and came back
+# as NHGRI_mPanPan1-v2.1_pri, hub_<n>_GCF_029289425.2, on the next one.
+proof:
+  - "xfail 2026-12-05 -- on genome-test the second step fails: the colliding genome opens at the curated row's defaultPos and hgTracks reports Unable to resolve default position 'NC_073249.2:75901684-75911684' for database 'hub_210132_mPanPan1_v2.0', so no image is drawn"
+  - "sandbox-ab 2026-12-05 -- the whole script passes against hgwdev-markd built with the fix, and fails against genome-test"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  # The control genome: the fixture answers, its track draws, and the view opens at the
+  # hub's own defaultPos.  True on both builds.
+  - goto: "/cgi-bin/hgTracks?hubUrl=https://hgwdev.gi.ucsc.edu/~markd/docentFixtures/rm38867/hub.txt&genome=rm38867Control&pix=850"
+  - expect:
+      rows: [rm38867Items]
+      value: {sel: "input#position", is: "chrTest:1-10000"}
+
+  # The colliding genome, same hub, same sequence, same track.  With the bug the position
+  # box holds NC_073249.2:75901684-75911684 and nothing is drawn.
+  - goto: "/cgi-bin/hgTracks?hubUrl=https://hgwdev.gi.ucsc.edu/~markd/docentFixtures/rm38867/hub.txt&genome=mPanPan1_v2.0&pix=850"
+  - expect:
+      rows: [rm38867Items]
+      value: {sel: "input#position", is: "chrTest:1-10000"}
+
+  # The next request in the same cart, with the db now in the cart and no hub parameters on
+  # the URL.  This is the step that fails on a build where only hdb.c was fixed: the curated
+  # GenArk hub is attached in place of the fixture and its own assembly is drawn.
+  - goto: "/cgi-bin/hgTracks?pix=850"
+  - expect:
+      rows: [rm38867Items]
+      value: {sel: "input#position", is: "chrTest:1-10000"}

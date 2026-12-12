@@ -2907,7 +2907,7 @@ boolean isGenark = FALSE;
 //if (genarkUrl(database) != NULL)
 //    isGenark = TRUE;
 
-if (isGenark || (trackHubDatabase(database) && !hubConnectIsCurated(trackHubSkipHubName(database))))
+if (isGenark || (trackHubDatabase(database) && !hubConnectIsCuratedDb(database)))
     {
     // In dbDb the genome field is the name of the organism, but
     // genome is the name of the assembly in track hubs.

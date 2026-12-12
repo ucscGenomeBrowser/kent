@@ -15626,7 +15626,7 @@ static void chromSizesDownloadLinks(boolean hasAlias, char *hubAliasFile, char *
 /* Show link to chrom.sizes file at end of chromInfo table (unless this is a hub) */
 {
 puts("<p>");
-if (! trackHubDatabase(database) || hubConnectIsCurated(trackHubSkipHubName(database)))
+if (! trackHubDatabase(database) || hubConnectIsCuratedDb(database))
     {
     char *db = trackHubSkipHubName(database);
     puts("Download the table below as a text file: ");

@@ -1466,6 +1466,22 @@ freeMem(hubUrl);
 return ret;
 }
 
+boolean hubConnectIsCuratedDb(char *database)
+/* Return TRUE if database is a curated hub assembly.  For an attached hub assembly,
+ * hub_<id>_<genome>, the attached hub must be the curated hub itself.  A hub is free to
+ * name one of its genomes after a curated assembly, and taking that name alone reads the
+ * genome's dbDb fields, including defaultPos and organism, from the curated assembly
+ * rather than from the hub.  refs #38867 */
+{
+char *undecorated = trackHubSkipHubName(database);
+if (!trackHubDatabase(database))
+    return hubConnectIsCurated(undecorated);
+struct trackHubGenome *genome = trackHubGetGenome(database);
+if ((genome == NULL) || (genome->trackHub == NULL))
+    return FALSE;
+return hubConnectIsCuratedHubUrl(undecorated, genome->trackHub->url);
+}
+
 static int lookForCuratedHubs(struct cart *cart, char *db,  char *curatedHubPrefix)
 /* Check to see if db is a curated hub which will require the hub to be attached. 
  * The variable curatedHubPrefix has the release to use (alpha, beta, public, or a user name ) */
@@ -1626,7 +1642,15 @@ char *hubConnectLoadHubs(struct cart *cart)
 char *dbSpec = asmAliasFindUnlessGenArk(cartOptionalString(cart, "db"));
 char *curatedHubPrefix = getCuratedHubPrefix();
 if (dbSpec != NULL)
-    lookForCuratedHubs(cart, trackHubSkipHubName(dbSpec), curatedHubPrefix);
+    {
+    /* An assembly that came from an attached hub keeps that hub.  A hub is free to name one of
+     * its genomes after a curated assembly, and attaching the curated hub of that name here
+     * replaces the assembly the cart is on with a different one.  refs #38867 */
+    char *undecorated = trackHubSkipHubName(dbSpec);
+    unsigned hubId;
+    if (!hubIdFromTrackNameNoAbort(dbSpec, &hubId) || hubConnectIdIsCuratedHub(undecorated, hubId))
+        lookForCuratedHubs(cart, undecorated, curatedHubPrefix);
+    }
 
 char *newDatabase = checkForNew( cart);
 newDatabase = asmAliasFindUnlessGenArk(newDatabase);
