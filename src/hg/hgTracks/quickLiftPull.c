@@ -34,7 +34,7 @@ if (!quickLiftPullEnabled())
 
 hPrintf("<div style='display:none;' id='quickLiftPullPopup' title='QuickLift One Track'>\n");
 hPrintf("<FORM ACTION=\"%s\" NAME=\"mainForm\" METHOD=%s>\n", hgTracksName(),
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 hPrintf("<br>Choose an assembly:<div> <input id=\"speciesSearch\" value=\"\" size=42> </div>\n");
 hPrintf("<br>Choose a track:<div> <input id=\"trackSearch\" value=\"\" size=42> </div>\n");
 cgiMakeButton("topSubmit", "Submit");

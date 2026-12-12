@@ -3715,7 +3715,7 @@ if (results && results->singleSubtreeInfo)
     if (canDoCustomTracks)
         // Form submits subtree custom tracks to hgTracks
         printf("<form action='%s' name='resultsForm_%s' method=%s>\n\n",
-               hgTracksName(), ctDb, cartUsualString(cart, "formMethod", "POST"));
+               hgTracksName(), ctDb, cartFormMethod(cart, "POST"));
 
     makeButtonRow(singleSubtreeJsonTn, jsonTns, results->subtreeInfoList, subtreeSize, isFasta,
                   canDoCustomTracks);

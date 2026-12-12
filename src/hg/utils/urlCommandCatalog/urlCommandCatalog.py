@@ -194,6 +194,12 @@ GLOBAL = {
           note="Start from browser defaults, ignoring the user's cookie cart. "
                "Changes made afterwards still stick to their session, so this "
                "gives a clean first view, not a sandbox."),
+        c("formMethod", "setting", "hg/lib/cart.c", value="GET|POST",
+          persists=True, public=True, verified=True,
+          note="Method of the main form on most CGI pages, read through "
+               "cartFormMethod(), which accepts only GET or POST and otherwise "
+               "uses that page's own default.  mirrorManual.html tells mirror "
+               "admins to set formMethod=GET.  Kept in the cart."),
         c("redirect", "action", "hg/lib/cart.c", value="<host>",
           verified=True, leaks=True,
           note="Geo-mirror override, written back out as a cookie. Only "

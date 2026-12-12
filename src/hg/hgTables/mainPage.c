@@ -1486,7 +1486,7 @@ jsInline(
 
 /* Main form. */
 hPrintf("<FORM ACTION=\"%s\" NAME=\"mainForm\" METHOD=%s>\n",
-	getScriptName(), cartUsualString(cart, "formMethod", "POST"));
+	getScriptName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 jsInit();
 showMainControlTable(conn);

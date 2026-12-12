@@ -654,7 +654,7 @@ void showSessionControls(char *userName, boolean savedSessionsSupported,
  * If savedSessionsSupported, allow import of named sessions.
  * Allow export/import of settings from file/URL. */
 {
-char *formMethod = cartUsualString(cart, "formMethod", "POST");
+char *formMethod = cartFormMethod(cart, "POST");
 
 if (webStarted)
     webNewSection("Session Management");

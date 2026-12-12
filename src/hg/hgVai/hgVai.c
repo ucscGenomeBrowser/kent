@@ -239,7 +239,7 @@ cartSaveSession(cart);
 printf("</FORM>\n");
 
 printf("<FORM ACTION=\"%s\" NAME=\"mainForm\" ID=\"mainForm\" METHOD=%s>\n",
-	cgiScriptName(), cartUsualString(cart, "formMethod", "POST"));
+	cgiScriptName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 
 //#*** ------------------ end verbatim ---------------

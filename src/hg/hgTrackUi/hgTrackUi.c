@@ -4086,7 +4086,7 @@ if (tdbIsContainer(tdb) || tdbIsSuperTrack(tdb))
 /* track configuration form */
 
 printf("<FORM ACTION=\"%s?hgsid=%s&db=%s\" NAME=\""MAIN_FORM"\" METHOD=%s>\n\n",
-       hgTracksName(), cartSessionId(cart), database, cartUsualString(cart, "formMethod", "POST"));
+       hgTracksName(), cartSessionId(cart), database, cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 if (sameWord(tdb->track,"ensGene"))
     {

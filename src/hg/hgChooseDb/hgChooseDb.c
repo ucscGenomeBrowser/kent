@@ -182,7 +182,7 @@ jsIncludeFile("hgChooseDbModel.js", NULL);
 
 // Invisible form for jumping to hgTracks
 printf("\n<form action=\"%s\" method=%s id='mainForm'>\n",
-       hgTracksName(), cartUsualString(cart, "formMethod", "GET"));
+       hgTracksName(), cartFormMethod(cart, "GET"));
 cartSaveSession(cart);
 cgiMakeHiddenVar("db", db);
 puts("</form>");

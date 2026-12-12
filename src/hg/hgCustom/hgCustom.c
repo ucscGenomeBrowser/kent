@@ -194,7 +194,7 @@ if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
 /* main form */
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" "
     " ENCTYPE=\"multipart/form-data\" NAME=\"mainForm\" id='mainForm'>\n",
-    hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
+    hgCustomName(), cartFormMethod(cart, "POST"));
 jsOnEventById("submit", "mainForm", "$('input[name=Submit]').attr('disabled', 'disabled');");
 cartSaveSession(cart);
 
@@ -794,7 +794,7 @@ if (assemblyMenu)
 
 /* the main form contains a table of all tracks, with checkboxes to delete */
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" NAME=\"mainForm\">\n",
-           hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
+           hgCustomName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 /* Deleting a My Annotations track drops its table, which needs the write token. */
 char *writeToken = myVariantsWriteToken(getUserName());

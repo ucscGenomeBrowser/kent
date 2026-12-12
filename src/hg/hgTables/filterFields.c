@@ -480,7 +480,7 @@ if (tableHasDbPrefix(table))
 else
     htmlOpen("Select Fields from %s.%s", db, table);
 hPrintf("<FORM NAME=\"mainForm\" ACTION=\"%s\" METHOD=%s>\n", cgiScriptName(),
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar(hgtaDatabase, db);
 cgiMakeHiddenVar(hgtaTable, table);
@@ -1308,7 +1308,7 @@ jsIncludeFile("utils.js", NULL);
 commonCssStyles();
 
 hPrintf("<FORM ACTION=\"%s\" METHOD=%s>\n", cgiScriptName(),
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar(hgtaDatabase, db);
 cgiMakeHiddenVar(hgtaTable, table);
