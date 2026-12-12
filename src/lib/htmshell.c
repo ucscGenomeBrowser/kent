@@ -372,7 +372,7 @@ do
     {
     c=*s++;
     int size = 1;
-    if (!isalnum(c) && !(keepHighBytes && (unsigned char)c >= 0x80)) // alpha-numeric
+    if (!(keepHighBytes && (unsigned char)c >= 0x80) && !isalnum((unsigned char)c))
 	{
 	size = encodedSize;
 	}

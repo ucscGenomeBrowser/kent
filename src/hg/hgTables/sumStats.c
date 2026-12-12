@@ -27,6 +27,8 @@
 #include "bbiFile.h"
 #include "bigBed.h"
 #include "chromAlias.h"
+#include "errCatch.h"
+#include "bPlusTree.h"
 
 
 long long basesInRegion(struct region *regionList, int limit)
@@ -287,6 +289,34 @@ freeMem(fileName);
 return total;
 }
 
+static boolean bigBedReadsIdsByName(struct sqlConnection *conn, char *table)
+/* Return TRUE if the bigBed loader will read pasted identifiers through the file's name
+ * index: there are identifiers, the region is the whole genome, the file has a name
+ * field and an index on it.  This is the test in bigBedGetFilteredBedsOnRegions(). */
+{
+if (identifierFileName() == NULL || !isRegionWholeGenome())
+    return FALSE;
+char *fileName = bigBedFileName(table, conn);
+struct bbiFile *bbi = bigBedFileOpenAlias(fileName, chromAliasFindAliases);
+boolean hasIndex = FALSE;
+if (bbi->definedFieldCount >= 4)
+    {
+    struct errCatch *errCatch = errCatchNew();
+    if (errCatchStart(errCatch))
+        {
+        int fieldIx;
+        struct bptFile *bpt = bigBedOpenExtraIndex(bbi, "name", &fieldIx);
+        hasIndex = (bpt != NULL);
+        bptFileDetach(&bpt);
+        }
+    errCatchEnd(errCatch);
+    errCatchFree(&errCatch);
+    }
+bbiFileClose(&bbi);
+freeMem(fileName);
+return hasIndex;
+}
+
 void doSummaryStatsBed(struct sqlConnection *conn)
 /* Put up page showing summary stats for track that is in database
  * or that is bed-format custom. */
@@ -308,10 +338,10 @@ int fieldCount;
 
 htmlOpen("%s (%s) Summary Statistics", curTableLabel(), curTable);
 
-/* With pasted identifiers and a genome-wide region, the bigBed loader reads only those
- * names through the name index, so the size of the data blocks says nothing. */
+/* When the bigBed loader reads only the pasted names through the name index, the size of
+ * the data blocks says nothing. */
 if (isBigBed(database, curTable, curTrack, ctLookupName)
-    && !(identifierFileName() != NULL && isRegionWholeGenome())
+    && !bigBedReadsIdsByName(conn, curTable)
     && bigBedBytesInRegions(conn, curTable, regionList, SUM_STATS_MAX_BIGBED_BYTES)
 	> SUM_STATS_MAX_BIGBED_BYTES)
     {
