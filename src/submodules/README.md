@@ -75,3 +75,47 @@ branch exists so a patch has somewhere to live if we ever need one.
    to the new upstream release tag.
 2. Tag `ucsc-browser-support_<ver>` and push the branch and tag.
 3. In kent: bump the submodule pointer and commit.
+
+## mimalloc
+
+Mirror of https://github.com/microsoft/mimalloc, currently at release
+v2.5.5, the newest release of the v2 line, which upstream calls stable.
+There are no UCSC patches.
+
+mimalloc is a replacement for the glibc `malloc`. It helps programs that
+allocate from many threads at once, where glibc spends a large share of
+the time in its arena locks. In a test on #38769, `bedToBigBed
+-threads=32` on the gnomAD exomes used 16 to 21 percent less user CPU
+and 11 percent less memory with mimalloc.
+
+`src/makefile` builds it from mimalloc's single-file `src/static.c` into
+`lib/$MACHTYPE/mimalloc.o`, so it does not need cmake. It is an object
+file, not an archive. The linker takes every symbol from an object it is
+given, so the `malloc`, `free` and the rest in it replace the libc ones.
+It is built on Linux only, because a static override does not work on
+macOS.
+
+Nothing links it by default. A program opts in with one line in its
+makefile, before the include of `userApp.mk` or `cgiLoader.mk`:
+
+    externObjects = ${MIMALLOC}
+
+`inc/common.mk` sets `MIMALLOC`, and it is empty on macOS, so the same
+makefile builds with the system `malloc` there. Pass `MIMALLOC=` on the
+make command line to build a program without it. Run the program with
+`MIMALLOC_SHOW_STATS=1` to confirm mimalloc is in use: it prints its heap
+statistics at exit.
+
+Canonical repo: `/data/git/mimalloc.git` (UCSC internal).
+
+The `ucsc-browser-support` branch sits on the upstream release tag, and
+the branch point is marked `ucsc-browser-support_<upstream-version>`,
+e.g. `ucsc-browser-support_2.5.5`, the same convention as htslib and
+zlib-ng.
+
+### Updating to a new mimalloc release
+
+1. In the submodule: fetch upstream, move `ucsc-browser-support`
+   to the new upstream release tag.
+2. Tag `ucsc-browser-support_<ver>` and push the branch and tag.
+3. In kent: bump the submodule pointer and commit.

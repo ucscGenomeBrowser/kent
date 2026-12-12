@@ -80,6 +80,18 @@ ifeq (${ZLIB},)
   ZLIB=$(kentSrc)/submodules/zlib-ng/libz.a
 endif
 
+# mimalloc, from the submodule in submodules/mimalloc, replaces the glibc malloc
+# in a program that links it.  It helps threaded programs, where the glibc arena
+# locks can cost a fifth of the processor time.  Nothing links it by default: a
+# program opts in with "externObjects = ${MIMALLOC}" in its makefile.
+# src/makefile builds it.
+# Empty on macOS, where a static override does not work, so the program falls
+# back to the system malloc.  Override with MIMALLOC= to build without it.
+# refs #38953
+ifeq ($(UNAME_S),Linux)
+  MIMALLOC ?= $(kentSrc)/lib/$(MACHTYPE)/mimalloc.o
+endif
+
 # for Darwin (Mac OSX), use static libs when they can be found
 ifeq ($(UNAME_S),Darwin)
   ifneq ($(wildcard /opt/local/include/openssl/ssl.h),)
