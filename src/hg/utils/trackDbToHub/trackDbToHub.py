@@ -17,7 +17,7 @@ empty, and writes:
 usage: trackDbToHub.py [-d hg38,mm39 | --all] outDir
 """
 
-import argparse, hashlib, os, re, subprocess, sys, collections, urllib.parse
+import argparse, hashlib, os, re, shutil, subprocess, sys, collections, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 MYSQL = ["mysql", "--no-defaults", "-h", "genome-mysql.soe.ucsc.edu", "-u", "genome",
@@ -117,8 +117,9 @@ def parentName(t):
 
 def gbdbFiles(db):
     """ set of file paths under hgdownload's gbdb/<db>/, from one rsync listing """
+    # check=True: an empty list after a failed rsync would silently drop every /gbdb track
     out = subprocess.run(["rsync", "-r", "--list-only", "%s/gbdb/%s/" % (RSYNC, db)],
-                         capture_output=True, text=True).stdout
+                         check=True, capture_output=True, text=True).stdout
     files = set()
     for l in out.splitlines():
         parts = l.split(None, 4)
@@ -155,11 +156,12 @@ def lookupBbiTables(db, tableFor):
     res = {}
     tables = sorted(set(t for t in tableFor.values() if t in existing))
     for table in tables:
-        try:
-            rows = mysqlRows(db, "select count(*), max(fileName) from %s" % table)
-            res[table] = (int(rows[0][0]), rows[0][1])
-        except subprocess.CalledProcessError:
-            res[table] = (-1, None)   # no fileName column
+        # check for the column first, so that a mysql error aborts instead of looking like this
+        if "fileName" not in {r[0] for r in mysqlRows(db, "describe %s" % table)}:
+            res[table] = (-1, None)
+            continue
+        rows = mysqlRows(db, "select count(*), max(fileName) from %s" % table)
+        res[table] = (int(rows[0][0]), rows[0][1])
     return res, existing
 
 def processDb(db, outDir):
@@ -336,10 +338,18 @@ def main():
     ap.add_argument("outDir")
     args = ap.parse_args()
     dbs = allDbs() if args.all else args.db.split(",")
-    os.makedirs(args.outDir, exist_ok=True)
+    # build into a new directory next to outDir and swap it in at the end, so a failed run
+    # leaves the old hub alone and assemblies without tracks do not keep old directories
+    outDir = os.path.abspath(args.outDir.rstrip("/"))
+    tmpDir = "%s.tmp.%d" % (outDir, os.getpid())
+    os.makedirs(tmpDir)
 
-    with ThreadPoolExecutor(args.threads) as ex:
-        results = list(ex.map(lambda db: processDb(db, args.outDir), dbs))
+    try:
+        with ThreadPoolExecutor(args.threads) as ex:
+            results = list(ex.map(lambda db: processDb(db, tmpDir), dbs))
+    except BaseException:
+        shutil.rmtree(tmpDir, ignore_errors=True)   # the old hub stays as it was
+        raise
 
     total = collections.Counter()
     problems, restrictedList, urls, kept = [], [], [], []
@@ -350,24 +360,35 @@ def main():
             kept.append(db)
         print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
 
-    with open(os.path.join(args.outDir, "hub.txt"), "w") as f:
+    with open(os.path.join(tmpDir, "hub.txt"), "w") as f:
         f.write("hub ottoHubber\nshortLabel UCSC native big-file tracks\n"
                 "longLabel UCSC native assembly tracks stored in big files, exported as a track hub\n"
                 "genomesFile genomes.txt\nemail genome-www@soe.ucsc.edu\n"
                 "descriptionUrl hubDescription.html\n")
-    with open(os.path.join(args.outDir, "hubDescription.html"), "w") as f:
+    with open(os.path.join(tmpDir, "hubDescription.html"), "w") as f:
         f.write("<p>Tracks of the UCSC native assemblies that are stored in binary-indexed files, "
                 "exported automatically from the UCSC Genome Browser trackDb tables.</p>\n")
-    with open(os.path.join(args.outDir, "genomes.txt"), "w") as f:
+    with open(os.path.join(tmpDir, "genomes.txt"), "w") as f:
         for db in kept:
             f.write("genome %s\ntrackDb %s/trackDb.txt\n\n" % (db, db))
-    writeTsv(os.path.join(args.outDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
-    writeTsv(os.path.join(args.outDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
-    writeTsv(os.path.join(args.outDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)
+    writeTsv(os.path.join(tmpDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
+    writeTsv(os.path.join(tmpDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
+    writeTsv(os.path.join(tmpDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)
+
+    if not kept:
+        shutil.rmtree(tmpDir)
+        sys.exit("no assembly has any track left, %s not changed" % outDir)
+    oldDir = "%s.old.%d" % (outDir, os.getpid())
+    if os.path.exists(outDir):
+        os.rename(outDir, oldDir)
+    os.rename(tmpDir, outDir)
+    os.chmod(outDir, 0o775)   # makedirs honours the umask, keep the hub readable by apache
+    if os.path.exists(oldDir):
+        shutil.rmtree(oldDir)
 
     for k, v in sorted(total.items()):
         print("%-40s %d" % (k, v), file=sys.stderr)
-    print("%d of %d assemblies have tracks, written to %s" % (len(kept), len(dbs), args.outDir), file=sys.stderr)
+    print("%d of %d assemblies have tracks, written to %s" % (len(kept), len(dbs), outDir), file=sys.stderr)
 
 if __name__ == "__main__":
     main()
