@@ -12947,6 +12947,11 @@ jsonObjectAdd(jsonForClient, "canColorItems", newJsonBoolean(canColorItems));
 // right-click "Reset filters to defaults": reset a track's settings but not its visibility
 jsonObjectAdd(jsonForClient, "clearFiltersMenu",
               newJsonBoolean(cfgOptionBooleanDefault("clearFiltersMenu", FALSE)));
+// right-click "Pin this track": one track stays at the top of the window while scrolling.
+// The field is only sent when the menu item is switched on, so the JS keys on its presence.
+if (cfgOptionBooleanDefault("pinTrackMenu", FALSE))
+    jsonObjectAdd(jsonForClient, "pinnedTrack",
+                  newJsonString(cartUsualString(cart, "pinnedTrack", "")));
 if (canColorItems)
     jsonObjectAdd(jsonForClient, "itemColors",
                   newJsonString(cartUsualString(cart, "itemColors", "")));

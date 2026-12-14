@@ -5225,7 +5225,7 @@ var rightClick = {
 
     menu: null,
     selectedMenuItem: null,   // currently choosen context menu item (via context menu).
-    floatingMenuItem: null,
+    pinnedTrack:      null,   // id of the track pinned to the top of the window, or null
     currentMapItem:   null,
     supportZoomCodon: true,  // add zoom to exon and zoom to codon to right click menu
     clickedHighlightIdx : null,  // the index (0,1,...) of the highlight item that overlaps the last right-click
@@ -5788,21 +5788,9 @@ var rightClick = {
                     rightClick.windowOpenFailedMsg();
                 }
             }
-        } else if (cmd === 'float') {
-            if (rightClick.floatingMenuItem && rightClick.floatingMenuItem === id) {
-                $.floatMgr.FOArray = [];
-                rightClick.floatingMenuItem = null;
-            } else {
-                if (rightClick.floatingMenuItem) {
-                    // This doesn't work.
-                    $('#img_data_' + rightClick.floatingMenuItem).parent().restartFloat();
-                    // This does work
-                    $.floatMgr.FOArray = [];
-                }
-                rightClick.floatingMenuItem = id;
-                rightClick.reloadFloatingItem();
-                imageV2.requestImgUpdate(id, "hgt.transparentImage=0", "");
-            }
+        } else if (cmd === 'pinTrack') {
+            // toggle: pinning the pinned track again unpins it; pinning another replaces it
+            rightClick.setPinnedTrack(rightClick.pinnedTrack === id ? null : id, true);
         } else if (cmd === 'hideSet') {
             row = $( 'tr#tr_' + id );
             rows = dragReorder.getContiguousRowSet(row);
@@ -5943,12 +5931,31 @@ var rightClick = {
         };
     },
 
-    reloadFloatingItem: function ()
-    {   // currently dead (experimental code)
-        if (rightClick.floatingMenuItem) {
-            $('#img_data_' + rightClick.floatingMenuItem).parent().makeFloat(
-                {x:"current",y:"current", speed: 'fast', alwaysVisible: true, alwaysTop: true});
+    setPinnedTrack: function (id, saveToCart)
+    {   // Keep the image row of track 'id' at the top of the window while the page scrolls,
+        // or unpin when id is null. Only one track can be pinned.
+        // The rule lives in its own <style> element keyed by the row id, not in a class on the
+        // row: imageV2.updateImgForId() resets the row's classes on every in-place update,
+        // and a style rule also covers a row that is not drawn yet or is drawn again later.
+        // Sticky table cells stay inside the table, so the row lets go past the image's end.
+        rightClick.pinnedTrack = id;
+        $('#pinnedTrackStyle').remove();
+        if (id) {
+            var sel = '#tr_' + CSS.escape(id) + ' > td';
+            // !important: the button and label cells carry an inline position:relative.
+            // sticky is a containing block for absolute children too, so nothing moves.
+            $('<style id="pinnedTrackStyle"></style>').text(sel +
+                ' { position:sticky !important; top:0; z-index:20; background-color:white;' +
+                ' box-shadow:0 3px 4px -2px rgba(0,0,0,0.4); }').appendTo('head');
         }
+        if (saveToCart)
+            cart.setVars(['pinnedTrack'], [id ? id : '[]']);
+    },
+
+    initPinnedTrack: function ()
+    {   // restore the pinned track saved in the cart (hg.conf pinTrackMenu=on)
+        if (hgTracks.pinnedTrack)
+            rightClick.setPinnedTrack(hgTracks.pinnedTrack, false);
     },
 
     makeImgTag: function (img)
@@ -6773,14 +6780,6 @@ var rightClick = {
                 }
             }
 
-            //o = {};
-            //o[" Float "] = {
-                //onclick: function(menuItemClicked, menuObject) {
-                    //rightClick.hit(menuItemClicked, menuObject, "float");
-                    //return true; }
-            //};  
-            //menu.push(o);
-
             o = {};
             o[rightClick.makeImgTag("ab_up.gif") + " Move to top "] = {
                 onclick: function(menuItemClicked, menuObject) {
@@ -6794,8 +6793,24 @@ var rightClick = {
                 onclick: function(menuItemClicked, menuObject) {
                     rightClick.hit(menuItemClicked, menuObject, "moveBottom");
                     return true; }
-            };  
+            };
             menu.push(o);
+
+            // hgTracks.pinnedTrack is only sent when hg.conf has pinTrackMenu=on
+            if (hgTracks.pinnedTrack !== undefined) {
+                o = {};
+                var pinSvg = "<svg xmlns='http://www.w3.org/2000/svg' " +
+                    "style='height:16px;width:16px;vertical-align:middle;' viewBox='0 0 16 16'>" +
+                    "<path fill='#444' d='M5 1h6v1.5l-1 .5v4l3 2.5V11H8.75v4L8 16l-.75-1v-4H3V9.5" +
+                    "L6 7V3L5 2.5z'/></svg>";
+                var isPinned = (rightClick.pinnedTrack === rightClick.selectedMenuItem.id);
+                o[pinSvg + (isPinned ? " Unpin this track" : " Pin this track to top of window")] = {
+                    onclick: function(menuItemClicked, menuObject) {
+                        rightClick.hit(menuItemClicked, menuObject, "pinTrack");
+                        return true; }
+                };
+                menu.push(o);
+            }
 
             if (rightClick.selectedMenuItem && rec) {
                 // Add cfg options at just shy of end...
@@ -6839,14 +6854,6 @@ var rightClick = {
                                 return true; }
                           };
                     }
-                }
-                if (jQuery.floatMgr) {
-                    o[(rightClick.selectedMenuItem.id === rightClick.floatingMenuItem ?
-                            selectedImg : blankImg) + " float"] = {
-                        onclick: function(menuItemClicked, menuObject) {
-                            rightClick.hit(menuItemClicked, menuObject, "float");
-                            return true; }
-                    };
                 }
                 // add a toggle to hide/show the merged item(s)
                 mergeTrack = rightClick.selectedMenuItem.id + ".doMergeItems";
@@ -8759,7 +8766,6 @@ var imageV2 = {
         // rightClick.load($('#tr_' + id));
         if (imageV2.imgTbl.tableDnDUpdate)
             imageV2.imgTbl.tableDnDUpdate();
-        rightClick.reloadFloatingItem();
         // Turn on drag scrolling.
         if (hgTracks.imgBoxPortal) {
             $("div.scroller").panImages();
@@ -11372,6 +11378,7 @@ $(document).ready(function()
         if (jQuery.fn.contextMenu) {
             rightClick.load(imageV2.imgTbl);
         }
+        rightClick.initPinnedTrack();
     }
 
     // jquery.history.js Back-button support

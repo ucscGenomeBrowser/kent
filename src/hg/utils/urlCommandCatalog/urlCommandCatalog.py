@@ -905,6 +905,12 @@ SETTINGS_ON_URL = {
         c("ruler", "setting", "hg/hgTracks/hgTracks.c", value="hide",
           persists=True, public=True, verified=True,
           note="Hide the base position ruler."),
+        c("pinnedTrack", "setting", "hg/hgTracks/hgTracks.c", value="<track>",
+          persists=True, verified=True,
+          note="The one track whose image row stays at the top of the window "
+               "while the page scrolls, set by the right-click \"Pin this "
+               "track\" item (hgTracks.js rightClick.setPinnedTrack()).  Only "
+               "read when hg.conf pinTrackMenu is on."),
         c("highlight", "setting", "hg/hgTracks/hgTracks.c",
           value="<db>.<chrom>:<start>-<end>#<color>|...", persists=True,
           public=True, verified=True,

@@ -363,6 +363,15 @@ RELEASE_GATES = {
                "hgTrackUi.c, which does the clearing; with it off the menu item "
                "is not offered and hgTrackUi ignores the request.  Off during "
                "QA; flip to TRUE once released."),
+        h("pinTrackMenu", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          role="gate", verified=True,
+          note="The \"Pin this track to top of window\" item in hgTracks' "
+               "right-click menu: one track's image row stays at the top of "
+               "the window while the page scrolls.  When on, hgTracks sends "
+               "the pinnedTrack cart variable to the page as "
+               "hgTracks.pinnedTrack; off, the field is not sent and the menu "
+               "item is not offered.  Off during QA; flip to TRUE once "
+               "released."),
         h("urlTrackOpensContainer", "flag", "hg/hgTracks/hgTracks.c",
           default="FALSE", role="gate", verified=True, ticket="38762",
           note="A track turned on by a link or a form, e.g. hmc=pack on the "
