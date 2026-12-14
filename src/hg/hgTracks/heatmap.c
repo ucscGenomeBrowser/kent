@@ -536,15 +536,20 @@ int colorTotal = rgbColor.r + 2*rgbColor.g + rgbColor.b;
 return colorTotal >= 512;
 }
 
+#define CROPPED_LABEL_SIZE 1024  // a cropped label is never wider than the image
+
 static boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
 /* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
- * bufSize must be at least strlen(text)+3.  Return FALSE if not even one character and ".." fit. */
+ * This can be just "..".  The cut never splits a UTF-8 character.
+ * Return FALSE if not even ".." fits. */
 {
-int len = strlen(text);
-safef(buf, bufSize, "%.1s..", text);
-if (len < 2 || mgFontStringWidth(font, buf) > maxWidth)
+safef(buf, bufSize, "..");
+if (mgFontStringWidth(font, buf) > maxWidth)
     return FALSE;
-int lo = 1, hi = len-1;  // lo always fits; find the largest prefix length that does
+int len = strlen(text);
+if (len > bufSize-3)
+    len = bufSize-3;
+int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
 while (lo < hi)
     {
     int mid = (lo + hi + 1)/2;
@@ -554,9 +559,32 @@ while (lo < hi)
     else
         hi = mid-1;
     }
-while (lo > 1 && text[lo-1] == ' ')
+while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
+    lo--;
+while (lo > 0 && text[lo-1] == ' ')
     lo--;
 safef(buf, bufSize, "%.*s..", lo, text);
+return TRUE;
+}
+
+static boolean fitLabelNextToItem(MgFont *font, int x1, int dotWidth, boolean forceLeft,
+                                  char **pName, int *pNameWidth, int *pTextX,
+                                  char *buf, int bufSize, boolean *pCropped)
+/* Heatmap labels are drawn to the left of the heatmap.  A label that would run past the left
+ * edge of the image is cut off and ends in "..", so it stays next to the heatmap instead of
+ * moving into the left label area (#38951).  Labels that are forced into the left label area
+ * (forceLeft, e.g. full mode) are left alone.  On return *pName, *pNameWidth and *pTextX
+ * describe what to draw.  Return FALSE if there is no room next to the heatmap at all. */
+{
+*pCropped = FALSE;
+if (forceLeft || *pTextX >= fullInsideX)
+    return TRUE;
+if (!cropTextToWidth(font, *pName, x1 - dotWidth - fullInsideX, buf, bufSize))
+    return FALSE;
+*pName = buf;
+*pNameWidth = mgFontStringWidth(font, buf);
+*pTextX = x1 - *pNameWidth - dotWidth;
+*pCropped = TRUE;
 return TRUE;
 }
 
@@ -605,9 +633,17 @@ if (withLabels)
         boolean snapLeft = FALSE;
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
-        snapLeft = (textX < fullInsideX);
-        snapLeft |= (vis == tvFull && isTypeBedLike(tg));
+        snapLeft = (vis == tvFull && isTypeBedLike(tg));
+        char croppedName[CROPPED_LABEL_SIZE];
+        boolean cropped = FALSE;
+        boolean noRoom = !fitLabelNextToItem(font, x1, dotWidth, snapLeft, &name, &nameWidth, &textX,
+                                             croppedName, sizeof(croppedName), &cropped);
 
+        if (noRoom)
+            {
+            // the heatmap starts at the left edge of the image: no title
+            }
+        else
         #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
             if (theImgBox == NULL && snapLeft)
         #else///ifndef IMAGEv2_NO_LEFTLABEL_ON_FULL
@@ -653,9 +689,14 @@ if (withLabels)
                 hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
                 }
 
-                mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
-                       tg->track, lf->name, isNotEmpty(h->legend)?h->legend:lf->name, NULL, TRUE,
-                       NULL);
+        if (!noRoom)
+            {
+            char *mouseOver = isNotEmpty(h->legend) ? h->legend : lf->name;
+            if (cropped)
+                mouseOver = h->label;
+            mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
+                   tg->track, lf->name, mouseOver, NULL, TRUE, NULL);
+            }
         }
 
     if (isNotEmpty(h->legend))
@@ -667,22 +708,9 @@ if (withLabels)
         if (legendWidth > x2 - x1)
             {
             // The full legend won't fit - we have to try cropping it
-            char cropLegend[strlen(h->legend)+4];
-            safef(cropLegend, sizeof(cropLegend), "%c...", h->legend[0]);
-            if ((legendWidth = mgFontStringWidth(font, cropLegend)) <= x2-x1)
+            char cropLegend[CROPPED_LABEL_SIZE];
+            if (cropTextToWidth(font, h->legend, x2 - x1, cropLegend, sizeof(cropLegend)))
                 {
-                // We can at least display _something_.  Binary search to work out how much.
-                int min = 1, max=strlen(h->legend);
-                while (min < max-1)
-                    {
-                    int midpoint = (min + max)/2;
-                    safef(cropLegend, sizeof(cropLegend), "%.*s...", midpoint, h->legend);
-                    if (mgFontStringWidth(font, cropLegend) > x2 - x1)
-                        max = midpoint;
-                    else
-                        min = midpoint;
-                    }
-                safef(cropLegend, sizeof(cropLegend), "%.*s...", min, h->legend);
                 legendWidth = mgFontStringWidth(font, cropLegend);
                 hvGfxText(hvg, x1, y, labelColor, font, cropLegend);
                 mapBoxHgcOrHgGene(hvg, lf->start, lf->end, x1, y, legendWidth, tg->heightPer,
@@ -711,24 +739,20 @@ if (withLabels)
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
 
-        /* Special tweak for expRatio in pack mode: force all labels
-         * left to prevent only a subset from being placed right: */
-        boolean forceLeft = (vis == tvFull && isTypeBedLike(tg)) || startsWith("expRatio", tg->tdb->type);
+        /* Full mode puts all labels in the left label area.  So does expRatio in pack mode,
+         * to prevent only a subset from being placed right: */
+        snapLeft = (vis == tvFull && isTypeBedLike(tg)) || startsWith("expRatio", tg->tdb->type);
 
-        /* A row label that runs past the left edge of the image is cut off and ends in "..",
-         * so it stays next to the heatmap like the short labels instead of moving into the
-         * left label area.  The mouseover shows the whole label.  #38951 */
-        char croppedName[strlen(name)+3];
+        // A cropped row label shows the whole label on mouseover
+        char croppedName[CROPPED_LABEL_SIZE];
         boolean cropped = FALSE;
-        if (!forceLeft && textX < fullInsideX
-            && cropTextToWidth(font, name, x1 - dotWidth - fullInsideX, croppedName, sizeof(croppedName)))
+        if (!fitLabelNextToItem(font, x1, dotWidth, snapLeft, &name, &nameWidth, &textX,
+                                croppedName, sizeof(croppedName), &cropped))
             {
-            name = croppedName;
-            nameWidth = mgFontStringWidth(font, name);
-            textX = x1 - nameWidth - dotWidth;
-            cropped = TRUE;
+            // the heatmap starts at the left edge of the image: no row label
+            y += h->rowHeight;
+            continue;
             }
-        snapLeft = forceLeft || (textX < fullInsideX);
 
     #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
         if (theImgBox == NULL && snapLeft)
