@@ -12063,22 +12063,26 @@ static void printUdcTimeoutBanner()
 {
 if (cartOptionalString(cart, "udcTimeout") == NULL)
     return;
+// udcTimeout does not switch the cache off: it is the number of seconds after which hub
+// files are checked for changes again (default 300, see setUdcTimeout in hui.c)
+int timeout = cartUsualInt(cart, "udcTimeout", 300);
 printNoteBarStyle();
 hPrintf("<div id='udcTimeoutBanner' class='noteBar' style='display:none'>"
         "<span class='noteBarIcon'>i</span>"
-        "<div class='noteBarText'>A hub refresh (udcTimeout) setting is active. This switches "
-        "off the track hub cache. This is useful when developing hubs, but it reduces "
-        "performance.</div>"
+        "<div class='noteBarText'>A hub refresh setting (udcTimeout=%d) is active. Hub files "
+        "are checked for changes every %d second%s, instead of every 5 minutes. This is useful "
+        "when developing hubs, but short times make the browser slower.</div>"
         "<span class='noteBarButtons'>"
         "<a href='%s?%s=%s&amp;udcTimeout=[]' id='udcTimeoutClear' class='gbButton' "
-        "title='Remove the hub refresh setting, so that hub files are cached again'>"
-        "Clear setting, reactivate cache</a>"
+        "title='Remove the hub refresh setting, so that hub files are checked every 5 "
+        "minutes again'>Clear setting</a>"
         "<button type='button' id='udcTimeoutKeep' class='gbButton' "
-        "title='Leave the hub cache switched off and do not show this note again in this "
-        "web browser'>Keep cache off and do not ask again</button>"
+        "title='Keep the hub refresh setting and do not show this note again in this "
+        "web browser'>Don&apos;t show again</button>"
         "<button type='button' id='udcTimeoutClose' class='gbButton'>"
         "Close</button>"
-        "</span></div>\n", hgTracksName(), cartSessionVarName(), cartSessionId(cart));
+        "</span></div>\n", timeout, timeout, (timeout == 1 ? "" : "s"), hgTracksName(), cartSessionVarName(),
+        cartSessionId(cart));
 jsInline("(function() {\n"
     "var key = 'hgTracks_udcTimeout', box = document.getElementById('udcTimeoutBanner');\n"
     "var hidden = false;\n"
