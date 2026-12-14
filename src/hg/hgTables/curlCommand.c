@@ -354,10 +354,19 @@ char *fileName = textOutSanitizeHttpFileName(cartUsualString(cart, hgtaOutFileNa
 // able to name a hidden file like .bashrc or a name that curl reads as an option
 while (*fileName == '.' || *fileName == '-')
     fileName++;
+char *localFileName = fileName;  // name of the file that curl -o writes
 if (isNotEmpty(fileName))
     {
     addArg(&args, hgtaOutFileName, fileName);
     addCartArg(&args, hgtaCompressType);
+    // "Get output" adds the compression suffix to the download name, see textOutInit()
+    char *compressType = cartUsualString(cart, hgtaCompressType, textOutCompressNone);
+    if (isNotEmpty(compressType) && !sameWord(compressType, textOutCompressNone))
+        {
+        char *suffix = getCompressSuffix(compressType);
+        if (!endsWith(fileName, suffix))
+            localFileName = catTwoStrings(fileName, suffix);
+        }
     }
 if (anyFilter())
     addFilterArgs(&args);
@@ -423,7 +432,7 @@ dyStringAppend(options, "-s ");
 if (isNotEmpty(fileName))
     {
     dyStringAppend(options, "-o ");
-    appendShellQuoted(options, fileName);
+    appendShellQuoted(options, localFileName);
     dyStringAppend(options, " ");
     }
 struct dyString *cmd = dyStringNew(0);
@@ -435,7 +444,7 @@ htmlOpen("Download with curl");
 hPrintf("<P>Paste the command below into a terminal (Linux, Mac or the Windows "
     "Subsystem for Linux). ");
 if (isNotEmpty(fileName))
-    hPrintf("The output is written to the file <TT>%s</TT>. ", htmlEncode(fileName));
+    hPrintf("The output is written to the file <TT>%s</TT>. ", htmlEncode(localFileName));
 else
     hPrintf("The output is printed to the terminal. To save it, set an output filename on the "
         "Table Browser page or add e.g. <TT>-o out.txt</TT> to the command. ");
