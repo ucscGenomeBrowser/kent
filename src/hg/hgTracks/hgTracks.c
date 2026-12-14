@@ -14766,8 +14766,10 @@ if (sameString(virtModeType, "exonMostly") || sameString(virtModeType, "geneMost
 	cartSetString(cart, "virtModeType", virtModeType);
 	}
     }
-/* No MANE track here, or the mode is switched off:  undo maneExons and maneGenes. */
-if (isBigGeneMultiRegionMode(virtModeType) && maneExonsTdb() == NULL)
+/* No MANE track here, or the mode is switched off:  undo maneExons and maneGenes.
+ * maneGenes is only offered by the new dialog, so it needs multiRegionNewUi. */
+if (isBigGeneMultiRegionMode(virtModeType) &&
+    (maneExonsTdb() == NULL || (sameString(virtModeType, "maneGenes") && !multiRegionNewUi())))
     {
     virtModeType = "default";
     cartSetString(cart, "virtModeType", virtModeType);
