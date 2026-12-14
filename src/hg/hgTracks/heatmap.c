@@ -536,6 +536,30 @@ int colorTotal = rgbColor.r + 2*rgbColor.g + rgbColor.b;
 return colorTotal >= 512;
 }
 
+static boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
+/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
+ * bufSize must be at least strlen(text)+3.  Return FALSE if not even one character and ".." fit. */
+{
+int len = strlen(text);
+safef(buf, bufSize, "%.1s..", text);
+if (len < 2 || mgFontStringWidth(font, buf) > maxWidth)
+    return FALSE;
+int lo = 1, hi = len-1;  // lo always fits; find the largest prefix length that does
+while (lo < hi)
+    {
+    int mid = (lo + hi + 1)/2;
+    safef(buf, bufSize, "%.*s..", mid, text);
+    if (mgFontStringWidth(font, buf) <= maxWidth)
+        lo = mid;
+    else
+        hi = mid-1;
+    }
+while (lo > 1 && text[lo-1] == ' ')
+    lo--;
+safef(buf, bufSize, "%.*s..", lo, text);
+return TRUE;
+}
+
 void heatmapDrawItemLabel(struct track *tg, struct spaceNode *sn,
                           struct hvGfx *hvg, int xOff, int y, int width,
                           MgFont *font, Color color, Color labelColor, enum trackVisibility vis,
@@ -686,12 +710,25 @@ if (withLabels)
         boolean snapLeft = FALSE;
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
-        snapLeft = (textX < fullInsideX);
-        snapLeft |= (vis == tvFull && isTypeBedLike(tg));
 
         /* Special tweak for expRatio in pack mode: force all labels
          * left to prevent only a subset from being placed right: */
-        snapLeft |= (startsWith("expRatio", tg->tdb->type));
+        boolean forceLeft = (vis == tvFull && isTypeBedLike(tg)) || startsWith("expRatio", tg->tdb->type);
+
+        /* A row label that runs past the left edge of the image is cut off and ends in "..",
+         * so it stays next to the heatmap like the short labels instead of moving into the
+         * left label area.  The mouseover shows the whole label.  #38951 */
+        char croppedName[strlen(name)+3];
+        boolean cropped = FALSE;
+        if (!forceLeft && textX < fullInsideX
+            && cropTextToWidth(font, name, x1 - dotWidth - fullInsideX, croppedName, sizeof(croppedName)))
+            {
+            name = croppedName;
+            nameWidth = mgFontStringWidth(font, name);
+            textX = x1 - nameWidth - dotWidth;
+            cropped = TRUE;
+            }
+        snapLeft = forceLeft || (textX < fullInsideX);
 
     #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
         if (theImgBox == NULL && snapLeft)
@@ -736,6 +773,9 @@ if (withLabels)
                 hvGfxTextRight(hvg, textX, y, nameWidth, tg->heightPer, labelColor, font, name);
             hvGfxUnclip(hvg);
             hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
+            if (cropped)
+                mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
+                       tg->track, lf->name, h->rowLabels[i], NULL, TRUE, NULL);
             }
         y += h->rowHeight;
         }
