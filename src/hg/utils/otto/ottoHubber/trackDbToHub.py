@@ -44,12 +44,18 @@ DROP_SETTINGS = {"tableBrowser", "noGenomeReason", "trackHandler", "html", "tabl
 
 def mysqlRows(db, query):
     raw = subprocess.run(MYSQL + [db, "-e", query], check=True, capture_output=True).stdout
-    try:
-        out = raw.decode("utf-8")
-    except UnicodeDecodeError:  # a few old trackDb html pages are latin-1
-        out = raw.decode("latin-1")
-    # not splitlines(): that also splits on \r and \f, which some html columns contain
-    return [l.split("\t") for l in out.split("\n") if l]
+    rows = []
+    # split bytes, not text: splitlines() would also split on \r and on U+0085
+    for line in raw.split(b"\n"):
+        if not line:
+            continue
+        try:
+            text = line.decode("utf-8")
+        except UnicodeDecodeError:
+            # ~35 old html pages (hg16-hg19, mm9, mm10, ce2) are Windows-1252, e.g. "M\xfcller"
+            text = line.decode("cp1252", errors="replace")
+        rows.append(text.split("\t"))
+    return rows
 
 def unescape(s):
     """Undo mysql --batch escaping of \\n, \\t, \\\\ ."""
