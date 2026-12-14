@@ -75,7 +75,9 @@ my %knownGeneticCode = map { $_ => 1 } (1..6, 9..16, 21..33);
 # Mitochondrion sequences in the assembly_report get the taxonomy
 # mitochondrial genetic code, a nuclear code other than 1 or 11 becomes
 # the default (1 and 11 translate identically, 1 is the browser default).
-# Sequence names must be the 2bit names, as found in chrom.sizes.
+# Sequence names must be the 2bit names, as found in chrom.sizes.  A
+# Mitochondrion row with no name in chrom.sizes falls back to chrM or chrMT
+# when the 2bit has one.
 # $codes is [ gc, mgc ] from commonHtml::ncbiGeneticCodes, or undef
 sub codonTableLine($$$$) {
   my ($asmId, $asmReport, $chromSizes, $codes) = @_;
@@ -90,7 +92,7 @@ sub codonTableLine($$$$) {
     }
   }
   # candidate names for each Mitochondrion row: GenBank-Accn, RefSeq-Accn,
-  # Sequence-Name, UCSC-style-name
+  # Sequence-Name (UCSC-style-name is too often wrong to use)
   my @mitoRows;
   if ($mgc != 0) {
     open (my $ar, "<", $asmReport) or die "can not read $asmReport";
@@ -100,7 +102,7 @@ sub codonTableLine($$$$) {
       my @f = split('\t', $line);
       next if (scalar(@f) < 10);
       next if ($f[3] ne "Mitochondrion");
-      push @mitoRows, [ $f[4], $f[6], $f[0], $f[9] ];
+      push @mitoRows, [ $f[4], $f[6], $f[0] ];
     }
     close ($ar);
   }
@@ -112,6 +114,10 @@ sub codonTableLine($$$$) {
           $wanted{$name} = 1 if ($name ne "na" && length($name));
         }
       }
+      # chrM/chrMT are the fallback for a row none of whose names are in
+      # chrom.sizes, the browser treats them as mitochondrial by name
+      my @mitoFallback = qw( chrM chrMT );
+      $wanted{$_} = 1 foreach (@mitoFallback);
       my %inTwoBit;	# key is candidate name found in chrom.sizes
       open (my $cs, "<", $chromSizes) or die "can not read $chromSizes";
       while (my $line = <$cs>) {
@@ -119,10 +125,16 @@ sub codonTableLine($$$$) {
         $inTwoBit{$name} = 1 if (defined($wanted{$name}));
       }
       close ($cs);
+      my %used;	# key is sequence name already given an entry
       foreach my $row (@mitoRows) {
         my ($seqName) = grep { defined($inTwoBit{$_}) } @$row;
+        if (!defined($seqName)) {
+          ($seqName) = grep { defined($inTwoBit{$_}) && !defined($used{$_}) } @mitoFallback;
+          printf STDERR "# codonTable %s: Mitochondrion %s not found in chrom.sizes, using %s\n", $asmId, join(",", @$row), $seqName if (defined($seqName));
+        }
         if (defined($seqName)) {
-          push @entries, "$seqName=$mgc";
+          push @entries, "$seqName=$mgc" if (!defined($used{$seqName}));
+          $used{$seqName} = 1;
         } else {
           printf STDERR "# codonTable %s: Mitochondrion %s not found in chrom.sizes\n", $asmId, join(",", @$row);
         }
