@@ -237,8 +237,9 @@ var myVariantsBlocks = (function () {
         // an explicit validate() call from the caller's submit handler.
         function refresh() {
             var data = parseRows(listDiv);
-            countLabel.textContent = "blockCount: " + data.rows.length +
-                (data.rows.length === 0 ? " (single full-span block will be stored)" : "");
+            countLabel.textContent = data.rows.length === 0 ?
+                "No blocks: the annotation is stored as one block over the whole position." :
+                data.rows.length + (data.rows.length === 1 ? " block" : " blocks");
 
             for (var i = 0; i < data.rows.length; i++) {
                 data.rows[i].style.outline = "";

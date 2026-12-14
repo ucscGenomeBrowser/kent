@@ -3548,6 +3548,21 @@ if (s == NULL)
 return s;
 }
 
+char *cartFormMethod(struct cart *cart, char *usual)
+/* Return "GET" or "POST" for the METHOD of a form: the formMethod cart variable if it is
+ * one of those two words, otherwise usual. */
+{
+char *method = cartOptionalString(cart, "formMethod");
+if (method != NULL)
+    {
+    if (sameWord(method, "GET"))
+        return "GET";
+    if (sameWord(method, "POST"))
+        return "POST";
+    }
+return usual;
+}
+
 char *cartCgiUsualString(struct cart *cart, char *var, char *usual)
 /* Look for var in CGI, then in cart, if not found then return usual. */
 {

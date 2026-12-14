@@ -1,0 +1,4 @@
+track rm38942inc
+shortLabel Include test
+longLabel Track read through an include line
+type bigWig

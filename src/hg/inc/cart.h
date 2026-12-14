@@ -199,6 +199,10 @@ return cartNonemptyString(cart, _cartVarDbName(db, name));
 char *cartUsualString(struct cart *cart, char *var, char *usual);
 /* Return variable value if it exists or usual if not. */
 
+char *cartFormMethod(struct cart *cart, char *usual);
+/* Return "GET" or "POST" for the METHOD of a form: the formMethod cart variable if it is
+ * one of those two words, otherwise usual. */
+
 INLINE char *cartUsualStringDb(struct cart *cart, char *db, char *var, char *usual)
 /* Return var_$db value if it exists or usual if not. */
 {

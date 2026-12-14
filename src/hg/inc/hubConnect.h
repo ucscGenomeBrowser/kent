@@ -254,6 +254,10 @@ boolean hubConnectIdIsCuratedHub(char *db, unsigned hubId);
 /* Return TRUE if the hub with this hubStatus id is a curated copy of the assembly
  * hub for db.  Only reads the hub's URL, never fetches the hub. */
 
+boolean hubConnectIsCuratedDb(char *database);
+/* Return TRUE if database is a curated hub assembly.  For an attached hub assembly,
+ * hub_<id>_<genome>, the attached hub must be the curated hub itself. */
+
 void quickLiftAssignChainOne(struct trackDb *tdb, char *quickLiftChain, char *db);
 /* Give ONE track the quickLiftUrl/quickLiftDb pair that makes it lift through this
  * chain.  A quickLift hub stamps every track, subtrack and parent;  this is for a

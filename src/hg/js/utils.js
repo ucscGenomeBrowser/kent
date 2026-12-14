@@ -4451,7 +4451,8 @@ function addMouseover(ele1, text = null, ele2 = null) {
         mouseoverContainer.style.visibility = "hidden";
         mouseoverContainer.style.opacity = "0";
         mouseoverContainer.id = "mouseoverContainer";
-        let tooltipTextSize = localStorage.getItem("tooltipTextSize");
+        let tooltipTextSize = null;
+        try { tooltipTextSize = localStorage.getItem("tooltipTextSize"); } catch (e) { tooltipTextSize = null; }
         if (tooltipTextSize === null) {tooltipTextSize = window.browserTextSize !== null ? window.browserTextSize : 12;}
         mouseoverContainer.style.fontSize =  tooltipTextSize + "px";
         document.body.append(mouseoverContainer);
@@ -4763,7 +4764,9 @@ function addRecentGenome(item) {
     // item is the autocomplete selection object with genome, label, commonName, category, etc.
     // Keeps the 10 most recently selected genomes, ordered by recency.
     const MAX_RECENT = 10;
-    let stored = window.localStorage.getItem("recentGenomes");
+    // A browser that blocks site storage throws here, and this runs on every page.
+    let stored = null;
+    try { stored = window.localStorage.getItem("recentGenomes"); } catch (e) { return; }
     let recentObj = stored ? JSON.parse(stored) : {stack: [], results: {}};
 
     let stack = recentObj.stack;
@@ -4928,7 +4931,9 @@ function recentGenomeHref(res) {
 function addRecentGenomesToMenuBar() {
     // Retrieve recent genome selections from localStorage and add them to the "Genomes" menu heading
     // Tries not add duplicate genomes
-    let stored = window.localStorage.getItem("recentGenomes");
+    // A browser that blocks site storage throws here, and this runs on every page.
+    let stored = null;
+    try { stored = window.localStorage.getItem("recentGenomes"); } catch (e) { stored = null; }
     if (!stored) return;
 
     let recentObj = JSON.parse(stored);

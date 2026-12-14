@@ -878,7 +878,7 @@ struct hTableInfo *hti = NULL;
 
 cartWebStart(cart, database, "Import Table to Genome Graphs");
 hPrintf("<FORM ACTION=\"../cgi-bin/hgGenome\" NAME=\"mainForm\" METHOD=\"%s\">",
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 
 jsInit();

@@ -1,66 +1,102 @@
 <h2>Description</h2>
 <p>
-The <em>My Annotations</em> track lets you create, edit, and share your own set
-of annotations directly in the Genome Browser. You need to be signed in to your
-Genome Browser account to use it.
+The <em>My Annotations</em> track holds annotations that you make yourself. You
+can add them, edit them, and share them with other people, all from inside the
+Genome Browser. You need to be logged in to your Genome Browser account to use
+it.
 </p>
 
 <p>
-<b>Important:</b> This feature is intended for exploratory, educational, and
-demonstration use only. It must <b>not</b> be used to enter, store, or share
-private patient data, identifiable clinical records, or any other protected
-health information. Items written to a <em>My Annotations</em> track are stored
-on shared UCSC infrastructure and may be visible to other people when shared.
+<b>Important:</b> This feature is meant for exploration, teaching and
+demonstrations. Do <b>not</b> use it for patient data, identifiable clinical
+records, or any other protected health information. Annotations are stored on
+shared UCSC servers, and other people can see them once you share a track.
 </p>
 
 <h2>Display Conventions and Configuration</h2>
 <p>
-Each annotation is drawn as a box covering its position, in the color you
-picked. A transcript annotation is drawn with its exons and introns.
-A short mouseover label and a longer free-text description may be attached to
-each one.
+An annotation is drawn as a box over its position, in the color you chose for
+it. Transcripts are drawn with their exons and introns. Each annotation can have
+a label, which is drawn next to it, its own mouseover text, and a longer
+description that is shown on its details page.
+</p>
+<p>
+When you add an annotation you also pick its type. Small variants (SNVs and
+indels) can carry Ref and Alt alleles. A copy number variant (CNV) has a CNV
+type, such as deletion or duplication, and can carry a sequence. A transcript
+is a gene model, with exons, a coding region and a strand. A cis-regulatory
+element has an element type, such as enhancer or promoter. A primer is either
+a pair, drawn with a block at each primer site, or a single forward, reverse or
+probe oligo; there is no field for the primer sequences, so put them in the
+description. Anything else can be saved as Other.
+</p>
+<p>
+Zoom in to the base level and a transcript with a coding region shows its codons
+and amino acids. You can turn this off with the <b>Color track by codons</b> menu
+on the track settings page, and turn on <b>Show codon numbering</b> there too.
+</p>
+<p>
+The settings page can also filter the track by annotation type and subtype. A
+subtype only applies to the type it belongs to. If you pick the CNV type
+"deletion", the track shows only deletions among the CNVs, but still shows all
+of your SNVs, transcripts and other annotations. The filter only affects the
+browser image. The details pages, the Table Browser and the download files
+still include the annotations it hides.
 </p>
 
 <h2>Adding and Editing Annotations</h2>
 <p>
-Press <b>Add Annotation</b> above the browser image to open the entry form. You
-can look up a position by HGVS term, by coordinates, or by gene symbol, and the
-form fills in from what it finds. You can also type the fields in by hand, and
-add custom fields of your own.
-An annotation can also be created by drag-selecting a region on the browser
-image and choosing <b>Add Annotation</b> from the popup menu.
-Existing annotations can be edited or deleted at any time from their details
-page.
+To add an annotation, click <b>Add Annotation</b> in the row of buttons below the
+browser image. In the form you can look up an HGVS term, a position or a gene
+symbol, and the form fills itself in from the result. You can also fill in the
+fields yourself and add fields of your own. Another way in is to drag across a
+region of the image and choose <b>Add Annotation</b> from the menu that appears.
+</p>
+<p>
+You can also copy an item from any other track. Right-click it and choose
+<b>Add annotation from ...</b>. The form opens with the item's position, name
+and type already filled in, and for genes and alignments, with its exons,
+coding region and strand as well.
+</p>
+<p>
+When you search the position box for an HGVS term or a gene, the browser offers
+to save it as an annotation in the track you last saved to. If you would rather
+it saved every search without asking, or never asked at all, change that on the
+<b>Configure</b> page.
+</p>
+<p>
+To edit an annotation, move it to another of your tracks or delete it, click it
+in the browser to open its details page.
 </p>
 
 <h2>Sharing</h2>
 <p>
-Each <em>My Annotations</em> track has one share link. Anyone holding that link
-can see the track; if you created the link with edit access, they can change it
-too. You can switch the link between view and edit later, which changes what
-everyone already holding it can do, and you can revoke it at any time.
+Each <em>My Annotations</em> track has one share link. Anyone with the link can
+see the track, and if you gave the link edit access, they can change it too.
+You can switch the link between view and edit later. Keep in mind that this
+changes what everyone who already has the link can do. You can also revoke the
+link at any time.
 </p>
 <p>
-A shared track is loaded automatically the next time the recipient opens the
-Genome Browser, similar to a shared online document.
-The most recent write wins; there is no per-annotation revision history at this
-time.
+Once someone has opened a share link, the shared track shows up for them each
+time they open the Genome Browser, much like a shared online document. If two
+people edit the same annotation, the last change is the one that is kept. There
+is no history of earlier versions.
 </p>
 
 <h2>Data Access</h2>
 <p>
-Each of your annotation tracks is stored as its own custom track. The download
-links, in tab-separated and Excel-ready comma-separated form, are on the
-<a href="../cgi-bin/hgTrackUi?db=$db&amp;g=$track">track settings page</a>,
-along with the sharing controls. A track's page offers that track's annotations,
-and also a single file with all of your tracks, which names each annotation's
-track in the first column.
+The download links are on the
+<a href="../cgi-bin/hgTrackUi?db=$db&amp;g=$track">track settings page</a>, next
+to the sharing controls. You can download one track, or all of your tracks in a
+single file, where the first column says which track each annotation came from.
+Files come as tab-separated text, or as comma-separated text for Excel.
 </p>
 <p>
-To choose a region, a subset of fields, or another output format instead, open
+To get only one region, pick the fields, or choose another output format, use
 the <a href="../cgi-bin/hgTables?db=$db&amp;hgta_group=myAnnotations&amp;hgta_track=$track&amp;hgta_table=$track"
-target="_blank">Table Browser</a>, which works on the assembly you are
-currently browsing.
-The data are not part of the public UCSC database and are not available through
-the public REST API or the bulk download server.
+target="_blank">Table Browser</a>. It shows the annotations on the assembly you
+are viewing.
+These annotations are not part of the public UCSC database. They are not
+available through the REST API or from the download server.
 </p>

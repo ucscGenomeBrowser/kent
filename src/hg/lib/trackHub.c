@@ -131,12 +131,28 @@ if (realpath(cacheDir, resolvedDir) == NULL || realpath(path, resolvedPath) == N
 return pathIsUnderDir(resolvedDir, resolvedPath);
 }
 
+void trackHubResolveLocalDots(char *path)
+/* When run as a CGI, remove "." and ".." components and doubled slashes from a local file
+ * name in place, so "hub/hg38/../trackDb.txt" becomes "hub/trackDb.txt".  Check and open the
+ * resolved name, so that both see the same file.  The name is resolved as text, so a ".."
+ * after a symlinked directory goes back up the name, not up the symlink's target.  A ".."
+ * above the start of a relative name is kept.  A name containing "://" is left alone.
+ * Command-line tools, which trackHubUrlAllowed() does not restrict, keep the name as is,
+ * and the file system resolves it. */
+{
+if (path == NULL || hasProtocol(path) || !cgiIsOnWeb())
+    return;
+eatSlashSlashInPath(path);
+eatExcessDotsInPath(path);
+}
+
 boolean trackHubUrlAllowed(char *url)
 /* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
  * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
- * trash or session-data directories, or udc.localDir.  With hubAnyLocalFile=on in hg.conf
- * (development servers) any absolute path is allowed.  Command-line tools may read any
- * file. */
+ * trash or session-data directories (but not the udc cache inside trash), or udc.localDir.
+ * A ".." below an allowed directory is refused, so resolve it first with
+ * trackHubResolveLocalDots().  With hubAnyLocalFile=on in hg.conf (development servers)
+ * any absolute path is allowed.  Command-line tools may read any file. */
 {
 if (url == NULL)
     return FALSE;
@@ -182,7 +198,10 @@ else
     ret = pathRelativeToFile(hubUrl, path);
 
 if (ret != NULL)
+    {
+    trackHubResolveLocalDots(ret);
     trackHubCheckUrl(ret);
+    }
 return ret;
 }
 

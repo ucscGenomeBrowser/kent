@@ -981,14 +981,14 @@ slFreeList(&dbNames);
 
 // Invisible form for submitting a query
 printf("\n<form action=\"%s\" method=%s id='queryForm'>\n",
-       hgIntegratorName(), cartUsualString(cart, "formMethod", "POST"));
+       hgIntegratorName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar(QUERY_SPEC, cartUsualString(cart, QUERY_SPEC, ""));
 cgiMakeHiddenVar(DO_QUERY, "go");
 puts("</form>");
 
 // Invisible form for jumping to another CGI
-printf("\n<form method=%s id='jumpForm'>\n", cartUsualString(cart, "formMethod", "GET"));
+printf("\n<form method=%s id='jumpForm'>\n", cartFormMethod(cart, "GET"));
 cartSaveSession(cart);
 puts("</form>");
 

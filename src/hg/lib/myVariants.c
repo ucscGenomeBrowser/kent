@@ -22,7 +22,7 @@ int myVariantsNumItemTypes = ArraySize(myVariantsItemTypes);
 
 /* Labels for myVariantsItemTypes, in the same order. */
 char *myVariantsItemTypeLabels[] = {
-    "Short variant (SNV)", "Copy number variant (CNV)", "Transcript",
+    "Small variant (SNV or indel)", "Copy number variant (CNV)", "Transcript",
     "Cis-regulatory element", "Primer", "Other"
 };
 
@@ -1291,15 +1291,31 @@ slReverse(&added);
 *pCtList = slCat(*pCtList, added);
 }
 
+/* Why the last removal was refused, kept until the page can show it. */
+static char *removalRefusedMessage = NULL;
+
+char *myVariantsRemovalRefusedMessage()
+/* Return the message saying why myVariantsHandleCtRemoval refused to remove a
+ * track, or NULL if it did not.  The message is handed over once; the caller
+ * frees it.  Custom tracks load with the cart, before a page is started, so
+ * the CGI shows this on its page instead of in an early error. */
+{
+char *message = removalRefusedMessage;
+removalRefusedMessage = NULL;
+return message;
+}
+
 boolean myVariantsHandleCtRemoval(struct customTrack *ct, struct cart *cart,
                                   char *database)
 /* Handle "Remove custom track" on a My Annotations track.  For an own track
- * this deletes the project: its share, its registry row and its table.  For a
- * shared track it drops the acceptance so the recipient stops seeing it, and
- * leaves the owner's data alone.  Returns TRUE when ct was a My Annotations
- * track and this function handled the cart cleanup, so the caller must skip
- * its own.  The confirmation is the caller's job; by the time we are here the
- * user has agreed. */
+ * this deletes the project: its share, its registry row and its table.  That
+ * needs the write token in the request, so a link from another site cannot do
+ * it; without the token the project is left alone, and
+ * myVariantsRemovalRefusedMessage says why.  For a shared track it drops the
+ * acceptance so the recipient stops seeing it, and leaves the owner's data
+ * alone.  Returns TRUE when ct was a My Annotations track and this function
+ * handled the cart cleanup, so the caller must skip its own.  The confirmation
+ * is the caller's job; by the time we are here the user has agreed. */
 {
 if (ct == NULL || ct->tdb == NULL || !isMyVariantsType(ct->tdb->type))
     return FALSE;
@@ -1327,11 +1343,13 @@ if (proj == NULL)
     return FALSE;
 /* Dropping a project's table cannot be undone, so the request has to carry the
  * write token that only this user's own pages have. */
-if (!myVariantsWriteTokenOk(userName, cartOptionalString(cart, MYVARIANTS_TOKEN_VAR)))
+if (!myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR)))
     {
-    warn("The track \"%s\" was not removed, because the request did not come from "
-        "one of your own pages.  Use the Remove button on the track's settings page.",
-        proj->label);
+    struct dyString *dy = dyStringCreate("The track \"%s\" was not removed, because the "
+        "request did not come from one of your own pages.  Use the Remove button on the "
+        "track's settings page.", proj->label);
+    freeMem(removalRefusedMessage);
+    removalRefusedMessage = dyStringCannibalize(&dy);
     myVariantsProjectFreeList(&proj);
     return TRUE;
     }
@@ -1390,6 +1408,31 @@ for (proj = projects; proj != NULL; proj = proj->next)
 hFreeConn(&conn);
 hashFree(&totals);
 myVariantsProjectFreeList(&projects);
+slSort(&counts, slPairCmp);
+return counts;
+}
+
+struct slPair *myVariantsTableDbCounts(char *dbTable)
+/* Return the assemblies one project's table has annotations on, each val an
+ * item count made with intToPt, sorted by assembly name.  NULL if the table is
+ * empty or gone.  Caller must slPairFreeList the result. */
+{
+if (isEmpty(dbTable))
+    return NULL;
+struct slPair *counts = NULL;
+struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
+if (sqlTableExists(conn, dbTable))
+    {
+    char query[512];
+    sqlSafef(query, sizeof(query),
+        "SELECT db, count(*) FROM %s WHERE db IS NOT NULL AND db != '' GROUP BY db", dbTable);
+    struct sqlResult *sr = sqlGetResult(conn, query);
+    char **row;
+    while ((row = sqlNextRow(sr)) != NULL)
+        slAddHead(&counts, slPairNew(row[0], intToPt(sqlSigned(row[1]))));
+    sqlFreeResult(&sr);
+    }
+hFreeConn(&conn);
 slSort(&counts, slPairCmp);
 return counts;
 }

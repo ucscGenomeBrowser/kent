@@ -1425,6 +1425,10 @@ void myVariantsApplyPendingEdits();
  * takes the track off the same page instead of leaving an empty one behind
  * until the next load. */
 
+void myVariantsShowRemovalRefused();
+/* Show in the page's warning box why a removal of a My Annotations track was
+ * refused while the custom tracks were parsed, if one was. */
+
 void myVariantsDownloadCheckParams(char *scope);
 /* Reject a malformed download request before the cart is built, which is where
  * an unknown db aborts with an HTML error page rather than the JSON the caller

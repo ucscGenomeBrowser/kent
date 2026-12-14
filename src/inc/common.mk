@@ -80,6 +80,18 @@ ifeq (${ZLIB},)
   ZLIB=$(kentSrc)/submodules/zlib-ng/libz.a
 endif
 
+# mimalloc, from the submodule in submodules/mimalloc, replaces the glibc malloc
+# in a program that links it.  It helps threaded programs, where the glibc arena
+# locks can cost a fifth of the processor time.  Nothing links it by default: a
+# program opts in with "externObjects = ${MIMALLOC}" in its makefile.
+# src/makefile builds it.
+# Empty on macOS, where a static override does not work, so the program falls
+# back to the system malloc.  Override with MIMALLOC= to build without it.
+# refs #38953
+ifeq ($(UNAME_S),Linux)
+  MIMALLOC ?= $(kentSrc)/lib/$(MACHTYPE)/mimalloc.o
+endif
+
 # for Darwin (Mac OSX), use static libs when they can be found
 ifeq ($(UNAME_S),Darwin)
   ifneq ($(wildcard /opt/local/include/openssl/ssl.h),)
@@ -396,6 +408,13 @@ else
        endif
    endif
 endif
+
+# Put ${ZLIB} in front of the MySQL/MariaDB client.  A static libmariadbclient.a or
+# libmysqlclient.a carries its own copy of zlib, and a static link takes the first
+# archive that defines a symbol.  userApp.mk links MYSQLLIBS before L, so without
+# this the utilities, including the distributed userApps, got the client's zlib and
+# not the one chosen above.  refs #38128
+MYSQLLIBS := ${ZLIB} ${MYSQLLIBS}
 
 #global external libraries
 L+=${PNGLIB} ${MLIB} ${ZLIB} ${BZ2LIB} ${ICONVLIB}

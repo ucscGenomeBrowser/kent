@@ -1,0 +1,28 @@
+# #38954 -- a 13-column BED loaded as custom regions for the multi-region view.  A 13-column
+# line has expCount (field 13) but no expIds list (field 14).  Since d21299c60cc,
+# loadAndValidateBedOpts() in lib/basicBed.c refuses such a line with
+#
+#     Error line 1 of <url>: expecting 2 elements in expIds list (bed field 14)
+#
+# Before it, the warning was "Trailing characters parsing signed integer in column 0 of
+# array field 14 ..." with varying text at the end.
+#
+# The fixture is one line of 13 fields, ~braney/public_html/docentFixtures/rm38954/
+# rm38954bed13.bed, given through multiRegionsBedUrl.
+#
+# Checks: the new message is on the page (a positive check: it names the fixture's own
+# expCount, 2), and the old one is not.  The end of the old message varies from run to run,
+# so only its start is asserted.
+proof:
+  - "assertion-only 2026-12-12 -- written from the ticket"
+  - "release-ab 2026-12-12 -- passes on genome-test (master, has d21299c60cc); fails on hgwbeta (v507, no fix), whose page has the old Trailing characters message"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtMode=1&multiRegionsBedUrl=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~braney%2FdocentFixtures%2Frm38954%2Frm38954bed13.bed"
+  - expect:
+      text: "expecting 2 elements in expIds list (bed field 14)"
+      noText: "Trailing characters parsing signed integer"

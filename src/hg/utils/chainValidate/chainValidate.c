@@ -194,14 +194,6 @@ if (val > INT_MAX)
 return TRUE;
 }
 
-static boolean isNumber(char *s)
-/* Return TRUE if all of s is a number, as a chain score is written. */
-{
-char *end;
-strtod(s, &end);
-return end != s && *end == 0;
-}
-
 static void formatId(char *buf, int bufSize, long long id)
 /* Write a numeric chain ID as text, or "?" if there is none. */
 {
@@ -277,7 +269,7 @@ if (wordCount == 13)
     else if (!checkMax(fileName, ci->line, ci->id, "chain ID", ci->numId))
         ok = FALSE;     /* numId is kept, so the duplicate check still sees it */
     }
-if (!isNumber(row[1]))
+if (!isNumericString(row[1]))
     {
     problem(fileName, ci->line, ci->id, "score '%s' is not a number", row[1]);
     ok = FALSE;

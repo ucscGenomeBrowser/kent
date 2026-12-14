@@ -5,3 +5,7 @@
 	path = src/submodules/zlib-ng
 	url = ../zlib-ng.git
 	branch = ucsc-browser-support
+[submodule "src/submodules/mimalloc"]
+	path = src/submodules/mimalloc
+	url = ../mimalloc.git
+	branch = ucsc-browser-support

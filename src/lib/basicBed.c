@@ -1447,11 +1447,11 @@ return result;
 }
 
 
-static char *getScratchMem(unsigned size)
+static char *getScratchMem(size_t size)
 // allocate some temporary memory that will never be freed except
 // if it's not big enough.
 {
-static unsigned currentSize = 0;
+static size_t currentSize = 0;
 static char *currentMem = NULL;
 
 if (size > currentSize)
@@ -1577,13 +1577,20 @@ if (bedFieldCount > 8)
 	}
     }
 
-int tempArraySize = 1;	// How big arrays are below
+size_t tempArraySize = 1;	// How big arrays are below
 if (bedFieldCount > 9)
     {
     lineFileAllInts(lf, row, 9, &bed->blockCount, FALSE, 4, "integer", FALSE);
     if (!(bed->blockCount >= 1))
 	lineFileAbort(lf, "Expecting blockCount (%d) to be 1 or more.", bed->blockCount);
-    tempArraySize = bed->blockCount;
+    if (bedFieldCount > 10)
+        {
+        // each value in the list takes at least one character
+        if (bed->blockCount > strlen(row[10]))
+            lineFileAbort(lf, "Expecting %u elements in blockSizes list, found fewer",
+                          bed->blockCount);
+        tempArraySize = bed->blockCount;
+        }
     }
 
 if (bedFieldCount > 12)
@@ -1593,7 +1600,12 @@ if (bedFieldCount > 12)
     lineFileAllInts(lf, row, 12, &bed->expCount, TRUE, 4, "integer", TRUE);
     if (!(bed->expCount >= 1))
 	lineFileAbort(lf, "Expecting expCount (%d) to be 1 or more.", bed->expCount);
-    if (!isCt && bed->expCount > tempArraySize)
+    if (bedFieldCount == 13)
+	lineFileAbort(lf, "expecting %d elements in expIds list (bed field 14)", bed->expCount);
+    // each value in the list takes at least one character
+    if ((size_t)bed->expCount > strlen(row[13]))
+	lineFileAbort(lf, "expecting %d elements in expIds list (bed field 14)", bed->expCount);
+    if (!isCt && (size_t)bed->expCount > tempArraySize)
         tempArraySize = bed->expCount;
     }
 

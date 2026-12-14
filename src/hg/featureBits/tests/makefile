@@ -24,44 +24,63 @@ all:
 
 test: rangeTest messageTest
 
-rangeTest: mkdirs
-	${bedToBigBed} -verbose=0 input/inRangeBlocks.bed input/bigBed.sizes output/inRange.bb
-	${bedToBigBed} -verbose=0 input/bigBedPastEnd.bed input/bigBed.sizes output/pastEnd.bb
-	rm -f output/$@
-	@for c in "input/inRange.bed" \
-	          "input/inRangeBlocks.bed" \
-	          "input/inRangeBlocks.bed -countBlocks" \
-	          "input/onePast.bed" \
-	          "input/allPast.bed" \
-	          "input/blockPast.bed" \
-	          "input/blockPast.bed -countBlocks" \
-	          "input/negBlock.bed -countBlocks" \
-	          "input/overflow.bed" \
-	          "input/overflow.bed -countBlocks" \
-	          "output/inRange.bb" \
-	          "output/inRange.bb -countBlocks" \
-	          "output/pastEnd.bb" ; do \
-	    echo "## $$c" >> output/$@ ; \
-	    ${FB} $$c > output/out.txt 2>&1 ; echo "exit $$?" > output/exit.txt ; \
-	    tail -1 output/out.txt | sed "s/: item .*//" >> output/$@ ; cat output/exit.txt >> output/$@ ; \
-	done
+# Each case is its own target, so make -j runs the cases in parallel, and every file a case
+# writes is named after its test and its case, so no two cases share a file.  The test
+# concatenates the per-case files in the order of its case list.  One case can be run alone,
+# e.g.  make output/rangeTest.onePast
+
+RANGE_CASES = inRange inRangeBlocks inRangeBlocksCount onePast allPast blockPast \
+              blockPastCount negBlockCount overflow overflowCount \
+              bbInRange bbInRangeCount bbPastEnd
+range_inRange = input/inRange.bed
+range_inRangeBlocks = input/inRangeBlocks.bed
+range_inRangeBlocksCount = input/inRangeBlocks.bed -countBlocks
+range_onePast = input/onePast.bed
+range_allPast = input/allPast.bed
+range_blockPast = input/blockPast.bed
+range_blockPastCount = input/blockPast.bed -countBlocks
+range_negBlockCount = input/negBlock.bed -countBlocks
+range_overflow = input/overflow.bed
+range_overflowCount = input/overflow.bed -countBlocks
+range_bbInRange = output/inRange.bb
+range_bbInRangeCount = output/inRange.bb -countBlocks
+range_bbPastEnd = output/pastEnd.bb
+
+rangeTest: output/inRange.bb output/pastEnd.bb
+	${MAKE} -s $(RANGE_CASES:%=output/rangeTest.%)
+	cat $(RANGE_CASES:%=output/rangeTest.%) > output/$@
 	diff -u expected/$@ output/$@
+
+output/rangeTest.%: FORCE | output
+	${FB} $(range_$*) > $@.out 2>&1 ; echo "exit $$?" > $@.exit
+	( echo "## $(range_$*)" ; tail -1 $@.out | sed "s/: item .*//" ; cat $@.exit ) > $@
 
 # The full error line: the item's real coordinates (not clamped to INT_MAX) and its line
 # number.  An empty BED file counts nothing and is not an error.
-messageTest: mkdirs
-	rm -f output/$@
-	@for c in "input/overflow.bed -countBlocks" \
-	          "input/allPast.bed" \
-	          "input/empty.bed" ; do \
-	    echo "## $$c" >> output/$@ ; \
-	    ${FB} $$c > output/out.txt 2>&1 ; echo "exit $$?" > output/exit.txt ; \
-	    tail -1 output/out.txt >> output/$@ ; cat output/exit.txt >> output/$@ ; \
-	done
+MESSAGE_CASES = overflowCount allPast empty
+message_overflowCount = input/overflow.bed -countBlocks
+message_allPast = input/allPast.bed
+message_empty = input/empty.bed
+
+messageTest:
+	${MAKE} -s $(MESSAGE_CASES:%=output/messageTest.%)
+	cat $(MESSAGE_CASES:%=output/messageTest.%) > output/$@
 	diff -u expected/$@ output/$@
+
+output/messageTest.%: FORCE | output
+	${FB} $(message_$*) > $@.out 2>&1 ; echo "exit $$?" > $@.exit
+	( echo "## $(message_$*)" ; tail -1 $@.out ; cat $@.exit ) > $@
+
+output/inRange.bb: input/inRangeBlocks.bed input/bigBed.sizes | output
+	${bedToBigBed} -verbose=0 input/inRangeBlocks.bed input/bigBed.sizes $@
+
+output/pastEnd.bb: input/bigBedPastEnd.bed input/bigBed.sizes | output
+	${bedToBigBed} -verbose=0 input/bigBedPastEnd.bed input/bigBed.sizes $@
+
+output:
+	${MKDIR} output
+
+FORCE:
 
 clean::
 	rm -rf output
-
-mkdirs:
-	@${MKDIR} output

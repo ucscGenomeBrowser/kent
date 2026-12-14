@@ -907,7 +907,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400000
     type bigWig 0.000000 109457.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Basophil.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Basophil.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Basophil 3mo
@@ -917,7 +917,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400001
     type bigWig 0.000000 134708.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Basophil.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Basophil.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Basophil 10mo
@@ -927,7 +927,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400002
     type bigWig 0.000000 118031.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Basophil.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Basophil.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Basophil 18mo
@@ -937,7 +937,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400003
     type bigWig 0.000000 102599.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Dendritic.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Dendritic.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Dendritic cell 3mo
@@ -947,7 +947,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400004
     type bigWig 0.000000 134714.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Dendritic.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Dendritic.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Dendritic cell 10mo
@@ -957,7 +957,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400005
     type bigWig 0.000000 109379.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Dendritic.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Dendritic.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Dendritic cell 18mo
@@ -967,7 +967,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200004
     type bigWig 0.000000 39387.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Endo.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Endo.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 3mo
@@ -977,7 +977,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200005
     type bigWig 0.000000 59764.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Endo.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Endo.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 10mo
@@ -987,7 +987,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200006
     type bigWig 0.000000 47196.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Endo.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Endo.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 18mo
@@ -997,7 +997,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500000
     type bigWig 0.000000 134325.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Eryth.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Eryth.03.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 3mo
@@ -1007,7 +1007,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500001
     type bigWig 0.000000 181936.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Eryth.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Eryth.10.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 10mo
@@ -1017,7 +1017,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500002
     type bigWig 0.000000 154189.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Eryth.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Eryth.18.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 18mo
@@ -1027,7 +1027,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1600000
     type bigWig 0.000000 103516.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.HSC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.HSC.03.bw
     maxHeightPixels 100:30:8
     color 153,153,51
     shortLabel Hemato stem cell 3mo
@@ -1037,7 +1037,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1600001
     type bigWig 0.000000 122049.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.HSC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.HSC.10.bw
     maxHeightPixels 100:30:8
     color 153,153,51
     shortLabel Hemato stem cell 10mo
@@ -1047,7 +1047,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1600002
     type bigWig 0.000000 91781.296875
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.HSC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.HSC.18.bw
     maxHeightPixels 100:30:8
     color 153,153,51
     shortLabel Hemato stem cell 18mo
@@ -1057,7 +1057,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400006
     type bigWig 0.000000 97516.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Late_Pro_B.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Late_Pro_B.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Late pro-B cell 3mo
@@ -1067,7 +1067,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400007
     type bigWig 0.000000 116696.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Late_Pro_B.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Late_Pro_B.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Late pro-B cell 10mo
@@ -1077,7 +1077,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400008
     type bigWig 0.000000 103061.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Late_Pro_B.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Late_Pro_B.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Late pro-B cell 18mo
@@ -1087,7 +1087,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400009
     type bigWig 0.000000 38139.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Macg.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Macg.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 3mo
@@ -1097,7 +1097,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400010
     type bigWig 0.000000 44652.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Macg.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Macg.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 10mo
@@ -1107,7 +1107,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400011
     type bigWig 0.000000 32596.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Macg.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Macg.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 18mo
@@ -1117,7 +1117,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000000
     type bigWig 0.000000 21023.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.MeSC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.MeSC.03.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel MSC cell 3mo
@@ -1127,7 +1127,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000001
     type bigWig 0.000000 38707.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.MeSC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.MeSC.10.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel MSC cell 10mo
@@ -1137,7 +1137,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000002
     type bigWig 0.000000 23671.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.MeSC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.MeSC.18.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel MSC cell 18mo
@@ -1147,7 +1147,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400012
     type bigWig 0.000000 108854.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Monocyte.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Monocyte.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Monocyte 3mo
@@ -1157,7 +1157,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400013
     type bigWig 0.000000 141179.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Monocyte.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Monocyte.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Monocyte 10mo
@@ -1167,7 +1167,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400014
     type bigWig 0.000000 111171.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Monocyte.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Monocyte.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Monocyte 18mo
@@ -1177,7 +1177,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400015
     type bigWig 0.000000 89668.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Naive_B_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Naive_B_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Naive B cell 3mo
@@ -1187,7 +1187,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400016
     type bigWig 0.000000 100749.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Naive_B_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Naive_B_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Naive B cell 10mo
@@ -1197,7 +1197,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400017
     type bigWig 0.000000 78392.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Naive_B_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Naive_B_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Naive B cell 18mo
@@ -1207,7 +1207,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400018
     type bigWig 0.000000 105822.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Gpr27.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Gpr27.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Gpr27+ 3mo
@@ -1217,7 +1217,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400019
     type bigWig 0.000000 130055.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Gpr27.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Gpr27.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Gpr27+ 10mo
@@ -1227,7 +1227,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400020
     type bigWig 0.000000 118472.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Gpr27.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Gpr27.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Gpr27+ 18mo
@@ -1237,7 +1237,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400021
     type bigWig 0.000000 129378.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Il1b.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Il1b.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil (Il1b+) 3mo
@@ -1247,7 +1247,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400022
     type bigWig 0.000000 164601.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Il1b.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Il1b.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Il1b+ 10mo
@@ -1257,7 +1257,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400023
     type bigWig 0.000000 148387.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Il1b.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Il1b.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Il1b+ 18mo
@@ -1267,7 +1267,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400024
     type bigWig 0.000000 102316.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Ms4a3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Ms4a3.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Ms4a3+ 3mo
@@ -1277,7 +1277,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400025
     type bigWig 0.000000 131422.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Ms4a3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Ms4a3.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Ms4a3+ 10mo
@@ -1287,7 +1287,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400026
     type bigWig 0.000000 108216.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Neutrophil.Ms4a3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Neutrophil.Ms4a3.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil Ms4a3+ 18mo
@@ -1297,7 +1297,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400027
     type bigWig 0.000000 76809.203125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Plasma.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Plasma.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Plasma cell 3mo
@@ -1307,7 +1307,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400028
     type bigWig 0.000000 52850.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Plasma.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Plasma.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Plasma cell 10mo
@@ -1317,7 +1317,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400029
     type bigWig 0.000000 54704.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Plasma.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Plasma.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Plasma cell 18mo
@@ -1327,7 +1327,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400030
     type bigWig 0.000000 100549.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pre_B_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pre_B_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Pre-B cell 3mo
@@ -1337,7 +1337,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400031
     type bigWig 0.000000 110873.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pre_B_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pre_B_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Pre-B cell 10mo
@@ -1347,7 +1347,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400032
     type bigWig 0.000000 99618.203125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pre_B_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pre_B_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Pre-B cell 18mo
@@ -1357,7 +1357,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500003
     type bigWig 0.000000 92462.703125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pro_Eryth.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pro_Eryth.03.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Proerythroblast 3mo
@@ -1367,7 +1367,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500004
     type bigWig 0.000000 119404.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pro_Eryth.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pro_Eryth.10.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Proerythroblast 10mo
@@ -1377,7 +1377,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500005
     type bigWig 0.000000 100529.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.Pro_Eryth.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.Pro_Eryth.18.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Proerythroblast 18mo
@@ -1387,7 +1387,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400033
     type bigWig 0.000000 106158.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.T_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.T_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 3mo
@@ -1397,7 +1397,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400034
     type bigWig 0.000000 126601.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.T_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.T_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 10mo
@@ -1407,7 +1407,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400035
     type bigWig 0.000000 103349.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/BM.T_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/BM.T_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 18mo
@@ -1417,7 +1417,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500010
     type bigWig 0.000000 51508.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Asc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Asc.03.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 3mo
@@ -1427,7 +1427,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500011
     type bigWig 0.000000 35616.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Asc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Asc.10.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 10mo
@@ -1437,7 +1437,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500012
     type bigWig 0.000000 34755.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Asc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Asc.18.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 18mo
@@ -1447,7 +1447,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1
     type bigWig 0.000000 29690.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA1.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA1.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA1 pyr neuron 3mo
@@ -1457,7 +1457,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2
     type bigWig 0.000000 23450.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA1.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA1.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA1 pyr neuron 10mo
@@ -1467,7 +1467,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 3
     type bigWig 0.000000 19808.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA1.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA1.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA1 pyr neuron 18mo
@@ -1477,7 +1477,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 4
     type bigWig 0.000000 35824.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA2.3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA2.3.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA2/CA3 pyr neuron 3mo
@@ -1487,7 +1487,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 5
     type bigWig 0.000000 31339.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA2.3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA2.3.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA2/CA3 pyr neu 10mo
@@ -1497,7 +1497,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 6
     type bigWig 0.000000 24578.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.CA2.3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.CA2.3.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA2/CA3 pyr neu 18mo
@@ -1507,7 +1507,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 7
     type bigWig 0.000000 37510.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.1.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.1.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 1 03
@@ -1517,7 +1517,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 8
     type bigWig 0.000000 34773.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.1.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.1.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 1 10
@@ -1527,7 +1527,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 9
     type bigWig 0.000000 22040.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.1.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.1.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 1 18
@@ -1537,7 +1537,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 10
     type bigWig 0.000000 37920.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.2.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.2.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 2 03
@@ -1547,7 +1547,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 11
     type bigWig 0.000000 25333.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.2.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.2.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 2 10
@@ -1557,7 +1557,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 12
     type bigWig 0.000000 24315.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.2.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.2.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 2 18
@@ -1567,7 +1567,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 13
     type bigWig 0.000000 28598.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.3.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 3 03
@@ -1577,7 +1577,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 14
     type bigWig 0.000000 21973.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.3.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 3 10
@@ -1587,7 +1587,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 15
     type bigWig 0.000000 17556.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.DG.3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.DG.3.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel granule DH DG 3 18
@@ -1597,7 +1597,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200007
     type bigWig 0.000000 117815.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Endo.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Endo.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 3mo
@@ -1607,7 +1607,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200008
     type bigWig 0.000000 92472.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Endo.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Endo.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 10mo
@@ -1617,7 +1617,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200009
     type bigWig 0.000000 94470.703125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Endo.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Endo.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 18mo
@@ -1627,7 +1627,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100030
     type bigWig 0.000000 26204.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.InN.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.InN.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inhibitory neuron 3mo
@@ -1637,7 +1637,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100031
     type bigWig 0.000000 18766.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.InN.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.InN.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inhibitory neuron 10mo
@@ -1647,7 +1647,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100032
     type bigWig 0.000000 18100.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.InN.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.InN.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inhibitory neuron 18mo
@@ -1657,7 +1657,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800004
     type bigWig 0.000000 141733.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Mgc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Mgc.03.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 3mo
@@ -1667,7 +1667,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800005
     type bigWig 0.000000 55167.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Mgc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Mgc.10.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 10mo
@@ -1677,7 +1677,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800006
     type bigWig 0.000000 44896.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Mgc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Mgc.18.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 18mo
@@ -1687,7 +1687,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600006
     type bigWig 0.000000 93989.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Ogc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Ogc.03.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 3mo
@@ -1697,7 +1697,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600007
     type bigWig 0.000000 44791.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Ogc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Ogc.10.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 10mo
@@ -1707,7 +1707,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600008
     type bigWig 0.000000 48698.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Ogc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Ogc.18.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 18mo
@@ -1717,7 +1717,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700004
     type bigWig 0.000000 67984.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Opc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Opc.03.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 3mo
@@ -1727,7 +1727,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700005
     type bigWig 0.000000 35773.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Opc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Opc.10.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 10mo
@@ -1737,7 +1737,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700006
     type bigWig 0.000000 45957.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Opc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Opc.18.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 18mo
@@ -1747,7 +1747,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300002
     type bigWig 0.000000 112120.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Peri.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Peri.03.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 3mo
@@ -1757,7 +1757,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300003
     type bigWig 0.000000 44298.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Peri.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Peri.10.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 10mo
@@ -1767,7 +1767,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300004
     type bigWig 0.000000 40651.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Peri.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Peri.18.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 18mo
@@ -1777,7 +1777,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300005
     type bigWig 0.000000 52199.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.SMC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.SMC.03.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Smooth muscle cell 3mo
@@ -1787,7 +1787,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300006
     type bigWig 0.000000 48821.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.SMC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.SMC.10.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 10mo
@@ -1797,7 +1797,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300007
     type bigWig 0.000000 39489.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.SMC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.SMC.18.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 18mo
@@ -1807,7 +1807,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 16
     type bigWig 0.000000 27756.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Sub_Ent.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Sub_Ent.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel SUB/ENT neuron 3mo
@@ -1817,7 +1817,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 17
     type bigWig 0.000000 21436.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Sub_Ent.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Sub_Ent.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel SUB/ENT neuron 10mo
@@ -1827,7 +1827,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 18
     type bigWig 0.000000 18193.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/DH.Sub_Ent.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/DH.Sub_Ent.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel SUB/ENT neuron 18mo
@@ -1837,7 +1837,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500013
     type bigWig 0.000000 29079.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Asc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Asc.03.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 3mo
@@ -1847,7 +1847,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500014
     type bigWig 0.000000 26360.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Asc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Asc.10.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 10mo
@@ -1857,7 +1857,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500015
     type bigWig 0.000000 20844.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Asc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Asc.18.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte 18mo
@@ -1867,7 +1867,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 19
     type bigWig 0.000000 21918.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Claustrum.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Claustrum.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum neuron 3mo
@@ -1877,7 +1877,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 20
     type bigWig 0.000000 22235.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Claustrum.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Claustrum.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum neuron 10mo
@@ -1887,7 +1887,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 21
     type bigWig 0.000000 16833.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Claustrum.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Claustrum.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum neuron 18mo
@@ -1897,7 +1897,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200010
     type bigWig 0.000000 96946.796875
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Endo.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Endo.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 3mo
@@ -1907,7 +1907,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200011
     type bigWig 0.000000 83687.703125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Endo.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Endo.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 10mo
@@ -1917,7 +1917,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200012
     type bigWig 0.000000 87839.703125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Endo.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Endo.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 18mo
@@ -1927,7 +1927,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100033
     type bigWig 0.000000 12070.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Lrrc38.Plcxd3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Lrrc38.Plcxd3.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu 3mo
@@ -1937,7 +1937,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100034
     type bigWig 0.000000 28436.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Lrrc38.Plcxd3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Lrrc38.Plcxd3.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu 10mo
@@ -1947,7 +1947,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100035
     type bigWig 0.000000 62152.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Lrrc38.Plcxd3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Lrrc38.Plcxd3.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu 18mo
@@ -1957,7 +1957,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100036
     type bigWig 0.000000 43769.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Meis2.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Meis2.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Meis2 3mo
@@ -1967,7 +1967,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100037
     type bigWig 0.000000 34525.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Meis2.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Meis2.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Meis2 10mo
@@ -1977,7 +1977,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100038
     type bigWig 0.000000 48496.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Meis2.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Meis2.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Meis2 18mo
@@ -1987,7 +1987,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100039
     type bigWig 0.000000 20459.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Six3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Six3.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Six3 3mo
@@ -1997,7 +1997,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100040
     type bigWig 0.000000 25800.099609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Six3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Six3.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Six3 10mo
@@ -2007,7 +2007,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100041
     type bigWig 0.000000 21312.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Six3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Six3.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Six3 18mo
@@ -2017,7 +2017,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100042
     type bigWig 0.000000 11185.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Sst.Pvalb.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Sst.Pvalb.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Sst/Pvalb 3mo
@@ -2027,7 +2027,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100043
     type bigWig 0.000000 11296.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Sst.Pvalb.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Sst.Pvalb.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Sst/Pvalb 10mo
@@ -2037,7 +2037,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100044
     type bigWig 0.000000 8800.830078
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Sst.Pvalb.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Sst.Pvalb.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Sst/Pvalb 18mo
@@ -2047,7 +2047,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100045
     type bigWig 0.000000 37176.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Vip.Npy.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Vip.Npy.03.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Vip/Npy 3mo
@@ -2057,7 +2057,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100046
     type bigWig 0.000000 25557.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Vip.Npy.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Vip.Npy.10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Vip/Npy 10mo
@@ -2067,7 +2067,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100047
     type bigWig 0.000000 29011.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.InN.Vip.Npy.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.InN.Vip.Npy.18.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Inh neu Vip/Npy 18mo
@@ -2077,7 +2077,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 22
     type bigWig 0.000000 18857.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L2.3.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L2.3.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 2/3 exc neu 3mo
@@ -2087,7 +2087,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 23
     type bigWig 0.000000 20960.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L2.3.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L2.3.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 2/3 exc neu 10mo
@@ -2097,7 +2097,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 24
     type bigWig 0.000000 17478.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L2.3.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L2.3.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 2/3 exc neu 18mo
@@ -2107,7 +2107,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 25
     type bigWig 0.000000 16998.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L4.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L4.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 4 exc neu 3mo
@@ -2117,7 +2117,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 26
     type bigWig 0.000000 18717.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L4.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L4.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 4 exc neu 10mo
@@ -2127,7 +2127,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 27
     type bigWig 0.000000 16490.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L4.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L4.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 4 exc neu 18mo
@@ -2137,7 +2137,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 28
     type bigWig 0.000000 13674.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Deptor.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Deptor.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 3mo
@@ -2147,7 +2147,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 29
     type bigWig 0.000000 16353.799805
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Deptor.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Deptor.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 10mo
@@ -2157,7 +2157,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 30
     type bigWig 0.000000 18063.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Deptor.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Deptor.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 18mo
@@ -2167,7 +2167,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 31
     type bigWig 0.000000 15315.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Fezf2.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Fezf2.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 3mo
@@ -2177,7 +2177,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 32
     type bigWig 0.000000 21125.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Fezf2.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Fezf2.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 10mo
@@ -2187,7 +2187,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 33
     type bigWig 0.000000 12814.099609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Fezf2.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Fezf2.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 18mo
@@ -2197,7 +2197,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 34
     type bigWig 0.000000 14806.299805
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Parm1.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Parm1.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 3mo
@@ -2207,7 +2207,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 35
     type bigWig 0.000000 20208.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Parm1.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Parm1.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 10mo
@@ -2217,7 +2217,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 36
     type bigWig 0.000000 31693.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L5.Parm1.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L5.Parm1.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 5 exc neu 18mo
@@ -2227,7 +2227,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 37
     type bigWig 0.000000 16958.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L6.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L6.03.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 6 exc neu 3mo
@@ -2237,7 +2237,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 38
     type bigWig 0.000000 24162.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L6.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L6.10.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 6 exc neu 10mo
@@ -2247,7 +2247,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 39
     type bigWig 0.000000 20402.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.L6.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.L6.18.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Layer 6 exc neu 18mo
@@ -2257,7 +2257,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800007
     type bigWig 0.000000 80461.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Mgc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Mgc.03.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 3mo
@@ -2267,7 +2267,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800008
     type bigWig 0.000000 50855.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Mgc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Mgc.10.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 10mo
@@ -2277,7 +2277,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800009
     type bigWig 0.000000 57794.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Mgc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Mgc.18.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia 18mo
@@ -2287,7 +2287,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600009
     type bigWig 0.000000 93362.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Ogc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Ogc.03.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 3mo
@@ -2297,7 +2297,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600010
     type bigWig 0.000000 60591.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Ogc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Ogc.10.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 10mo
@@ -2307,7 +2307,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600011
     type bigWig 0.000000 56295.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Ogc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Ogc.18.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte 18mo
@@ -2317,7 +2317,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700007
     type bigWig 0.000000 45646.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Opc.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Opc.03.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 3mo
@@ -2327,7 +2327,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700008
     type bigWig 0.000000 36942.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Opc.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Opc.10.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 10mo
@@ -2337,7 +2337,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700009
     type bigWig 0.000000 35512.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Opc.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Opc.18.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell 18mo
@@ -2347,7 +2347,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300008
     type bigWig 0.000000 57882.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Peri.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Peri.03.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 3mo
@@ -2357,7 +2357,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300009
     type bigWig 0.000000 47078.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Peri.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Peri.10.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 10mo
@@ -2367,7 +2367,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300010
     type bigWig 0.000000 47281.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/FC.Peri.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/FC.Peri.18.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte 18mo
@@ -2377,7 +2377,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400036
     type bigWig 0.000000 96741.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.B_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.B_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 3mo
@@ -2387,7 +2387,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400037
     type bigWig 0.000000 123677.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.B_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.B_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 10mo
@@ -2397,7 +2397,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400038
     type bigWig 0.000000 107151.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.B_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.B_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 18mo
@@ -2407,7 +2407,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1800000
     type bigWig 0.000000 60016.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.CM.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.CM.03.bw
     maxHeightPixels 100:30:8
     color 170,68,0
     shortLabel Cardiomyocyte 3mo
@@ -2417,7 +2417,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1800001
     type bigWig 0.000000 58557.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.CM.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.CM.10.bw
     maxHeightPixels 100:30:8
     color 170,68,0
     shortLabel Cardiomyocyte 10mo
@@ -2427,7 +2427,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1800002
     type bigWig 0.000000 62551.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.CM.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.CM.18.bw
     maxHeightPixels 100:30:8
     color 170,68,0
     shortLabel Cardiomyocyte 18mo
@@ -2437,7 +2437,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200013
     type bigWig 0.000000 79444.203125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endo.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endo.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 3mo
@@ -2447,7 +2447,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200014
     type bigWig 0.000000 71196.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endo.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endo.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 10mo
@@ -2457,7 +2457,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200015
     type bigWig 0.000000 69821.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endo.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endo.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 18mo
@@ -2467,7 +2467,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200016
     type bigWig 0.000000 47127.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endocardial.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endocardial.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endocardial cell 3mo
@@ -2477,7 +2477,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200017
     type bigWig 0.000000 43088.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endocardial.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endocardial.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endocardial cell 10mo
@@ -2487,7 +2487,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200018
     type bigWig 0.000000 48217.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Endocardial.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Endocardial.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endocardial cell 18mo
@@ -2497,7 +2497,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000003
     type bigWig 0.000000 33536.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Fat.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Fat.03.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 3mo
@@ -2507,7 +2507,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000004
     type bigWig 0.000000 35064.898438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Fat.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Fat.10.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 10mo
@@ -2517,7 +2517,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000005
     type bigWig 0.000000 36727.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Fat.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Fat.18.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 18mo
@@ -2527,7 +2527,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000006
     type bigWig 0.000000 35587.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.FB.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.FB.03.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 3mo
@@ -2537,7 +2537,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000007
     type bigWig 0.000000 33697.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.FB.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.FB.10.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 10mo
@@ -2547,7 +2547,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000008
     type bigWig 0.000000 34550.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.FB.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.FB.18.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 18mo
@@ -2557,7 +2557,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400039
     type bigWig 0.000000 71899.796875
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Macg.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Macg.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 3mo
@@ -2567,7 +2567,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400040
     type bigWig 0.000000 67313.203125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Macg.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Macg.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 10mo
@@ -2577,7 +2577,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400041
     type bigWig 0.000000 62524.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.Macg.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.Macg.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 18mo
@@ -2587,7 +2587,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300011
     type bigWig 0.000000 35639.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.SMC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.SMC.03.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Smooth muscle cell 3mo
@@ -2597,7 +2597,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300012
     type bigWig 0.000000 28659.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.SMC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.SMC.10.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 10mo
@@ -2607,7 +2607,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300013
     type bigWig 0.000000 28839.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.SMC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.SMC.18.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 18mo
@@ -2617,7 +2617,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400042
     type bigWig 0.000000 127954.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.T_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.T_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 3mo
@@ -2627,7 +2627,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400043
     type bigWig 0.000000 172025.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.T_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.T_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 10mo
@@ -2637,7 +2637,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400044
     type bigWig 0.000000 108022.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/HT.T_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/HT.T_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel T cell 18mo
@@ -2647,7 +2647,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400045
     type bigWig 0.000000 57065.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.B_cell.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.B_cell.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 3mo
@@ -2657,7 +2657,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400046
     type bigWig 0.000000 51530.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.B_cell.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.B_cell.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 10mo
@@ -2667,7 +2667,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400047
     type bigWig 0.000000 116356.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.B_cell.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.B_cell.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel B cell 18mo
@@ -2677,7 +2677,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200019
     type bigWig 0.000000 66791.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Endo.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Endo.03.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 3mo
@@ -2687,7 +2687,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200020
     type bigWig 0.000000 48005.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Endo.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Endo.10.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 10mo
@@ -2697,7 +2697,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200021
     type bigWig 0.000000 64516.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Endo.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Endo.18.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell 18mo
@@ -2707,7 +2707,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500006
     type bigWig 0.000000 29526.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Eryth.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Eryth.03.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 3mo
@@ -2717,7 +2717,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500007
     type bigWig 0.000000 23920.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Eryth.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Eryth.10.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 10mo
@@ -2727,7 +2727,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1500008
     type bigWig 0.000000 116999.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Eryth.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Eryth.18.bw
     maxHeightPixels 100:30:8
     color 170,68,153
     shortLabel Erythroid cell 18mo
@@ -2737,7 +2737,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000009
     type bigWig 0.000000 25728.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Fat.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Fat.03.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 3mo
@@ -2747,7 +2747,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000010
     type bigWig 0.000000 33434.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Fat.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Fat.10.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 10mo
@@ -2757,7 +2757,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000011
     type bigWig 0.000000 40586.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Fat.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Fat.18.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Adipocyte 18mo
@@ -2767,7 +2767,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000012
     type bigWig 0.000000 30351.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.FB.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.FB.03.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 3mo
@@ -2777,7 +2777,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000013
     type bigWig 0.000000 27160.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.FB.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.FB.10.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 10mo
@@ -2787,7 +2787,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2000014
     type bigWig 0.000000 38178.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.FB.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.FB.18.bw
     maxHeightPixels 100:30:8
     color 153,79,0
     shortLabel Fibroblast 18mo
@@ -2797,7 +2797,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1900000
     type bigWig 0.000000 26938.599609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Kerat.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Kerat.03.bw
     maxHeightPixels 100:30:8
     color 17,119,51
     shortLabel Keratinocyte 3mo
@@ -2807,7 +2807,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1900001
     type bigWig 0.000000 32464.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Kerat.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Kerat.10.bw
     maxHeightPixels 100:30:8
     color 17,119,51
     shortLabel Keratinocyte 10mo
@@ -2817,7 +2817,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1900002
     type bigWig 0.000000 37015.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Kerat.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Kerat.18.bw
     maxHeightPixels 100:30:8
     color 17,119,51
     shortLabel Keratinocyte 18mo
@@ -2827,7 +2827,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400048
     type bigWig 0.000000 49343.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Macg.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Macg.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 3mo
@@ -2837,7 +2837,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400049
     type bigWig 0.000000 38329.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Macg.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Macg.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 10mo
@@ -2847,7 +2847,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400050
     type bigWig 0.000000 77509.703125
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Macg.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Macg.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Macrophage 18mo
@@ -2857,7 +2857,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700000
     type bigWig 0.000000 22155.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MTJ.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MTJ.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Myotendinous junc 3mo
@@ -2867,7 +2867,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700001
     type bigWig 0.000000 31401.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MTJ.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MTJ.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Myotendinous 10mo
@@ -2877,7 +2877,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700002
     type bigWig 0.000000 28287.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MTJ.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MTJ.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Myotendinous 18mo
@@ -2887,7 +2887,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700003
     type bigWig 0.000000 19090.099609
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MuSC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MuSC.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Musc sat cell 3mo
@@ -2897,7 +2897,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700004
     type bigWig 0.000000 22769.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MuSC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MuSC.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Musc sat cell 10mo
@@ -2907,7 +2907,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700005
     type bigWig 0.000000 31507.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.MuSC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.MuSC.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Musc sat cell 18mo
@@ -2917,7 +2917,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400051
     type bigWig 0.000000 19369.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Neutrophil.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Neutrophil.03.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil 3mo
@@ -2927,7 +2927,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400052
     type bigWig 0.000000 36917.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Neutrophil.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Neutrophil.10.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil 10mo
@@ -2937,7 +2937,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400053
     type bigWig 0.000000 104606.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Neutrophil.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Neutrophil.18.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Neutrophil 18mo
@@ -2947,7 +2947,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700006
     type bigWig 0.000000 37936.601562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.NMJ.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.NMJ.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Neuromuscular 3mo
@@ -2957,7 +2957,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700007
     type bigWig 0.000000 26827.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.NMJ.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.NMJ.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Neuromuscular 10mo
@@ -2967,7 +2967,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700008
     type bigWig 0.000000 37026.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.NMJ.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.NMJ.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Neuromuscular 18mo
@@ -2977,7 +2977,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700009
     type bigWig 0.000000 33401.398438
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Gm5141.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Gm5141.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib Gm5141 3mo
@@ -2987,7 +2987,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700010
     type bigWig 0.000000 32648.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Gm5141.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Gm5141.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib 10mo
@@ -2997,7 +2997,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700011
     type bigWig 0.000000 50880.199219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Gm5141.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Gm5141.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib 18mo
@@ -3007,7 +3007,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700012
     type bigWig 0.000000 27628.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh1.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh1.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib Myh1 3mo
@@ -3017,7 +3017,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700013
     type bigWig 0.000000 31385.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh1.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh1.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib 10mo
@@ -3027,7 +3027,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700014
     type bigWig 0.000000 36689.800781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh1.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh1.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel myofib 18mo
@@ -3037,7 +3037,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700015
     type bigWig 0.000000 31592.900391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.1.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.1.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 1 03
@@ -3047,7 +3047,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700016
     type bigWig 0.000000 34543.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.1.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.1.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 1 10
@@ -3057,7 +3057,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700017
     type bigWig 0.000000 36468.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.1.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.1.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 1 18
@@ -3067,7 +3067,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700018
     type bigWig 0.000000 28033.400391
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.2.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.2.03.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 2 03
@@ -3077,7 +3077,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700019
     type bigWig 0.000000 28874.300781
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.2.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.2.10.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 2 10
@@ -3087,7 +3087,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1700020
     type bigWig 0.000000 35001.000000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.Skm.Myh4.2.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.Skm.Myh4.2.18.bw
     maxHeightPixels 100:30:8
     color 102,17,0
     shortLabel Skel LM Skm Myh4 2 18
@@ -3097,7 +3097,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300014
     type bigWig 0.000000 31392.500000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.SMC.03.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.SMC.03.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Smooth muscle cell 3mo
@@ -3107,7 +3107,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300015
     type bigWig 0.000000 33278.101562
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.SMC.10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.SMC.10.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 10mo
@@ -3117,7 +3117,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300016
     type bigWig 0.000000 42188.699219
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mouseaging/bigwig/LM.SMC.18.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-aging/tracks/bigwig/LM.SMC.18.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel SM cell 18mo
@@ -3127,7 +3127,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500016
     type bigWig 0.000000 695.137634
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ASCG.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ASCG.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astro protoplasmic
@@ -3137,7 +3137,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500017
     type bigWig 0.000000 338.944336
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ASCN.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ASCN.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astro OLIG2-lineage
@@ -3147,7 +3147,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500018
     type bigWig 0.000000 678.252686
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ASCW.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ASCW.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astro fibrous; white
@@ -3157,7 +3157,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 40
     type bigWig 0.000000 688.345093
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA1GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA1GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA1GL1
@@ -3167,7 +3167,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 41
     type bigWig 0.000000 812.223389
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA1GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA1GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA1GL2
@@ -3177,7 +3177,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 42
     type bigWig 0.000000 468.906433
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA1GL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA1GL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA1GL3
@@ -3187,7 +3187,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 43
     type bigWig 0.000000 819.575989
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL1
@@ -3197,7 +3197,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 44
     type bigWig 0.000000 625.373779
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL2
@@ -3207,7 +3207,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 45
     type bigWig 0.000000 549.344543
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL3
@@ -3217,7 +3217,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 46
     type bigWig 0.000000 789.404175
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL4
@@ -3227,7 +3227,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 47
     type bigWig 0.000000 1215.522217
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL5
@@ -3237,7 +3237,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 48
     type bigWig 0.000000 827.827820
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CA3GL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CA3GL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Hipp exc neu CA3GL6
@@ -3247,7 +3247,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 49
     type bigWig 0.000000 414.310547
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CLAGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CLAGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum exc CLAGL1
@@ -3257,7 +3257,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 50
     type bigWig 0.000000 626.950195
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CLAGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CLAGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum exc CLAGL2
@@ -3267,7 +3267,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 51
     type bigWig 0.000000 446.646057
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CLAGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CLAGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Claustrum exc CLAGL3
@@ -3277,7 +3277,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100048
     type bigWig 0.000000 451.118378
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CNUGA.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CNUGA.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel CNU GABA neu
@@ -3287,7 +3287,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700010
     type bigWig 0.000000 660.225464
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/COP.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/COP.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel COP
@@ -3297,7 +3297,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 300004
     type bigWig 0.000000 632.023560
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CRC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CRC.bw
     maxHeightPixels 100:30:8
     color 86,180,233
     shortLabel Cajal-Retzius cell
@@ -3307,7 +3307,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 52
     type bigWig 0.000000 602.762573
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL1
@@ -3317,7 +3317,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 53
     type bigWig 0.000000 562.695618
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL2
@@ -3327,7 +3327,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 54
     type bigWig 0.000000 503.755127
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL3
@@ -3337,7 +3337,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 55
     type bigWig 0.000000 444.128723
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL4
@@ -3347,7 +3347,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 56
     type bigWig 0.000000 493.072998
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL5
@@ -3357,7 +3357,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 57
     type bigWig 0.000000 516.447327
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/CTGL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/CTGL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CTGL6
@@ -3367,7 +3367,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200023
     type bigWig 0.000000 956.382629
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D1MSN1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D1MSN1.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D1MSN1
@@ -3377,7 +3377,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200024
     type bigWig 0.000000 518.478088
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D1MSN2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D1MSN2.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D1MSN2
@@ -3387,7 +3387,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200025
     type bigWig 0.000000 512.033325
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D1MSN3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D1MSN3.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D1MSN3
@@ -3397,7 +3397,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200026
     type bigWig 0.000000 539.677979
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D1MSN4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D1MSN4.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D1MSN4
@@ -3407,7 +3407,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200027
     type bigWig 0.000000 739.980896
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D1MSN5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D1MSN5.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D1MSN5
@@ -3417,7 +3417,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200028
     type bigWig 0.000000 659.585876
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D2MSN1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D2MSN1.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D2MSN1
@@ -3427,7 +3427,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200029
     type bigWig 0.000000 766.295776
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D2MSN2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D2MSN2.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D2MSN2
@@ -3437,7 +3437,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200030
     type bigWig 0.000000 798.575195
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D2MSN3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D2MSN3.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D2MSN3
@@ -3447,7 +3447,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200031
     type bigWig 0.000000 518.913025
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/D2MSN4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/D2MSN4.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel medium spiny D2MSN4
@@ -3457,7 +3457,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 58
     type bigWig 0.000000 1079.007568
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/DGGR.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/DGGR.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel DG granule cell
@@ -3467,7 +3467,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400000
     type bigWig 0.000000 1210.639160
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/DGNBL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/DGNBL1.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel granule DGNBL1
@@ -3477,7 +3477,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400001
     type bigWig 0.000000 1188.609619
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/DGNBL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/DGNBL2.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel granule DGNBL2
@@ -3487,7 +3487,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400002
     type bigWig 0.000000 463.769440
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/DGNBL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/DGNBL3.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel granule DGNBL3
@@ -3497,7 +3497,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 59
     type bigWig 0.000000 316.429596
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITHGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITHGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel exc neu hipp ITHGL1
@@ -3507,7 +3507,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 60
     type bigWig 0.000000 366.426392
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITHGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITHGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel exc neu hipp ITHGL2
@@ -3517,7 +3517,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 61
     type bigWig 0.000000 571.143433
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITHGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITHGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel exc neu hipp ITHGL3
@@ -3527,7 +3527,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 62
     type bigWig 0.000000 375.733337
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL23GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL23GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu ITL23GL1
@@ -3537,7 +3537,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 63
     type bigWig 0.000000 482.264221
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL23GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL23GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu ITL23GL2
@@ -3547,7 +3547,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 64
     type bigWig 0.000000 422.773071
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL23GL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL23GL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu ITL23GL3
@@ -3557,7 +3557,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 65
     type bigWig 0.000000 395.033051
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL4GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL4GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL4GL1
@@ -3567,7 +3567,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 66
     type bigWig 0.000000 423.641449
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL4GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL4GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL4GL2
@@ -3577,7 +3577,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 67
     type bigWig 0.000000 401.116119
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL5GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL5GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL1
@@ -3587,7 +3587,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 68
     type bigWig 0.000000 363.972656
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL5GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL5GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL2
@@ -3597,7 +3597,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 69
     type bigWig 0.000000 443.791412
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL5GL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL5GL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL5GL3
@@ -3607,7 +3607,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 70
     type bigWig 0.000000 304.787567
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL1
@@ -3617,7 +3617,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 71
     type bigWig 0.000000 452.890137
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL2
@@ -3627,7 +3627,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 72
     type bigWig 0.000000 340.314972
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL3
@@ -3637,7 +3637,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 73
     type bigWig 0.000000 407.238281
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL4
@@ -3647,7 +3647,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 74
     type bigWig 0.000000 411.467773
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL5
@@ -3657,7 +3657,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 75
     type bigWig 0.000000 457.324921
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/ITL6GL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/ITL6GL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc ITL6GL6
@@ -3667,7 +3667,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 76
     type bigWig 0.000000 526.582153
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL1
@@ -3677,7 +3677,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 77
     type bigWig 0.000000 337.102753
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL2
@@ -3687,7 +3687,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 78
     type bigWig 0.000000 473.537140
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL3
@@ -3697,7 +3697,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 79
     type bigWig 0.000000 423.505920
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL4
@@ -3707,7 +3707,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 80
     type bigWig 0.000000 319.862946
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL5
@@ -3717,7 +3717,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 81
     type bigWig 0.000000 376.379700
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/L6bGL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/L6bGL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc L6bGL6
@@ -3727,7 +3727,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100049
     type bigWig 0.000000 532.499756
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LAMGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LAMGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Lamp5 GABA int LAMGA1
@@ -3737,7 +3737,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100050
     type bigWig 0.000000 574.889832
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LAMGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LAMGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Lamp5 GABA int LAMGA2
@@ -3747,7 +3747,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100051
     type bigWig 0.000000 668.465271
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LAMGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LAMGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Lamp5 GABA int LAMGA3
@@ -3757,7 +3757,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100052
     type bigWig 0.000000 283.535034
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LAMGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LAMGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Lamp5 GABA int LAMGA4
@@ -3767,7 +3767,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100053
     type bigWig 0.000000 640.841675
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA1
@@ -3777,7 +3777,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100054
     type bigWig 0.000000 527.367493
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA2
@@ -3787,7 +3787,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100055
     type bigWig 0.000000 606.514648
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA3
@@ -3797,7 +3797,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100056
     type bigWig 0.000000 428.964783
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA4
@@ -3807,7 +3807,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100057
     type bigWig 0.000000 696.136353
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA5.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA5
@@ -3817,7 +3817,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100058
     type bigWig 0.000000 566.140076
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA6.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA6
@@ -3827,7 +3827,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100059
     type bigWig 0.000000 455.738861
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/LSXGA7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/LSXGA7.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu LSXGA7
@@ -3837,7 +3837,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600012
     type bigWig 0.000000 508.986572
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MFOL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MFOL.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Myelin-forming oligo
@@ -3847,7 +3847,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800010
     type bigWig 0.000000 1684.059448
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MGL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MGL.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia
@@ -3857,7 +3857,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600013
     type bigWig 0.000000 460.304871
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MOL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MOL.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte
@@ -3867,7 +3867,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100060
     type bigWig 0.000000 394.879456
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA1
@@ -3877,7 +3877,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100061
     type bigWig 0.000000 555.823059
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA10
@@ -3887,7 +3887,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100062
     type bigWig 0.000000 601.141907
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA11.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA11.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA11
@@ -3897,7 +3897,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100063
     type bigWig 0.000000 406.955933
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA12.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA12.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA12
@@ -3907,7 +3907,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100064
     type bigWig 0.000000 531.149109
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA13.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA13.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA13
@@ -3917,7 +3917,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100065
     type bigWig 0.000000 523.210571
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA2
@@ -3927,7 +3927,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100066
     type bigWig 0.000000 403.092499
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA3
@@ -3937,7 +3937,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100067
     type bigWig 0.000000 594.326172
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA4
@@ -3947,7 +3947,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100068
     type bigWig 0.000000 481.536194
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA5.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA5
@@ -3957,7 +3957,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100069
     type bigWig 0.000000 723.125183
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA6.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA6
@@ -3967,7 +3967,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100070
     type bigWig 0.000000 589.473267
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA7.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA7
@@ -3977,7 +3977,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100071
     type bigWig 0.000000 508.980774
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA8.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA8.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA8
@@ -3987,7 +3987,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100072
     type bigWig 0.000000 628.404114
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MSGA9.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MSGA9.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Medial septum MSGA9
@@ -3997,7 +3997,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 200032
     type bigWig 0.000000 548.071655
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/MXD.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/MXD.bw
     maxHeightPixels 100:30:8
     color 230,159,0
     shortLabel Matrix D1 neu pallidum
@@ -4007,7 +4007,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600014
     type bigWig 0.000000 830.895386
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NFOL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NFOL.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Newly formed oligo
@@ -4017,7 +4017,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400003
     type bigWig 0.000000 729.002563
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NIPC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NIPC.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel Neu interm prog cell
@@ -4027,7 +4027,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 82
     type bigWig 0.000000 429.868286
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NPGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NPGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NPGL1
@@ -4037,7 +4037,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 83
     type bigWig 0.000000 340.463409
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NPGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NPGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NPGL2
@@ -4047,7 +4047,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 84
     type bigWig 0.000000 329.991333
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NPGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NPGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NPGL3
@@ -4057,7 +4057,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 85
     type bigWig 0.000000 490.062134
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NPGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NPGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NPGL4
@@ -4067,7 +4067,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 86
     type bigWig 0.000000 395.035339
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/NPGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/NPGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NPGL5
@@ -4077,7 +4077,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100073
     type bigWig 0.000000 407.213104
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBDOP1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBDOP1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel dopa neu OBDOP1
@@ -4087,7 +4087,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100074
     type bigWig 0.000000 597.674194
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBDOP2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBDOP2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel dopa neu OBDOP2
@@ -4097,7 +4097,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100075
     type bigWig 0.000000 523.706848
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu OBGA1
@@ -4107,7 +4107,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100076
     type bigWig 0.000000 335.584076
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA neu OBGA2
@@ -4117,7 +4117,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 87
     type bigWig 0.000000 345.070496
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Olfactory bulb OBGL1
@@ -4127,7 +4127,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 88
     type bigWig 0.000000 466.414093
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Olfactory bulb OBGL2
@@ -4137,7 +4137,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 89
     type bigWig 0.000000 362.902527
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Olfactory bulb OBGL3
@@ -4147,7 +4147,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 90
     type bigWig 0.000000 284.489227
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Olfactory bulb OBGL4
@@ -4157,7 +4157,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 91
     type bigWig 0.000000 277.096771
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Olfactory bulb OBGL5
@@ -4167,7 +4167,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400004
     type bigWig 0.000000 1672.396606
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OBNBL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OBNBL.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel OB neuroblast
@@ -4177,7 +4177,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 92
     type bigWig 0.000000 337.007233
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL1
@@ -4187,7 +4187,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 93
     type bigWig 0.000000 344.653229
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL2
@@ -4197,7 +4197,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 94
     type bigWig 0.000000 288.768677
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL3
@@ -4207,7 +4207,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 95
     type bigWig 0.000000 400.731415
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL4
@@ -4217,7 +4217,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 96
     type bigWig 0.000000 239.749512
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL5
@@ -4227,7 +4227,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 97
     type bigWig 0.000000 183.507660
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL6
@@ -4237,7 +4237,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 98
     type bigWig 0.000000 338.850006
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OLFGL7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OLFGL7.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel areas exc neu OLFGL7
@@ -4247,7 +4247,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700011
     type bigWig 0.000000 530.707764
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/OPC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/OPC.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell
@@ -4257,7 +4257,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300017
     type bigWig 0.000000 388.270721
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PER.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PER.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Pericyte
@@ -4267,7 +4267,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 99
     type bigWig 0.000000 233.892227
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PIRGL.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PIRGL.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel PIR exc neu
@@ -4277,7 +4277,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100
     type bigWig 0.000000 254.988495
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL1.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL1
@@ -4287,7 +4287,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 101
     type bigWig 0.000000 207.250107
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL2.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL2
@@ -4297,7 +4297,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 102
     type bigWig 0.000000 196.984390
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL3.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL3
@@ -4307,7 +4307,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 103
     type bigWig 0.000000 192.431915
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL4.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL4
@@ -4317,7 +4317,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 104
     type bigWig 0.000000 381.132935
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL5.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL5
@@ -4327,7 +4327,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 105
     type bigWig 0.000000 321.126221
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL6.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL6
@@ -4337,7 +4337,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 106
     type bigWig 0.000000 311.763428
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL7.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL7
@@ -4347,7 +4347,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 107
     type bigWig 0.000000 503.788086
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PTGL8.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PTGL8.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PTGL8
@@ -4357,7 +4357,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100077
     type bigWig 0.000000 170.518570
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA1
@@ -4367,7 +4367,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100078
     type bigWig 0.000000 202.407333
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA2
@@ -4377,7 +4377,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100079
     type bigWig 0.000000 192.695694
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA3
@@ -4387,7 +4387,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100080
     type bigWig 0.000000 291.888580
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA4
@@ -4397,7 +4397,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100081
     type bigWig 0.000000 267.587372
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA5.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA5
@@ -4407,7 +4407,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100082
     type bigWig 0.000000 264.049377
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA6.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA6
@@ -4417,7 +4417,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100083
     type bigWig 0.000000 339.327576
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVGA7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVGA7.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Parvalbumin PVGA7
@@ -4427,7 +4427,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1400054
     type bigWig 0.000000 1750.941650
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/PVM.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/PVM.bw
     maxHeightPixels 100:30:8
     color 238,102,119
     shortLabel Perivasc macrophage
@@ -4437,7 +4437,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400005
     type bigWig 0.000000 637.405029
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/RGDG.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/RGDG.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel RGL cell dentate gyrus
@@ -4447,7 +4447,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 400006
     type bigWig 0.000000 285.322876
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/RGSZ.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/RGSZ.bw
     maxHeightPixels 100:30:8
     color 51,34,136
     shortLabel RGL cell SVZ
@@ -4457,7 +4457,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100084
     type bigWig 0.000000 285.908630
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA1
@@ -4467,7 +4467,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100085
     type bigWig 0.000000 391.296692
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA10.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA10.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Sst GABA int
@@ -4477,7 +4477,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100086
     type bigWig 0.000000 267.305176
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA2
@@ -4487,7 +4487,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100087
     type bigWig 0.000000 244.961823
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA3
@@ -4497,7 +4497,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100088
     type bigWig 0.000000 266.974640
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA4
@@ -4507,7 +4507,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100089
     type bigWig 0.000000 308.821564
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA5.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA5
@@ -4517,7 +4517,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100090
     type bigWig 0.000000 201.609894
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA6.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA6
@@ -4527,7 +4527,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100091
     type bigWig 0.000000 245.719894
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA7.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA7.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA7
@@ -4537,7 +4537,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100092
     type bigWig 0.000000 312.051788
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA8.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA8.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA8
@@ -4547,7 +4547,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100093
     type bigWig 0.000000 297.003845
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/SSTGA9.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/SSTGA9.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Somatostatin SSTGA9
@@ -4557,7 +4557,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100094
     type bigWig 0.000000 949.361389
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA1
@@ -4567,7 +4567,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100095
     type bigWig 0.000000 567.096252
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA2
@@ -4577,7 +4577,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100096
     type bigWig 0.000000 319.060364
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA3
@@ -4587,7 +4587,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100097
     type bigWig 0.000000 240.950256
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA4
@@ -4597,7 +4597,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100098
     type bigWig 0.000000 447.557434
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA5.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA5.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA5
@@ -4607,7 +4607,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100099
     type bigWig 0.000000 257.696533
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/STRGA6.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/STRGA6.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Striatal GABA STRGA6
@@ -4617,7 +4617,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200022
     type bigWig 0.000000 4545.277832
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VEC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VEC.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Vascular endo cell
@@ -4627,7 +4627,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100100
     type bigWig 0.000000 325.821014
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VIPGA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VIPGA1.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA int VIPGA1
@@ -4637,7 +4637,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100101
     type bigWig 0.000000 246.828979
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VIPGA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VIPGA2.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA int VIPGA2
@@ -4647,7 +4647,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100102
     type bigWig 0.000000 353.985565
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VIPGA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VIPGA3.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA int VIPGA3
@@ -4657,7 +4657,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100103
     type bigWig 0.000000 380.812836
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VIPGA4.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VIPGA4.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel GABA int VIPGA4
@@ -4667,7 +4667,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300018
     type bigWig 0.000000 447.076385
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VLMC1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VLMC1.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Vasc leptomen VLMC1
@@ -4677,7 +4677,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300019
     type bigWig 0.000000 357.509155
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VLMC2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VLMC2.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Vasc leptomen VLMC2
@@ -4687,7 +4687,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1300020
     type bigWig 0.000000 578.886230
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VLMC3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VLMC3.bw
     maxHeightPixels 100:30:8
     color 221,204,119
     shortLabel Vasc leptomen VLMC3
@@ -4697,7 +4697,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2300000
     type bigWig 0.000000 729.602356
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA1.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VPIA1.bw
     maxHeightPixels 100:30:8
     color 187,187,187
     shortLabel VPIA1
@@ -4707,7 +4707,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2300001
     type bigWig 0.000000 650.427673
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA2.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VPIA2.bw
     maxHeightPixels 100:30:8
     color 187,187,187
     shortLabel VPIA2
@@ -4717,7 +4717,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 2300002
     type bigWig 0.000000 1247.118042
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_mousebrain/bw/VPIA3.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/mouse-brain/tracks/bw/VPIA3.bw
     maxHeightPixels 100:30:8
     color 187,187,187
     shortLabel VPIA3
@@ -4727,7 +4727,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500019
     type bigWig 0.000000 121.632004
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Astro_Myoc.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Astro_Myoc.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte (Myoc+)
@@ -4737,7 +4737,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 500020
     type bigWig 0.000000 206.891006
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Astro_Nnat.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Astro_Nnat.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,158,115
     shortLabel Astrocyte (Nnat+)
@@ -4747,7 +4747,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1200023
     type bigWig 0.000000 321.300995
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Endothelial.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Endothelial.ATAC.bw
     maxHeightPixels 100:30:8
     color 136,204,238
     shortLabel Endothelial cell
@@ -4757,7 +4757,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 1000000
     type bigWig 0.000000 219.895996
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Ependymal.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Ependymal.ATAC.bw
     maxHeightPixels 100:30:8
     color 68,170,153
     shortLabel Ependymal cell
@@ -4767,7 +4767,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 108
     type bigWig 0.000000 124.586998
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_CT.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_CT.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L6 CT; CT
@@ -4777,7 +4777,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 109
     type bigWig 0.000000 90.693497
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_L23.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_L23.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu L2/3
@@ -4787,7 +4787,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 110
     type bigWig 0.000000 91.520699
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_L4.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_L4.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L4
@@ -4797,7 +4797,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 111
     type bigWig 0.000000 96.472702
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_L5.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_L5.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L5
@@ -4807,7 +4807,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 112
     type bigWig 0.000000 188.498001
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_L6.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_L6.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu FC L6
@@ -4817,7 +4817,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 113
     type bigWig 0.000000 277.447998
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_NP.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_NP.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Cortical exc neu NP
@@ -4827,7 +4827,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 114
     type bigWig 0.000000 131.319000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/FC_PT.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/FC_PT.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel Ctx exc neu L5 PT; PT
@@ -4837,7 +4837,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 115
     type bigWig 0.000000 96.452698
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/HC_CA1.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/HC_CA1.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA1 pyramidal neuron
@@ -4847,7 +4847,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 116
     type bigWig 0.000000 56.343498
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/HC_CA23.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/HC_CA23.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel CA2/CA3 pyr neuron
@@ -4857,7 +4857,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 117
     type bigWig 0.000000 119.924004
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/HC_DG.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/HC_DG.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,114,178
     shortLabel DG granule neuron
@@ -4867,7 +4867,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100104
     type bigWig 0.000000 136.130005
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/In_CGE.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/In_CGE.ATAC.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel CGE-derived int
@@ -4877,7 +4877,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100105
     type bigWig 0.000000 142.138000
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/In_Pvalb.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/In_Pvalb.ATAC.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Pvalb interneuron
@@ -4887,7 +4887,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 100106
     type bigWig 0.000000 175.714005
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/In_Sst.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/In_Sst.ATAC.bw
     maxHeightPixels 100:30:8
     color 213,94,0
     shortLabel Sst interneuron
@@ -4897,7 +4897,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 800011
     type bigWig 0.000000 208.113998
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Microglia.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Microglia.ATAC.bw
     maxHeightPixels 100:30:8
     color 0,0,0
     shortLabel Microglia
@@ -4907,7 +4907,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600015
     type bigWig 0.000000 187.087997
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Oligo_MFOL.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Oligo_MFOL.ATAC.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Myelin-forming oligo
@@ -4917,7 +4917,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 600016
     type bigWig 0.000000 95.069199
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/Oligo_MOL.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/Oligo_MOL.ATAC.bw
     maxHeightPixels 100:30:8
     color 204,121,167
     shortLabel Oligodendrocyte
@@ -4927,7 +4927,7 @@ autoScale group
     parent singleCellSignalsPeaks off
     priority 700012
     type bigWig 0.000000 169.938004
-    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas-decoder/catlas_pairedTag/bw/OPC.ATAC.bw
+    bigDataUrl /gbdb/mm10/bbi/singleCellSignalsPeaks/catlas/paired-tag/tracks/bw/OPC.ATAC.bw
     maxHeightPixels 100:30:8
     color 240,228,66
     shortLabel OPC cell

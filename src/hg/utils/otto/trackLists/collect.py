@@ -214,6 +214,7 @@ OTTO = {
  "vista":("VISTA Enhancers","track",["vistaEnhancers"],["hg38","mm10"]),
  "civic":("CIViC","track",["civic"],["hg19","hg38"]),
  "pubtatorDbSnp":("PubTator","track",["pubtator"],["hg19","hg38"]),
+ "varaico":("Varaico","track",["varaico"],["hg19","hg38","hs1"]),
  "strchive":("STRchive","track",["strchive"],["hg19","hg38","hs1"]),
  "ncbiRefSeq":("NCBI RefSeq","track",["ncbiRefSeq"],["hg19","hg38","mm10","mm39"]),
  "uniprot":("UniProt","track",["unipFull","unipMut","uniprot"],None),

@@ -16,10 +16,11 @@
 #include "errAbort.h"
 
 
-static size_t memAlloced = 0;
+/* Each thread counts its own allocations, so threads do not write one shared counter. */
+static __thread size_t memAlloced = 0;
 
 size_t memCheckPoint()
-/* Return the amount of memory allocated since last called. */
+/* Return the amount of memory this thread allocated since it last called. */
 {
 size_t ret = memAlloced;
 

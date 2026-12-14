@@ -194,6 +194,12 @@ GLOBAL = {
           note="Start from browser defaults, ignoring the user's cookie cart. "
                "Changes made afterwards still stick to their session, so this "
                "gives a clean first view, not a sandbox."),
+        c("formMethod", "setting", "hg/lib/cart.c", value="GET|POST",
+          persists=True, public=True, verified=True,
+          note="Method of the main form on most CGI pages, read through "
+               "cartFormMethod(), which accepts only GET or POST and otherwise "
+               "uses that page's own default.  mirrorManual.html tells mirror "
+               "admins to set formMethod=GET.  Kept in the cart."),
         c("redirect", "action", "hg/lib/cart.c", value="<host>",
           verified=True, leaks=True,
           note="Geo-mirror override, written back out as a cookie. Only "
@@ -688,7 +694,7 @@ MY_ANNOTATIONS = {
                "Coordinates alone are ignored.  In hgTracks' excludeVars.  "
                "refs #33808"),
         c("myVarProjectCmd", "action", "hg/hgTracks/mainMain.c",
-          value="getProjects|createProject|renameProject|deleteProject",
+          value="getProjects|createProject|renameProject|deleteProject|getItem",
           verified=True, leaks=True,
           partialDrop="cartRemove at myVariantsTrack.c:2988 and 3044 covers "
                       "createProject and deleteProject, the two commands that "
@@ -697,7 +703,15 @@ MY_ANNOTATIONS = {
                       "it there.",
           note="JSON track manager command, answered by "
                "myVariantsProjectApiHandler() (myVariantsTrack.c).  All but "
-               "getProjects need a POST with myVarToken.  refs #33808"),
+               "getProjects and getItem need a POST with myVarToken.  getItem "
+               "takes track and itemId and returns one annotation, for a "
+               "right-click copy.  refs #33808"),
+        c("itemId", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", verified=True, leaks=True,
+          partialDrop="Nothing removes it.  getItem answers without saving "
+                      "the cart, so it is stored only when it reaches an "
+                      "ordinary hgTracks page, as with doMyVariants off.",
+          note="Annotation id for myVarProjectCmd=getItem.  refs #33808"),
         c("myVarLabel", "action", "hg/hgTracks/myVariantsTrack.c",
           value="<text>", verified=True, leaks=True,
           partialDrop="cartRemove at myVariantsTrack.c:2989 covers "
