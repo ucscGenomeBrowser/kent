@@ -12091,15 +12091,23 @@ static void printUdcTimeoutBanner()
 {
 if (cartOptionalString(cart, "udcTimeout") == NULL)
     return;
-// udcTimeout does not switch the cache off: it is the number of seconds after which hub
-// files are checked for changes again (default 300, see setUdcTimeout in hui.c)
+// udcTimeout is the number of seconds after which hub files are checked for changes again
+// (default 300, see setUdcTimeout in hui.c).  Only 0 (or less) switches the cache off.
 int timeout = cartUsualInt(cart, "udcTimeout", 300);
+char noteText[512];
+if (timeout <= 0)
+    safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. This "
+          "switches off the track hub cache. This is useful when developing hubs, but it "
+          "reduces performance.", timeout);
+else
+    safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. Hub "
+          "files are checked for changes every %d second%s. This is not the default, which is "
+          "5 minutes. Short times are useful when developing hubs, but they reduce "
+          "performance.", timeout, timeout, (timeout == 1 ? "" : "s"));
 printNoteBarStyle();
 hPrintf("<div id='udcTimeoutBanner' class='noteBar' style='display:none'>"
         "<span class='noteBarIcon'>i</span>"
-        "<div class='noteBarText'>A hub refresh setting (udcTimeout=%d) is active. Hub files "
-        "are checked for changes every %d second%s, instead of every 5 minutes. This is useful "
-        "when developing hubs, but short times make the browser slower.</div>"
+        "<div class='noteBarText'>%s</div>"
         "<span class='noteBarButtons'>"
         "<a href='%s?%s=%s&amp;udcTimeout=[]' id='udcTimeoutClear' class='gbButton' "
         "title='Remove the hub refresh setting, so that hub files are checked every 5 "
@@ -12109,7 +12117,7 @@ hPrintf("<div id='udcTimeoutBanner' class='noteBar' style='display:none'>"
         "web browser'>Don&apos;t show again</button>"
         "<button type='button' id='udcTimeoutClose' class='gbButton'>"
         "Close</button>"
-        "</span></div>\n", timeout, timeout, (timeout == 1 ? "" : "s"), hgTracksName(), cartSessionVarName(),
+        "</span></div>\n", noteText, hgTracksName(), cartSessionVarName(),
         cartSessionId(cart));
 jsInline("(function() {\n"
     "var key = 'hgTracks_udcTimeout', box = document.getElementById('udcTimeoutBanner');\n"
