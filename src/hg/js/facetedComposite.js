@@ -1040,6 +1040,8 @@ $(function() {
     // same test and the facet counts follow the search.
     let globalSearchWords = [];
     let rowSearchText = [];
+    // Empties the search box and redraws; set by initFilters(), used by the chip.
+    let clearGlobalSearch = () => {};
     const matchesGlobalSearch = i =>
         globalSearchWords.every(w => rowSearchText[i].includes(w));
 
@@ -1305,8 +1307,13 @@ $(function() {
         // One search box over every column.  It narrows the table like the
         // facets do, and is put back from the last visit like the per-column
         // search boxes.
+        // A cell is searched as it is shown: an 'id|label' value by its label
+        // only, so a row does not match on an id the user cannot see.
+        const shownText = val => parseCsvValues(String(val ?? ""))
+            .map(tok => { const {id, label} = parseValue(tok); return label ?? id; })
+            .join(", ");
         rowSearchText = metadata.map(row =>
-            colNames.map(c => row[c] ?? "").join("\t").toLowerCase());
+            colNames.map(c => shownText(row[c])).join("\t").toLowerCase());
         const globalSearch = Object.assign(document.createElement("input"), {
             type: "search", id: "global-search", placeholder: "Search all columns of the table",
         });
@@ -1326,8 +1333,16 @@ $(function() {
                 setGlobalSearch(globalSearch.value);
                 saveUiState({globalSearch: globalSearch.value});
                 table.draw();
+                updateActiveFilters();
             }, 200);
         });
+        clearGlobalSearch = () => {
+            globalSearch.value = "";
+            setGlobalSearch("");
+            saveUiState({globalSearch: ""});
+            table.draw();
+            updateActiveFilters();
+        };
 
         const clearAllBtn = Object.assign(document.createElement("a"), {
             href: "#", id: "clear-all-filters", textContent: "Clear all",
@@ -1465,10 +1480,10 @@ $(function() {
 
             // Groups open as they were left (see saveOpenFacets()).  On a first
             // visit they start collapsed, so the sidebar is a short list of
-            // headings, except one with values ticked, so the ticks that
-            // filter the table can be seen.
-            const startCollapsed = Array.isArray(savedOpenFacets) ?
-                  !savedOpenFacets.includes(key) : !checkboxFilters.has(key);
+            // headings.  A group with values ticked always opens, so the ticks
+            // that filter the table can be seen.
+            const startCollapsed = !checkboxFilters.has(key) &&
+                  (Array.isArray(savedOpenFacets) ? !savedOpenFacets.includes(key) : true);
             if (startCollapsed) {
                 facetBody.classList.add("collapsed");
                 heading.classList.add("collapsed");
@@ -1611,6 +1626,25 @@ $(function() {
                 container.appendChild(chip);
             });
         });
+        // The search over all columns filters too, and it is put back from the
+        // last visit, so it gets a chip like the facets.
+        if (globalSearchWords.length) {
+            any = true;
+            const groupLabel = document.createElement("span");
+            groupLabel.className = "filter-chip-group-label";
+            groupLabel.textContent = "Search:";
+            container.appendChild(groupLabel);
+            const chip = document.createElement("span");
+            chip.className = "filter-chip";
+            chip.appendChild(document.createTextNode(globalSearchWords.join(" ") + " "));
+            const removeBtn = document.createElement("button");
+            removeBtn.className = "remove-chip";
+            removeBtn.type = "button";
+            removeBtn.textContent = "×";
+            removeBtn.addEventListener("click", () => clearGlobalSearch());
+            chip.appendChild(removeBtn);
+            container.appendChild(chip);
+        }
         container.style.display = any ? "flex" : "none";
     }
 
@@ -1820,22 +1854,24 @@ $(function() {
         return btn;
     }
 
+    // What Save would store: the form's settings and the selected rows in their
+    // current order.  Set by initSubmit(); pageStateAtLoad is its value once the
+    // table is built.  The filters and the page length are not part of it, as
+    // they are kept without a Save.
+    let pageState = null;
+    let pageStateAtLoad = null;
+
     function initBackToBrowserWarning() {
         // The selection on this page is only stored on Save.  "Back to Genome
-        // Browser" in the menu bar looks like the way out but drops it, so once
-        // the user has touched anything in the form, ask first.
+        // Browser" in the menu bar looks like the way out but drops it, so if
+        // anything Save would store has changed, ask first.
         const backLink = document.getElementById("backToGenomeBrowser");
         const form = document.forms.mainForm;
         if (!backLink || !form) {
             return;
         }
-        let changed = false;
-        const markChanged = () => { changed = true; };
-        form.addEventListener("change", markChanged);
-        form.addEventListener("pointerdown", markChanged);
-
         backLink.addEventListener("click", (ev) => {
-            if (!changed) {
+            if (pageState === null || pageState() === pageStateAtLoad) {
                 return;
             }
             ev.preventDefault();
@@ -1903,6 +1939,18 @@ $(function() {
                         dataTypeBand.classList.remove("dt-missing");
                 }));
         }
+
+        pageState = () => {
+            const form = $(document.forms.mainForm).serializeArray()
+                .filter(f => !f.name.endsWith("_length"))  // DataTables' page length
+                .map(f => f.name + "=" + f.value);
+            // the data type boxes have no name, so the form does not carry them
+            const dataTypes = [...document.querySelectorAll("input.cbgroup:checked")]
+                .map(cb => cb.value);
+            const rows = table.rows({selected: true, order: "current", search: "none"})
+                .data().toArray().map(obj => primaryKeyId(obj[primaryKey]));
+            return JSON.stringify([form, dataTypes, rows]);
+        };
 
         document.getElementById("Submit").addEventListener("click", (submitBtnEvent) => {
             submitBtnEvent.preventDefault();  // hold the submit button event
@@ -2021,6 +2069,7 @@ $(function() {
         const table = initTable(dataForTable);
         initFilters(table, dataForTable);
         initSubmit(table, dataForTable);
+        pageStateAtLoad = pageState();
         hideLoading();  // table is built and drawn; remove the spinner
     }
 
