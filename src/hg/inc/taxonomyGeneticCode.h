@@ -14,14 +14,14 @@ struct taxonomyGeneticCode
 /* NCBI taxonomy genetic code ids for each taxId, from the taxdump nodes.dmp and merged.dmp files */
     {
     struct taxonomyGeneticCode *next;  /* Next in singly linked list. */
-    unsigned *taxId;	/* NCBI taxId, includes the old ids of merged nodes */
-    unsigned *newTaxId;	/* the same as taxId, or the taxId this old id was merged into */
-    unsigned char *gc;	/* nuclear genetic code id (NCBI transl_table) */
-    unsigned char *mgc;	/* mitochondrial genetic code id, 0 means none */
-    unsigned char *pgc;	/* plastid genetic code id, 0 means not given in this taxdump */
+    unsigned taxId;	/* NCBI taxId, includes the old ids of merged nodes */
+    unsigned newTaxId;	/* the same as taxId, or the taxId this old id was merged into */
+    unsigned char gc;	/* nuclear genetic code id (NCBI transl_table) */
+    unsigned char mgc;	/* mitochondrial genetic code id, 0 means none */
+    unsigned char pgc;	/* plastid genetic code id, 0 means not given in this taxdump */
     };
 
-void taxonomyGeneticCodeStaticLoadWithNull(char **row, struct taxonomyGeneticCode *ret);
+void taxonomyGeneticCodeStaticLoad(char **row, struct taxonomyGeneticCode *ret);
 /* Load a row from taxonomyGeneticCode table into ret.  The contents of ret will
  * be replaced at the next call to this function. */
 
@@ -39,7 +39,7 @@ void taxonomyGeneticCodeSaveToDb(struct sqlConnection *conn, struct taxonomyGene
  * converted to comma separated strings and loaded as such, User defined types are
  * inserted as NULL. This function automatically escapes quoted strings for mysql. */
 
-struct taxonomyGeneticCode *taxonomyGeneticCodeLoadWithNull(char **row);
+struct taxonomyGeneticCode *taxonomyGeneticCodeLoad(char **row);
 /* Load a taxonomyGeneticCode from row fetched with select * from taxonomyGeneticCode
  * from database.  Dispose of this with taxonomyGeneticCodeFree(). */
 

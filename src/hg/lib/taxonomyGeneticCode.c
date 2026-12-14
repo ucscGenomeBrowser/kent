@@ -12,56 +12,16 @@
 
 char *taxonomyGeneticCodeCommaSepFieldNames = "taxId,newTaxId,gc,mgc,pgc";
 
-void taxonomyGeneticCodeStaticLoadWithNull(char **row, struct taxonomyGeneticCode *ret)
+void taxonomyGeneticCodeStaticLoad(char **row, struct taxonomyGeneticCode *ret)
 /* Load a row from taxonomyGeneticCode table into ret.  The contents of ret will
  * be replaced at the next call to this function. */
 {
 
-if (row[0] != NULL)
-    {
-    ret->taxId = needMem(sizeof(*(ret->taxId)));
-    *(ret->taxId) = sqlUnsigned(row[0]);
-    }
-else
-    {
-    ret->taxId = NULL;
-    }
-if (row[1] != NULL)
-    {
-    ret->newTaxId = needMem(sizeof(*(ret->newTaxId)));
-    *(ret->newTaxId) = sqlUnsigned(row[1]);
-    }
-else
-    {
-    ret->newTaxId = NULL;
-    }
-if (row[2] != NULL)
-    {
-    ret->gc = needMem(sizeof(*(ret->gc)));
-    *(ret->gc) = sqlUnsigned(row[2]);
-    }
-else
-    {
-    ret->gc = NULL;
-    }
-if (row[3] != NULL)
-    {
-    ret->mgc = needMem(sizeof(*(ret->mgc)));
-    *(ret->mgc) = sqlUnsigned(row[3]);
-    }
-else
-    {
-    ret->mgc = NULL;
-    }
-if (row[4] != NULL)
-    {
-    ret->pgc = needMem(sizeof(*(ret->pgc)));
-    *(ret->pgc) = sqlUnsigned(row[4]);
-    }
-else
-    {
-    ret->pgc = NULL;
-    }
+ret->taxId = sqlUnsigned(row[0]);
+ret->newTaxId = sqlUnsigned(row[1]);
+ret->gc = sqlUnsigned(row[2]);
+ret->mgc = sqlUnsigned(row[3]);
+ret->pgc = sqlUnsigned(row[4]);
 }
 
 struct taxonomyGeneticCode *taxonomyGeneticCodeLoadByQuery(struct sqlConnection *conn, char *query)
@@ -78,7 +38,7 @@ char **row;
 sr = sqlGetResult(conn, query);
 while ((row = sqlNextRow(sr)) != NULL)
     {
-    el = taxonomyGeneticCodeLoadWithNull(row);
+    el = taxonomyGeneticCodeLoad(row);
     slAddHead(&list, el);
     }
 slReverse(&list);
@@ -95,63 +55,23 @@ void taxonomyGeneticCodeSaveToDb(struct sqlConnection *conn, struct taxonomyGene
 {
 struct dyString *update = dyStringNew(updateSize);
 sqlDyStringPrintf(update, "insert into %s values ( %u,%u,%u,%u,%u)", 
-	tableName,  *(el->taxId),  *(el->newTaxId),  *(el->gc),  *(el->mgc),  *(el->pgc));
+	tableName,  el->taxId,  el->newTaxId,  el->gc,  el->mgc,  el->pgc);
 sqlUpdate(conn, update->string);
 dyStringFree(&update);
 }
 
-struct taxonomyGeneticCode *taxonomyGeneticCodeLoadWithNull(char **row)
+struct taxonomyGeneticCode *taxonomyGeneticCodeLoad(char **row)
 /* Load a taxonomyGeneticCode from row fetched with select * from taxonomyGeneticCode
  * from database.  Dispose of this with taxonomyGeneticCodeFree(). */
 {
 struct taxonomyGeneticCode *ret;
 
 AllocVar(ret);
-if (row[0] != NULL)
-    {
-    ret->taxId = needMem(sizeof(*(ret->taxId)));
-    *(ret->taxId) = sqlUnsigned(row[0]);
-    }
-else
-    {
-    ret->taxId = NULL;
-    }
-if (row[1] != NULL)
-    {
-    ret->newTaxId = needMem(sizeof(*(ret->newTaxId)));
-    *(ret->newTaxId) = sqlUnsigned(row[1]);
-    }
-else
-    {
-    ret->newTaxId = NULL;
-    }
-if (row[2] != NULL)
-    {
-    ret->gc = needMem(sizeof(*(ret->gc)));
-    *(ret->gc) = sqlUnsigned(row[2]);
-    }
-else
-    {
-    ret->gc = NULL;
-    }
-if (row[3] != NULL)
-    {
-    ret->mgc = needMem(sizeof(*(ret->mgc)));
-    *(ret->mgc) = sqlUnsigned(row[3]);
-    }
-else
-    {
-    ret->mgc = NULL;
-    }
-if (row[4] != NULL)
-    {
-    ret->pgc = needMem(sizeof(*(ret->pgc)));
-    *(ret->pgc) = sqlUnsigned(row[4]);
-    }
-else
-    {
-    ret->pgc = NULL;
-    }
+ret->taxId = sqlUnsigned(row[0]);
+ret->newTaxId = sqlUnsigned(row[1]);
+ret->gc = sqlUnsigned(row[2]);
+ret->mgc = sqlUnsigned(row[3]);
+ret->pgc = sqlUnsigned(row[4]);
 return ret;
 }
 
@@ -165,7 +85,7 @@ char *row[5];
 
 while (lineFileRow(lf, row))
     {
-    el = taxonomyGeneticCodeLoadWithNull(row);
+    el = taxonomyGeneticCodeLoad(row);
     slAddHead(&list, el);
     }
 lineFileClose(&lf);
@@ -183,7 +103,7 @@ char *row[5];
 
 while (lineFileNextCharRow(lf, chopper, row, ArraySize(row)))
     {
-    el = taxonomyGeneticCodeLoadWithNull(row);
+    el = taxonomyGeneticCodeLoad(row);
     slAddHead(&list, el);
     }
 lineFileClose(&lf);
@@ -200,16 +120,11 @@ char *s = *pS;
 
 if (ret == NULL)
     AllocVar(ret);
-ret->taxId = needMem(sizeof(unsigned));
-*(ret->taxId) = sqlUnsignedComma(&s);
-ret->newTaxId = needMem(sizeof(unsigned));
-*(ret->newTaxId) = sqlUnsignedComma(&s);
-ret->gc = needMem(sizeof(unsigned));
-*(ret->gc) = sqlUnsignedComma(&s);
-ret->mgc = needMem(sizeof(unsigned));
-*(ret->mgc) = sqlUnsignedComma(&s);
-ret->pgc = needMem(sizeof(unsigned));
-*(ret->pgc) = sqlUnsignedComma(&s);
+ret->taxId = sqlUnsignedComma(&s);
+ret->newTaxId = sqlUnsignedComma(&s);
+ret->gc = sqlUnsignedComma(&s);
+ret->mgc = sqlUnsignedComma(&s);
+ret->pgc = sqlUnsignedComma(&s);
 *pS = s;
 return ret;
 }
@@ -240,15 +155,15 @@ for (el = *pList; el != NULL; el = next)
 void taxonomyGeneticCodeOutput(struct taxonomyGeneticCode *el, FILE *f, char sep, char lastSep) 
 /* Print out taxonomyGeneticCode.  Separate fields with sep. Follow last field with lastSep. */
 {
-fprintf(f, "%u", *(el->taxId));
+fprintf(f, "%u", el->taxId);
 fputc(sep,f);
-fprintf(f, "%u", *(el->newTaxId));
+fprintf(f, "%u", el->newTaxId);
 fputc(sep,f);
-fprintf(f, "%u", *(el->gc));
+fprintf(f, "%u", el->gc);
 fputc(sep,f);
-fprintf(f, "%u", *(el->mgc));
+fprintf(f, "%u", el->mgc);
 fputc(sep,f);
-fprintf(f, "%u", *(el->pgc));
+fprintf(f, "%u", el->pgc);
 fputc(lastSep,f);
 }
 
@@ -260,31 +175,31 @@ fputc('"',f);
 fprintf(f,"taxId");
 fputc('"',f);
 fputc(':',f);
-fprintf(f, "%u", *(el->taxId));
+fprintf(f, "%u", el->taxId);
 fputc(',',f);
 fputc('"',f);
 fprintf(f,"newTaxId");
 fputc('"',f);
 fputc(':',f);
-fprintf(f, "%u", *(el->newTaxId));
+fprintf(f, "%u", el->newTaxId);
 fputc(',',f);
 fputc('"',f);
 fprintf(f,"gc");
 fputc('"',f);
 fputc(':',f);
-fprintf(f, "%u", *(el->gc));
+fprintf(f, "%u", el->gc);
 fputc(',',f);
 fputc('"',f);
 fprintf(f,"mgc");
 fputc('"',f);
 fputc(':',f);
-fprintf(f, "%u", *(el->mgc));
+fprintf(f, "%u", el->mgc);
 fputc(',',f);
 fputc('"',f);
 fprintf(f,"pgc");
 fputc('"',f);
 fputc(':',f);
-fprintf(f, "%u", *(el->pgc));
+fprintf(f, "%u", el->pgc);
 fputc('}',f);
 }
 

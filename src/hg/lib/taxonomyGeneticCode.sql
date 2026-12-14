@@ -5,11 +5,11 @@
 
 #NCBI taxonomy genetic code ids for each taxId, from the taxdump nodes.dmp and merged.dmp files
 CREATE TABLE taxonomyGeneticCode (
-    taxId int unsigned,	# NCBI taxId, includes the old ids of merged nodes
-    newTaxId int unsigned,	# the same as taxId, or the taxId this old id was merged into
-    gc tinyint unsigned,	# nuclear genetic code id (NCBI transl_table)
-    mgc tinyint unsigned,	# mitochondrial genetic code id, 0 means none
-    pgc tinyint unsigned,	# plastid genetic code id, 0 means not given in this taxdump
+    taxId int unsigned not null,	# NCBI taxId, includes the old ids of merged nodes
+    newTaxId int unsigned not null,	# the same as taxId, or the taxId this old id was merged into
+    gc tinyint unsigned not null,	# nuclear genetic code id (NCBI transl_table)
+    mgc tinyint unsigned not null,	# mitochondrial genetic code id, 0 means none
+    pgc tinyint unsigned not null,	# plastid genetic code id, 0 means not given in this taxdump
               #Indices
     PRIMARY KEY(taxId)
 );
