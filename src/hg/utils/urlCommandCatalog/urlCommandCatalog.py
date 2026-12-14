@@ -954,6 +954,16 @@ SETTINGS_ON_URL = {
           note="Number the exons in a row above the ruler in the multi-region exon views "
                "(maneExons, exonMostly, singleTrans), default on.  hg.conf "
                "multiRegionNewUi.  refs #38830"),
+        c("mrRegionLabels", "setting", "hg/hgTracks/hgTracks.c",
+          value="0|1", persists=True, verified=True,
+          note="Label each region in a row above the ruler with its BED name and position "
+               "in the multi-region modes customUrl and trackItems, default on.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
+        c("mrLastMode", "setting", "hg/hgTracks/hgTracks.c",
+          value="<mode>", persists=True, verified=True,
+          note="The last multi-region mode (a virtModeType), written by hgTracks while in "
+               "it.  In the normal view the multi-region dialog opens with it.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
         c("mrTrackPadding", "setting", "hg/hgTracks/hgTracks.c",
           value="<bases>", persists=True, verified=True,
           note="Bases kept on each side of every item in trackItems.  refs #38830"),

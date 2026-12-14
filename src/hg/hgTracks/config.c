@@ -1252,6 +1252,15 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
     /* exonMostly reads the table by the track's name, so they must be the same */
     boolean isSql = startsWith("genePred", tdb->type) && sameOk(tdb->track, tdb->table) &&
                     !isHubTrack(tdb->track) && !trackHubDatabase(database);
+    /* GENCODE (knownGene) is drawn from a bigGenePred, but the exon view of its table
+     * applies the track's own filters (Basic by default, comprehensive, pseudogenes...),
+     * as the old dialog did.  The bigGenePred file would show every transcript. */
+    if (isBig && sameString(tdb->track, "knownGene") && !trackHubDatabase(database) &&
+        hTableExists(database, "knownGene"))
+        {
+        isBig = FALSE;
+        isSql = TRUE;
+        }
     if (!isBig && !isSql)
         continue;
     hashAdd(seen, tdb->track, NULL);

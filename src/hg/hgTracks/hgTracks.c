@@ -69,6 +69,7 @@
 #include "chromInfo.h"
 #include "extTools.h"
 #include "basicBed.h"
+#include "binRange.h"
 #include "customFactory.h"
 #include "dupTrack.h"
 #include "genbank.h"
@@ -2134,9 +2135,11 @@ if(cartUsualBoolean(cart, BASE_SHOWASM_SCALEBAR, TRUE))
     }
 }
 
-/* Exon numbers above the ruler in exon view, defined further down.  refs #38830 */
+/* The row of labels above the ruler in multi-region view, exon numbers or the names and
+ * positions of the regions, defined further down.  refs #38830 */
 static boolean exonNumbersShown();
-static void drawExonNumbers(struct hvGfx *hvg, int y, int height, MgFont *font);
+static boolean labelRowShown();
+static void drawLabelRow(struct hvGfx *hvg, int y, int height, MgFont *font);
 
 static int doDrawRuler(struct hvGfx *hvg, int *rulerClickHeight,
                        int rulerHeight, int yAfterRuler, int yAfterBases, MgFont *font,
@@ -2210,9 +2213,17 @@ if (baseShowScaleBar)
     y += scaleBarTotalHeight;
     *rulerClickHeight += scaleBarTotalHeight;
     }
-if (exonNumbersShown())
+if (labelRowShown())
     {
-    drawExonNumbers(hvg, y, fontHeight, font);
+    /* drawn once, over all windows, so that labels can be laid out together */
+    if (window == windows) // first window
+	{
+	hvGfxUnclip(hvg);
+	hvGfxSetClip(hvg, fullInsideX, y, fullInsideWidth, yAfterRuler-y+1);
+	drawLabelRow(hvg, y, fontHeight, font);
+	hvGfxUnclip(hvg);
+	hvGfxSetClip(hvg, insideX, y, insideWidth, yAfterRuler-y+1);
+	}
     y += fontHeight;
     *rulerClickHeight += fontHeight;
     }
@@ -4994,6 +5005,27 @@ if (shown < 0)
 return shown;
 }
 
+static boolean regionLabelsShown()
+/* Is there a row of region labels above the ruler?  With multiRegionNewUi, for own regions
+ * and the items of a track, unless the user switched it off.  The position of a region is
+ * otherwise only in the mouseover of the ruler.  refs #38830 */
+{
+static int shown = -1;
+if (shown < 0)
+    {
+    char *mode = exonViewMode();
+    shown = multiRegionNewUi() && cartUsualBoolean(cart, MULTI_REGION_LABELS, TRUE) &&
+            (sameString(mode, "customUrl") || sameString(mode, "trackItems"));
+    }
+return shown;
+}
+
+static boolean labelRowShown()
+/* Is there a row of labels above the ruler, exon numbers or region labels? */
+{
+return exonNumbersShown() || regionLabelsShown();
+}
+
 static void exonNumGeneAdd(struct exonNumGene **pList, struct genePred *gp, char *gene)
 /* Add gp, of gene (a symbol, or NULL or "" if the track has none), to *pList. */
 {
@@ -5192,20 +5224,13 @@ slReverse(&others);
 return slCat(mane, others);
 }
 
-static char *exonNumLabel(struct exonNumGene *chosen, char *chrom, int start, int end,
-                          int level, struct hash *named)
-/* The label of the region chrom:start-end, e.g. "TP53 ex4".  level 0 with the gene symbol
- * and "ex", 1 without the symbol, 2 only the numbers.  A gene in the hash named already has
- * its symbol on a label further left, so it gets none.  NULL if no exon is in the region. */
+static void exonNumRange(struct exonNumGene *eg, char *chrom, int start, int end,
+                         int *retLo, int *retHi)
+/* The numbers of the first and last exon of eg in chrom:start-end, or 0 and 0 if none. */
 {
-struct dyString *dy = dyStringNew(64);
-struct exonNumGene *eg;
-for (eg = chosen; eg != NULL; eg = eg->next)
-    {
-    struct genePred *gp = eg->gp;
-    if (differentString(gp->chrom, chrom) || (int)gp->txEnd <= start || (int)gp->txStart >= end)
-        continue;
-    int lo = 0, hi = 0, i;
+struct genePred *gp = eg->gp;
+int lo = 0, hi = 0, i;
+if (sameString(gp->chrom, chrom) && (int)gp->txEnd > start && (int)gp->txStart < end)
     for (i = 0; i < gp->exonCount; i++)
         {
         if ((int)gp->exonStarts[i] >= end || (int)gp->exonEnds[i] <= start)
@@ -5216,15 +5241,42 @@ for (eg = chosen; eg != NULL; eg = eg->next)
         if (num > hi)
             hi = num;
         }
+*retLo = lo;
+*retHi = hi;
+}
+
+static void exonNumRangeText(char *buf, int bufSize, char *gene, int lo, int hi)
+/* Write e.g. "4", "4-6", or with gene "TP53 4-6" to buf. */
+{
+char range[64];
+if (hi != lo)
+    safef(range, sizeof range, "%d-%d", lo, hi);
+else
+    safef(range, sizeof range, "%d", lo);
+if (isNotEmpty(gene))
+    safef(buf, bufSize, "%s %s", gene, range);
+else
+    safef(buf, bufSize, "%s", range);
+}
+
+static char *exonNumLabel(struct exonNumGene *chosen, char *chrom, int start, int end,
+                          boolean withSymbols)
+/* The label of a region with exons of several genes, e.g. "ABC 4, XYZ 2-3", or "4, 2-3"
+ * without the symbols.  NULL if no exon is in the region. */
+{
+struct dyString *dy = dyStringNew(64);
+struct exonNumGene *eg;
+for (eg = chosen; eg != NULL; eg = eg->next)
+    {
+    int lo, hi;
+    exonNumRange(eg, chrom, start, end, &lo, &hi);
     if (lo == 0)
         continue;
+    char text[512];
+    exonNumRangeText(text, sizeof text, withSymbols ? eg->gene : NULL, lo, hi);
     if (dy->stringSize > 0)
         dyStringAppend(dy, ", ");
-    if (level == 0 && isNotEmpty(eg->gene) && !hashLookup(named, eg->gene))
-        dyStringPrintf(dy, "%s ", eg->gene);
-    dyStringPrintf(dy, "%s%d", level < 2 ? "ex" : "", lo);
-    if (hi != lo)
-        dyStringPrintf(dy, "-%d", hi);
+    dyStringAppend(dy, text);
     }
 if (dy->stringSize == 0)
     {
@@ -5232,6 +5284,28 @@ if (dy->stringSize == 0)
     return NULL;
     }
 return dyStringCannibalize(&dy);
+}
+
+static struct exonNumGene *exonNumOnlyGene(struct exonNumGene *chosen, char *chrom, int start,
+                                           int end, int *retLo, int *retHi)
+/* The transcript of chosen that has exons in chrom:start-end, if only one has, and the
+ * numbers of its first and last exon there.  NULL if none or several have. */
+{
+struct exonNumGene *eg, *found = NULL;
+*retLo = *retHi = 0;
+for (eg = chosen; eg != NULL; eg = eg->next)
+    {
+    int lo, hi;
+    exonNumRange(eg, chrom, start, end, &lo, &hi);
+    if (lo == 0)
+        continue;
+    if (found != NULL)
+        return NULL;
+    found = eg;
+    *retLo = lo;
+    *retHi = hi;
+    }
+return found;
 }
 
 static char *exonNumTitle(struct exonNumGene *chosen, char *chrom, int start, int end)
@@ -5266,13 +5340,11 @@ if (dy->stringSize == 0)
 return dyStringCannibalize(&dy);
 }
 
-static void exonNumBoxAndMouseover(struct hvGfx *hvg, struct exonNumGene *chosen, char *chrom,
-                                   int start, int end, int x, int width, int y, int height)
-/* Draw the light grey box of an exon region, and put its mouseover on the ruler's map. */
+static void labelBoxAndMouseover(struct hvGfx *hvg, char *title, int x, int width, int y,
+                                 int height)
+/* Draw the light grey box of a region in the label row, and put title as its mouseover on
+ * the ruler's map. */
 {
-char *title = exonNumTitle(chosen, chrom, start, end);
-if (title == NULL)
-    return;
 static struct rgbColor lightGrey = {225, 225, 225, 255};
 /* a pixel of white between neighbors, so each region is a box of its own */
 int boxX = x + 1, boxW = max(1, width - 2);
@@ -5288,125 +5360,314 @@ if (theImgBox != NULL)
                            RULER_TRACK_NAME, NULL);
         }
     }
+}
+
+static boolean drawLabelIfFits(struct hvGfx *hvg, int x, int width, int y, int height,
+                               MgFont *font, char *label)
+/* Draw label centered in x..x+width if it fits there.  Return TRUE if it was drawn. */
+{
+if (isEmpty(label) || mgFontStringWidth(font, label) > width - 2)
+    return FALSE;
+hvGfxTextCentered(hvg, x, y, width, height, MG_BLACK, font, label);
+return TRUE;
+}
+
+struct labelRegion
+/* One region of the view, as the row of labels above the ruler draws it. */
+    {
+    struct labelRegion *next;
+    char *chrom;            /* the source sequence */
+    int start, end;         /* the region on the source */
+    int x, width;           /* its part on screen, in pixels */
+    };
+
+static void labelRegionAdd(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                           void *context)
+/* forEachSourceRange() callback:  add the range to the list. */
+{
+struct labelRegion **pList = context, *r;
+AllocVar(r);
+r->chrom = cloneString(srcChrom);
+r->start = srcStart;
+r->end = srcEnd;
+r->x = x;
+r->width = width;
+slAddHead(pList, r);
+}
+
+static struct labelRegion *labelRegionsOnScreen()
+/* The regions of the image, left to right.  In a multi-region space they are the ranges
+ * of its chain;  in the older virtual chromosome, the windows. */
+{
+struct labelRegion *list = NULL;
+if (coordRulerUrl != NULL)
+    forEachSourceRange(coordRulerUrl, chromName, winStart, winEnd, insideX, insideWidth,
+                       labelRegionAdd, &list);
+else
+    {
+    struct window *w;
+    for (w = windows; w != NULL; w = w->next)
+        labelRegionAdd(w->chromName, w->winStart, w->winEnd, w->insideX, w->insideWidth,
+                       &list);
+    }
+slReverse(&list);
+return list;
+}
+
+static void exonNumBoxAndMouseover(struct hvGfx *hvg, struct exonNumGene *chosen,
+                                   struct labelRegion *r, int y, int height)
+/* The light grey box and the mouseover of an exon region, if it has an exon. */
+{
+char *title = exonNumTitle(chosen, r->chrom, r->start, r->end);
+if (title == NULL)
+    return;
+labelBoxAndMouseover(hvg, title, r->x, r->width, y, height);
 freeMem(title);
 }
 
-static void drawExonNumberLabel(struct hvGfx *hvg, struct exonNumGene *chosen, char *chrom,
-                                int start, int end, int x, int width, int y, int height,
-                                MgFont *font)
-/* Draw the label of region chrom:start-end centered in x..x+width on a light grey box, as
- * long as it fits, with a mouseover that names the gene, exon and transcript.  The gene
- * symbol goes on the first label of a gene that has room for it, and only there. */
+static void drawExonGroup(struct hvGfx *hvg, struct exonNumGene *eg,
+                          struct labelRegion *first, struct labelRegion *after, int y,
+                          int height, MgFont *font)
+/* Label the regions first up to after, which side by side hold the exons of only eg.  If
+ * the numbers of all fit, and the gene symbol fits in front of the first one, each region
+ * gets its number.  If not, the group gets one label over all of it, e.g. "SOD1 1-5",
+ * so that every gene keeps its symbol and its numbers do not run into the next gene's. */
 {
-static struct hash *named = NULL;
-if (named == NULL)
-    named = hashNew(0);
-exonNumBoxAndMouseover(hvg, chosen, chrom, start, end, x, width, y, height);
-int level;
-for (level = 0; level < 3; level++)
+struct labelRegion *r, *symbolAt = NULL, *last = first;
+boolean allFit = TRUE;
+int groupLo = 0, groupHi = 0;
+char text[512];
+for (r = first; r != after; r = r->next)
     {
-    char *label = exonNumLabel(chosen, chrom, start, end, level, named);
-    if (label == NULL)
-        return;
-    if (mgFontStringWidth(font, label) <= width - 2)
+    int lo, hi;
+    exonNumRange(eg, r->chrom, r->start, r->end, &lo, &hi);
+    groupLo = (groupLo == 0) ? lo : min(groupLo, lo);
+    groupHi = max(groupHi, hi);
+    last = r;
+    if (r == first && isNotEmpty(eg->gene))
         {
-        hvGfxTextCentered(hvg, x, y, width, height, MG_BLACK, font, label);
-        freeMem(label);
-        if (level == 0)
+        /* the symbol only reads as the gene's in front of its first number */
+        exonNumRangeText(text, sizeof text, eg->gene, lo, hi);
+        if (mgFontStringWidth(font, text) <= r->width - 2)
             {
-            /* these genes have their symbol on screen now */
-            struct exonNumGene *eg;
-            for (eg = chosen; eg != NULL; eg = eg->next)
-                if (isNotEmpty(eg->gene) && sameString(eg->gp->chrom, chrom) &&
-                    (int)eg->gp->txStart < end && (int)eg->gp->txEnd > start)
-                    hashStore(named, eg->gene);
+            symbolAt = r;
+            continue;
             }
-        return;
         }
-    freeMem(label);
+    exonNumRangeText(text, sizeof text, NULL, lo, hi);
+    if (mgFontStringWidth(font, text) > r->width - 2)
+        allFit = FALSE;
+    }
+if (allFit && (symbolAt != NULL || isEmpty(eg->gene)))
+    {
+    for (r = first; r != after; r = r->next)
+        {
+        int lo, hi;
+        exonNumRange(eg, r->chrom, r->start, r->end, &lo, &hi);
+        exonNumRangeText(text, sizeof text, (r == symbolAt) ? eg->gene : NULL, lo, hi);
+        drawLabelIfFits(hvg, r->x, r->width, y, height, font, text);
+        }
+    return;
+    }
+/* one label over the group; on a reversed display the last region is on the left */
+int x1 = min(first->x, last->x);
+int x2 = max(first->x + first->width, last->x + last->width);
+exonNumRangeText(text, sizeof text, eg->gene, groupLo, groupHi);
+if (drawLabelIfFits(hvg, x1, x2 - x1, y, height, font, text))
+    return;
+if (drawLabelIfFits(hvg, x1, x2 - x1, y, height, font, eg->gene))
+    return;
+exonNumRangeText(text, sizeof text, NULL, groupLo, groupHi);
+drawLabelIfFits(hvg, x1, x2 - x1, y, height, font, text);
+}
+
+static void drawExonLabels(struct hvGfx *hvg, struct labelRegion *regions,
+                           struct exonNumGene *chosen, int y, int height, MgFont *font)
+/* Label each region with the numbers of its exons, on a light grey box with a mouseover
+ * that names the gene, exon and transcript.  The regions side by side that hold the exons
+ * of one gene are labelled together, see drawExonGroup(). */
+{
+struct labelRegion *r, *next;
+for (r = regions; r != NULL; r = next)
+    {
+    int lo, hi;
+    struct exonNumGene *eg = exonNumOnlyGene(chosen, r->chrom, r->start, r->end, &lo, &hi);
+    next = r->next;
+    if (eg != NULL)
+        while (next != NULL &&
+               exonNumOnlyGene(chosen, next->chrom, next->start, next->end, &lo, &hi) == eg)
+            next = next->next;
+    struct labelRegion *g;
+    for (g = r; g != next; g = g->next)
+        exonNumBoxAndMouseover(hvg, chosen, g, y, height);
+    if (eg != NULL)
+        drawExonGroup(hvg, eg, r, next, y, height, font);
+    else
+        {
+        /* no exon, or exons of several genes */
+        char *label = exonNumLabel(chosen, r->chrom, r->start, r->end, TRUE);
+        if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, label))
+            {
+            freeMem(label);
+            label = exonNumLabel(chosen, r->chrom, r->start, r->end, FALSE);
+            drawLabelIfFits(hvg, r->x, r->width, y, height, font, label);
+            }
+        freeMem(label);
+        }
     }
 }
 
-struct exonNumDraw
-/* What the callbacks of drawExonNumbers() need. */
-    {
-    struct hvGfx *hvg;
-    int y, height;
-    MgFont *font;
-    struct exonNumGene *chosen;
-    char *chrom;            /* the source sequence on screen */
-    int start, end;         /* the source span on screen */
-    };
-
-static void exonNumSpan(char *srcChrom, int srcStart, int srcEnd, int x, int width,
-                        void *context)
-/* forEachSourceRange() callback:  widen the span to this range on the first sequence. */
+static struct exonNumGene *exonNumForRegions(struct labelRegion *regions)
+/* The transcripts that number the exons of the regions, over the span of the regions on
+ * each sequence. */
 {
-struct exonNumDraw *d = context;
-if (d->chrom == NULL)
+struct exonNumGene *all = NULL;
+struct hash *done = hashNew(0);
+struct labelRegion *r, *s;
+for (r = regions; r != NULL; r = r->next)
     {
-    d->chrom = srcChrom;
-    d->start = srcStart;
-    d->end = srcEnd;
+    if (hashLookup(done, r->chrom))
+        continue;
+    hashAdd(done, r->chrom, NULL);
+    int start = r->start, end = r->end;
+    for (s = r->next; s != NULL; s = s->next)
+        if (sameString(s->chrom, r->chrom))
+            {
+            start = min(start, s->start);
+            end = max(end, s->end);
+            }
+    all = slCat(all, exonNumNumbering(r->chrom, start, end));
     }
-else if (sameString(d->chrom, srcChrom))
-    {
-    d->start = min(d->start, srcStart);
-    d->end = max(d->end, srcEnd);
-    }
+hashFree(&done);
+return all;
 }
 
-static void exonNumDrawRange(char *srcChrom, int srcStart, int srcEnd, int x, int width,
-                             void *context)
-/* forEachSourceRange() callback:  label this range. */
+#define REGION_NAMES_MAX_LINES 100000
+
+static struct hash *regionNamesLoad()
+/* For own regions:  the BED lines that have a name, as a hash of binKeepers by sequence
+ * name, read from the file the regions came from.  NULL if there are none. */
 {
-struct exonNumDraw *d = context;
-drawExonNumberLabel(d->hvg, d->chosen, srcChrom, srcStart, srcEnd, x, width, d->y,
-                    d->height, d->font);
+char *url = cartUsualString(cart, "multiRegionsBedUrl", multiRegionsBedUrl);
+if (isEmpty(url))
+    return NULL;
+struct lineFile *lf = NULL;
+if (strstr(url, "://"))
+    lf = lineFileUdcMayOpen(url, FALSE);
+else if (isServerUserFilePath(url))
+    lf = lineFileMayOpen(url, TRUE);
+if (lf == NULL)
+    return NULL;
+struct hash *names = NULL;
+char *line;
+int lineCount = 0;
+while (lineFileNextReal(lf, &line) && ++lineCount <= REGION_NAMES_MAX_LINES)
+    {
+    char *row[4];
+    if (chopByWhite(line, row, ArraySize(row)) < 4 || !isAllDigits(row[1]) ||
+        !isAllDigits(row[2]) || strlen(row[1]) > 9 || strlen(row[2]) > 9)
+        continue;
+    /* The lines were checked when the regions were made.  A line on a sequence the view
+     * does not have is never asked for, so no chromInfo lookup here, which in a space
+     * would not find the sequence anyway. */
+    int start = sqlUnsigned(row[1]), end = sqlUnsigned(row[2]);
+    if (start >= end || end > BINRANGE_MAXEND_512M)
+        continue;
+    /* The dialog names an unnamed position by itself when others have names (every BED
+     * line needs as many fields).  The label shows the position anyway. */
+    int chromLen = strlen(row[0]);
+    if (startsWith(row[0], row[3]) && row[3][chromLen] == ':')
+        continue;
+    if (names == NULL)
+        names = hashNew(0);
+    struct binKeeper *bk = hashFindVal(names, row[0]);
+    if (bk == NULL)
+        {
+        bk = binKeeperNew(0, BINRANGE_MAXEND_512M);
+        hashAdd(names, row[0], bk);
+        }
+    binKeeperAdd(bk, start, end, cloneString(row[3]));
+    }
+lineFileClose(&lf);
+return names;
 }
 
-static void drawExonNumbers(struct hvGfx *hvg, int y, int height, MgFont *font)
-/* Draw the row of exon numbers:  above each region, the numbers of the exons in it.  In a
- * multi-region space the regions are the ranges of the chain;  in the older virtual
- * chromosome this is called once per window, and the window is the region. */
+static char *regionName(struct hash *names, struct labelRegion *r)
+/* The names of the BED lines in region r, e.g. "TP53_exon4", or "A, B +2" for more than
+ * two.  NULL if it has none.  A padded or merged region can hold several lines. */
 {
-static struct exonNumGene *chosen = NULL;
+if (names == NULL)
+    return NULL;
+struct binKeeper *bk = hashFindVal(names, r->chrom);
+if (bk == NULL)
+    return NULL;
+struct binElement *el, *list = binKeeperFindSorted(bk, r->start, r->end);
+if (list == NULL)
+    return NULL;
+struct dyString *dy = dyStringNew(64);
+int count = 0;
+for (el = list; el != NULL; el = el->next, count++)
+    if (count < 2)
+        {
+        if (count > 0)
+            dyStringAppend(dy, ", ");
+        dyStringAppend(dy, el->val);
+        }
+if (count > 2)
+    dyStringPrintf(dy, " +%d", count - 2);
+slFreeList(&list);
+return dyStringCannibalize(&dy);
+}
+
+static void drawRegionLabels(struct hvGfx *hvg, struct labelRegion *regions, int y, int height,
+                             MgFont *font)
+/* Label each region with its name, for own regions with names, and its position.  The
+ * label is made shorter until it fits:  the name and position, then the name or the
+ * position without the sequence name, then the start.  The mouseover has both. */
+{
+static struct hash *names = NULL;
 static boolean loaded = FALSE;
-if (coordRulerUrl != NULL)
+if (!loaded && sameString(exonViewMode(), "customUrl"))
+    names = regionNamesLoad();
+loaded = TRUE;
+struct labelRegion *r;
+for (r = regions; r != NULL; r = r->next)
     {
-    struct exonNumDraw d = {hvg, y, height, font, NULL, NULL, 0, 0};
-    if (!loaded)
-        {
-        /* the transcripts over the part of the source that is on screen */
-        forEachSourceRange(coordRulerUrl, chromName, winStart, winEnd, insideX, insideWidth,
-                           exonNumSpan, &d);
-        if (d.chrom != NULL)
-            chosen = exonNumNumbering(d.chrom, d.start, d.end);
-        loaded = TRUE;
-        }
-    d.chosen = chosen;
-    forEachSourceRange(coordRulerUrl, chromName, winStart, winEnd, insideX, insideWidth,
-                       exonNumDrawRange, &d);
+    char startText[32], endText[32];
+    sprintLongWithCommas(startText, r->start + 1);
+    sprintLongWithCommas(endText, r->end);
+    char *name = regionName(names, r);
+    char pos[HDB_MAX_CHROM_STRING + 64], full[1024], shortPos[64];
+    safef(pos, sizeof pos, "%s:%s-%s", r->chrom, startText, endText);
+    safef(shortPos, sizeof shortPos, "%s-%s", startText, endText);
+    if (name != NULL)
+        safef(full, sizeof full, "%s %s", name, pos);
+    else
+        safef(full, sizeof full, "%s", pos);
+    labelBoxAndMouseover(hvg, full, r->x, r->width, y, height);
+    if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full) &&
+        !drawLabelIfFits(hvg, r->x, r->width, y, height, font, name != NULL ? name : shortPos))
+        drawLabelIfFits(hvg, r->x, r->width, y, height, font, startText);
+    freeMem(name);
     }
-else if (virtMode)
+}
+
+static void drawLabelRow(struct hvGfx *hvg, int y, int height, MgFont *font)
+/* Draw the row of labels above the ruler, over all regions of the image at once:  the
+ * exon numbers in the exon modes, the names and positions of the regions otherwise. */
+{
+struct labelRegion *regions = labelRegionsOnScreen();
+if (exonNumbersShown())
     {
+    static struct exonNumGene *chosen = NULL;
+    static boolean loaded = FALSE;
     if (!loaded)
-        {
-        /* the transcripts over all windows on this window's chrom */
-        int start = winStart, end = winEnd;
-        struct window *w;
-        for (w = windows; w != NULL; w = w->next)
-            if (sameString(w->chromName, chromName))
-                {
-                start = min(start, w->winStart);
-                end = max(end, w->winEnd);
-                }
-        chosen = exonNumNumbering(chromName, start, end);
-        loaded = TRUE;
-        }
-    drawExonNumberLabel(hvg, chosen, chromName, winStart, winEnd, insideX, insideWidth,
-                        y, height, font);
+        chosen = exonNumForRegions(regions);
+    loaded = TRUE;
+    drawExonLabels(hvg, regions, chosen, y, height, font);
     }
+else
+    drawRegionLabels(hvg, regions, y, height, font);
 }
 
 
@@ -7404,7 +7665,7 @@ if (rulerMode != tvHide)
     if (baseShowScaleBar)
         basePositionHeight += scaleBarTotalHeight;
 
-    if (exonNumbersShown())
+    if (labelRowShown())
         basePositionHeight += fontHeight;
 
     if (!baseShowRuler)
@@ -7951,10 +8212,10 @@ if (withLeftLabels)
                            MG_BLACK, font, SCALE_BAR_LABEL);
             y += scaleBarHeight + scaleBarPad;
             }
-        if (exonNumbersShown())
+        if (labelRowShown())
             {
             hvGfxTextRight(hvgSide, leftLabelX, y, leftLabelWidth-1, fontHeight,
-                           MG_BLACK, font, "Exons");
+                           MG_BLACK, font, exonNumbersShown() ? "Exons" : "Regions");
             y += fontHeight;
             }
         if (baseShowRuler)
@@ -8188,7 +8449,7 @@ if (rulerMode != tvHide)
 	     * the first area of a map wins, so the position mouseovers leave that row out:
 	     * one area above it and one below.  refs #38830 */
 	    int rowY = sliceOffsetY + sliceHeight, rowEnd = rowY;
-	    if (exonNumbersShown())
+	    if (labelRowShown())
 		{
 		rowY = sliceOffsetY + (baseTitle ? titleHeight : 0) +
 		       ((baseShowPos||baseShowAsm) ? showPosHeight : 0) +
@@ -12024,7 +12285,7 @@ if (multiRegionNewUi())
             "<button type='button' id='mrSingleBtn' class='gbButton%s' aria-pressed='%s' "
             "title='%s'>Single region</button>"
             "<button type='button' id='hgTracksConfigMultiRegionPage' class='gbButton%s' "
-            "aria-pressed='%s' title='%s'>Multi-region...</button></span>",
+            "aria-pressed='%s' title='%s'>Multi-region</button></span>",
             isPressed ? "" : " gbButtonOn", isPressed ? "false" : "true",
             isPressed ? "Leave multi-region view and show one region of the genome"
                       : "The normal view: one region of the genome",
@@ -12045,12 +12306,48 @@ hButtonNoSubmitMaybePressed("hgTracksConfigMultiRegionPage", "Multi-region", buf
             "popUpHgt.hgTracks('multi-region config'); return false;", isPressed);
 }
 
+static struct trackDb *mrParentTdb(struct trackDb *tdb)
+/* The parent of tdb, or NULL.  A native tdb from hMaybeTrackInfo() has no parent linked,
+ * so it is read by the name in the parent setting. */
+{
+if (tdb->parent != NULL)
+    return tdb->parent;
+char *setting = trackDbLocalSetting(tdb, "parent");
+if (setting == NULL || trackHubDatabase(database) || isHubTrack(tdb->track))
+    return NULL;
+char *name = cloneFirstWord(setting);
+struct sqlConnection *conn = hAllocConn(database);
+struct trackDb *parent = hMaybeTrackInfo(conn, name);
+hFreeConn(&conn);
+freeMem(name);
+return parent;
+}
+
+static char *mrLabelWithContainer(struct trackDb *tdb)
+/* The track's shortLabel, after its container's for a track in a container, e.g.
+ * "All GENCODE V50 - Basic" rather than "Basic", which does not say which GENCODE.
+ * The same as the gene track menu of the dialog.  A view is skipped, a folder
+ * (superTrack) is not named. */
+{
+struct trackDb *parent = mrParentTdb(tdb);
+if (parent != NULL && trackDbLocalSetting(parent, "view") != NULL)
+    parent = mrParentTdb(parent);
+/* a folder says "superTrack on";  a track in a folder names it in "superTrack <folder>" */
+char *superSetting = (parent != NULL) ? trackDbLocalSetting(parent, "superTrack") : NULL;
+if (parent == NULL || isEmpty(parent->shortLabel) || tdbIsFolder(parent) ||
+    (superSetting != NULL && startsWithWord("on", superSetting)))
+    return tdb->shortLabel;
+char buf[1024];
+safef(buf, sizeof buf, "%s - %s", parent->shortLabel, tdb->shortLabel);
+return cloneString(buf);
+}
+
 static char *emGeneLabel()
 /* shortLabel of the gene track of exonMostly and geneMostly, or the table name if the
  * track was not looked up on this request. */
 {
 if (emGeneTrack != NULL)
-    return emGeneTrack->shortLabel;
+    return mrLabelWithContainer(emGeneTrack->tdb);
 char *table = cartOptionalString(cart, "emGeneTable");
 return isNotEmpty(table) ? table : "the gene track";
 }
@@ -12149,6 +12446,14 @@ static void multiRegionDialogState()
 struct jsonElement *st = newJsonObject(newHash(5));
 char *mode = userVirtModeType();
 jsonAddStr(st, "mode", mode);
+/* In the normal view the dialog opens with the choices of the last multi-region view,
+ * so after Single region the Multi-region button brings back what was shown.  The
+ * settings of the modes stay in the cart;  only the mode itself has to be kept. */
+if (differentString(mode, "default"))
+    cartSetString(cart, MULTI_REGION_LAST_MODE, mode);
+else
+    mode = cartUsualString(cart, MULTI_REGION_LAST_MODE, "default");
+jsonAddStr(st, "lastMode", mode);
 boolean nativeDb = !trackHubDatabase(database);
 jsonObjectAdd(st, "transcript", newJsonBoolean(multiRegionSpacesEnabled()));
 jsonObjectAdd(st, "showAll", newJsonBoolean(cfgOptionBooleanDefault(MULTI_REGION_CFG_BUTTON_TOP,
@@ -12174,6 +12479,9 @@ jsonObjectAdd(st, "trackPadding", newJsonNumber(trackItemsPadding));
 jsonObjectAdd(st, "altHighlight", newJsonBoolean(emAltHighlight));
 jsonObjectAdd(st, "exonNumbers", newJsonBoolean(cartUsualBoolean(cart, MULTI_REGION_EXON_NUMBERS,
                                                                  TRUE)));
+jsonObjectAdd(st, "regionLabels", newJsonBoolean(cartUsualBoolean(cart, MULTI_REGION_LABELS,
+                                                                  TRUE)));
+jsonObjectAdd(st, "maxRegions", newJsonNumber(multiRegionSpaceMaxRegions()));
 
 if (sameString(mode, "trackItems") && multiRegionTrackTdb() != NULL)
     {
@@ -12302,7 +12610,7 @@ if (sameString(mode, "exonMostly") || sameString(mode, "maneExons"))
     {
     boolean isBig = sameString(mode, "maneExons");
     struct trackDb *tdb = isBig ? maneExonsTdb() : NULL;
-    char *label = isBig ? (tdb ? tdb->shortLabel : "MANE") : emGeneLabel();
+    char *label = isBig ? (tdb ? mrLabelWithContainer(tdb) : "MANE") : emGeneLabel();
     int pad = isBig ? manePadding : emPadding;
     htmlDyStringPrintf(dy, "Showing the exons of the <b>%s</b> transcripts", label);
     if (pad > 0)
@@ -12313,7 +12621,7 @@ else if (sameString(mode, "geneMostly") || sameString(mode, "maneGenes"))
     {
     boolean isBig = sameString(mode, "maneGenes");
     struct trackDb *tdb = isBig ? maneExonsTdb() : NULL;
-    char *label = isBig ? (tdb ? tdb->shortLabel : "MANE") : emGeneLabel();
+    char *label = isBig ? (tdb ? mrLabelWithContainer(tdb) : "MANE") : emGeneLabel();
     int pad = isBig ? manePadding : gmPadding;
     htmlDyStringPrintf(dy, "Showing the <b>%s</b> genes", label);
     if (pad > 0)
@@ -12323,10 +12631,11 @@ else if (sameString(mode, "geneMostly") || sameString(mode, "maneGenes"))
 else if (sameString(mode, "trackItems"))
     {
     struct trackDb *tdb = multiRegionTrackTdb();
-    htmlDyStringPrintf(dy, "Showing the items of <b>%s</b>", tdb ? tdb->shortLabel : "a track");
+    htmlDyStringPrintf(dy, "Showing the items of <b>%s</b>",
+                       tdb ? mrLabelWithContainer(tdb) : "a track");
     if (trackItemsPadding > 0)
         htmlDyStringPrintf(dy, ", with %d bp on each side", trackItemsPadding);
-    htmlDyStringPrintf(dy, ". The space between them is hidden.");
+    htmlDyStringPrintf(dy, ". The space between the items is hidden.");
     }
 else if (sameString(mode, "customUrl"))
     htmlDyStringPrintf(dy, "Showing the regions from your list side by side. "
@@ -12343,7 +12652,7 @@ else if (sameString(mode, "singleTrans"))
     char *track = cartOptionalString(cart, SINGLE_TRANS_TABLE_VAR);
     struct trackDb *tdb = isNotEmpty(track) ? singleTransTdb(track) : NULL;
     if (tdb != NULL)
-        htmlDyStringPrintf(dy, " of %s", tdb->shortLabel);
+        htmlDyStringPrintf(dy, " of %s", mrLabelWithContainer(tdb));
     htmlDyStringPrintf(dy, ". The introns are hidden.");
     }
 else

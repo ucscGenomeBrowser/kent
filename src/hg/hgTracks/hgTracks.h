@@ -74,6 +74,10 @@
 /* cart variable:  bases of padding around each item in trackItems */
 #define MULTI_REGION_EXON_NUMBERS       "mrExonNumbers"
 /* cart variable:  number the exons above the ruler in exon view, default on */
+#define MULTI_REGION_LAST_MODE          "mrLastMode"
+/* cart variable:  the last multi-region mode, which the dialog opens with in normal view */
+#define MULTI_REGION_LABELS             "mrRegionLabels"
+/* cart variable:  label each region above the ruler with its name or position, default on */
 
 /* for botDelay call, 10 second for warning, 20 second for immediate exit */
 #define delayFraction   0.25

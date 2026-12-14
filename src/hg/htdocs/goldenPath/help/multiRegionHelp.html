@@ -19,11 +19,12 @@
   <li><a href="#ExonOnly"><strong>Exons</strong></a></li>
   <li><a href="#GeneOnly"><strong>Genes</strong></a></li>
   <li><a href="#SingleTranscript"><strong>Single transcript</strong></a></li>
-  <li><a href="#TrackFeatures"><strong>Track features</strong></a></li>
+  <li><a href="#TrackFeatures"><strong>Track items</strong></a></li>
   <li><a href="#CustomRegions"><strong>My regions</strong></a></li>
   <li><a href="#Haplotype"><strong>Alt haplotype</strong></a></li>
 </ul>
 <h6><a href="#ExonNumbers">Exon numbers</a></h6>
+<h6><a href="#RegionLabels">Region labels</a></h6>
 <h6><a href="#Navigation">Moving around and leaving the view</a></h6>
 <h6><a href="#Videos">Video demonstrations</a></h6>
 <h6><a href="#Examples">Examples</a></h6>
@@ -63,8 +64,9 @@ With the multi-region view you can:
   <li>Show only the genes of a region and hide the intergenic space.</li>
   <li>Show only the items of any other track, for example the ENCODE cCREs or a BED file that you
   uploaded as a custom track.</li>
-  <li>Show a list of regions that you type or paste in. The regions are shown in the order of
-  your list, so you can, for example, show regions from two chromosomes next to each other.</li>
+  <li>Show a list of regions that you type or paste in, as positions or in BED format. The regions
+  are shown in the order of your list, so you can, for example, show regions from two chromosomes
+  next to each other.</li>
   <li>Show an alternate haplotype or a fix patch in place on its chromosome (human assemblies hg17
   and later).</li>
 </ul>
@@ -77,18 +79,18 @@ Open the Genome Browser and go to a region that interests you, for example a gen
 <p>
 <strong>Step 2. Open the multi-region dialog</strong><br>
 Next to the position box, there are two buttons: <strong>Single region</strong> and
-<strong>Multi-region...</strong>. The dark one shows which view you are in. Click
-<strong>Multi-region...</strong> to open the dialog.</p>
+<strong>Multi-region</strong>. The dark one shows which view you are in. Click
+<strong>Multi-region</strong> to open the dialog.</p>
 <p>
 <img src="../../images/multiRegionToggle.png" alt="The Single region and Multi-region buttons
-next to the position box" width="989" height="39"></p>
+next to the position box" width="968" height="31"></p>
 <p>
 <strong>Step 3. Choose what to show</strong><br>
 Under <strong>Show</strong>, pick one of the choices. The options for your choice appear below
 it. The choices are explained in the next section.</p>
 <p>
 <img src="../../images/multiRegionDialog.png" alt="The multi-region dialog with Exons selected"
-width="1085" height="625"></p>
+width="1122" height="634"></p>
 <p>
 <strong>Step 4. Show the regions</strong><br>
 Click <button type="button">Show regions</button>. The browser now shows only the parts of the
@@ -97,11 +99,11 @@ genome that you picked. A note above the image says what is shown. It has a link
 <strong>Exit multi-region view</strong>, which goes back to the normal view.</p>
 <p>
 <img src="../../images/multiRegionExonNumbers.png" alt="The exons of TP53 in multi-region view,
-with the note above the image and the exon numbers above the ruler" width="1184" height="223"></p>
+with the note above the image and the exon numbers above the ruler" width="1213" height="227"></p>
 <p>
 The dialog remembers your last choices: the type of view, the gene track, the other track, the
 transcript, the padding, your list of regions and the display options. When you open it again,
-you can change one setting and keep the rest.</p>
+also after you went back to the normal view, you can change one setting and keep the rest.</p>
 
 <a name="About"></a>
 <h2>What the multi-region view can show</h2>
@@ -155,7 +157,7 @@ You can also get to this view from the image: right-click a transcript and pick 
 this my coordinate system</strong>.</p>
 
 <a name="TrackFeatures"></a>
-<h3>Track features</h3>
+<h3>Track items</h3>
 <p>
 This view shows the items of any other track, for example the ENCODE cCREs, promoters or a BED
 file that you uploaded as a custom track. Type a few letters of the track name into the menu
@@ -163,8 +165,8 @@ file that you uploaded as a custom track. Type a few letters of the track name i
 tracks of your connected track hubs are included.</p>
 <p>
 <img src="../../images/multiRegionTrackDialog.png" alt="The multi-region dialog with Track
-features selected and a list of tracks that match the letters ccre" width="1085"
-height="585"></p>
+items selected and a list of tracks that match the letters ccre" width="1120"
+height="629"></p>
 <p>
 The padding is the number of bases kept on each side of every item. Items that overlap, or that
 are closer to each other than the padding, are shown as one region. All items of the track on
@@ -174,9 +176,16 @@ applied. A track with more than 500,000 items on the chromosome cannot be used.<
 <a name="CustomRegions"></a>
 <h3>My regions</h3>
 <p>
-This view shows a list of regions that you enter. Paste them into the text box in
-<a href="../../FAQ/FAQformat.html#format1">BED</a> format, one region per line, or enter a URL to
-a BED file. On hg19 and hg38, the link <strong>Load example</strong> fills in the exons of TP53.</p>
+This view shows a list of regions that you enter. Paste them into the text box, one region per
+line, either as positions, as in the position box, or in
+<a href="../../FAQ/FAQformat.html#format1">BED</a> format. You can also enter a URL to a BED
+file. On hg19 and hg38, the link <strong>Load example</strong> fills in the exons of TP53.</p>
+<p>
+A position can have a name after it, separated by a space. The name is shown above the region,
+see <a href="#RegionLabels">Region labels</a>. Here is an example with two positions, one of them
+with a name:</p>
+<pre><code>chr17:7,668,421-7,669,690 TP53_exon11
+chr1:11,794,400-11,794,900</code></pre>
 <p>
 Usually, BED items are shown in the order of their position on the chromosome. In this view, the
 regions are shown in the same order as in your list. You can use this, for example, to show the
@@ -244,11 +253,13 @@ Sequencing group. Click a haplotype in that track. On its details page, click th
 <a name="ExonNumbers"></a>
 <h2>Exon numbers</h2>
 <p>
-In the Exons and Single transcript views, a grey row above the ruler shows the number of every
-exon: &quot;ex1&quot;, &quot;ex2&quot;, and so on. The gene name is shown on the first exon of a
-gene that has enough room. When you move the mouse over a number, it shows the gene, the exon
-number, the number of exons and the transcript, for example &quot;TP53 exon 4 of 11
-(ENST00000269305.9)&quot;.</p>
+In the Exons and Single transcript views, a grey row above the ruler, labelled
+&quot;Exons&quot;, shows the number of every exon: &quot;1&quot;, &quot;2&quot;, and so on. The
+gene name is shown in front of the first number of the gene, e.g. &quot;TP53 11&quot;. When the
+exons of a gene are too small for their numbers, for example when you zoom out, the gene gets
+one label over all of its exons, e.g. &quot;SOD1 1-5&quot;. When you move the mouse over an
+exon, it shows the gene, the exon number, the number of exons and the transcript, for example
+&quot;TP53 exon 4 of 11 (ENST00000269305.9)&quot;.</p>
 <p>
 On assemblies that have MANE, the exons are numbered as in the MANE Select transcript of the
 gene. For other genes, the transcript of the gene track with the most exons is used. In the
@@ -257,6 +268,23 @@ of the gene, so on the minus strand, exon 1 is on the right.</p>
 <p>
 To hide the numbers, uncheck <strong>Number the exons above the ruler</strong> in the
 dialog.</p>
+
+<a name="RegionLabels"></a>
+<h2>Region labels</h2>
+<p>
+In the My regions and Track items views, a grey row above the ruler, labelled
+&quot;Regions&quot;, shows the position of every region, for example
+&quot;chr17:7,668,421-7,669,690&quot;. If a line of your list has a name, the name is shown in
+front of the position. When a region is too small for the whole label, a shorter one is shown:
+the name, or the position without the chromosome, or only the start. The mouse-over always shows
+the whole label.</p>
+<p>
+<img src="../../images/multiRegionRegionLabels.png" alt="Three regions from a list, two of TP53
+and one of MTHFR, with their names and positions above the ruler" width="1213"
+height="230"></p>
+<p>
+To hide the labels, uncheck <strong>Label each region above the ruler with its name or
+position</strong> in the dialog.</p>
 
 <a name="Navigation"></a>
 <h2>Moving around and leaving the view</h2>
