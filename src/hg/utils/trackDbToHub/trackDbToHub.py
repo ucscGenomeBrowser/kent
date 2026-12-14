@@ -34,8 +34,8 @@ RESTRICTED_TB = {"off", "noGenome", "tbNoGenome"}
 BBI_TABLE_TYPES = ("bigWig", "bigBed", "bigGenePred", "bigBarChart", "bigInteract", "bigLolly",
                    "bigNarrowPeak", "bigPsl", "bigChain", "bigMaf", "bigDbSnp", "bigRmsk",
                    "vcfTabix", "vcfPhasedTrio", "bam", "hic", "bigMethyl")
-# what hubCheck accepts as a hub track type (bigDbSnp is native-only)
-HUB_TYPES = {"bam", "bigBarChart", "bigBed", "bigChain", "bigGenePred", "bigInteract", "bigLolly",
+# track types that work in hubs (trackHub.c). hubCheck's list lacks bigDbSnp, but hubs support it
+HUB_TYPES = {"bam", "bigBarChart", "bigBed", "bigChain", "bigDbSnp", "bigGenePred", "bigInteract", "bigLolly",
              "bigMaf", "bigMethyl", "bigNarrowPeak", "bigPsl", "bigRmsk", "bigWig", "halSnake",
              "hic", "longTabix", "vcfPhasedTrio", "vcfTabix"}
 # settings that only make sense for native tracks
