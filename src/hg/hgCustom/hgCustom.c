@@ -1347,6 +1347,9 @@ else
     struct dyString *dsWarn = dyStringNew(0);
     char *fileName = cartOptionalString(cart, hgCtDataFileName);
     boolean hasData = (isNotEmpty(customText) || isNotEmpty(fileName));
+    /* new data from the add form: an unnamed track, or one named after its URL's file
+     * name, gets a number rather than replacing an older track of the same name */
+    boolean isNewData = !cartVarExists(cart, hgCtUpdatedTrack);
     if (cartVarExists(cart, hgCtUpdatedTrack) && hasData)
         {
         /* from 'update' screen */
@@ -1386,7 +1389,7 @@ else
     struct errCatch *catch = errCatchNew();
     if (errCatchStart(catch))
 	ctList = customTracksParseCartDetailed(database, cart, &browserLines, &ctFileName,
-					       &replacedCts, NULL, &err, &warnOnly);
+					       &replacedCts, NULL, &err, &warnOnly, isNewData);
     errCatchEnd(catch);
     if (catch->gotError)
 	{
@@ -1480,7 +1483,7 @@ else
 	struct errCatch *catch = errCatchNew();
 	if (errCatchStart(catch))
 	    ctList = customTracksParseCartDetailed(database, cart, &browserLines, &ctFileName,
-					       &replacedCts, NULL, &err, &warnOnly);
+					       &replacedCts, NULL, &err, &warnOnly, FALSE);
 	errCatchEnd(catch);
 	if (catch->gotError)
 	    {
