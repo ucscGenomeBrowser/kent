@@ -12,7 +12,7 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -39,6 +39,14 @@ bbiZoomCapTest: bbiZoomCapTest.o ${MYLIBS} mkdirs
 	    input/bbiZoomCap/zoomCapWrap.bb input/bbiZoomCap/zoomCap.bw \
 	    input/bbiZoomCap/zoomCapHigh.bw input/bbiZoomCap/zoomCapWrap.bw > output/bbiZoomCapTest
 	diff expected/bbiZoomCapTest output/bbiZoomCapTest
+
+# lineFile finds each line end with memchr for Unix, DOS and old Mac files.  Read files of
+# each type, with line ends at the edges of the 64 KB read buffer, lines longer than the
+# buffer and no final newline, and check every line.  refs #38772
+lineFileTest: lineFileTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/lineFileTest lineFileTest.o ${MYLIBS} ${L}
+	${BIN_DIR}/lineFileTest > output/lineFileTest
+	diff expected/lineFileTest output/lineFileTest
 
 hmacTest: hmacTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)

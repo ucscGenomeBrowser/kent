@@ -475,27 +475,21 @@ switch (lf->nlType)
     {
     case nlt_unix:
     case nlt_dos:
-        for (endIx = *pEndIx; endIx < bytesInBuf; ++endIx)
-            {
-            if (buf[endIx] == '\n')
-                {
-                gotLf = TRUE;
-                endIx += 1;
-                break;
-                }
-            }
-        break;
     case nlt_mac:
-        for (endIx = *pEndIx; endIx < bytesInBuf; ++endIx)
+        {
+        /* memchr is much faster than a loop over the bytes on long lines. */
+        char nl = (lf->nlType == nlt_mac ? '\r' : '\n');
+        char *start = buf + endIx;
+        char *hit = (endIx < bytesInBuf ? memchr(start, nl, bytesInBuf - endIx) : NULL);
+        if (hit != NULL)
             {
-            if (buf[endIx] == '\r')
-                {
-                gotLf = TRUE;
-                endIx += 1;
-                break;
-                }
+            gotLf = TRUE;
+            endIx = hit - buf + 1;
             }
+        else
+            endIx = (endIx < bytesInBuf ? bytesInBuf : endIx);
         break;
+        }
     case nlt_mixed:
     case nlt_undet:
         for (endIx = *pEndIx; endIx < bytesInBuf; ++endIx)
