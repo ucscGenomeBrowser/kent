@@ -905,6 +905,12 @@ SETTINGS_ON_URL = {
         c("ruler", "setting", "hg/hgTracks/hgTracks.c", value="hide",
           persists=True, public=True, verified=True,
           note="Hide the base position ruler."),
+        c("pinnedTrack", "setting", "hg/hgTracks/hgTracks.c", value="<track>",
+          persists=True, verified=True,
+          note="The one track whose image row stays at the top of the window "
+               "while the page scrolls, set by the right-click \"Pin this "
+               "track\" item (hgTracks.js rightClick.setPinnedTrack()).  Only "
+               "read when hg.conf pinTrackMenu is on."),
         c("highlight", "setting", "hg/hgTracks/hgTracks.c",
           value="<db>.<chrom>:<start>-<end>#<color>|...", persists=True,
           public=True, verified=True,
@@ -947,6 +953,16 @@ SETTINGS_ON_URL = {
           value="0|1", persists=True, verified=True,
           note="Number the exons in a row above the ruler in the multi-region exon views "
                "(maneExons, exonMostly, singleTrans), default on.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
+        c("mrRegionLabels", "setting", "hg/hgTracks/hgTracks.c",
+          value="0|1", persists=True, verified=True,
+          note="Label each region in a row above the ruler with its BED name and position "
+               "in the multi-region modes customUrl and trackItems, default on.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
+        c("mrLastMode", "setting", "hg/hgTracks/hgTracks.c",
+          value="<mode>", persists=True, verified=True,
+          note="The last multi-region mode (a virtModeType), written by hgTracks while in "
+               "it.  In the normal view the multi-region dialog opens with it.  hg.conf "
                "multiRegionNewUi.  refs #38830"),
         c("mrTrackPadding", "setting", "hg/hgTracks/hgTracks.c",
           value="<bases>", persists=True, verified=True,

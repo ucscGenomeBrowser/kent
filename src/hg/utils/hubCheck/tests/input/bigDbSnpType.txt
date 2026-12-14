@@ -1,0 +1,14 @@
+hub testHub
+shortLabel bigDbSnp Type
+longLabel A bigDbSnp track is a valid hub track type
+genomesFile bigDbSnpType.txt
+email email
+
+genome hg38
+trackDb bigDbSnpType.txt
+
+track dbSnp155Common
+type bigDbSnp
+shortLabel Common dbSNP(155)
+longLabel Common Short Genetic Variants from dbSNP release 155
+bigDataUrl https://hgdownload.soe.ucsc.edu/gbdb/hg38/snp/dbSnp155Common.bb

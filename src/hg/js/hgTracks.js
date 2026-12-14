@@ -5241,7 +5241,7 @@ var rightClick = {
 
     menu: null,
     selectedMenuItem: null,   // currently choosen context menu item (via context menu).
-    floatingMenuItem: null,
+    pinnedTrack:      null,   // id of the track pinned to the top of the window, or null
     currentMapItem:   null,
     supportZoomCodon: true,  // add zoom to exon and zoom to codon to right click menu
     clickedHighlightIdx : null,  // the index (0,1,...) of the highlight item that overlaps the last right-click
@@ -5804,21 +5804,9 @@ var rightClick = {
                     rightClick.windowOpenFailedMsg();
                 }
             }
-        } else if (cmd === 'float') {
-            if (rightClick.floatingMenuItem && rightClick.floatingMenuItem === id) {
-                $.floatMgr.FOArray = [];
-                rightClick.floatingMenuItem = null;
-            } else {
-                if (rightClick.floatingMenuItem) {
-                    // This doesn't work.
-                    $('#img_data_' + rightClick.floatingMenuItem).parent().restartFloat();
-                    // This does work
-                    $.floatMgr.FOArray = [];
-                }
-                rightClick.floatingMenuItem = id;
-                rightClick.reloadFloatingItem();
-                imageV2.requestImgUpdate(id, "hgt.transparentImage=0", "");
-            }
+        } else if (cmd === 'pinTrack') {
+            // toggle: pinning the pinned track again unpins it; pinning another replaces it
+            rightClick.setPinnedTrack(rightClick.pinnedTrack === id ? null : id, true);
         } else if (cmd === 'hideSet') {
             row = $( 'tr#tr_' + id );
             rows = dragReorder.getContiguousRowSet(row);
@@ -5959,12 +5947,31 @@ var rightClick = {
         };
     },
 
-    reloadFloatingItem: function ()
-    {   // currently dead (experimental code)
-        if (rightClick.floatingMenuItem) {
-            $('#img_data_' + rightClick.floatingMenuItem).parent().makeFloat(
-                {x:"current",y:"current", speed: 'fast', alwaysVisible: true, alwaysTop: true});
+    setPinnedTrack: function (id, saveToCart)
+    {   // Keep the image row of track 'id' at the top of the window while the page scrolls,
+        // or unpin when id is null. Only one track can be pinned.
+        // The rule lives in its own <style> element keyed by the row id, not in a class on the
+        // row: imageV2.updateImgForId() resets the row's classes on every in-place update,
+        // and a style rule also covers a row that is not drawn yet or is drawn again later.
+        // Sticky table cells stay inside the table, so the row lets go past the image's end.
+        rightClick.pinnedTrack = id;
+        $('#pinnedTrackStyle').remove();
+        if (id) {
+            var sel = '#tr_' + CSS.escape(id) + ' > td';
+            // !important: the button and label cells carry an inline position:relative.
+            // sticky is a containing block for absolute children too, so nothing moves.
+            $('<style id="pinnedTrackStyle"></style>').text(sel +
+                ' { position:sticky !important; top:0; z-index:20; background-color:white;' +
+                ' box-shadow:0 3px 4px -2px rgba(0,0,0,0.4); }').appendTo('head');
         }
+        if (saveToCart)
+            cart.setVars(['pinnedTrack'], [id ? id : '[]']);
+    },
+
+    initPinnedTrack: function ()
+    {   // restore the pinned track saved in the cart (hg.conf pinTrackMenu=on)
+        if (hgTracks.pinnedTrack)
+            rightClick.setPinnedTrack(hgTracks.pinnedTrack, false);
     },
 
     makeImgTag: function (img)
@@ -6789,14 +6796,6 @@ var rightClick = {
                 }
             }
 
-            //o = {};
-            //o[" Float "] = {
-                //onclick: function(menuItemClicked, menuObject) {
-                    //rightClick.hit(menuItemClicked, menuObject, "float");
-                    //return true; }
-            //};  
-            //menu.push(o);
-
             o = {};
             o[rightClick.makeImgTag("ab_up.gif") + " Move to top "] = {
                 onclick: function(menuItemClicked, menuObject) {
@@ -6810,8 +6809,24 @@ var rightClick = {
                 onclick: function(menuItemClicked, menuObject) {
                     rightClick.hit(menuItemClicked, menuObject, "moveBottom");
                     return true; }
-            };  
+            };
             menu.push(o);
+
+            // hgTracks.pinnedTrack is only sent when hg.conf has pinTrackMenu=on
+            if (hgTracks.pinnedTrack !== undefined) {
+                o = {};
+                var pinSvg = "<svg xmlns='http://www.w3.org/2000/svg' " +
+                    "style='height:16px;width:16px;vertical-align:middle;' viewBox='0 0 16 16'>" +
+                    "<path fill='#444' d='M5 1h6v1.5l-1 .5v4l3 2.5V11H8.75v4L8 16l-.75-1v-4H3V9.5" +
+                    "L6 7V3L5 2.5z'/></svg>";
+                var isPinned = (rightClick.pinnedTrack === rightClick.selectedMenuItem.id);
+                o[pinSvg + (isPinned ? " Unpin this track" : " Pin this track to top of window")] = {
+                    onclick: function(menuItemClicked, menuObject) {
+                        rightClick.hit(menuItemClicked, menuObject, "pinTrack");
+                        return true; }
+                };
+                menu.push(o);
+            }
 
             if (rightClick.selectedMenuItem && rec) {
                 // Add cfg options at just shy of end...
@@ -6855,14 +6870,6 @@ var rightClick = {
                                 return true; }
                           };
                     }
-                }
-                if (jQuery.floatMgr) {
-                    o[(rightClick.selectedMenuItem.id === rightClick.floatingMenuItem ?
-                            selectedImg : blankImg) + " float"] = {
-                        onclick: function(menuItemClicked, menuObject) {
-                            rightClick.hit(menuItemClicked, menuObject, "float");
-                            return true; }
-                    };
                 }
                 // add a toggle to hide/show the merged item(s)
                 mergeTrack = rightClick.selectedMenuItem.id + ".doMergeItems";
@@ -7334,11 +7341,20 @@ var multiRegionDialog = {
         var st = multiRegionDialog.st();
         var esc = multiRegionDialog.esc;
         var mode = st.mode || "default";
+        // in the normal view, the choices of the last multi-region view
+        var lastMode = st.lastMode || mode;
         var show = {geneMostly: "genes", maneGenes: "genes", customUrl: "regions",
                     singleAltHaplo: "altHaplo", trackItems: "track",
-                    singleTrans: "transcript"}[mode] || "exons";
+                    singleTrans: "transcript"}[lastMode] || "exons";
+        // the last mode can be from another assembly, or need a feature that is off here:
+        // then no card would be picked
+        if ((show === "altHaplo" && !st.altLoc && !st.fixLoc) ||
+            (show === "transcript" && !st.transcript)) {
+            show = "exons";
+            lastMode = "default";
+        }
         var pad = {geneMostly: st.gmPadding, maneExons: st.manePadding,
-                   maneGenes: st.manePadding, trackItems: st.trackPadding}[mode];
+                   maneGenes: st.manePadding, trackItems: st.trackPadding}[lastMode];
         if (pad === undefined)
             pad = st.emPadding;
         var h = "<div id='mrDialog' class='mrDialog'>";
@@ -7347,21 +7363,21 @@ var multiRegionDialog = {
              "without the introns. <a href='../goldenPath/help/multiRegionHelp.html' " +
              "target='_blank'>Help</a></p>";
         h += "<div class='mrSection'>Show</div><div class='mrCards'>";
-        h += multiRegionDialog.card("exons", "Exons", "Only show exons, hide all introns, " +
-                     "except the ones present in another transcript", show === "exons");
-        h += multiRegionDialog.card("genes", "Genes", "Only show genes and introns, hide " +
-                     "intergenic space", show === "genes");
+        h += multiRegionDialog.card("exons", "Exons", "Show only the exons of all " +
+                     "transcripts in the gene track, hide the introns", show === "exons");
+        h += multiRegionDialog.card("genes", "Genes", "Show only whole genes, including " +
+                     "introns, and hide the space between genes", show === "genes");
         if (st.transcript)
             h += multiRegionDialog.card("transcript", "Single transcript",
                      "Show the exons of a single transcript", show === "transcript");
-        h += multiRegionDialog.card("track", "Track features",
-                     "The items of any other track, e.g. ENCODE cCREs or promoters",
+        h += multiRegionDialog.card("track", "Track items",
+                     "Show the items of another track, for example ENCODE cCREs or promoters",
                      show === "track");
         h += multiRegionDialog.card("regions", "My regions",
-                     "A manually entered list of regions", show === "regions");
+                     "Show your own list of regions", show === "regions");
         if (st.altLoc || st.fixLoc)
             h += multiRegionDialog.card("altHaplo", "Alt haplotype",
-                     "One alternate haplotype" + (st.fixLoc ? " or fix patch" : "") +
+                     "Show an alternate haplotype" + (st.fixLoc ? " or fix patch" : "") +
                      ", placed on its chromosome", show === "altHaplo");
         h += "</div>";
 
@@ -7378,8 +7394,8 @@ var multiRegionDialog = {
                            esc(st.transChrom) + "' selected>" + esc(st.transId) + "</option>"
                          : "") +
              "</select>" +
-             "<div class='mrHint'>The transcripts of the gene track above that overlap the " +
-             "current view.</div>" +
+             "<div class='mrHint'>Lists the transcripts of the selected gene track that " +
+             "overlap the current position.</div>" +
              "<div><input type='checkbox' id='mrTransCds'" + (st.transCds ? " checked" : "") +
              "> <label for='mrTransCds'>Coding exons only</label></div>");
 
@@ -7391,7 +7407,10 @@ var multiRegionDialog = {
              "</select>" +
              "<div class='mrHint'>Type a few letters of the track name. Your custom tracks " +
              "and the tracks of your hubs are included. Filters set on the track are not " +
-             "applied.</div>");
+             "applied. Tracks with more than " +
+             (st.maxRegions ? Number(st.maxRegions).toLocaleString() : "500,000") +
+             " items on the current chromosome cannot be used, for example dbSNP and " +
+             "gnomAD.</div>");
 
         h += multiRegionDialog.section("mrPadOpts", "Padding",
              "<label for='mrPadding'><span class='mrPadExons'>Keep this much intron on each " +
@@ -7403,13 +7422,15 @@ var multiRegionDialog = {
              "<div class='mrHint mrPadExons'>6 bp keeps the splice sites.</div>");
 
         h += multiRegionDialog.section("mrRegionOpts", "Regions",
-             "<label for='mrBedInput'>Paste regions as BED, one per line, or a URL to a BED " +
-             "file:</label>" +
+             "<label for='mrBedInput'>Paste regions, one per line, as positions " +
+             "(chr17:7,661,780-7,687,538) or as BED, or a URL to a BED file:</label>" +
              (multiRegionDialog.bedExamples[getDb()] ?
                  " <a href='#' id='mrBedExample' title='Fill in the exons of TP53 as an " +
                  "example'>Load example</a>" : "") + "<br>" +
              "<textarea id='mrBedInput' rows='6' class='mrTextarea' " +
-             "placeholder='chr17 7661779 7687538'>" + esc(st.bedText) + "</textarea>" +
+             "placeholder='chr17:7,661,780-7,687,538'>" + esc(st.bedText) + "</textarea>" +
+             "<div class='mrHint'>A position line can have a name after it, e.g. " +
+             "<code>chr17:7,661,780-7,687,538 TP53</code>.</div>" +
              (st.showAll ? "<div><input type='checkbox' id='mrShowAll'" +
                            (st.showAllRegions ? " checked" : "") + "> <label for='mrShowAll'>" +
                            "Zoom out to show all regions at once</label></div>" : ""));
@@ -7425,6 +7446,10 @@ var multiRegionDialog = {
              "<div class='mrExonNumOpt'><input type='checkbox' id='mrExonNumbers'" +
              (st.exonNumbers !== false ? " checked" : "") +
              "> <label for='mrExonNumbers'>Number the exons above the ruler</label></div>" +
+             "<div class='mrRegionLabelOpt'><input type='checkbox' id='mrRegionLabels'" +
+             (st.regionLabels !== false ? " checked" : "") +
+             "> <label for='mrRegionLabels'>Label each region above the ruler with its " +
+             "name or position</label></div>" +
              "<div><input type='checkbox' id='mrAltHighlight'" +
              (st.altHighlight ? " checked" : "") +
              "> <label for='mrAltHighlight'>Shade every other region light blue</label></div>");
@@ -7461,6 +7486,7 @@ var multiRegionDialog = {
         $('#mrDialog .mrPadGenes').toggle(show === "genes");
         $('#mrDialog .mrPadTrack').toggle(show === "track");
         $('#mrDialog .mrExonNumOpt').toggle(show === "exons" || show === "transcript");
+        $('#mrDialog .mrRegionLabelOpt').toggle(show === "regions" || show === "track");
         $('#mrDialog .mrRegionOpts').toggle(show === "regions");
         $('#mrDialog .mrAltOpts').toggle(show === "altHaplo");
         $('#mrDialog .mrError').remove();
@@ -7492,6 +7518,7 @@ var multiRegionDialog = {
         var v = {};
         v.emAltHighlight = $('#mrAltHighlight').prop('checked') ? 1 : 0;
         v.mrExonNumbers = $('#mrExonNumbers').prop('checked') ? 1 : 0;
+        v.mrRegionLabels = $('#mrRegionLabels').prop('checked') ? 1 : 0;
         if (exit) {
             v.virtModeType = "default";
             return v;
@@ -7537,7 +7564,7 @@ var multiRegionDialog = {
             v.mrTrackPadding = pad;
         } else if (show === "regions") {
             v.virtModeType = "customUrl";
-            v.multiRegionsBedInput = $('#mrBedInput').val();
+            v.multiRegionsBedInput = multiRegionDialog.positionsToBed($('#mrBedInput').val());
             if ($('#mrShowAll').length)
                 v.virtWinFull = $('#mrShowAll').prop('checked') ? 1 : 0;
         } else if (show === "altHaplo") {
@@ -7545,6 +7572,35 @@ var multiRegionDialog = {
             v.singleAltHaploId = $('#singleAltHaploId').val();
         }
         return v;
+    },
+
+    positionsToBed: function (text)
+    {   // Lines like chr17:7,661,780-7,687,538, optionally with a name after them, become
+        // BED lines (start minus one), refs #25750.  Other lines (BED, a URL) are kept.
+        // hgTracks wants the same number of columns on every line, so when one position
+        // has a name, the others are named by their position.
+        var anyName = false;
+        var lines = text.split(/\r?\n/).map(function (line) {
+            // the name is one word, as in BED
+            var m = line.trim().match(/^([^\s:]+):([\d,]+)-([\d,]+)(?:\s+(\S+).*)?$/);
+            if (!m)
+                return line;
+            var start = parseInt(m[2].replace(/,/g, ''), 10);
+            var end = parseInt(m[3].replace(/,/g, ''), 10);
+            if (isNaN(start) || isNaN(end) || start < 1 || end < start)
+                return line;    // hgTracks says what is wrong with it
+            if (m[4])
+                anyName = true;
+            return {chrom: m[1], start: start - 1, end: end, name: m[4]};
+        });
+        return lines.map(function (b) {
+            if (typeof b === "string")
+                return b;
+            var bed = b.chrom + "\t" + b.start + "\t" + b.end;
+            if (anyName)
+                bed += "\t" + (b.name || b.chrom + ":" + (b.start + 1) + "-" + b.end);
+            return bed;
+        }).join("\n");
     },
 
     submit: function (exit)
@@ -7643,15 +7699,21 @@ var multiRegionDialog = {
             else
                 $('#mrGeneTrackSel').val(value).trigger('change');
         });
-        $('#mrGeneTrackSel').on('change', function () {
+        var geneChanged = function () {
             multiRegionDialog.markQuickPick();
             if (multiRegionDialog.show() === "transcript")
                 multiRegionDialog.loadTranscripts();
-        });
+        };
+        $('#mrGeneTrackSel').on('change', geneChanged);
         multiRegionDialog.makeSelectize($('#mrGeneTrackSel'), {
             maxOptions: 100000,
             respect_word_boundaries: false
         });
+        // Selectize does not always pass its changes on to the select element, e.g. after
+        // a quick pick, so the transcript menu kept the list of the old track.
+        var geneSs = $('#mrGeneTrackSel')[0].selectize;
+        if (geneSs)
+            geneSs.on('change', geneChanged);
         multiRegionDialog.markQuickPick();
         if (multiRegionDialog.show() === "transcript")
             multiRegionDialog.loadTranscripts();
@@ -7818,7 +7880,7 @@ var multiRegionDialog = {
         if ($('#singleAltHaploId').length)
             autocompleteCat.init($('#singleAltHaploId'),
                                  { baseUrl: 'hgSuggest?db=' + getDb() + '&type=altOrPatch&prefix=',
-                                   enterSelectsIdentical: true });
+                                   enterSelectsIdentical: true, hideGenomeRequest: true });
         multiRegionDialog.update();
         multiRegionDialog.loadGeneTracks();
     }
@@ -8775,7 +8837,6 @@ var imageV2 = {
         // rightClick.load($('#tr_' + id));
         if (imageV2.imgTbl.tableDnDUpdate)
             imageV2.imgTbl.tableDnDUpdate();
-        rightClick.reloadFloatingItem();
         // Turn on drag scrolling.
         if (hgTracks.imgBoxPortal) {
             $("div.scroller").panImages();
@@ -9115,6 +9176,11 @@ var imageV2 = {
                         imageV2.updateImgForAllIds(response,oldJson,newJson);
                         imageV2.updateChromImg(response);
                         imageV2.updateBackground(response);  // Added by galt to update window separators
+                        // The multi-region dialog's state is only in the whole page, not in
+                        // this image-only answer.  Keep it, or the dialog falls back to the
+                        // old one after a zoom.  refs #38830
+                        if (oldJson.mrState && !newJson.mrState)
+                            newJson.mrState = oldJson.mrState;
                         hgTracks = newJson;
                         genomePos.original = undefined;
                         genomePos.setByCoordinates(hgTracks.chromName, hgTracks.winStart + 1, hgTracks.winEnd); // MOVED HERE GALT
@@ -11388,6 +11454,7 @@ $(document).ready(function()
         if (jQuery.fn.contextMenu) {
             rightClick.load(imageV2.imgTbl);
         }
+        rightClick.initPinnedTrack();
     }
 
     // jquery.history.js Back-button support

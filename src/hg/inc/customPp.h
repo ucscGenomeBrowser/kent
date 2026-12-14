@@ -58,5 +58,9 @@ struct customPp *customDocPpNew(struct lineFile *lf);
 char *customPpFileName(struct customPp *cpp);
 /* Return the name of the current file being parsed (top of fileStack).  Free when done. */
 
+char *customPpBigUrlTrackName(char *url);
+/* Return the track name given to a big file URL that is pasted without a track line:
+ * the last element of its path. Has to be freed. */
+
 #endif /* CUSTOMPP_H */
 

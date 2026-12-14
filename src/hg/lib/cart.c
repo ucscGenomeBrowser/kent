@@ -2228,6 +2228,72 @@ cartRemove(cart, "db");
 return TRUE;
 }
 
+static boolean hubIdInCart(struct cart *cart, unsigned hubId)
+/* Return TRUE if the cart has the hub with this hubStatus id connected. */
+{
+boolean found = FALSE;
+struct slName *el, *list = hubConnectHubsInCart(cart);
+for (el = list; el != NULL && !found; el = el->next)
+    {
+    // an entry can be <id>:<quickLift chain>, the id is what counts
+    char *colon = strchr(el->name, ':');
+    if (colon != NULL)
+        *colon = 0;
+    // anything else is not ours to complain about, the hub code reports it later
+    found = isNotEmpty(el->name) && isAllDigits(el->name) && (strlen(el->name) <= 9) && (sqlUnsigned(el->name) == hubId);
+    }
+slFreeList(&list);
+return found;
+}
+
+static void resolveUnconnectedHubDb(struct cart *cart)
+/* A link like hgTracks?db=hub_<id>_<name>, e.g. from a search engine or one a colleague sent,
+ * only works in a cart that already has hub <id> connected.  In any other cart the browser
+ * quietly opened the default assembly, and hgTrackUi stopped with "Cannot find genome hg38 in
+ * hub".  If the hub is not connected, turn db into what hubConnectPortableDb() gives for links:
+ * the bare name for a GenArk or curated assembly, which fixUpDb() and the hub code then connect,
+ * or genome and hubUrl for any other assembly hub.  An id that is not in hubStatus here, e.g.
+ * from another server, still finds a GenArk assembly by its accession.
+ * Off unless hg.conf has hubGenomeDbAutoConnect=on: fixes in this area have broken other hub
+ * cases before.  refs #38960 */
+{
+if (!cfgOptionBooleanDefault("hubGenomeDbAutoConnect", FALSE))
+    return;
+char *db = cartOptionalString(cart, "db");
+unsigned hubId;
+if (!hubIdFromTrackNameNoAbort(db, &hubId) || isEmpty(trackHubSkipHubName(db))
+        || hubIdInCart(cart, hubId) || cartVarExists(cart, "hubUrl"))
+    return;
+
+char *hubUrl = NULL;
+char *name = hubConnectPortableDb(db, &hubUrl);
+if (sameString(name, db))   // a copy of db, not db itself
+    {
+    // hub id unknown here: only a GenArk accession can still be found, by its name
+    name = trackHubSkipHubName(db);
+    if (genarkUrl(name) == NULL)
+        return;
+    }
+name = cloneString(name);  // cartSetString below frees db, which name may point into
+if (hubUrl != NULL)
+    {
+    cartSetString(cart, "genome", name);
+    cartSetString(cart, "hubUrl", hubUrl);
+    cartRemove(cart, "db");
+    }
+else
+    cartSetString(cart, "db", name);
+freeMem(name);
+}
+
+static void resolvePortableDb(struct cart *cart)
+/* Turn a db= that names an assembly the cart has not connected into what connects it:
+ * hub_<id>_<name> of a hub that is not connected, then a GenArk accession. */
+{
+resolveUnconnectedHubDb(cart);
+resolveGenarkDb(cart);
+}
+
 // The pages below are shown by the bare early error handler, before the page header exists,
 // so they bring their own title bar and margins.
 // The handler wraps the message in <P>, which the browser closes empty at the first <div>.
@@ -2273,6 +2339,7 @@ errAbort(EARLY_ERROR_PAGE_START
 static void fixUpDb(struct cart *cart)
 // we want to load Genark hubs or error out if db is not available
 {
+resolveUnconnectedHubDb(cart);
 char *db = cartOptionalString(cart,"db");
 
 if ((db == NULL) || startsWith("hub_", db) || sameString("0", db))
@@ -3034,8 +3101,9 @@ if (didSessionLoad)
 
     // Loading a session empties the cart and then puts the CGI variables back, which
     // undoes the work fixUpDb did above.  A Genark accession in db= has to be turned
-    // back into a genome and a hubUrl before we connect the hubs.  refs #38184
-    resolveGenarkDb(cart);
+    // back into a genome and a hubUrl before we connect the hubs, and so does a
+    // hub_<id>_<name> of a hub that is not connected.  refs #38184
+    resolvePortableDb(cart);
     }
 
 // A program that rewrites the track collection hub file has asked for its own copy of it (see

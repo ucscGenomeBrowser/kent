@@ -3,7 +3,7 @@ include ../../../../inc/common.mk
 
 hubCheck = ${DESTBINDIR}/hubCheck
 
-test:: one two errors supertrackChild genomesErrors badType badSubgroups autoScale noLongLabel badGroups goodGroups noCompositeGroup allowWarnings seqNameCheck noSeqNameCheck selfParent parentLoop superParentLoop dotInName fieldCountMismatch fieldCountTooFew relPath missingFile shownSuperNoVisible tooManyShown
+test:: one two errors supertrackChild genomesErrors badType badSubgroups autoScale noLongLabel badGroups goodGroups noCompositeGroup allowWarnings seqNameCheck noSeqNameCheck selfParent parentLoop superParentLoop dotInName fieldCountMismatch fieldCountTooFew relPath missingFile shownSuperNoVisible tooManyShown bigDbSnpType
 
 one:	mkout
 	-${hubCheck} input/hub1.txt > output/output1.txt
@@ -121,3 +121,8 @@ clean::
 tooManyShown: mkout
 	-cd input && ${hubCheck} tooManyShown.txt > ../output/tooManyShown.output.txt 2>/dev/null
 	diff expected/tooManyShown.output.txt output/tooManyShown.output.txt
+
+# bigDbSnp is a valid hub track type, hubCheck used to reject it, refs #38964
+bigDbSnpType: mkout
+	-${hubCheck} -noTracks input/bigDbSnpType.txt > output/bigDbSnpType.output.txt 2>/dev/null
+	diff expected/bigDbSnpType.output.txt output/bigDbSnpType.output.txt

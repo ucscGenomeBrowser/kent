@@ -91,13 +91,16 @@ struct customTrack *customTracksParseCartDetailed(char *genomeDb, struct cart *c
                                           struct customTrack **retReplacedCts,
                                           int *retNumAdded,
                                           char **retErr,
-                                          boolean *retWarnOnly);
+                                          boolean *retWarnOnly,
+                                          boolean makeNewUnique);
 /* Figure out from cart variables where to get custom track text/file.
  * Parse text/file into a custom set of tracks.  Lift if necessary.
  * If retBrowserLines is non-null then it will return a list of lines
  * starting with the word "browser".  If retCtFileName is non-null then
  * it will return the custom track filename.  If any existing custom tracks
  * are replaced with new versions, they are included in replacedCts.
+ * If makeNewUnique, a new track without a name, or named after its URL's file name,
+ * gets a number instead of replacing an older track with the same name.
  *
  * If there is a syntax error in the custom track this will report the
  * error, clear the custom track from the cart,  and return NULL.  It

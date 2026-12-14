@@ -181,7 +181,9 @@ pennantIcon Updated red ../goldenPath/newsarch.html#111826 "Updated Nov. 18, 202
     filterByRange.kozakTE on
     filter.kozakTE -1:1.5
     filterLimits.kozakTE -1:1.5
+    filter.msScore 0:2120
     filterByRange.msScore on
+    filterLimits.msScore 0:2120
     filterValues.type AltProt|AltProt,RefProt|RefProt,Isoform|Isoform
     filterValues.localization 5'UTR|5'UTR,3'UTR|3'UTR,CDS|CDS,ncRNA|ncRNA,multiple|multiple
     filterValues.kozakMotif +|Kozak motif present,-|No Kozak motif
@@ -205,7 +207,9 @@ pennantIcon Updated red ../goldenPath/newsarch.html#111826 "Updated Nov. 18, 202
     filterByRange.kozakTE on
     filter.kozakTE -1:1.5
     filterLimits.kozakTE -1:1.5
+    filter.msScore 2:2120
     filterByRange.msScore on
+    filterLimits.msScore 2:2120
     filterValues.type AltProt|AltProt,RefProt|RefProt,Isoform|Isoform
     filterValues.localization 5'UTR|5'UTR,3'UTR|3'UTR,CDS|CDS,ncRNA|ncRNA,multiple|multiple
     filterValues.kozakMotif +|Kozak motif present,-|No Kozak motif

@@ -556,6 +556,15 @@ var topLinks = (function() {
             }, function() { busy = false; createBtn.disabled = false; });
         }
         createBtn.addEventListener("click", function() { submitCreate(false); });
+        // Enter in the name box does what the button does.
+        if (nameInput)
+            nameInput.addEventListener("keydown", function(ev) {
+                if (ev.key !== "Enter" || ev.isComposing)
+                    return;
+                ev.preventDefault();
+                if (!createBtn.disabled)
+                    createBtn.click();
+            });
 
         // The typed name is already taken: ask before replacing it.  Cancel returns to this prompt
         // with the name kept; Replace re-submits allowing the overwrite.

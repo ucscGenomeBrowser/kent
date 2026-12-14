@@ -275,15 +275,19 @@ static char *steps[] = {hgtaDoTopSubmit, hgtaDoPrintSelectedFields, hgtaDoGenomi
 return stringArrayIx(nextStep, steps, ArraySize(steps)) >= 0;
 }
 
+static void printBackLink()
+/* Print a link back to the Table Browser main page. */
+{
+hPrintf("<P><A HREF='%s?%s'>Back to the Table Browser</A></P>\n",
+    getScriptName(), cartSidUrlString(cart));
+}
+
 static void printMessagePage(char *message)
-/* Print a page with a message and a button back to the main page. */
+/* Print a page with a message and a link back to the main page. */
 {
 htmlOpen("Download with curl");
 hPrintf("<P>%s</P>\n", message);
-hPrintf("<FORM ACTION='%s' METHOD=GET>\n", getScriptName());
-cartSaveSession(cart);
-cgiMakeButton(hgtaDoMainPage, "Back to Table Browser");
-hPrintf("</FORM>\n");
+printBackLink();
 htmlClose();
 }
 
@@ -354,10 +358,19 @@ char *fileName = textOutSanitizeHttpFileName(cartUsualString(cart, hgtaOutFileNa
 // able to name a hidden file like .bashrc or a name that curl reads as an option
 while (*fileName == '.' || *fileName == '-')
     fileName++;
+char *localFileName = fileName;  // name of the file that curl -o writes
 if (isNotEmpty(fileName))
     {
     addArg(&args, hgtaOutFileName, fileName);
     addCartArg(&args, hgtaCompressType);
+    // "Get output" adds the compression suffix to the download name, see textOutInit()
+    char *compressType = cartUsualString(cart, hgtaCompressType, textOutCompressNone);
+    if (isNotEmpty(compressType) && !sameWord(compressType, textOutCompressNone))
+        {
+        char *suffix = getCompressSuffix(compressType);
+        if (!endsWith(fileName, suffix))
+            localFileName = catTwoStrings(fileName, suffix);
+        }
     }
 if (anyFilter())
     addFilterArgs(&args);
@@ -423,7 +436,7 @@ dyStringAppend(options, "-s ");
 if (isNotEmpty(fileName))
     {
     dyStringAppend(options, "-o ");
-    appendShellQuoted(options, fileName);
+    appendShellQuoted(options, localFileName);
     dyStringAppend(options, " ");
     }
 struct dyString *cmd = dyStringNew(0);
@@ -433,31 +446,40 @@ dyStringFree(&options);
 /* The page. */
 htmlOpen("Download with curl");
 hPrintf("<P>Paste the command below into a terminal (Linux, Mac or the Windows "
-    "Subsystem for Linux). ");
+    "Subsystem for Linux). Windows 10 and 11 include curl: run the command in PowerShell, "
+    "where it is called <TT>curl.exe</TT>. ");
+hPrintf("<SPAN id='tbCurlWin' style='display:none'>The command below has been adapted for "
+    "PowerShell. </SPAN>");
 if (isNotEmpty(fileName))
-    hPrintf("The output is written to the file <TT>%s</TT>. ", htmlEncode(fileName));
+    hPrintf("The output is written to the file <TT>%s</TT>. ", htmlEncode(localFileName));
 else
     hPrintf("The output is printed to the terminal. To save it, set an output filename on the "
         "Table Browser page or add e.g. <TT>-o out.txt</TT> to the command. ");
 hPrintf("</P>\n");
 if (useSession)
     hPrintf("<P style='color:#a00000'><B>Note:</B> The command contains the ID of your "
-        "Genome Browser session (<TT>hgsid</TT>), because it uses %s from your session. "
+        "Genome Browser session (<TT>hgsid</TT>), because it uses %s. "
         "It works only for a few days, until the session expires. Do not share the command: "
         "the session ID gives access to your custom tracks and settings. If you change these "
         "in the Table Browser, the command uses the new ones.</P>\n",
-        hasLists ? "a list of identifiers or regions" : "a custom track or a track hub");
+        hasLists ? "a list of identifiers or regions from your session" :
+                   "data that is loaded through your session");
 
 hPrintf("<button id='tbCurlCopy' data-target='tbCurlCmd'>Copy to clipboard</button>\n");
 jsOnEventById("click", "tbCurlCopy", "copyToClipboard(event);");
 hPrintf("<PRE id='tbCurlCmd' style='white-space:pre-wrap; word-break:break-all; "
     "background:#f4f4f4; padding:8px; border:1px solid #ccc'>%s</PRE>\n",
     htmlEncode(cmd->string));
+// On Windows, make the command work in PowerShell: curl is an alias for Invoke-WebRequest
+// there, a backslash does not continue a line, and a quote inside single quotes is doubled.
+jsInline("if (navigator.userAgent.indexOf('Windows') >= 0) {\n"
+    "  var pre = document.getElementById('tbCurlCmd');\n"
+    "  pre.textContent = pre.textContent.replace(/^curl /, 'curl.exe ')"
+    ".split(' \\\\\\n  ').join(' ').split(\"'\\\\''\").join(\"''\");\n"
+    "  document.getElementById('tbCurlWin').style.display = 'inline';\n"
+    "}\n");
 
-hPrintf("<FORM ACTION='%s' METHOD=GET>\n", getScriptName());
-cartSaveSession(cart);
-cgiMakeButton(hgtaDoMainPage, "Back to Table Browser");
-hPrintf("</FORM>\n");
+printBackLink();
 htmlClose();
 dyStringFree(&cmd);
 hashFree(&hubsDone);

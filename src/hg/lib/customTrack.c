@@ -29,6 +29,7 @@
 #include "wiggle.h"
 #include "hgConfig.h"
 #include "customFactory.h"
+#include "customPp.h"
 #include "trashDir.h"
 #include "jsHelper.h"
 #include "botDelay.h"
@@ -279,10 +280,22 @@ hFreeConn(&conn);
 
 static int ct_nextDefaultTrackNum = 1;
 
-static boolean isDefaultTrack(struct customTrack *ct)
-/* determine if this ia an unnamed track */
+static int defaultTrackNum(struct customTrack *ct)
+/* Return the number of an unnamed track: 1 for "User Track", N for "User Track N",
+ * 0 if this is not an unnamed track. */
 {
-return startsWith(CT_DEFAULT_TRACK_NAME, ct->tdb->shortLabel);
+char *label = ct->tdb->shortLabel;
+if (!startsWith(CT_DEFAULT_TRACK_NAME, label))
+    return 0;
+char *rest = label + strlen(CT_DEFAULT_TRACK_NAME);
+if (*rest == 0)
+    return 1;
+if (*rest != ' ')
+    return 0;
+char *num = rest + 1;
+if (!isAllDigits(num) || strlen(num) > 6)  // more digits than that is a user's own name
+    return 0;
+return atoi(num);
 }
 
 static void nextUniqueDefaultTrack(struct customTrack *ctList)
@@ -290,30 +303,9 @@ static void nextUniqueDefaultTrack(struct customTrack *ctList)
  * by determining highest sequence number in existing track list */
 {
 struct customTrack *ct;
-int seqNum = 0, maxFound = 0;
+int maxFound = 0;
 for (ct = ctList; ct != NULL; ct = ct->next)
-    {
-    if (isDefaultTrack(ct))
-        {
-	char *p = ct->tdb->shortLabel;
-	seqNum = 0;
-	while (seqNum == 0)
-	    {
-	    p = skipToNumeric(p);
-	    if (*p)
-		{
-		char *q = skipNumeric(p);
-		if (*q)
-		    p = q;
-		else
-		    seqNum = sqlSigned(p);
-		}
-	    else
-		seqNum = 1;
-	    }
-        maxFound = max(seqNum, maxFound);
-        }
-    }
+    maxFound = max(defaultTrackNum(ct), maxFound);
 ct_nextDefaultTrackNum = maxFound + 1;
 }
 
@@ -327,15 +319,38 @@ if (ct_nextDefaultTrackNum == 1)
     /* no need for suffix for first unnamed track */
     return;
 
+char *origLine = trackDbSetting(ct->tdb, "origTrackLine");
+char *newLine = (origLine ? cloneString(origLine) : NULL);
+char oldStr[512], newStr[512];
+
 prev = ct->tdb->shortLabel;
 safef(buf, sizeof(buf), "%s %d", prev, ct_nextDefaultTrackNum);
 ct->tdb->shortLabel = cloneString(buf);
+if (newLine)
+    {
+    /* the update form shows origTrackLine, it must carry the new name */
+    safef(oldStr, sizeof(oldStr), "name='%s'", prev);
+    safef(newStr, sizeof(newStr), "name='%s'", buf);
+    char *tmp = replaceChars(newLine, oldStr, newStr);
+    freeMem(newLine);
+    newLine = tmp;
+    }
 freeMem(prev);
 
 prev = ct->tdb->longLabel;
 safef(buf, sizeof(buf), "%s %d", prev, ct_nextDefaultTrackNum);
 ct->tdb->longLabel = cloneString(buf);
+if (newLine)
+    {
+    safef(oldStr, sizeof(oldStr), "description='%s'", prev);
+    safef(newStr, sizeof(newStr), "description='%s'", buf);
+    char *tmp = replaceChars(newLine, oldStr, newStr);
+    freeMem(newLine);
+    newLine = tmp;
+    }
 freeMem(prev);
+if (newLine)
+    ctAddToSettings(ct, "origTrackLine", newLine);
 
 freez(&ct->tdb->table);
 ct->tdb->table = customTrackTableFromLabel(ct->tdb->shortLabel);
@@ -344,19 +359,96 @@ freez(&ct->tdb->track);
 ct->tdb->track = cloneString(ct->tdb->table);
 }
 
+static struct customTrack *ctWithIdOtherUrl(char *id, char *url, struct hash *newHash,
+                                             struct hash *oldHash)
+/* Return a track with this id from the new or the old tracks, if its bigDataUrl
+ * is not url, NULL otherwise. */
+{
+struct customTrack *ct = hashFindVal(newHash, id);
+if (ct == NULL)
+    ct = hashFindVal(oldHash, id);
+if (ct == NULL || sameOk(trackDbSetting(ct->tdb, "bigDataUrl"), url))
+    return NULL;
+return ct;
+}
+
+static void makeUniqueUrlTrack(struct customTrack *ct, struct hash *newHash,
+                               struct hash *oldHash)
+/* A big file URL pasted without a track line gets the file name as its track name.
+ * If another track already has that name but a different URL, add a number to the name
+ * ("data.bw 2"), so that a new track replaces only a track loaded from the same URL. */
+{
+char *url = trackDbSetting(ct->tdb, "bigDataUrl");
+char *origLine = trackDbSetting(ct->tdb, "origTrackLine");
+if (url == NULL || origLine == NULL)
+    return;
+/* only a track line made by customPp's bigUrlToTrackLine, not one the user wrote */
+char *urlName = customPpBigUrlTrackName(url);
+char madeLine[4096];
+safef(madeLine, sizeof(madeLine), "track name=%s bigDataUrl=%s type=", urlName, url);
+boolean namedByUrl = sameString(urlName, ct->tdb->shortLabel) && startsWith(madeLine, origLine);
+freeMem(urlName);
+if (!namedByUrl || ctWithIdOtherUrl(ct->tdb->track, url, newHash, oldHash) == NULL)
+    return;
+
+char label[256];
+char *id = NULL;
+int num;
+for (num = 2; ; num++)
+    {
+    safef(label, sizeof(label), "%s %d", ct->tdb->shortLabel, num);
+    id = customTrackTableFromLabel(label);
+    if (ctWithIdOtherUrl(id, url, newHash, oldHash) == NULL)
+        break;
+    freez(&id);
+    }
+if (sameString(ct->tdb->longLabel, ct->tdb->shortLabel))
+    {
+    freeMem(ct->tdb->longLabel);
+    ct->tdb->longLabel = cloneString(label);
+    }
+freeMem(ct->tdb->shortLabel);
+ct->tdb->shortLabel = cloneString(label);
+freeMem(ct->tdb->table);
+ct->tdb->table = id;
+freeMem(ct->tdb->track);
+ct->tdb->track = cloneString(id);
+/* the update form shows origTrackLine, it must carry the new name */
+char *typePart = origLine + strlen(madeLine);
+struct dyString *dy = dyStringCreate("track name='%s' bigDataUrl=%s type=%s", label, url, typePart);
+ctAddToSettings(ct, "origTrackLine", dyStringCannibalize(&dy));
+}
+
 struct customTrack *customTrackAddToList(struct customTrack *ctList,
                                          struct customTrack *addCts,
                                          struct customTrack **retReplacedCts,
                                          boolean makeDefaultUnique)
 /* add new tracks to the custom track list, removing older versions,
- * and saving the replaced tracks in a list for the caller */
+ * and saving the replaced tracks in a list for the caller.
+ * If makeDefaultUnique, a new track without a name ("User Track") and a new track
+ * named after its URL's file name get a number instead of replacing an older track. */
 {
 struct hash *ctHash = hashNew(5);
+struct hash *oldHash = hashNew(5);
 struct customTrack *newCtList = NULL, *oldCtList = NULL, *replacedCts = NULL;
 struct customTrack *ct = NULL, *nextCt = NULL;
 
 /* determine next sequence number for default tracks */
 nextUniqueDefaultTrack(ctList);
+if (makeDefaultUnique)
+    {
+    for (ct = ctList; ct != NULL; ct = ct->next)
+        hashAdd(oldHash, ct->tdb->track, ct);
+    /* number URL-named tracks in the order they were pasted */
+    struct hash *newHash = hashNew(5);
+    for (ct = addCts; ct != NULL; ct = ct->next)
+        {
+        makeUniqueUrlTrack(ct, newHash, oldHash);
+        if (!hashLookup(newHash, ct->tdb->track))
+            hashAdd(newHash, ct->tdb->track, ct);
+        }
+    hashFree(&newHash);
+    }
 
 /* process new tracks first --
  * go in reverse order and use first encountered (most recent version) */
@@ -368,7 +460,9 @@ for (ct = addCts; ct != NULL; ct = nextCt)
         freeMem(ct);
     else
         {
-        if (isDefaultTrack(ct) && makeDefaultUnique)
+        /* only a new track that came without a name gets a number, a track
+         * the user named "User Track 2" keeps that name and replaces the old one */
+        if (makeDefaultUnique && sameString(ct->tdb->shortLabel, CT_DEFAULT_TRACK_NAME))
             makeUniqueDefaultTrack(ct);
         slAddHead(&newCtList, ct);
         hashAdd(ctHash, ct->tdb->track, ct);
@@ -393,6 +487,7 @@ slReverse(&oldCtList);
 slReverse(&replacedCts);
 newCtList = slCat(newCtList, oldCtList);
 hashFree(&ctHash);
+hashFree(&oldHash);
 if (retReplacedCts)
     *retReplacedCts = replacedCts;
 return newCtList;
@@ -795,7 +890,8 @@ struct customTrack *customTracksParseCartDetailed(char *genomeDb, struct cart *c
                                           struct customTrack **retReplacedCts,
                                           int *retNumAdded,
                                           char **retErr,
-                                          boolean *retWarnOnly)
+                                          boolean *retWarnOnly,
+                                          boolean makeNewUnique)
 /* Figure out from cart variables where to get custom track text/file.
  * Parse text/file into a custom set of tracks.  Lift if necessary.
  * If retBrowserLines is non-null then it will return a list of lines
@@ -1083,7 +1179,7 @@ if (numAdded > 0)
     fprintf(stderr, "customTrack: new %d from %s botDelay %d millis\n", numAdded, customText, botDelayMillis);
     }
 
-ctList = customTrackAddToList(ctList, newCts, &replacedCts, FALSE);
+ctList = customTrackAddToList(ctList, newCts, &replacedCts, makeNewUnique);
 for (ct = ctList; ct != NULL; ct = ct->next)
     if (trackDbSetting(ct->tdb, CT_UNPARSED))
         {
@@ -1133,7 +1229,7 @@ struct customTrack *customTracksParseCart(char *genomeDb, struct cart *cart,
 char *err = NULL;
 struct customTrack *ctList =
     customTracksParseCartDetailed(genomeDb, cart, retBrowserLines, retCtFileName,
-                                        NULL, NULL, &err, NULL);
+                                        NULL, NULL, &err, NULL, FALSE);
 if (err)
     warn("%s", err);
 return ctList;

@@ -646,7 +646,37 @@ unsigned hubId = hubIdFromTrackName(trackName);
 struct hubConnectStatus *hub = hubFromId(hubId);
 struct trackHubGenome *hubGenome = trackHubFindGenome(hub->trackHub, database);
 if (hubGenome == NULL)
+    {
+    /* Usually a link to a track of an assembly hub (g=hub_<id>_<track>) was opened in a cart
+     * that is on another assembly.  On a web page say so, and how to get out of it; hubApi
+     * answers in JSON and the command line has no links, so they get the short message. */
+    char *script = cgiScriptName();
+    struct trackHubGenome *firstGenome = hub->trackHub->genomeList;
+    if (cgiIsOnWeb() && (script == NULL || !endsWith(script, "hubApi")) && firstGenome != NULL)
+        {
+        /* hubUrl= with genome= connects any kind of hub: a track hub on hg19 needs it as much
+         * as an assembly hub, or its tracks are not there when the page opens. */
+        char *genomeName = trackHubSkipHubName(firstGenome->name);
+        struct dyString *openArgs = dyStringNew(0);
+        cgiEncodeIntoDy("hubUrl", hub->hubUrl, openArgs);
+        cgiEncodeIntoDy("genome", genomeName, openArgs);
+        errAbort("Cannot find genome %s in hub %s"
+            "<p>The track <b>%s</b> belongs to the track hub above, but this hub has no data "
+            "for the assembly <b>%s</b> that the Genome Browser is showing now. This happens "
+            "when a link to a track names a different assembly than the one in your current "
+            "Genome Browser session, or names no assembly at all.</p>"
+            "<p>To continue:</p><ul>"
+            "<li><a href='../cgi-bin/hgTracks?%s'>Open the assembly <b>%s</b> of this hub</a>, "
+            "then open the track's settings from there.</li>"
+            "<li>Or <a href='../cgi-bin/hgGateway?db=%s'>go back to the assembly %s</a>.</li>"
+            "<li>If you keep seeing this error, "
+            "<a href='../cgi-bin/cartReset'>reset all Genome Browser settings</a>. This removes "
+            "your track settings and connected hubs, but not your saved sessions.</li></ul>",
+            database, hub->hubUrl, trackHubSkipHubName(trackName), database,
+            openArgs->string, genomeName, database, database);
+        }
     errAbort("Cannot find genome %s in hub %s", database, hub->hubUrl);
+    }
 boolean foundFirstGenome = FALSE;
 struct hash *trackDbNameHash = newHash(5);
 struct trackDb *tdbList = hubAddTracks(hub, database, &foundFirstGenome, trackDbNameHash, NULL);

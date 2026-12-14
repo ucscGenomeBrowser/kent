@@ -54,17 +54,13 @@ if (cpp)
     }
 }
 
-static char* bigUrlToTrackLine(char *url)
-/* given the URL to a big file, create a custom track
- * line for it, has to be freed. Return NULL
- * if it's not a big file URL  */
+char *customPpBigUrlTrackName(char *url)
+/* Return the track name given to a big file URL that is pasted without a track line:
+ * the last element of its path. Has to be freed. */
 {
-char *type = customTrackTypeFromBigFile(url);
-if (type==NULL)
-    return url;
-
 // grab the last element in the path
-char *baseName = cloneString(url);
+char *urlCopy = cloneString(url);
+char *baseName = urlCopy;
 char *ptr;
 if ((ptr = strrchr(baseName, '/')) != NULL)
     baseName = ptr + 1;
@@ -78,11 +74,26 @@ if (endsWith(baseName, ".vcf"))
 if (strlen(baseName) > 100)
     baseName[100] = 0;
 
-char *trackName = baseName;
+char *trackName = cloneString(baseName);
+freeMem(urlCopy);
+return trackName;
+}
+
+static char* bigUrlToTrackLine(char *url)
+/* given the URL to a big file, create a custom track
+ * line for it, has to be freed. Return NULL
+ * if it's not a big file URL  */
+{
+char *type = customTrackTypeFromBigFile(url);
+if (type==NULL)
+    return url;
+
+char *trackName = customPpBigUrlTrackName(url);
 
 char buf[4000];
 safef(buf, sizeof(buf), "track name=%s bigDataUrl=%s type=%s\n", trackName, url, type);
 
+freeMem(trackName);
 freeMem(type);
 return cloneString(buf);
 }

@@ -288,6 +288,14 @@ RELEASE_GATES = {
                "a multi-region view with 'Change settings' and 'Exit multi-region view'.  "
                "New modes maneGenes and trackItems; also turns on maneExons without "
                "multiRegionMane.  Off: the old dialog and button, no banner."),
+        h("hubGenomeDbAutoConnect", "flag", "hg/lib/cart.c", default="FALSE",
+          role="gate", verified=True, ticket="38960",
+          note="A link with db=hub_<id>_<name> connects hub <id> when the cart has not, "
+               "instead of a silent switch to the default assembly (and 'Cannot find "
+               "genome' in hgTrackUi): GenArk and curated assemblies by their bare name, "
+               "other assembly hubs by genome= and hubUrl= from hubStatus, an id unknown "
+               "here by its GenArk accession.  Read in resolveUnconnectedHubDb(), called "
+               "from fixUpDb() and after a session load in cartNew()."),
         h("hubGenomeNotFoundError", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="30832",
           note="Error page instead of a silent switch to the default assembly "
@@ -355,6 +363,15 @@ RELEASE_GATES = {
                "hgTrackUi.c, which does the clearing; with it off the menu item "
                "is not offered and hgTrackUi ignores the request.  Off during "
                "QA; flip to TRUE once released."),
+        h("pinTrackMenu", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+          role="gate", verified=True,
+          note="The \"Pin this track to top of window\" item in hgTracks' "
+               "right-click menu: one track's image row stays at the top of "
+               "the window while the page scrolls.  When on, hgTracks sends "
+               "the pinnedTrack cart variable to the page as "
+               "hgTracks.pinnedTrack; off, the field is not sent and the menu "
+               "item is not offered.  Off during QA; flip to TRUE once "
+               "released."),
         h("urlTrackOpensContainer", "flag", "hg/hgTracks/hgTracks.c",
           default="FALSE", role="gate", verified=True, ticket="38762",
           note="A track turned on by a link or a form, e.g. hmc=pack on the "

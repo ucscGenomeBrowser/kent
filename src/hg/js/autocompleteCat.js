@@ -37,7 +37,11 @@ var autocompleteCat = (function() {
                               }
                               that._renderItem( ul, item );
                           });
-                   ul.append("<div class='autoCompleteInfo' style='color:grey'>Unable to find a genome? <a target=_blank href='../assemblySearch.html'>Send us a request</a></div>");
+                   // a search that is not for a genome (e.g. alt haplotype names) can turn
+                   // off the genome request line with options.hideGenomeRequest
+                   var acOpts = this.element.data("acOptions");
+                   if (!(acOpts && acOpts.hideGenomeRequest))
+                       ul.append("<div class='autoCompleteInfo' style='color:grey'>Unable to find a genome? <a target=_blank href='../assemblySearch.html'>Send us a request</a></div>");
                },
                _renderItem: function(ul, item) {
                  // In order to use HTML markup in the autocomplete, one has to overwrite

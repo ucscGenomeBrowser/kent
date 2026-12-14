@@ -794,7 +794,7 @@ else if (tdb->subtracks != NULL)
 }
 
 static char *VALID_TRACK_TYPES[] = {
-    "bam", "bigBarChart", "bigBed", "bigChain", "bigGenePred", "bigInteract", "bigNet",
+    "bam", "bigBarChart", "bigBed", "bigChain", "bigDbSnp", "bigGenePred", "bigInteract", "bigNet",
     "bigLolly", "bigMaf", "bigMethyl", "bigNarrowPeak", "bigPsl", "bigRmsk",
     "bigBaseView",  /* a multi-region space's coordRuler, gated below, refs #37788 */
     "bigWig", "halSnake", "hic", "longTabix", "vcfPhasedTrio", "vcfTabix", NULL};

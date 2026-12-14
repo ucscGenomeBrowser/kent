@@ -18,7 +18,7 @@ COMMONO = adjacencyTrack.o pubsTracks.o altGraphXTrack.o bamTrack.o barChartTrac
 	halSnakeTrack.o lollyTrack.o longRangeTrack.o loraxTrack.o loweLabTracks.o lrgTrack.o \
 	mafTrack.o myVariantsTrack.o menu.o mouseOver.o multiWig.o netTrack.o peptideAtlasTrack.o \
 	pslTrack.o quickLift.o recTrackSets.o rmskJoinedTrack.o rmskTrack.o \
-	sampleTracks.o searchTracks.o simpleTracks.o snake.o sortWig.o switchGear.o transMapTracks.o \
+	sampleTracks.o searchTracks.o simpleTracks.o snake.o sortWig.o switchGear.o synteny.o transMapTracks.o \
 	wabaTrack.o wigTrack.o cds.o \
 	wigMafTrack.o encode.o variation.o vcfTrack.o transcriptome.o\
 	rnaFoldTrack.o retroGene.o hapmapTrack.o rnaPLFoldTrack.o\
