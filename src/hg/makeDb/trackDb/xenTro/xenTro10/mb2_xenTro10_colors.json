@@ -1,7 +1,7 @@
 {
-    "label": {
-        "Hindlimb Webbing": "#F0C000",
-        "Whole Embryo": "#FF8838",
-        "Brain": "#B05020"
+    "tissue": {
+        "other": "#F0C000",
+        "stem/embryonic cells": "#FF8838",
+        "brain": "#B05020"
     }
 }

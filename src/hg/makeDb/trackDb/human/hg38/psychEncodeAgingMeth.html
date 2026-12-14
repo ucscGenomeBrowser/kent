@@ -1,0 +1,47 @@
+<h2>Description</h2>
+<p>This track is part of the <a href="hgTrackUi?g=psychEncode">PsychENCODE</a> collection. This track displays genome-wide DNA methylation pseudobulk signals in CG and non-CG (CH) sequence contexts for 29 cell types, with strand-specific and unstranded views&nbsp;across dorsolateral prefrontal cortex samples (Brodmann area 46) from 11 donors, stratified by age and sex. The data were processed using the<a href="https://github.com/mukamel-lab/HumanBrainAging" target="_blank"> Eran Mukamel lab&rsquo;s Human Brain Aging pipeline</a>.</p>
+<h2>Methods</h2>
+<p>The snmCT-seq reads were trimmed with Cutadapt v4.1 and aligned to GRCh38 (hg38) using HISAT-3N for DNA and HISAT2 for RNA. Reads were assigned to the DNA or RNA fraction based on their per-read non-CG (CH) methylation levels, and gene expression was quantified with featureCounts using GENCODE v37 annotations, including exonic and intronic reads. SNPs called with GATK from donor whole-genome sequencing were used to exclude cytosines and adjacent downstream sites overlapping homozygous variants. Nuclei were filtered using modality-specific quality criteria, and lowly detected genes and methylation bins that failed coverage or ENCODE blacklist filters were excluded. Nuclei were grouped by consensus Leiden clustering of non-CG methylation profiles in 100 kb bins using <a href="https://lhqing.github.io/ALLCools" target="_blank">ALLCools</a>, and cell types were assigned based on marker gene expression and gene-body methylation. Regional methylation was calculated by dividing the sum of methylated cytosine counts by the total cytosine coverage across each region using allc-to-region-count function in ALLCools.</p>
+<p>The track configuration was taken from the <a href="https://users.wenglab.org/phanh/PsychENCODE/hub.txt" target="_blank">PsychENCODE track hub</a> of the Weng lab at UMass Chan Medical School. The data files of this track, about 13 TB, are not stored at UCSC: the browser reads them directly from the Weng lab server, directory <tt>data/Mukamel_2024/</tt>. The data files were not modified. The track settings of the hub were converted to UCSC track settings with a script, see our <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/psychEncode.txt" target="_blank">makeDoc</a> and the <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/psychEncode" target="_blank">scripts</a> for details.</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>Click a specific cell type and age/sex group or individual donor combination to view available datasets. Subtracks can be further filtered by Cell Group Primary (inhibitory neurons, excitatory neurons or non-neurons), Cell Group Secondary (CGE/MGE-derived inhibitory neurons, deep/intermediate/upper layer excitatory neurons, astrocytes, microglia, oligodendrocytes), Region (CG or CH), Strand (+/- strand or unstranded), Signal Type (methylation fraction or coverage). Each track is colored by cell type, as shown below.</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#AA6F76;width:2em">&nbsp;</th><td>CGE_ADARB2_ADAM33</td></tr>
+  <tr><th style="background-color:#845560;width:2em">&nbsp;</th><td>CGE_LAMP5_FREM1</td></tr>
+  <tr><th style="background-color:#51271C;width:2em">&nbsp;</th><td>CGE_LAMP5_LHX6</td></tr>
+  <tr><th style="background-color:#845560;width:2em">&nbsp;</th><td>CGE_LAMP5_NDNF</td></tr>
+  <tr><th style="background-color:#ECD5E6;width:2em">&nbsp;</th><td>CGE_PAX6</td></tr>
+  <tr><th style="background-color:#D495BE;width:2em">&nbsp;</th><td>CGE_VIP_DPF3</td></tr>
+  <tr><th style="background-color:#D495BE;width:2em">&nbsp;</th><td>CGE_VIP_FGD5</td></tr>
+  <tr><th style="background-color:#D495BE;width:2em">&nbsp;</th><td>CGE_VIP_ZBTB20</td></tr>
+  <tr><th style="background-color:#B2B1AF;width:2em">&nbsp;</th><td>Glia_Astro</td></tr>
+  <tr><th style="background-color:#888483;width:2em">&nbsp;</th><td>Glia_Micro</td></tr>
+  <tr><th style="background-color:#DADADA;width:2em">&nbsp;</th><td>Glia_Oligo</td></tr>
+  <tr><th style="background-color:#73B951;width:2em">&nbsp;</th><td>L2-4IT_CUX2_LINC01331</td></tr>
+  <tr><th style="background-color:#5AB4AF;width:2em">&nbsp;</th><td>L3-5IT_RORB_PLCH1</td></tr>
+  <tr><th style="background-color:#53A073;width:2em">&nbsp;</th><td>L4-5IT_RORB_ARHGAP15</td></tr>
+  <tr><th style="background-color:#458240;width:2em">&nbsp;</th><td>L4-5IT_RORB_GSN</td></tr>
+  <tr><th style="background-color:#96CEC2;width:2em">&nbsp;</th><td>L4-5IT_RORB_TSHZ2</td></tr>
+  <tr><th style="background-color:#458240;width:2em">&nbsp;</th><td>L4-5IT_RORB_WHRN</td></tr>
+  <tr><th style="background-color:#498A96;width:2em">&nbsp;</th><td>L56NP_TLE4_TSHZ2</td></tr>
+  <tr><th style="background-color:#2D3E50;width:2em">&nbsp;</th><td>L5ET_FEZF2_ADRA1A</td></tr>
+  <tr><th style="background-color:#2E3E60;width:2em">&nbsp;</th><td>L6b_TLE4_NXPH4</td></tr>
+  <tr><th style="background-color:#375E62;width:2em">&nbsp;</th><td>L6CT_TLE4_FAM95C</td></tr>
+  <tr><th style="background-color:#4E3F7E;width:2em">&nbsp;</th><td>L6IT_THEMIS_CUX1</td></tr>
+  <tr><th style="background-color:#BCC047;width:2em">&nbsp;</th><td>L6IT_THEMIS_LINC00343</td></tr>
+  <tr><th style="background-color:#C42D5B;width:2em">&nbsp;</th><td>MGE_PVALB_COL15A1</td></tr>
+  <tr><th style="background-color:#D73C43;width:2em">&nbsp;</th><td>MGE_PVALB_MYO5B</td></tr>
+  <tr><th style="background-color:#CB7B34;width:2em">&nbsp;</th><td>MGE_SST_CDH12</td></tr>
+  <tr><th style="background-color:#DE9F3D;width:2em">&nbsp;</th><td>MGE_SST_CLMP</td></tr>
+  <tr><th style="background-color:#EAD94A;width:2em">&nbsp;</th><td>MGE_SST_NPY</td></tr>
+  <tr><th style="background-color:#CB7B34;width:2em">&nbsp;</th><td>MGE_SST_RAB31</td></tr>
+</table>
+<h2>Data Access</h2>
+<p>The data can be explored interactively in table format with the <a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the <a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to spreadsheet or tab-sep tables. From scripts, the data can be accessed through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>. Each experiment is its own track, named <tt>psychEncodeAgingMeth_</tt> followed by the name of the experiment, for example track=<i>psychEncodeAgingMeth_CGE_ADARB2_ADAM33_AF1_CGN_both_cov_signal</i>. The track names are shown on the configuration page of this track.</p>
+<p>The bigWig files of this track are stored on the server of the Weng lab and can be downloaded from there, e.g. <tt>https://users.wenglab.org/phanh/PsychENCODE/hg38/data/Mukamel_2024/binsize1/level3/CGE_ADARB2_ADAM33.AF1.CGN-both.cov.bw</tt>. Individual regions or the whole genome can be extracted from the bigWig files with our tool <tt>bigWigToBedGraph</tt>. The tools can be compiled from the source code or downloaded as precompiled binaries for your system, see <a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>. They can also be used to obtain features within a given range, e.g. <tt>bigWigToBedGraph https://users.wenglab.org/phanh/PsychENCODE/hg38/data/Mukamel_2024/binsize1/level3/CGE_ADARB2_ADAM33.AF1.CGN-both.cov.bw -chrom=chr21 -start=0 -end=100000000 stdout</tt></p>
+
+<h2>Credits</h2>
+<p>We thank the Eran Mukamel lab at UCSD and the Stella Dracheva lab at Icahn School of Medicine at Mount Sinai for generating and processing the data. The data were further processed for visualization by Dr. Zhiping Weng's lab at UMass Chan Medical School (funded by NIMH grant <a href="https://reporter.nih.gov/search/YyvpsqBiZUyfu8kFNx3ILg/project-details/11332732" target="_blank">U24MH136793</a>). Integration and visualization were developed by Huong Phan and Dr. Zhiping Weng at UMass Chan Medical School, who were part of the PsychENCODE Data and Analysis Coordination Center.</p>
+<h2>References</h2>
+<p>Chien JF <em>et al.</em>, Ecker JR, Behrens MM, Mukamel EA. Cell-type-specific effects of age and sex on human cortical neurons. <em>Neuron</em> 112.15 (2024): 2524-2539. DOI: <a href="https://doi.org/10.1016/j.neuron.2024.05.013" target="_blank">10.1016/j.neuron.2024.05.013</a></p>

@@ -77,6 +77,9 @@ CONFIG = {
     'MODEL_DRAFT_FALLBACK': 'sonnet',
     'ASK_TIMEOUT': 180,          # seconds per claude -p call
     'CALL_CAP': 60,              # claude -p calls per run before the run stops and alerts
+    # A new ticket's draft waits this long after the email arrived, and is skipped if
+    # staff have replied in the thread by then (Lou, 2026-11-18).
+    'DRAFT_DELAY_MINUTES': 15,
 
     'LOCK_STALE_SECONDS': 2 * 3600,
     'ALERT_REPEAT_SECONDS': 24 * 3600,
@@ -230,7 +233,9 @@ create table if not exists messages (
     observedAt text,
     moderationDone text,            -- live: 'approved' or 'held', once done
     writtenTicket integer,          -- live: the ticket this message was filed on, once done
-    writeAttempts integer default 0
+    writeAttempts integer default 0,
+    draftState text,                -- 'due', then 'done', 'skipped' or 'failed'
+    draftInput text                 -- JSON: what the draft needs once it is due
 );
 create table if not exists threads (
     gmailThreadId text primary key,
@@ -265,7 +270,8 @@ def openState(stateDir):
                           ('oldAction', 'text'), ('oldTicketId', 'integer'),
                           ('oldReopened', 'integer'), ('oldRef', 'text'),
                           ('observedAt', 'text'), ('moderationDone', 'text'),
-                          ('writtenTicket', 'integer'), ('writeAttempts', 'integer default 0')):
+                          ('writtenTicket', 'integer'), ('writeAttempts', 'integer default 0'),
+                          ('draftState', 'text'), ('draftInput', 'text')):
         if column not in have:
             conn.execute(f"alter table messages add column {column} {ctype}")
     conn.commit()
@@ -736,6 +742,9 @@ def dbQuery(sql, args=()):
                               user=user, password=password,
                               database=HG_CONF.get('redmine.db.name', DB_DEFAULTS['name']),
                               charset='utf8mb4', connect_timeout=10, read_timeout=60,
+                              # Each query sees current data, not a snapshot taken at
+                              # the run's first read (Jonathan, #38718).
+                              autocommit=True,
                               cursorclass=pymysql.cursors.DictCursor)
     with _db.cursor() as cur:
         cur.execute(sql, args)
@@ -983,18 +992,29 @@ _callCount = 0
 
 
 def ask(prompt, schema, model, fallbackModel=None, systemPrompt='', tools=None, cwd=None,
-        allowedTools=None, timeout=None):
+        allowedTools=None, timeout=None, images=()):
     """Run one claude -p call and return its schema-validated answer as a dict.
 
-    The prompt goes in on stdin (a single argv string is capped at 128 KB). No
+    The prompt goes in on stdin (a single argv string is capped at 128 KB). Images,
+    as [(mediaType, bytes)], go in the same message, so seeing them needs no tool. No
     tools unless the caller names them; no user settings, MCP servers, skills or
     CLAUDE.md, so the call carries only what is passed here."""
     global _callCount
     if _callCount >= CONFIG['CALL_CAP']:
         raise CallCapReached(f"call cap of {CONFIG['CALL_CAP']} reached")
     _callCount += 1
+    stdin = prompt
+    if images:
+        # A message with images has to be sent as stream-json, and the answer comes back
+        # the same way: one JSON object per line.
+        content = [{'type': 'text', 'text': prompt}] + [
+            {'type': 'image', 'source': {'type': 'base64', 'media_type': mediaType,
+                                         'data': base64.b64encode(blob).decode('ascii')}}
+            for mediaType, blob in images]
+        stdin = json.dumps({'type': 'user',
+                            'message': {'role': 'user', 'content': content}}) + '\n'
     cmd = [CONFIG['CLAUDE_CLI'], '-p',
-           '--output-format', 'json',
+           '--output-format', 'stream-json' if images else 'json',
            '--json-schema', json.dumps(schema),
            '--model', model,
            '--system-prompt', systemPrompt or 'Answer only through the provided JSON schema.',
@@ -1007,16 +1027,23 @@ def ask(prompt, schema, model, fallbackModel=None, systemPrompt='', tools=None, 
         cmd += ['--fallback-model', fallbackModel]
     if allowedTools:
         cmd += ['--allowedTools', ','.join(allowedTools)]
+    if images:
+        cmd += ['--input-format', 'stream-json', '--verbose']
     started = time.time()
     try:
-        result = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
+        result = subprocess.run(cmd, input=stdin, capture_output=True, text=True,
                                 timeout=timeout or CONFIG['ASK_TIMEOUT'],
                                 cwd=cwd or os.path.expanduser('~'))
     except subprocess.TimeoutExpired:
         raise AskError(f"claude -p timed out after {timeout or CONFIG['ASK_TIMEOUT']}s")
     try:
-        envelope = json.loads(result.stdout)
-    except ValueError:
+        if images:
+            # The last 'result' line is the same envelope --output-format json prints.
+            lines = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+            envelope = [x for x in lines if isinstance(x, dict) and x.get('type') == 'result'][-1]
+        else:
+            envelope = json.loads(result.stdout)
+    except (ValueError, IndexError):
         detail = (result.stderr or result.stdout or '').strip()[:500]
         if re.search(r'auth|login|token|401|403', detail, re.IGNORECASE):
             raise AskAuthError(f"claude -p could not authenticate: {detail}")
@@ -1109,14 +1136,15 @@ STAGE1_SCHEMA = {
     'type': 'object',
     'additionalProperties': False,
     'required': ['disposition', 'dispositionReason', 'confidence', 'sensitivePersonalInfo',
-                 'canonicalSubject', 'digestTopic', 'summaryLine', 'cleanBodyTextile',
-                 'category', 'playbooks', 'hubName', 'hubUrl', 'assemblies', 'urls',
-                 'attachmentRoles'],
+                 'teamOnly', 'canonicalSubject', 'digestTopic', 'summaryLine',
+                 'cleanBodyTextile', 'category', 'playbooks', 'hubName', 'hubUrl', 'assemblies',
+                 'urls', 'attachmentRoles'],
     'properties': {
         'disposition': {'type': 'string', 'enum': DISPOSITIONS},
         'dispositionReason': {'type': 'string'},
         'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1},
         'sensitivePersonalInfo': {'type': 'boolean'},
+        'teamOnly': {'type': 'boolean'},
         'canonicalSubject': {'type': 'string'},
         'digestTopic': {'type': 'string'},
         'summaryLine': {'type': 'string'},
@@ -1170,6 +1198,20 @@ sensitivePersonalInfo: true only if the email contains sensitive personal medica
 information about an identifiable person (names with genetic test results, medical
 conditions, family medical history, personal health details). General questions about
 genetic data are not.
+
+teamOnly: true if the email is a private matter between the sender and the Browser team,
+something they would not want posted on a public, archived list for anyone on the internet
+to read, even though it is not spam. That covers:
+- licensing and permissions: whether a company needs a license, terms for commercial use
+  or redistribution of the Browser, BLAT, other UCSC software or UCSC data, permission to
+  reproduce images or data in a publication or product, and buying, renewing or pricing a
+  license (quotes, purchase orders, invoices, contracts, payments). Such a message names the
+  company or its plans, and posting it makes that public.
+- a security vulnerability report.
+- a message the sender explicitly asks to keep private or confidential.
+A boilerplate confidentiality footer added by a mail server does not count. A question about
+how to use the Browser, its data or its software is not teamOnly, even when it comes from a
+company. When teamOnly is true, end dispositionReason with one sentence saying why.
 
 confidence: how sure you are of the disposition, 0 to 1.
 
@@ -1371,7 +1413,8 @@ def classify(conn, rec, facts, matchedSubject):
             and not facts['staffLogin']):
         cached = {k: verdict[k] for k in ('disposition', 'dispositionReason', 'confidence',
                                            'category')}
-        cached.update({'sensitivePersonalInfo': False, 'canonicalSubject': '', 'playbooks': [],
+        cached.update({'sensitivePersonalInfo': False, 'teamOnly': False,
+                       'canonicalSubject': '', 'playbooks': [],
                        'digestTopic': '', 'summaryLine': '', 'cleanBodyTextile': '',
                        'hubName': '', 'hubUrl': '', 'assemblies': [], 'urls': [],
                        'attachmentRoles': []})
@@ -1397,11 +1440,15 @@ def decideAction(rec, verdict, facts):
     moderated = any(l in CONFIG['MODERATED_LISTS'] for l in rec['lists'])
     unsure = verdict['confidence'] < UNSURE_BELOW
     sensitive = moderated and verdict['sensitivePersonalInfo']
+    # Only a message still on the queue can be kept off the list; one already delivered
+    # is public, so it is filed as usual.
+    teamOnly = moderated and rec['source'] == 'pending' and verdict.get('teamOnly', False)
     act = {'disposition': d, 'unsure': unsure, 'moderated': moderated,
            'moderation': 'n/a', 'ticket': 'none', 'reopen': 'n/a', 'why': ''}
-    if d in NOT_FILED or sensitive or unsure:
+    if d in NOT_FILED or sensitive or teamOnly or unsure:
         act['why'] = ('not sure (confidence %.2f)' % verdict['confidence'] if unsure
                       else 'sensitive personal information on a public list' if sensitive
+                      else 'private to the team, not for a public list' if teamOnly
                       else d)
         if moderated:
             act['moderation'] = 'hold'
@@ -1436,6 +1483,43 @@ def decideAction(rec, verdict, facts):
     return act
 
 
+SAME_NOTE_HOURS = 24        # how far apart a staff note and its emailed copy can be
+SAME_NOTE_SHARE = 0.8       # share of the email's words that must be in the note
+
+
+def staffNoteRepeat(ticketId, login, body, receivedAt):
+    """The note number of a note this staff member posted on the ticket within
+    SAME_NOTE_HOURS of the email that already holds most of the email's text, or None.
+
+    Staff often paste a reply into the ticket and email the same text. The email is
+    then posted as a pointer to that note, not as a second copy (Lou, 2026-11-18).
+    Only the sender's own notes count, so nothing anyone else wrote is ever hidden.
+    The team's standard closing ("I hope this is helpful. ...") and a final name line
+    are often in the email and not the note, so they are set aside before comparing;
+    any other text that is only in the email still makes it a full post."""
+    paras = [p for p in re.split(r'\n\s*\n', (body or '').strip()) if p.strip()]
+    if paras and len(paras[-1].split()) <= 4:
+        paras.pop()
+    paras = [p for p in paras if not re.match(r'\s*I hope this (is|was) helpful', p, re.I)]
+    words = re.findall(r'[a-z0-9]+', '\n'.join(paras).lower())
+    if len(words) < 8:
+        return None
+    lo, hi = toDbTime(receivedAt, -SAME_NOTE_HOURS), toDbTime(receivedAt, SAME_NOTE_HOURS)
+    rows = dbQuery("select j.id, j.notes, j.created_on, u.login from journals j "
+                   "join users u on u.id=j.user_id where j.journalized_id=%s order by j.id",
+                   (ticketId,))
+    import difflib
+    for n, j in enumerate(rows, 1):     # Redmine numbers every journal, notes or not
+        if j['login'] != login or not j['notes'] or not lo <= str(j['created_on']) <= hi:
+            continue
+        noteWords = re.findall(r'[a-z0-9]+', j['notes'].lower())
+        blocks = difflib.SequenceMatcher(None, words, noteWords, autojunk=False) \
+            .get_matching_blocks()
+        if sum(b.size for b in blocks) >= SAME_NOTE_SHARE * len(words):
+            return n
+    return None
+
+
 def stage1(conn, rec, facts):
     """Classify one message, decide its action, and log both."""
     matchedSubject = None
@@ -1459,6 +1543,13 @@ def stage1(conn, rec, facts):
     if not facts['ticketId'] and verdict['disposition'] not in NOT_FILED:
         facts = subjectMatchStage(conn, rec, verdict, facts)
     act = decideAction(rec, verdict, facts)
+    if facts.get('staffLogin') and facts['ticketId'] and act.get('render'):
+        n = staffNoteRepeat(facts['ticketId'], facts['staffLogin'], verdict['cleanBodyTextile'],
+                            rec['receivedAt'])
+        if n:
+            act['sameAsNote'] = n
+            act['render'] = (f"--- New Email Update ---\n\nFrom: {rec['fromAddr']}\n\n"
+                             f"Sent by email, same text as \"note #{n}\":#note-{n}.")
     if act['reopen'].startswith('Stage 3'):
         reopenStage(rec, verdict, facts, act)
     if verdict['hubName'] or verdict['hubUrl']:
@@ -1468,6 +1559,7 @@ def stage1(conn, rec, facts):
                 disposition=verdict['disposition'], reason=verdict['dispositionReason'],
                 confidence=verdict['confidence'],
                 sensitivePersonalInfo=verdict['sensitivePersonalInfo'],
+                teamOnly=verdict.get('teamOnly', False),
                 category=verdict['category'], playbooks=verdict.get('playbooks', []),
                 canonicalSubject=verdict['canonicalSubject'],
                 digestTopic=verdict['digestTopic'], summaryLine=verdict['summaryLine'],
@@ -2041,7 +2133,7 @@ def pastTicketBlock(t):
             f"STAFF ANSWER:\n{t['answer'][:PAST_TICKET_CHARS]}")
 
 
-def draftPrompt(playbook, email, pastTickets, withDump):
+def draftPrompt(playbook, email, pastTickets, withDump, images=()):
     parts = [f"PLAYBOOK:\n<<<\n{playbook or '(no playbook for this category yet)'}\n>>>"]
     if pastTickets:
         parts.append("PAST TICKETS:\n" + '\n\n=====\n\n'.join(pastTicketBlock(t)
@@ -2050,6 +2142,10 @@ def draftPrompt(playbook, email, pastTickets, withDump):
         parts.append("The current folder holds more past tickets, one file per ticket "
                      "(<number>.txt with QUESTION and STAFF ANSWER). Search them with Grep "
                      "if the past tickets above do not cover the question.")
+    if images:
+        parts.append("IMAGES: the email's images follow this message, in this order. Look at "
+                     "each one before you write the reply:\n"
+                     + '\n'.join(f"- {name}" for name in images))
     parts.append(f"EMAIL:\nFrom: {email['from']}\nSubject: {email['subject']}\n\n"
                  f"{email['body']}")
     return '\n\n'.join(parts)
@@ -2122,12 +2218,14 @@ def draftProblems(draft, email):
     return problems
 
 
-def draftReply(playbook, email, pastTickets, dumpDir=None, model=None):
+def draftReply(playbook, email, pastTickets, dumpDir=None, model=None, images=()):
     """Write one draft; check it; if it fails a check, retry once with the reasons.
 
+    images, as [(fileName, mediaType, bytes)], go in the message to the drafter.
     Returns (draft, problems, attempts). `problems` is empty for a clean draft."""
     tools = ['Read', 'Grep', 'Glob'] if dumpDir else None
-    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir))
+    prompt = draftPrompt(playbook, email, pastTickets, bool(dumpDir),
+                         [name for name, _, _ in images])
     problems = []
     for attempt in (1, 2):
         if problems:
@@ -2135,7 +2233,8 @@ def draftReply(playbook, email, pastTickets, dumpDir=None, model=None):
                        + '\n- '.join(problems))
         draft = ask(prompt, DRAFT_SCHEMA, model or CONFIG['MODEL_DRAFT'],
                     CONFIG['MODEL_DRAFT_FALLBACK'], DRAFT_SYSTEM, tools=tools, cwd=dumpDir,
-                    timeout=600 if dumpDir else 300)
+                    timeout=600 if dumpDir else 300,
+                    images=[(mediaType, blob) for _, mediaType, blob in images])
         draft['draftTextile'] = tidyTextile(draft['draftTextile'])
         problems = draftProblems(draft, email)
         if not problems:
@@ -2147,6 +2246,12 @@ def draftReply(playbook, email, pastTickets, dumpDir=None, model=None):
 # Draft stage (step 4): playbook + 5 similar past tickets, no tools (trial, plan 6c)
 
 DRAFT_PAST_TICKETS = 5
+# The drafter is shown the images on the ticket: an error screenshot often says more
+# than the email's text (Matt, #38234, 2026-12-02). They go in the message itself, so
+# the drafter needs no file tool (Jonathan, #38718). The API takes at most 5 MB per
+# image once base64-encoded, which is 3.75 MB of image.
+DRAFT_MAX_IMAGES = 4
+DRAFT_MAX_IMAGE_BYTES = int(3.5 * 1024 * 1024)
 INDEX_MAX_AGE_HOURS = 20
 # MLQ category -> playbook file. Categories without a playbook draft from past tickets only.
 PLAYBOOK_FILES = {
@@ -2185,12 +2290,13 @@ def loadPlaybooks(names):
 
 
 def staffAlreadyAnswered(conn, rec):
-    """True if someone on an active Redmine account wrote in this thread earlier.
-    A thread that becomes a new ticket after staff replied needs no draft (1c #8)."""
+    """True if someone on an active Redmine account has written in this thread, before
+    or after this message. A thread staff already answered needs no draft (1c #8); the
+    draft waits DRAFT_DELAY_MINUTES so a quick staff reply is seen here."""
     return conn.execute(
         "select 1 from messages m join accounts a on a.address=m.fromAddr "
-        "where m.gmailThreadId=? and m.receivedAt<? limit 1",
-        (rec['gmailThreadId'], rec['receivedAt'])).fetchone() is not None
+        "where m.gmailThreadId=? and m.messageId<>? limit 1",
+        (rec['gmailThreadId'], rec['messageId'])).fetchone() is not None
 
 
 def relatedTicketsBlock(stateDir, ticketIds):
@@ -2206,9 +2312,98 @@ def relatedTicketsBlock(stateDir, ticketIds):
     return "\n\n*Related RM tickets:*\n" + '\n'.join(lines)
 
 
-def draftStage(conn, stateDir, rec, verdict, act):
+def imageType(blob):
+    """The media type of an image the drafter can be shown, from its first bytes, or None."""
+    if blob.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if blob.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if blob.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if blob[:4] == b'RIFF' and blob[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+def ticketImages(ticketId):
+    """Up to DRAFT_MAX_IMAGES images from a ticket, for the drafter, held in memory.
+
+    These are the files this script uploaded, so logos and signatures are already
+    left out. The media type is read from the file itself, not taken from the sender.
+    Returns [(fileName, mediaType, bytes)]; a file that fails to download is logged
+    and skipped."""
+    issue = redmineGet(f"/issues/{ticketId}.json", {'include': 'attachments'})['issue']
+    images = []
+    for att in sorted(issue.get('attachments', []), key=lambda a: a['id']):
+        if len(images) >= DRAFT_MAX_IMAGES:
+            break
+        if not att.get('content_type', '').startswith('image/') or \
+                att.get('filesize', 0) > DRAFT_MAX_IMAGE_BYTES:
+            continue
+        try:
+            resp = requests.get(f"{CONFIG['REDMINE_URL']}/attachments/download/{int(att['id'])}",
+                                headers={'X-Redmine-API-Key': CONFIG['REDMINE_API_KEY']},
+                                timeout=60)
+            resp.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"  draft image {att.get('filename')} not downloaded: {e}")
+            continue
+        mediaType = imageType(resp.content)
+        if not mediaType or len(resp.content) > DRAFT_MAX_IMAGE_BYTES:
+            continue
+        images.append((att.get('filename', ''), mediaType, resp.content))
+    return images
+
+
+def draftWanted(conn, rec, verdict, act):
+    """True if this message's new ticket gets a draft, once the draft is due: a
+    question or reply that opens a ticket, from someone not on staff."""
+    return (INDEX_OK and verdict['disposition'] in DRAFTED
+            and act.get('render', '').startswith('*Summary:*')
+            and not staffLogin(conn, rec['fromAddr']))
+
+
+def runDueDrafts(conn):
+    """Write the drafts that have waited DRAFT_DELAY_MINUTES, oldest first. Live, the
+    draft goes on the ticket the email was filed on; a draft whose ticket is not filed
+    yet waits for a later run. A usage limit leaves the rest due for the next run."""
+    if not INDEX_OK:
+        return 0
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=CONFIG['DRAFT_DELAY_MINUTES'])
+              ).isoformat(timespec='seconds')
+    rows = conn.execute("select messageId, draftInput, writtenTicket from messages "
+                        "where draftState='due' and receivedAt<=? order by receivedAt",
+                        (cutoff,)).fetchall()
+    done = 0
+    for messageId, draftInput, ticketId in rows:
+        if not SHADOW and not ticketId:
+            continue
+        inp = json.loads(draftInput)
+        rec, verdict, act = inp['rec'], inp['verdict'], {'render': '*Summary:*'}
+        outcome = draftStage(conn, STATE_DIR, rec, verdict, act, ticketId) or 'skipped'
+        state = 'done' if outcome.startswith('drafted') else \
+            'failed' if outcome.startswith('failed') else 'skipped'
+        if state == 'done' and not SHADOW:
+            try:
+                # Checked again just before posting, so a crash after a post never doubles it.
+                if not dbQuery("select 1 from journals where journalized_id=%s and notes like %s",
+                               (ticketId, '%--- AI Suggested Response (Draft) ---%')):
+                    postNote(ticketId, act['_draftPost'])
+                logWrite(rec, 'draft', True, ticketId=ticketId)
+            except WriteError as e:
+                logWrite(rec, 'draft', False, ticketId=ticketId, error=str(e))
+                state = 'failed'
+        conn.execute("update messages set draftState=? where messageId=?", (state, messageId))
+        conn.commit()
+        logger.info(f"  Draft for {rec['fromAddr']} | {rec['subject'][:50]}: {outcome}")
+        done += 1
+    return done
+
+
+def draftStage(conn, stateDir, rec, verdict, act, ticketId=None):
     """Write the draft a new ticket would carry, check it, and log it. Returns a
-    short outcome string for the run log, or None when no draft is due."""
+    short outcome string for the run log, or None when no draft is due. With a
+    ticketId, the drafter also sees the images on that ticket."""
     if verdict['disposition'] not in DRAFTED or not act.get('render', '').startswith('*Summary:*'):
         return None
     if staffLogin(conn, rec['fromAddr']):
@@ -2225,8 +2420,22 @@ def draftStage(conn, stateDir, rec, verdict, act):
                           before=toDbTime(rec['receivedAt']))
     email = {'from': rec['from'], 'subject': verdict['canonicalSubject'] or rec['subject'],
              'body': verdict['cleanBodyTextile']}
+    images = []
+    if ticketId:
+        try:
+            images = ticketImages(ticketId)
+        except (RuntimeError, OSError) as e:
+            logger.warning(f"  draft images for #{ticketId} not fetched, drafting without: {e}")
     try:
-        draft, problems, attempts = draftReply(playbook, email, past)
+        try:
+            draft, problems, attempts = draftReply(playbook, email, past, images=images)
+        except AskError as e:
+            if not images or isinstance(e, (AskAuthError, AskLimitError, CallCapReached)):
+                raise
+            # An image the API will not take must not cost the whole draft.
+            logger.warning(f"  draft with images failed, drafting without: {e}")
+            images = []
+            draft, problems, attempts = draftReply(playbook, email, past)
     except (AskAuthError, AskLimitError, CallCapReached):
         raise
     except AskError as e:
@@ -2239,6 +2448,7 @@ def draftStage(conn, stateDir, rec, verdict, act):
     act['_draftPost'] = post
     logDecision('draft', rec['messageId'], fromAddr=rec['fromAddr'], subject=rec['subject'],
                 category=verdict['category'], playbooksUsed=playbooksUsed,
+                images=[name for name, _, _ in images],
                 pastGiven=[p['id'] for p in past], ticketsUsed=used,
                 ticketsClaimedNotGiven=[t for t in draft['ticketsUsed'] if t not in used],
                 urlsCited=draft['urlsCited'], confidence=draft['confidence'],
@@ -2610,13 +2820,8 @@ def writeMessage(conn, rec, act):
     conn.commit()
     logWrite(rec, kind, True, ticketId=ticketId, attachments=len(uploads), reopen=act['reopen'])
 
-    # 3. Extras that must not block or repeat the filing: the draft and hub routing.
-    if kind == 'create' and act.get('_draftPost'):
-        try:
-            postNote(ticketId, act['_draftPost'])
-            logWrite(rec, 'draft', True, ticketId=ticketId)
-        except WriteError as e:
-            logWrite(rec, 'draft', False, ticketId=ticketId, error=str(e))
+    # 3. Extras that must not block or repeat the filing: hub routing. The draft comes
+    # later, from runDueDrafts.
     hubWrites(rec, act, ticketId)
     return True
 
@@ -2657,18 +2862,43 @@ def factsForTicket(conn, rec, ticket, matchedBy, notes, accountsOk):
     return facts
 
 
+# Stage 1 tries a message once per run, so 12 attempts ride out an hour-long model
+# outage. A usage limit, login failure or call cap does not use an attempt.
+STAGE1_ATTEMPTS = 12
+
+
 def runStage1(conn, rec, facts, counts):
     """Run Stage 1 on one message and record the outcome in the state file."""
     # A usage-limit, login or call-cap failure in any model call (Stages 1-4 or the draft)
     # raises before the attempt is counted, so it never spends this message's retries.
     act = stage1(conn, rec, facts)
     drafted = None
-    if act and INDEX_OK:
-        drafted = draftStage(conn, STATE_DIR, rec, act['_verdict'], act)
-        if drafted:
-            counts['drafts'] = counts.get('drafts', 0) + 1
+    if act and draftWanted(conn, rec, act['_verdict'], act):
+        # The draft itself is written later by runDueDrafts, once the email is
+        # DRAFT_DELAY_MINUTES old, so a quick staff reply can make it unnecessary.
+        v = act['_verdict']
+        draftInput = {'rec': {k: rec[k] for k in ('messageId', 'from', 'fromAddr', 'subject',
+                                                  'receivedAt', 'gmailThreadId')},
+                      'verdict': {k: v.get(k) for k in ('disposition', 'category', 'playbooks',
+                                                        'canonicalSubject', 'summaryLine',
+                                                        'cleanBodyTextile')}}
+        conn.execute("update messages set draftState='due', draftInput=? "
+                     "where messageId=? and draftState is null",
+                     (json.dumps(draftInput), rec['messageId']))
+        drafted = f"due {CONFIG['DRAFT_DELAY_MINUTES']} min after arrival"
     conn.execute("update messages set attempts=coalesce(attempts, 0)+1 where messageId=?",
                  (rec['messageId'],))
+    if not act:
+        attempts = conn.execute("select attempts from messages where messageId=?",
+                                (rec['messageId'],)).fetchone()[0]
+        if attempts >= STAGE1_ATTEMPTS:
+            sendAlert(f"stage1:{rec['messageId']}", 'A message could not be classified',
+                      f"From {rec['fromAddr']} to {', '.join(rec['lists'])}, subject "
+                      f"{rec['subject']!r}: Stage 1 failed {attempts} times, about an hour of "
+                      f"runs, and the script has stopped trying. Nothing was done with it: a "
+                      f"genome-www message needs a ticket filed by hand, and a genome@ or "
+                      f"genome-mirror@ message is still in the moderation queue. The "
+                      f"'disposition' errors in the decision log say why it failed.")
     status = 'classified' if act else 'error'
     if act and not SHADOW:
         conn.execute("update messages set writeAttempts=coalesce(writeAttempts, 0)+1 "
@@ -2729,11 +2959,12 @@ def runShadowInner(conn, days, started):
         if row:
             known += 1
             # Retry Stage 1 for a message whose classification failed (or that was
-            # recorded before Stage 1 existed), up to 3 attempts.
+            # recorded before Stage 1 existed), up to STAGE1_ATTEMPTS attempts.
             # At cutover: a message the shadow classified but mlqAutomate.py never acted
             # on (it arrived after the old script's last run) is filed now.
             cutoverGap = not SHADOW and row[0] == 'classified' and row[3] is None
-            if (row[0] in ('seen', 'facts', 'error') and (row[1] or 0) < 3) or cutoverGap or \
+            if (row[0] in ('seen', 'facts', 'error') and (row[1] or 0) < STAGE1_ATTEMPTS) or \
+                    cutoverGap or \
                     (row[0] == 'write-error' and (row[2] or 0) < WRITE_ATTEMPTS):
                 classified['retried'] += 1
                 runStage1(conn, rec, messageFacts(conn, rec, accountsOk), classified)
@@ -2764,6 +2995,9 @@ def runShadowInner(conn, days, started):
                     + (f" #{facts['ticketId']} via {facts['matchedBy']}" if facts['ticketId']
                        else ''))
         runStage1(conn, rec, facts, classified)
+    # After every message of this run is recorded, so a staff reply that came in
+    # minutes after the question counts against its draft.
+    classified['drafts'] = runDueDrafts(conn)
     observed = observeOldScript(conn) if SHADOW else {k: 0 for k in observedNow}
     for k, v in observedNow.items():
         observed[k] += v
@@ -2981,6 +3215,11 @@ def main():
                         'then exit (reads the state file and decision log only)')
     parser.add_argument('--playbooks', help='Directory of approved playbooks (<category>.md); '
                         'without it drafts use past tickets only')
+    parser.add_argument('--draft-delay', type=int, default=CONFIG['DRAFT_DELAY_MINUTES'],
+                        metavar='MINUTES',
+                        help="Minutes after an email arrives before its new ticket gets a draft; "
+                        "no draft if staff reply in the thread first "
+                        f"(default {CONFIG['DRAFT_DELAY_MINUTES']})")
     parser.add_argument('--build-index', action='store_true',
                         help='Rebuild the index of answered MLQs (for drafts), then exit')
     parser.add_argument('--verbose', action='store_true')
@@ -2992,6 +3231,7 @@ def main():
     ALERT_TO_OVERRIDE = args.alert_to
     CONFIG['CALL_CAP'] = args.call_cap
     CONFIG['PLAYBOOK_DIR'] = args.playbooks
+    CONFIG['DRAFT_DELAY_MINUTES'] = args.draft_delay
 
     makeStateDir(args.state_dir)
     setupLogging(args.state_dir, args.verbose)

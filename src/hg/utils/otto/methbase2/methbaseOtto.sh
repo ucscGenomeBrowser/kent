@@ -65,6 +65,12 @@ trap 'fail "aborted at line $LINENO"' ERR
 ssh -o BatchMode=yes "$DOWNLOAD_HOST" "$REMOTE_SCRIPT -o $MIRROR_DIR" \
     || fail "mirror update failed on $DOWNLOAD_HOST - see $MIRROR_DIR/download.log"
 
+TODAY=$(date +%F)
+/hive/data/outside/otto/methbase2/processMethbaseHub /hive/data/outside/methbase2/$TODAY
+
+cd /hive/data/outside/methbase2/$TODAY
+./copyMethbaseFiles.sh /cluster/home/jcasper/mb2_kent/src/hg/makeDb/trackDb
+
 # Steps 2-4 are disabled: the hg38 trackDb is now built from the mirror by
 # processMethbaseHub, along with every other assembly, and this would overwrite
 # that work with its own subtrack file.  Kept for reference until

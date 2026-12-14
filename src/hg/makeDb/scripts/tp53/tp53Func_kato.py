@@ -30,10 +30,13 @@ PROMOTER_COLS = ['WAF1nWT', 'MDM2nWT', 'BAXnWT', 'h1433snWT',
 
 AA_CHANGE_RE = re.compile(r'^([A-Z])(\d+)([A-Z])$')
 
+# Hub palette (tp53FuncLib, VCEP QC item 10): red for loss of function, blue for
+# functional. Partially functional (20-75% of wild type) is a partial loss of
+# transactivation, so it gets the lighter red.
 CLASSES = {
-    'Non-functional':       ("180,0,0",     "Non-functional"),   # dark red
-    'Partially functional': ("245,152,152", "Partially functional"),  # pink
-    'Functional':           ("0,210,0",     "Functional"),       # green
+    'Non-functional':       (lib.COLOR_P_MODERATE,   "Non-functional"),
+    'Partially functional': (lib.COLOR_P_SUPPORTING, "Partially functional"),
+    'Functional':           (lib.COLOR_B_MODERATE,   "Functional"),
 }
 
 AUTOSQL = """table TP53FuncKato

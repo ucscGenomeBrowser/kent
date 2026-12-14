@@ -287,9 +287,10 @@ if (withGetButton)
     if (doGalaxy()) /* need form fields here and Galaxy so add step to Galaxy */
         cgiMakeButton(hgtaDoGalaxySelectedFields, "done with selections");
     else
+        {
         cgiMakeButton(hgtaDoPrintSelectedFields, "Get output");
-    //hPrintf(" ");
-    //cgiMakeButton(hgtaDoCurlSelected, "get curl command");
+        makeCurlButton(hgtaDoPrintSelectedFields);
+        }
     hPrintf(" ");
     cgiMakeButton(hgtaDoMainPage, "Cancel");
     hPrintf(" ");
@@ -479,7 +480,7 @@ if (tableHasDbPrefix(table))
 else
     htmlOpen("Select Fields from %s.%s", db, table);
 hPrintf("<FORM NAME=\"mainForm\" ACTION=\"%s\" METHOD=%s>\n", cgiScriptName(),
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar(hgtaDatabase, db);
 cgiMakeHiddenVar(hgtaTable, table);
@@ -1307,7 +1308,7 @@ jsIncludeFile("utils.js", NULL);
 commonCssStyles();
 
 hPrintf("<FORM ACTION=\"%s\" METHOD=%s>\n", cgiScriptName(),
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar(hgtaDatabase, db);
 cgiMakeHiddenVar(hgtaTable, table);
@@ -1711,11 +1712,17 @@ for (var = varList; var != NULL; var = var->next)
     logic = cartUsualString(cart, varName, logOpMenu[0]);
     varName = filterFieldVarName(db, table, "", filterRawQueryVar);
     query = trimSpaces(cartOptionalString(cart, varName));
+    /* Hidden My Annotations fields are not offered for filtering, and a free-form
+     * query must not read them either. */
+    char *bareTable = strrchr(table, '.');
+    if (query != NULL && containsStringNoCase(query, "_hidden_") != NULL
+        && isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
+        errAbort("A filter on this track can't use a hidden field.");
     if (query != NULL && query[0] != 0)
         {
-	if (needAnd) sqlDyStringPrintf(dy, " %s ", logic);
-	sqlSanityCheckWhere(query, dy);
-	}
+        if (needAnd) sqlDyStringPrintf(dy, " %s ", logic);
+        sqlSanityCheckWhere(query, dy);
+        }
     }
 
 /* Clean up and return */

@@ -51,8 +51,9 @@ LINES1=$(wc -l < "${TMP1}.sorted")
 LINES2=$(wc -l < "${TMP2}.sorted")
 TOTAL_LINES=$(( (LINES1 + LINES2) / 2 ))
 
-# Diff count
-DIFF_LINES=$(diff "${TMP1}.sorted" "${TMP2}.sorted" | grep -E '^[<>]' | wc -l)
+# Diff count. diff exits 1 when the files differ and grep exits 1 when nothing matches,
+# so with pipefail the pipeline must not be allowed to fail.
+DIFF_LINES=$( (diff "${TMP1}.sorted" "${TMP2}.sorted" || true) | (grep -E '^[<>]' || true) | wc -l)
 
 # Compute threshold
 THRESHOLD=$(awk -v total="$TOTAL_LINES" -v pct="$PERCENT_THRESHOLD" 'BEGIN { printf("%.0f", total * pct / 100.0) }')

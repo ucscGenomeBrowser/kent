@@ -26,6 +26,7 @@
 #include "ra.h"
 #include "filePath.h"
 #include "htmlPage.h"
+#include <limits.h>
 #include "trackDb.h"
 #include "htmlSanitize.h"
 #include "trackHub.h"
@@ -58,6 +59,7 @@
 #include "trashDir.h"
 #include "hgConfig.h"
 #include "cartTrackDb.h"
+#include "cheapcgi.h"
 #include "quickLift.h"
 #include "portable.h"
 #include "multiRegionSpace.h"
@@ -115,22 +117,92 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
 
 
 
+static boolean isUdcCachePath(char *path)
+/* Return TRUE if path names a file inside the udc cache directory.  The cache directory and
+ * the path may be spelled differently (relative or through a symlink), so compare the
+ * resolved spellings too. */
+{
+char *cacheDir = udcDefaultDir();
+if (pathIsUnderDir(cacheDir, path))
+    return TRUE;
+char resolvedDir[PATH_MAX], resolvedPath[PATH_MAX];
+if (realpath(cacheDir, resolvedDir) == NULL || realpath(path, resolvedPath) == NULL)
+    return FALSE;
+return pathIsUnderDir(resolvedDir, resolvedPath);
+}
+
+void trackHubResolveLocalDots(char *path)
+/* When run as a CGI, remove "." and ".." components and doubled slashes from a local file
+ * name in place, so "hub/hg38/../trackDb.txt" becomes "hub/trackDb.txt".  Check and open the
+ * resolved name, so that both see the same file.  The name is resolved as text, so a ".."
+ * after a symlinked directory goes back up the name, not up the symlink's target.  A ".."
+ * above the start of a relative name is kept.  A name containing "://" is left alone.
+ * Command-line tools, which trackHubUrlAllowed() does not restrict, keep the name as is,
+ * and the file system resolves it. */
+{
+if (path == NULL || hasProtocol(path) || !cgiIsOnWeb())
+    return;
+eatSlashSlashInPath(path);
+eatExcessDotsInPath(path);
+}
+
+boolean trackHubUrlAllowed(char *url)
+/* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
+ * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
+ * trash or session-data directories (but not the udc cache inside trash), or udc.localDir.
+ * A ".." below an allowed directory is refused, so resolve it first with
+ * trackHubResolveLocalDots().  With hubAnyLocalFile=on in hg.conf (development servers)
+ * any absolute path is allowed.  Command-line tools may read any file. */
+{
+if (url == NULL)
+    return FALSE;
+if (isRemoteUrl(url) || udcIsResolvable(url))
+    return TRUE;
+if (!cgiIsOnWeb())
+    return TRUE;
+if (url[0] == '/' && cfgOptionBooleanDefault("hubAnyLocalFile", FALSE))
+    return TRUE;
+return pathIsUnderDir("/gbdb", url)
+    || pathIsUnderDir(cfgOption("gbdbLoc1"), url)
+    || pathIsUnderDir(cfgOption("udc.localDir"), url)
+    || (isTrashOrSessionDataPath(url) && !isUdcCachePath(url));
+}
+
+static void trackHubCheckUrl(char *url)
+/* Abort unless trackHubUrlAllowed(url). */
+{
+if (!trackHubUrlAllowed(url))
+    errAbort("Hub file '%s' is not allowed: it must be an http, https or ftp URL, "
+             "or a file under a directory this Genome Browser allows (udc.localDir in hg.conf)",
+             url);
+}
+
 char *trackHubRelativeUrl(char *hubUrl, char *path)
 /* Return full path (in URL form if it's a remote hub) given
  * path possibly relative to hubUrl. Do a freeMem of result
  * when done. */
 {
+char *ret;
+
 /* If path itself is a URL then just return a copy of it. */
 if (hasProtocol(path))
-    return cloneString(path);
+    ret = cloneString(path);
 
 /* If it's a remote hub, let html path expander handle it. */
-if (hasProtocol(hubUrl) && !startsWith("/gbdb",path))
-    return expandUrlOnBase(hubUrl, path);
+else if (hasProtocol(hubUrl) && !startsWith("/gbdb",path))
+    ret = expandUrlOnBase(hubUrl, path);
 
 /* If we got to here hub is local, and so is path.  Do standard
  * path parsing. */
-return pathRelativeToFile(hubUrl, path);
+else
+    ret = pathRelativeToFile(hubUrl, path);
+
+if (ret != NULL)
+    {
+    trackHubResolveLocalDots(ret);
+    trackHubCheckUrl(ret);
+    }
+return ret;
 }
 
 static void badGenomeStanza(struct lineFile *lf)
@@ -831,6 +903,7 @@ struct trackHub *hub = grabHashedHub(hubName);
 if (hub != NULL)
     return hub;
 
+trackHubCheckUrl(url);
 struct lineFile *lf = udcWrapShortLineFile(url, NULL, MAX_HUB_TRACKDB_FILE_SIZE);
 struct hash *hubRa = raNextRecord(lf);
 if (hubRa == NULL)
@@ -958,7 +1031,7 @@ if (hel != NULL)
 	{
 	// allow local url with udc.localDir path prefix
 	char *prefix = cfgOption("udc.localDir");
-	if (!(prefix && startsWith(prefix, newPath)))
+	if (!pathIsUnderDir(prefix, newPath))
 	    {
 	    errAbort("setting %s local URL %s not allowed with non-local host URL %s", variable, newPath, hubUrl);
 	    }
@@ -2043,27 +2116,7 @@ static boolean validateOneTdb(struct cart *cart, char *db, struct trackDb *tdb, 
 /* Make sure the tdb is a track type we grok.  badList may be NULL to validate
  * silently (no user-facing complaint about non-liftable types). */
 {
-// trackDb types are matched without regard to case since that's how the rest of the
-// browser reads them (some trackDb stanzas say "bigbed" rather than "bigBed").
-if (sameString("cytoBandIdeo", trackHubSkipHubName(tdb->track)) ||
-    !( startsWithNoCase("bigBed", tdb->type) || \
-       startsWithNoCase("bigWig", tdb->type) || \
-       startsWithNoCase("bigDbSnp", tdb->type) || \
-       startsWithNoCase("bigGenePred", tdb->type) || \
-       startsWithNoCase("gvf", tdb->type) || \
-       startsWithNoCase("genePred", tdb->type) || \
-       startsWithNoCase("narrowPeak", tdb->type) || \
-       startsWithNoCase("broadPeak", tdb->type) || \
-       startsWithNoCase("bigLolly", tdb->type) || \
-       (startsWithNoCase("bigNet", tdb->type) && trackHubBigNetEnabled()) || \
-       (isAlignmentType(tdb->type) && quickLiftAlignmentsEnabled(cart)) || \
-       (startsWithNoCase("bigBarChart", tdb->type) && quickLiftBarChartEnabled(cart)) || \
-       ((sameWord("wig", tdb->type) || startsWithNoCase("wig ", tdb->type)) &&
-        quickLiftWigEnabled(cart)) ||
-       ((sameWord("rmsk", tdb->type) || startsWithNoCase("bigRmsk", tdb->type)) &&
-        quickLiftRmskEnabled(cart)) ||
-       sameWord("bed", tdb->type) ||
-       startsWithNoCase("bed ", tdb->type)))
+if (!trackHubQuickLiftCanCarry(cart, tdb))
     {
     if (badList != NULL)
         slAddHead(badList, tdb);
@@ -2377,10 +2430,13 @@ struct grp *grp;
 for(grp = grpList; grp; grp = grp->next)
     hashAdd(groupHash, grp->name, grp);
 
+/* A track can name a group the assembly does not define (a curated hub's trackDb
+ * is not checked against its groups.txt).  Sort it after all the others rather
+ * than crash. */
 for(tdb = tdbList; tdb; tdb = tdb->next)
     {
     grp = hashFindVal(groupHash, tdb->grp);
-    tdb->groupPriority = grp->priority;
+    tdb->groupPriority = (grp != NULL) ? grp->priority : 1000000;
     }
 slSort(&tdbList, cmpPriority);
 

@@ -143,10 +143,11 @@ void decoratorMethods (struct track *tg);
 
 void drawDecorationMouseover(struct decoration *d, struct trackDb *decTdb, struct track *tg, void *item, struct hvGfx *hvg,
         double scale, int xOff, int y, int heightPer, boolean isOverlay);
-/* Draw the mouseover block for a decoration.  For adjacent decorations, this is just mouseOver text.  For overlay
- * decorations, this also includes an onclick link to hgc or hgGene for the primary item (to match the onClick link
- * drawn for the decorated item.  Must be called before the decorated item's mouseOver code, as whichever mouseOver
- * is written to the page first has priority.
+/* Draw the mouseover block for a decoration, with an onclick link to hgc or hgGene for the
+ * primary item (to match the onClick link drawn for the decorated item), so the right-click menu
+ * offers zoom and highlight.  For an adjacent decoration on a bigBed or bigGenePred track, these
+ * use the decoration's position, otherwise the item's.  Must be called before the decorated
+ * item's mouseOver code, as whichever mouseOver is written to the page first has priority.
  */
 
 int decoratorGroupGetOverlayExtent(struct track *tg, char *itemName, int *start, int *end);

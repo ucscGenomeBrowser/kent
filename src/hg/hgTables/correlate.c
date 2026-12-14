@@ -2409,8 +2409,10 @@ tableList = NULL;	/*	initialize the list	*/
  */
 correlateOK1 = correlateTrackOK(curTrack);
 /* A hand-built URL can reach here for a track the main page offers no
- * correlation for. */
-if (!correlateTrackTableOK(curTrack, curTable))
+ * correlation for.  Asked the way the main page asks: of the table's own tdb,
+ * which for a composite is the subtrack rather than curTrack. */
+if (!correlateTrackTableOK(findTdbForTable(database, curTrack, curTable, ctLookupName),
+                           curTable))
     errAbort("Correlation is not available for this track.");
 
 table2onEntry = cartUsualString(cart, hgtaNextCorrelateTable, "none");

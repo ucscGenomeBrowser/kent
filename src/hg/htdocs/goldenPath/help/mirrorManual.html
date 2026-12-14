@@ -1914,6 +1914,13 @@ Genome Browser IP address, as with most other servers without dedicated security
 assume that these can be accessed by anyone who is using the Browser. We strongly advise
 you to constrain access to and from your local mirror of the Browser if this is a concern
 for you.</li>
+<li>Track hubs and custom tracks can read a file from the local disk of the Genome Browser
+server only if it is in a directory that the Browser allows. For track hubs and assembly
+hubs these are /gbdb (or your gbdbLoc1 directory), the trash directory and the session
+data directories. Custom tracks can use only the trash and session data directories. To
+allow one more directory for both, for example a disk that holds your own hubs, add its
+path to hg.conf as <code>udc.localDir=/data/myHubs</code>. The value must name a directory, not <code>/</code>.
+Command-line tools such as hubCheck are not limited in this way.</li>
 <li>On our webservers at UCSC and your own internal mirror, even though the
 data from external URLs is shown, and even though the HTML tags are interpreted, Javascript in these pages is not executed,
 so an XSS exploit is not possible through these.

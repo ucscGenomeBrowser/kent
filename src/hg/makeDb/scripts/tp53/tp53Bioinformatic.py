@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-TP53 VCEP Bioinformatic Predictions (PP3/BP4) track generator.
+TP53 VCEP In Silico Predictors: missense PP3/BP4 subtrack (track ID tp53Bioinformatic).
 
-Drives colors from CSpec GN009 v2.4.0 Supplementary Table S2 (2,569 missense
-variants with pre-computed PP3/BP4 codes using Align-GVGD + BayesDel + SpliceAI).
+Shows CSpec GN009 v2.4.0 Supplementary Table S2: 2,569 single-nucleotide missense
+variants with the VCEP's preliminary PP3/BP4 codes from Align-GVGD + BayesDel + SpliceAI.
+Code names follow the VCEP (no suffix at the default strength, lib.display_code);
+colors are the hub-wide scheme (lib.code_color).
 
-bigBed 9+6 with filterValues on acmgCode.
+bigBed 9+8 with filterValues on acmgCode and splicePP3Flag.
 """
 
 import argparse
@@ -23,13 +25,8 @@ DEFAULT_SRC = "/hive/users/lrnassar/claude/RM37399/tp53_downloads/bioinformatic_
 
 HGVSC_RE = re.compile(r'^c\.(\d+)([ACGT])>([ACGT])$')
 
-CLASSES = {
-    'PP3_moderate': ("138,111,158", "+2", "PP3_Moderate"),  # purple
-    'PP3':          ("196,181,209", "+1", "PP3"),           # light purple
-    'BP4_moderate': ("158,213,200", "-2", "BP4_Moderate"),  # light teal
-    'BP4':          ("213,247,213", "-1", "BP4"),           # lime-light
-    'No evidence':  ("200,200,200", "0",  "No evidence"),   # gray
-}
+# Code values in Table S2; anything else is shown as No evidence.
+S2_CODES = ('PP3_moderate', 'PP3', 'BP4_moderate', 'BP4', 'No evidence')
 
 SPLICE_PP3_THRESHOLD = 0.2  # CSpec GN009: SpliceAI >= 0.2 -> PP3 applies
 
@@ -88,13 +85,16 @@ def mouseover(hgvsc, hgvsp, code, points, bayesdel, agvgd, spliceai, note):
     if note:
         extra = "<br><b>Note:</b> {}".format(str(note)[:400])
     return (
-        "<b>Preliminary &#8212; VCEP Table S2</b>"
+        "<b>In Silico Predictors: missense, preliminary codes from VCEP Table S2</b>"
         "<br><b>Variant:</b> {hgvsc} ({hgvsp})"
-        "<br><b>ACMG code:</b> {code} ({points} pts)"
+        "<br><b>ACMG code:</b> {code} ({points})"
         "<br><b>BayesDel (no AF):</b> {bd}"
         "<br><b>Align-GVGD:</b> {agvgd}"
         "{splice}"
         "{extra}"
+        "<br>Single-nucleotide missense changes only. Not for in-frame indels or "
+        "multi-nucleotide changes (for example c.214_215delinsTG). Single amino acid "
+        "deletions are in the deletion subtrack."
         "<br><b>Source:</b> CSpec GN009 v2.4.0 &#167;PP3/BP4"
     ).format(hgvsc=hgvsc, hgvsp=hgvsp, code=code, points=points,
              bd=bayesdel if bayesdel is not None else "N/A",
@@ -143,9 +143,12 @@ def generate_bed(variants, tx):
         if g is None:
             continue
         code = v['code']
-        if code not in CLASSES:
+        if code not in S2_CODES:
             code = 'No evidence'
-        color, points, display_code = CLASSES[code]
+        display_code = lib.display_code(code)
+        color = lib.code_color(display_code)
+        pts = lib.code_points(display_code)
+        points = "{:+d}".format(pts) if pts else "0"
         try:
             sa = float(v['spliceai']) if v['spliceai'] is not None else 0.0
         except (ValueError, TypeError):
@@ -187,7 +190,7 @@ def build(db, outdir, src_xlsx):
         f.write("\n".join(bed_lines) + "\n")
     lib.run_sort_bed(bed)
     bb = os.path.join(outdir, "TP53Bioinformatic{}.bb".format(db.capitalize()))
-    lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+7")
+    lib.run_bedToBigBed(bed, as_file, bb, lib.chrom_sizes_path(db), "bed9+8")
     print("  wrote {}".format(bb))
 
 

@@ -5,7 +5,7 @@ reports results. Replaces the former doLiftOverTestRobot.csh + Java LiftOverTest
 
 Usage: Called as part of the weekly build process on hgwdev.
   doLiftOverTestRobot.py [--log logfile] [--tsv testcases.tsv]
-Requires environment variables: WEEKLYBLD, BRANCHNN, BUILDMEISTEREMAIL
+Requires environment variables: WEEKLYBLD, BUILDLOGS, BRANCHNN, BUILDMEISTEREMAIL
 """
 
 import argparse
@@ -123,13 +123,14 @@ def main():
 
     # Read required environment variables
     weeklybld = os.environ.get("WEEKLYBLD")
+    buildlogs = os.environ.get("BUILDLOGS")
     branchnn = os.environ.get("BRANCHNN")
     buildmeister_email = os.environ.get("BUILDMEISTEREMAIL")
-    if not all([weeklybld, branchnn, buildmeister_email]):
-        print("error: WEEKLYBLD, BRANCHNN, and BUILDMEISTEREMAIL must be set")
+    if not all([weeklybld, buildlogs, branchnn, buildmeister_email]):
+        print("error: WEEKLYBLD, BUILDLOGS, BRANCHNN, and BUILDMEISTEREMAIL must be set")
         sys.exit(1)
 
-    log_file = args.log if args.log else os.path.join(weeklybld, "logs", "v%s.LiftOverTest.log" % branchnn)
+    log_file = args.log if args.log else os.path.join(buildlogs, "weekly", "v%s.LiftOverTest.log" % branchnn)
 
     # Redirect stdout/stderr to log file
     log_fh = open(log_file, "w")

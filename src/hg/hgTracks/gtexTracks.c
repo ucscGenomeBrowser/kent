@@ -52,6 +52,7 @@ struct gtexGeneExtras
     struct rgbColor *colors;    /* Color palette for tissues */
     boolean doLogTransform;     /* Log10(x+1) */
     struct gtexTissue *tissues; /* Tissue names, descriptions */
+    struct quickLiftPieces *liftPieces; /* Lifted genes drawn in pieces, NULL if not counted */
     int tissueCount;            /* Tissue count - derived from above */
     char **tissueNames;         /* Tissue names by id - derived from above */
     char **tissueLabels;        /* Tissue labels by id - derived from above */
@@ -71,6 +72,8 @@ struct gtexGeneInfo
     double *medians1;            /* Computed medians */
     double *medians2;            /* Computed medians for comparison (inverse) graph */
     int height;                  /* Item height in pixels */
+    char *pieceText;             /* " (lifted in pieces: part 2 of 8)" for a quickLifted gene
+                                  * drawn in pieces, "" otherwise.  refs #38816 */
     };
 
 
@@ -485,6 +488,16 @@ struct gtexGeneBed *sourceList = (struct gtexGeneBed *)quickLiftSql(conn, quickL
         trackHubSkipHubName(tg->table), chromName, winStart, winEnd, NULL, filter,
         gtexGeneBedLoadLift, GTEXGENEBED_NUM_COLS, chainHash);
 hFreeConn(&conn);
+/* With multi-chain lifting a gene is read once for every chain it overlaps;  remember which
+ * gene each copy is, so its mouseover can say which piece it is.  refs #38816 */
+struct gtexGeneExtras *extras = (struct gtexGeneExtras *)tg->extraUiData;
+if (quickLiftPieceLabelEnabled(cart))
+    {
+    extras->liftPieces = quickLiftPiecesNew();
+    for (geneBed = sourceList; geneBed != NULL; geneBed = geneBed->next)
+        quickLiftPieceSource(extras->liftPieces, geneBed, geneBed->geneId, geneBed->chrom,
+                             geneBed->chromStart, geneBed->chromEnd);
+    }
 for (geneBed = sourceList; geneBed != NULL; geneBed = nextBed)
     {
     nextBed = geneBed->next;
@@ -505,6 +518,8 @@ for (geneBed = sourceList; geneBed != NULL; geneBed = nextBed)
         }
     geneBed->chromStart = start;
     geneBed->chromEnd = end;
+    if (extras->liftPieces != NULL)
+        quickLiftPieceLanded(extras->liftPieces, geneBed, geneBed->chrom, start);
     slAddHead(&liftedList, geneBed);
     }
 slSort(&liftedList, bedCmp);
@@ -597,6 +612,15 @@ while (geneBed != NULL)
         }
     AllocVar(geneInfo);
     geneInfo->geneBed = geneBed;
+    geneInfo->pieceText = "";
+    int piece, pieceCount;
+    if ((extras->liftPieces != NULL)
+        && quickLiftPieceNumber(extras->liftPieces, geneBed, &piece, &pieceCount))
+        {
+        char buf[64];
+        safef(buf, sizeof buf, " (lifted in pieces: part %d of %d)", piece, pieceCount);
+        geneInfo->pieceText = cloneString(buf);
+        }
     
     // set label
     if (extras->labelStyle == LABEL_GENE_SYMBOL)
@@ -1114,8 +1138,8 @@ if (tg->limitedVis == tvSquish)
     char *maxTissue = "";
     if (tisId > 1)
         maxTissue = getTissueDescription(tg, tisId, extras->version);
-    char buf[128];
-    safef(buf, sizeof buf, "%s %s", geneBed->name, maxTissue);
+    char buf[512];
+    safef(buf, sizeof buf, "%s %s%s", geneBed->name, maxTissue, geneInfo->pieceText);
     int x1, x2;
     getItemX(geneStart, geneEnd, &x1, &x2);
     int width = max(1, x2-x1);
@@ -1181,33 +1205,44 @@ for (tissue = tissues; tissue != NULL; tissue = tissue->next, i++)
     x1 = x1 + barWidth + padding;
     }
 
-// add map boxes with description to gene model
-if (geneInfo->geneModel && geneInfo->description)
+// add map boxes with description to gene model.  A gene with no model is drawn as a box over
+// the gene's own extent (see gtexGeneDrawAt), which happens to quickLifted copies whose model
+// did not lift, so map that box the same way.  refs #38816
+if (geneInfo->description)
     {
-    // perhaps these are just start, end ?
-    int itemStart = geneInfo->geneModel->txStart;
+    int itemStart = geneInfo->geneModel ? geneInfo->geneModel->txStart : geneBed->chromStart;
     int itemEnd = gtexGeneItemEnd(tg, item);
     int x1, x2;
     getItemX(itemStart, itemEnd, &x1, &x2);
     int w = x2-x1;
-    int labelWidth = mgFontStringWidth(tl.font, itemName);
-    if (x1-labelWidth <= insideX)
-        labelWidth = 0;
-    // map over label
+    // map over label.  genericDrawItemLabel puts the label just left of the gene's own start,
+    // or in the left label column when it does not fit, and passes its left edge in as x.
+    // The gene model can start right of the gene, so do not measure from x1.  refs #38816
+    int labelEnd = (x < insideX) ? insideX : insideX + graphX;
+    int labelWidth = max(0, labelEnd - x);
     int itemHeight = geneInfo->height;
-    mapBoxHc(hvg, geneStart, geneEnd, x1-labelWidth, y, labelWidth, itemHeight-3, 
-                        tg->track, mapItemName, geneInfo->description);
+    char *description = geneInfo->description;
+    if (*geneInfo->pieceText != 0)
+        {
+        char buf[1024];
+        safef(buf, sizeof buf, "%s%s", description, geneInfo->pieceText);
+        description = cloneString(buf);
+        }
+    mapBoxHc(hvg, geneStart, geneEnd, x, y, labelWidth, itemHeight-3, 
+                        tg->track, mapItemName, description);
     // map over gene model (extending to end of item)
     int geneModelHeight = gtexGeneModelHeight(extras);
     mapBoxHc(hvg, geneStart, geneEnd, x1, y+itemHeight-geneModelHeight-3, w, geneModelHeight,
-                        tg->track, mapItemName, geneInfo->description);
+                        tg->track, mapItemName, description);
     } 
 
 // add map box to expression graph
 x1 = insideX + graphX; // x1 is at left of graph
 height = topGraphHeight;
 width = gtexGraphWidth(tg, geneInfo);
-mapBoxHc(hvg, geneStart, geneEnd, x1, y, width, height, tg->track, mapItemName, itemName);
+char graphText[1024];
+safef(graphText, sizeof graphText, "%s%s", itemName, geneInfo->pieceText);
+mapBoxHc(hvg, geneStart, geneEnd, x1, y, width, height, tg->track, mapItemName, graphText);
 }
 
 static char *gtexGeneItemName(struct track *tg, void *item)

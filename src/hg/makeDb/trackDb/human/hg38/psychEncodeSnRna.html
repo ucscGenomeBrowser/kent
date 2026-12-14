@@ -1,0 +1,58 @@
+<h2>Description</h2>
+<p>This track is part of the <a href="hgTrackUi?g=psychEncode">PsychENCODE</a> collection. This track displays genome-wide, strand-specific RNA signals aggregated into 27 annotated cell types from snRNA-seq experiments in human brain samples from control donors and donors with post-traumatic stress disorder (PTSD) or major depressive disorder (MDD). Signals were aggregated across samples sharing the same diagnosis and cell type within each of two study cohorts. The data were processed using the <a href="https://github.com/gersteinlab/PsychENCODE_SingleCell_Integrative/tree/main/scRNA-seq%20Pipeline" target="_blank"> PsychENCODE snRNA-seq pipeline</a>.</p>
+<h2>Methods</h2>
+<p>Gene count matrices were generated separately for each snRNA-seq sample using Cell Ranger v6.0, with intronic reads included to capture pre-mRNA. CellBender removed ambient RNA and filtered out empty droplets. For multiplexed libraries, CITE-seq-Count quantified hashtag oligonucleotides, and Pegasus assigned nuclei to samples and retained only singlets. Nuclei then underwent quality filtering, and doublets were identified and removed using Scrublet and DoubletDetection. Within each study, the filtered samples were combined for dimensionality reduction, Harmony batch correction, and Leiden clustering. Clusters without a marker-based annotation were excluded, and individual nuclei were assigned cell subclasses using Seurat/Azimuth with the BICCN and Ma-Sestan reference atlases. Only nuclei with concordant broad cell classes across both references were retained. The final subclass annotations included the following:</p>
+<ul>
+<li>Excitatory Neurons: L2/3 IT, L6 IT, L4 IT, L5 IT, L6 IT Car3, L5 ET, L6 CT, L5/6 NP, L6b (L# signifies the cortical layer context; IT = intra-telencephalic, ET = extra-telencephalic, CT = cortico-thalamic, NP = near-projecting)</li>
+<li>Inhibitory Neurons: Lamp5, Pax6, Sncg, Vip, Lamp5 Lhx6, Chandelier, Pvalb, Sst, Sst Chodl</li>
+<li>Non-Neuronal Cells: Astro (Astrocytes), Endo (Endothelial Cells), VLMC (Vascular Leptomeningeal Cells), Micro (Microglia), Oligo (Oligodendrocytes), OPC (Oligodendrocyte Precursor Cells), Immune (Immune cells), PC (Pericytes), SMC (Smooth Muscle Cells)</li>
+</ul>
+<p>Using the assigned cell subclasses, each sample&rsquo;s BAM file was split into subclass-specific BAM files with <a href="https://timoast.github.io/sinto/" target="_blank">Sinto</a>. BAM files for the same subclass were then merged across all samples within each study cohort using SAMtools. For each merged BAM, signal from uniquely mapped reads was calculated separately for the plus and minus strands. The resulting bedGraph files were converted to bigWig tracks using bedGraphToBigWig for visualization.</p>
+<p>The data files were downloaded from the <a href="https://users.wenglab.org/phanh/PsychENCODE/hub.txt" target="_blank">PsychENCODE track hub</a> of the Weng lab at UMass Chan Medical School, directory <tt>data/snRNA_bigwigs/</tt>. The data files were not modified. The track settings of the hub were converted to UCSC track settings with a script, see our <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/psychEncode.txt" target="_blank">makeDoc</a> and the <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/psychEncode" target="_blank">scripts</a> for details.</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>Click a specific cell type and diagnosis combination to view available datasets. Subtracks can be further filtered by study cohort and strand (+/- strand or unstranded). Each track is colored by cell type, as shown below.</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#968AFF;width:2em">&nbsp;</th><td>Astrocytes</td></tr>
+  <tr><th style="background-color:#03AFCF;width:2em">&nbsp;</th><td>Chandelier GABAergic neurons</td></tr>
+  <tr><th style="background-color:#7D5D8B;width:2em">&nbsp;</th><td>Endothelial cells</td></tr>
+  <tr><th style="background-color:#F15C5A;width:2em">&nbsp;</th><td>Immune cells</td></tr>
+  <tr><th style="background-color:#FF7985;width:2em">&nbsp;</th><td>Layer 2/3 Intratelencephalic projecting neurons</td></tr>
+  <tr><th style="background-color:#FF7560;width:2em">&nbsp;</th><td>Layer 4 Intratelencephalic projecting neurons</td></tr>
+  <tr><th style="background-color:#959700;width:2em">&nbsp;</th><td>Layer 5/6 Near-projecting neurons</td></tr>
+  <tr><th style="background-color:#BD7580;width:2em">&nbsp;</th><td>Layer 5 Extratelencephalic projecting neurons</td></tr>
+  <tr><th style="background-color:#FFA179;width:2em">&nbsp;</th><td>Layer 5 Intratelencephalic projecting neurons</td></tr>
+  <tr><th style="background-color:#674E10;width:2em">&nbsp;</th><td>Layer 6b neurons</td></tr>
+  <tr><th style="background-color:#EE7EA2;width:2em">&nbsp;</th><td>Layer 6 Corticothalamic projecting neurons</td></tr>
+  <tr><th style="background-color:#B65F00;width:2em">&nbsp;</th><td>Layer 6 Intratelencephalic projecting neurons</td></tr>
+  <tr><th style="background-color:#F4BC71;width:2em">&nbsp;</th><td>Layer 6 Intratelencephalic projecting Car3 neurons</td></tr>
+  <tr><th style="background-color:#00CE80;width:2em">&nbsp;</th><td>LAMP5+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#70A47C;width:2em">&nbsp;</th><td>LAMP5+ with LHX6+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#773299;width:2em">&nbsp;</th><td>Microglia</td></tr>
+  <tr><th style="background-color:#E045C3;width:2em">&nbsp;</th><td>Oligodendrocytes</td></tr>
+  <tr><th style="background-color:#FF77B7;width:2em">&nbsp;</th><td>Oligodendrocytes Precursor Cells</td></tr>
+  <tr><th style="background-color:#67BE62;width:2em">&nbsp;</th><td>PAX6+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#C7006E;width:2em">&nbsp;</th><td>Pericytes</td></tr>
+  <tr><th style="background-color:#019C99;width:2em">&nbsp;</th><td>PVALB+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#9B556C;width:2em">&nbsp;</th><td>Smooth Muscle Cells</td></tr>
+  <tr><th style="background-color:#00BBFA;width:2em">&nbsp;</th><td>SNCG+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#00609B;width:2em">&nbsp;</th><td>SST+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#01A5F1;width:2em">&nbsp;</th><td>SST+ with CHODL+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#099DFF;width:2em">&nbsp;</th><td>VIP+ GABAergic neurons</td></tr>
+  <tr><th style="background-color:#717C33;width:2em">&nbsp;</th><td>Vascular Leptomeningeal Cells</td></tr>
+</table>
+<h2>Data Access</h2>
+<p>The data can be explored interactively in table format with the <a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the <a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to spreadsheet or tab-sep tables. From scripts, the data can be accessed through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>. Each experiment is its own track, named <tt>psychEncodeSnRna_</tt> followed by the name of the experiment, for example track=<i>psychEncodeSnRna_Astro_MDD_MDD_snRNA_plus_unique_signal</i>. The track names are shown on the configuration page of this track.</p>
+<p>For automated download and analysis, the data files can be downloaded from <a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/psychEncode/" target="_blank">our download server</a>, in the subdirectory <tt>snRNA_bigwigs</tt>. Individual regions or the whole genome can be extracted from the bigWig files with our tool <tt>bigWigToBedGraph</tt>. The tools can be compiled from the source code or downloaded as precompiled binaries for your system, see <a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>. They can also be used to obtain features within a given range, e.g. <tt>bigWigToBedGraph https://hgdownload.soe.ucsc.edu/gbdb/hg38/psychEncode/snRNA_bigwigs/MDD/Astro_GRCh38_plusUniq.bw -chrom=chr21 -start=0 -end=100000000 stdout</tt></p>
+
+<h2>Credits</h2>
+<p>Data were generated by the PsychENCODE Consortium through the following production labs:</p>
+<ul>
+<li><strong>PTSD Daskalanis</strong>: Drs. Nikolaos P. Daskalakis, Kerry J. Ressler, and Sabina Berretta (Harvard Medical School).</li>
+<li><strong>MDD Turecki</strong>: Dr. Gustavo Turecki (McGill University).</li>
+</ul>
+<p>The data were further processed for visualization through a collaborative effort between the Gerstein lab at Yale School of Medicine and the Weng lab at UMass Chan Medical School (funded by NIMH grant <a href="https://reporter.nih.gov/search/YyvpsqBiZUyfu8kFNx3ILg/project-details/11332732" target="_blank">U24MH136793</a>). Integration and visualization were developed by Huong Phan and Dr. Zhiping Weng at UMass Chan Medical School, who were part of the PsychENCODE Data Analysis Center.</p>
+<h2>References</h2>
+<p>Emani PS, Liu J, Clarke D, Jensen M, Warrell J, Gupta C, Meng R, Lee CY, Xu S, Dursun C, Lou S <em>et al.</em>, PsychENCODE Consortium, Girgenti M, Zhang J, Wang D, Geschwind D, Gerstein M. Single-cell genomics and regulatory networks for 388 human brains. <em>Science</em> <strong>384</strong>, eadi5199 (2024). DOI: <a href="https://doi.org/10.1126/science.adi5199" target="_blank">10.1126/science.adi5199</a></p>
+<p>Daskalakis NP <em>et al.</em>, PsychENCODE Consortium, Nemeroff C, Joel Kleinman J, Ressler K. Systems biology dissection of PTSD and MDD across brain regions, cell types, and blood. <em>Science</em> <strong>384</strong>, eadh3707 (2024). DOI: <a href="https://doi.org/10.1126/science.adh3707" target="_blank">10.1126/science.adh3707</a></p>
+<p>Maitra M <em>et al.</em>, Turecki G, Nagy C. Cell type specific transcriptomic differences in depression show similar patterns between males and females but implicate distinct cell types and genes. <em>Nature Communications</em> <strong>14</strong>, 2912 (2023). DOI: <a href="https://doi.org/10.1038/s41467-023-38530-5" target="_blank">10.1038/s41467-023-38530-5</a></p>

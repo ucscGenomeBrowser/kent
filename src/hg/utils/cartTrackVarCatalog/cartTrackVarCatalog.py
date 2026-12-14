@@ -1401,10 +1401,6 @@ OTHER_CGIS = {
               note="The annotation's label, as drawn in the browser."),
             v("_description", "string", "hg/hgc/myVariantsClick.c:250",
               sep="_", note="Longer notes, shown on the details page."),
-            v("_chromStart", "int", "hg/hgc/myVariantsClick.c:265", sep="_",
-              note="Range-checked against the chromosome size in the form "
-                   "and validated again server-side."),
-            v("_chromEnd", "int", "hg/hgc/myVariantsClick.c:270", sep="_"),
             v("_thickStart", "int", "hg/hgc/myVariantsClick.c:279", sep="_",
               note="CDS start.  Offered only for a transcript annotation."),
             v("_thickEnd", "int", "hg/hgc/myVariantsClick.c:284", sep="_",
@@ -1428,12 +1424,6 @@ OTHER_CGIS = {
                    "dropped rather than written."),
             v("_mouseover", "string", "hg/hgc/myVariantsClick.c:441", sep="_",
               note="Hover text for the item."),
-            v("_cnvType", "enum", "hg/hgc/myVariantsClick.c:364", sep="_",
-              values=["deletion", "duplication", "insertion", "inversion",
-                      "translocation", "complex", "breakend"],
-              valuesSrc="hg/lib/myVariants.c:18 myVariantsCnvTypes",
-              note="CNV annotations only.  The vocabulary follows gnomAD, "
-                   "says the form's own help icon."),
             v("_ref", "string", "hg/hgc/myVariantsClick.c:386", sep="_",
               note="Reference allele.  Offered for a plain variant, not for "
                    "a transcript or a CNV."),
@@ -1442,10 +1432,31 @@ OTHER_CGIS = {
                    "field for the inserted or duplicated sequence "
                    "(myVariantsClick.c:378), which is worth knowing before "
                    "either meaning is written into a schema."),
-            v("_project", "string", "hg/hgc/myVariantsClick.c:406", sep="_",
-              note="Free-text project name, for grouping annotations.  A "
-                   "shared track shows the project and does not offer the "
-                   "field, so this arrives only from the owner."),
+            v("_position", "string", "hg/hgTracks/myVariantsTrack.c:1273",
+              sep="_",
+              note="The annotation's range as chrom:start-end, from a text "
+                   "box at myVariantsClick.c:451.  The chromosome travels in "
+                   "the string, so an edit can move the annotation to another "
+                   "sequence.  hgTracks parses it again and refuses a range "
+                   "that is not on the assembly."),
+            v("_exonFrames", "string", "hg/hgTracks/myVariantsTrack.c:1434",
+              sep="_",
+              note="Comma-separated exon frames, one per block, a hidden "
+                   "field kept with _blockCount (myVariantsClick.c:514).  "
+                   "Checked against the blocks as they stand after the edit; "
+                   "a bad value refuses the whole edit."),
+            v("_moveTo", "string", "hg/hgTracks/myVariantsTrack.c:1571",
+              sep="_",
+              note="Id of the project to move the annotation into, from the "
+                   "details page's dropdown, or __new__ "
+                   "(MYVARIANTS_NEW_PROJECT) for a new one named in "
+                   "_moveToNew.  Read before the field edits are "
+                   "applied, and the move copies the row as edited.  Dropped "
+                   "with the rest if the edit is refused."),
+            v("_moveToNew", "string", "hg/hgTracks/myVariantsTrack.c:1573",
+              sep="_",
+              note="Name of the new project to move the annotation into.  "
+                   "Read only when _moveTo is __new__."),
             v("_delete", "hidden", "hg/hgTracks/myVariantsTrack.c:753",
               sep="_",
               note="The Delete button's name, so only its presence matters; "
@@ -1455,6 +1466,21 @@ OTHER_CGIS = {
               sep="_",
               note="The Cancel button.  Read before delete and before any "
                    "field update, and returns without applying anything."),
+        ],
+    },
+    "hgTrackUi My Annotations rename": {
+        "what": "Rename a My Annotations track from its settings page.  "
+                "hgTrackUi (hgTrackUi.c:4370) prints a text box named "
+                "<track>.projectLabel for a track the user owns, and the next "
+                "hgTracks render (hg/hgTracks/myVariantsTrack.c:"
+                "applyPendingRename) renames the project and removes the "
+                "variable.  The name lives in the project registry, so one "
+                "rename covers every assembly.  It needs the write token, "
+                "and without it the variable is removed unread.",
+        "vars": [
+            v("projectLabel", "string", "hg/hgTracks/myVariantsTrack.c:1718",
+              note="New track name.  A blank box is ignored rather than "
+                   "clearing the name."),
         ],
     },
     "hgc extended DNA": {

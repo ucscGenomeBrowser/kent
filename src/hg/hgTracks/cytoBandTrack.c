@@ -12,6 +12,110 @@
 #include "hCommon.h"
 #include "cytoBand.h"
 #include "hCytoBand.h"
+#include "twoBit.h"
+#include "multiRegionSpace.h"
+
+struct ideoBox
+/* A source range shown in the window, outlined in red on the ideogram. */
+    {
+    struct ideoBox *next;
+    char *chrom;        /* Source sequence. */
+    int start, end;     /* Source range. */
+    };
+
+static boolean ideoSpaceDone = FALSE;    /* ideoChrom and ideoBoxes are filled in. */
+static char *ideoChrom = NULL;           /* Source sequence of the ideogram in a space. */
+static int ideoChromSize = 0;            /* Its size. */
+static struct ideoBox *ideoBoxes = NULL; /* The source ranges in the window. */
+
+struct ideoBoxContext
+/* What addIdeoBox() needs. */
+    {
+    char *chainFile;            /* The space's chain. */
+    struct ideoBox *list;       /* Boxes so far. */
+    };
+
+static void addIdeoBox(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                       void *context)
+/* forEachSourceRange() callback:  remember the part of one source range that is in the
+ * window.  forEachSourceRange() is called with one pixel per base, so x and width are
+ * the synthetic offset and length of that part. */
+{
+struct ideoBoxContext *ctx = context;
+char *chrom;
+int start, end;
+if (!syntheticToSourceRange(ctx->chainFile, chromName, winStart + x, winStart + x + width,
+                            &chrom, &start, &end))
+    return;
+struct ideoBox *box;
+AllocVar(box);
+box->chrom = cloneString(chrom);
+box->start = start;
+box->end = end;
+slAddHead(&ctx->list, box);
+}
+
+static void ideoSpaceSource()
+/* In a multi-region space, chromName and hChromSize() name the synthetic sequence.  The
+ * ideogram shows a source chromosome instead:  the one the first source range in the window
+ * is on, the way multi-region view shows the chromosome of its first window.  Fill in that
+ * chromosome, its size, and the parts of the source ranges in the window.  Outside a space,
+ * leaves ideoChrom NULL.  refs #37788 */
+{
+if (ideoSpaceDone)
+    return;
+ideoSpaceDone = TRUE;
+char *chainFile = multiRegionSpaceForDb(database);
+if (chainFile == NULL)
+    return;
+struct ideoBoxContext ctx = {chainFile, NULL};
+forEachSourceRange(chainFile, chromName, winStart, winEnd, 0, winEnd - winStart,
+                   addIdeoBox, &ctx);
+slReverse(&ctx.list);
+ideoBoxes = ctx.list;
+if (ideoBoxes == NULL)
+    return;
+ideoChrom = ideoBoxes->chrom;
+char *twoBitName = multiRegionSpaceSourceTwoBit(database);
+if (twoBitName != NULL)
+    {
+    struct twoBitFile *tbf = twoBitOpen(twoBitName);
+    if (twoBitIsSequence(tbf, ideoChrom))
+        ideoChromSize = twoBitSeqSize(tbf, ideoChrom);
+    twoBitClose(&tbf);
+    }
+}
+
+char *cytoBandIdeoSpaceChrom()
+/* In a multi-region space, the source chromosome the ideogram shows, or NULL if there is
+ * none.  NULL outside a space.  refs #37788 */
+{
+ideoSpaceSource();
+return ideoChrom;
+}
+
+static char *ideoChromName()
+/* The chromosome the ideogram shows. */
+{
+ideoSpaceSource();
+return (ideoChrom != NULL) ? ideoChrom : chromName;
+}
+
+static int ideoChromLength(struct track *tg)
+/* The size of the chromosome the ideogram shows.  In a space whose source 2bit does not
+ * have the chromosome, the end of its last band, so 0 until the bands are loaded. */
+{
+ideoSpaceSource();
+if (ideoChrom == NULL)
+    return hChromSize(database, chromName);
+if (ideoChromSize > 0)
+    return ideoChromSize;
+int size = 0;
+struct cytoBand *cb;
+for (cb = tg->items; cb != NULL; cb = cb->next)
+    size = max(size, (int)cb->chromEnd);
+return size;
+}
 
 static Color cytoBandItemColor(struct track *tg, void *item, struct hvGfx *hvg)
 /* Figure out color of band. */
@@ -101,15 +205,18 @@ static void loadCytoBandsIdeo(struct track *tg)
 if (tg->isBigBed)
     { 
     struct lm *lm = lmInit(0);
+    char *chrom = ideoChromName();
     int start = 0;
-    int end = hChromSize(database, chromName);
-    struct bigBedInterval *bb, *bbList = bigBedSelectRange(tg, chromName, start, end, lm);
+    int end = ideoChromLength(tg);
+    if (end <= 0)
+        end = BIGNUM;   // size not known before the bands are loaded:  take them all
+    struct bigBedInterval *bb, *bbList = bigBedSelectRange(tg, chrom, start, end, lm);
     char *bedRow[32];
     char startBuf[16], endBuf[16];
 
     for (bb = bbList; bb != NULL; bb = bb->next)
         {
-        bigBedIntervalToRow(bb, chromName, startBuf, endBuf, bedRow, ArraySize(bedRow));
+        bigBedIntervalToRow(bb, chrom, startBuf, endBuf, bedRow, ArraySize(bedRow));
         struct cytoBand *bed = cytoBandLoad(bedRow);
         slAddHead(&tg->items, bed);
         }
@@ -119,7 +226,7 @@ if (tg->isBigBed)
     }
 char query[256];
 sqlSafef(query, sizeof(query),
-      "select * from cytoBandIdeo where chrom like '%s'", chromName);
+      "select * from cytoBandIdeo where chrom like '%s'", ideoChromName());
 if(hTableExists(database, "cytoBandIdeo"))
     bedLoadItemByQuery(tg, "cytoBandIdeo", query, (ItemLoader)cytoBandLoad);
 if(slCount(tg->items) == 0)
@@ -135,6 +242,15 @@ static void freeCytoBands(struct track *tg)
 cytoBandFreeList((struct cytoBand**)&tg->items);
 }
 
+static void drawIdeoBox(struct hvGfx *hvg, int x1, int x2, int yOff, int yBorder)
+/* Outline x1..x2 of the ideogram in red, two pixels thick. */
+{
+hvGfxBox(hvg, x1, yOff+1,             x2-x1, 2,       MG_RED);
+hvGfxBox(hvg, x1, yOff + yBorder - 1, x2-x1, 2,       MG_RED);
+hvGfxBox(hvg, x1, yOff+1,             2,     yBorder, MG_RED);
+hvGfxBox(hvg, x2, yOff+1,             2,     yBorder, MG_RED);
+}
+
 void cytoBandIdeoDraw(struct track *tg,
 		      int seqStart, int seqEnd,
 		      struct hvGfx *hvg, int xOff, int yOff, int width,
@@ -146,8 +262,10 @@ double scale = 0;
 int xBorder = 4;
 int x1, x2;
 int yBorder = 0;
-int chromSize = hChromSize(database, chromName);
+int chromSize = ideoChromLength(tg);
 struct cytoBand *cbList = NULL, *cb = NULL;
+if (chromSize <= 0)
+    return;
 scale = (double) (width - (2 * xBorder)) / chromSize;
 
 /* Subtrack 10 for the 5 pixels buffer on either side. */
@@ -200,17 +318,27 @@ for(cb = cbList; cb != NULL; cb = cb->next)
 struct window *window;
 for (window=windows; window; window=window->next)
     {
+    if (ideoChrom != NULL)
+        break;      // the one window of a space is synthetic;  its ranges come next
     if (!sameString(chromName, window->chromName))
 	continue;
 
     x1 = round((window->winStart)*scale) + xOff + xBorder -1;
     x2 = round((window->winEnd)*scale) + xOff + xBorder -1;
 
-    hvGfxBox(hvg, x1, yOff+1,             x2-x1, 2,       MG_RED);
-    hvGfxBox(hvg, x1, yOff + yBorder - 1, x2-x1, 2,       MG_RED);
-    hvGfxBox(hvg, x1, yOff+1,             2,     yBorder, MG_RED);
-    hvGfxBox(hvg, x2, yOff+1,             2,     yBorder, MG_RED);
+    drawIdeoBox(hvg, x1, x2, yOff, yBorder);
 
+    }
+struct ideoBox *box;
+for (box = ideoBoxes; box != NULL; box = box->next)
+    {
+    if (!sameString(ideoChrom, box->chrom))
+	continue;
+
+    x1 = round((box->start)*scale) + xOff + xBorder -1;
+    x2 = round((box->end)*scale) + xOff + xBorder -1;
+
+    drawIdeoBox(hvg, x1, x2, yOff, yBorder);
     }
 
 hvGfxUnclip(hvg);

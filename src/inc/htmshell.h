@@ -78,6 +78,10 @@ char *htmlEncode(char *s);
 char *attributeEncode(char *s);
 // encode double and single quotes in a string to be used as an element attribute
 
+char *javascriptEncode(char *s);
+/* Returns a cloned string for use in a JavaScript string literal: non-alphanumeric
+ * characters become "\xHH", a UTF-8 character "\uHHHH". */
+
 void attributeDecode(char *s);
 /* For html tag attribute values decode html entities &#xHH; */
 

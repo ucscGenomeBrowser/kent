@@ -126,6 +126,7 @@ printf "asmReport: %s\n" "${asmReport}" 1>&2
     d2=`echo $numbers | cut -c4-6`
     d3=`echo $numbers | cut -c7-9`
     queryBuildDir="/hive/data/genomes/asmHubs/$gcPrefix/$d1/$d2/$d3/$otherDb"
+    otherTwoBit="/gbdb/genark/$gcPrefix/$d1/$d2/$d3/$otherDb/$otherDb.2bit"
     queryAsmReport=`ls -d $queryBuildDir/*assembly_report.txt 2> /dev/null || true`
     if [ -s "${queryAsmReport}" ]; then
       sciName=`grep -i 'organism name:' ${queryAsmReport} | head -1 | tr -d "\r" | sed -e 's/.*organism name: *//i; s/ *(.*//;'`
@@ -147,7 +148,13 @@ printf "asmReport: %s\n" "${asmReport}" 1>&2
     matrix=`~/kent/src/hg/utils/phyloTrees/findScores.pl $otherDb $targetDb 2>&1 | grep matrix`
     minScore=`~/kent/src/hg/utils/phyloTrees/findScores.pl $otherDb $targetDb 2>&1 | grep MinScore`
    linGap=`~/kent/src/hg/utils/phyloTrees/findScores.pl $otherDb $targetDb 2>&1 | grep LinearGap`
+    otherTwoBit="/gbdb/$otherDb/$otherDb.2bit"
   fi
+  # base coloring of the chain blocks by the other assembly's sequence
+  baseColorLines="
+        baseColorUseSequence 2bit
+        baseColorDefault diffBases
+        otherTwoBitUrl $otherTwoBit"
 
   printf "##############################################################################
 # $otherDb - $organism - $sciName - taxId: $taxId
@@ -198,7 +205,7 @@ printf "    track chainNet${OtherDb}Viewchain
         longLabel $organism ($o_date) Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chain$OtherDb.bb
-        linkDataUrl bbi/$asmId.chain${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chain${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))
@@ -212,7 +219,7 @@ printf "        track chainSyn$OtherDb
         longLabel $organism ($o_date) Syntenic Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chainSyn$OtherDb.bb
-        linkDataUrl bbi/$asmId.chainSyn${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chainSyn${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))
@@ -228,7 +235,7 @@ printf "        track chainRBest$OtherDb
         longLabel $organism ($o_date) Reciprocal Best Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chainRBest$OtherDb.bb
-        linkDataUrl bbi/$asmId.chainRBest${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chainRBest${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))
@@ -244,7 +251,7 @@ printf "        track chainLiftOver$OtherDb
         longLabel $organism ($o_date) Lift Over Chained Alignments
         type bigChain $otherDb
         bigDataUrl bbi/$asmId.chainLiftOver$OtherDb.bb
-        linkDataUrl bbi/$asmId.chainLiftOver${OtherDb}Link.bb
+        linkDataUrl bbi/$asmId.chainLiftOver${OtherDb}Link.bb${baseColorLines}
         priority %d
 
 " $((chainNetPriority++))

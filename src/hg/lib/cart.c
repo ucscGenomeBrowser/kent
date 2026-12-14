@@ -32,7 +32,7 @@
 #include "cgiApoptosis.h"
 #include "customComposite.h"
 #include "regexHelper.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "jsonWrite.h"
 #include "verbose.h"
 #include "genark.h"
@@ -46,6 +46,8 @@
 #include "customTrack.h"
 #include "dupTrack.h"
 #include "myVariants.h"
+#include "hex.h"
+#include <openssl/sha.h>
 
 static char *sessionVar = "hgsid";	/* Name of cgi variable session is stored in. */
 static char *positionCgiName = "position";
@@ -976,6 +978,114 @@ static struct cartDb *cartReusableCopy(struct sqlConnection *conn, struct cart *
 static void cartEncodeStateExt(struct cart *cart, struct dyString *dy, boolean encodeNames,
                                char *skipPrefix);
 
+/* Settings that belong to the person using the browser, not to a session they load: display
+ * preferences, the browser options, and the forms of the tools.  With hg.conf
+ * sessionLoad.keepUserPrefs=on a session load keeps the user's own values, so a link from someone
+ * with a bigger screen or font, or a different BLAT query, does not change them for good.
+ * Never list anything that changes what a session shows: track settings, custom tracks, the BLAT
+ * and PCR result tracks (blatLastBigBed, hgPcrResult_*), the BLAT result page that goes with
+ * that track (blatPslFile, blatFaFile, blatDb), db or position.  refs #38616 */
+static char *userPrefVars[] = {
+    // display: font and image width
+    "textSize", "textFont", "textStyle", "fontType", "pix",
+    // hgTracks configure page
+    "ideogram", "guidelines", "showDinkButtons", "enableHighlightingDialog", "doHgcInPopUp",
+    "theme", "parallelFetch.timeout", "trackControlsOnMain", "nextItemArrows", "nextExonArrows",
+    // track search
+    "hgt_tSearch", "tsSimple", "tsName", "tsType", "tsGroup", "tsDescr", "tsSort", "tsCurTab",
+    "tsIncludePublicHubs",
+    // public hub search
+    "hubSearchTerms", "hubDbFilter",
+    // debugging and caching
+    "udcTimeout", "measureTiming",
+    // BLAT form and the last query; sort and autoRearr are also read by hgc
+    "userSeq", "seqFile", "type", "sort", "output", "allResults", "autoRearr",
+    "blatOrganism", "blatKeepResults", "blatOnlyLatest",
+    };
+static char *userPrefPrefixes[] = {
+    "hgt_ts", "hgt_mdbVar", "hgt_mdbVal",       // track search pages and metadata search
+    "wp_",                                       // hgPcr form
+    "hglft_",                                    // hgLiftOver form
+    "hgva_",                                     // hgVai form
+    "hgi_",                                      // hgIntegrator form
+    "hgta_",                                     // Table Browser form, filters, regions, pal.c
+    "position.",                                 // last position on each assembly, not "position"
+    };
+static boolean keepUserPrefsOnLoad = TRUE;
+
+void cartSetKeepUserPrefsOnLoad(boolean keep)
+/* FALSE makes later session loads take the display preferences from the session, for code that
+ * loads a session only to save it again. */
+{
+keepUserPrefsOnLoad = keep;
+}
+
+static struct slPair *cartSaveUserPrefs(struct cart *cart)
+/* Before a session load: return the user's current display preferences, with a NULL value for
+ * each one the user has not set.  Return NULL if the session's values are to be used. */
+{
+if (!keepUserPrefsOnLoad || !cfgOptionBooleanDefault("sessionLoad.keepUserPrefs", FALSE))
+    return NULL;
+// A session's thumbnail image is drawn the way the session was saved.
+char *script = cgiScriptName();
+if (script != NULL && endsWith(script, "hgRenderTracks"))
+    return NULL;
+struct slPair *prefs = NULL;
+int i;
+// Each variable together with its multi-select shadow (multishad.<name>), which is how a
+// multi-select the user has emptied is told apart from one they never touched.
+char shadow[1024];
+for (i = 0; i < ArraySize(userPrefVars); i++)
+    {
+    slPairAdd(&prefs, userPrefVars[i], cloneString(cartOptionalString(cart, userPrefVars[i])));
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefVars[i]);
+    slPairAdd(&prefs, shadow, cloneString(cartOptionalString(cart, shadow)));
+    }
+for (i = 0; i < ArraySize(userPrefPrefixes); i++)
+    {
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefPrefixes[i]);
+    char *prefixes[] = {userPrefPrefixes[i], shadow};
+    int j;
+    for (j = 0; j < ArraySize(prefixes); j++)
+        {
+        struct hashEl *hel, *helList = cartFindPrefix(cart, prefixes[j]);
+        for (hel = helList; hel != NULL; hel = hel->next)
+            slPairAdd(&prefs, hel->name, cloneString(hel->val));
+        hashElFreeList(&helList);
+        }
+    }
+return prefs;
+}
+
+static void cartRestoreUserPrefs(struct cart *cart, struct slPair **pPrefs)
+/* After a session load: put back the preferences from cartSaveUserPrefs, and remove the ones the
+ * user had not set, so they get the defaults and not the session's values.  Frees the list. */
+{
+int i;
+char shadow[1024];
+for (i = 0; i < ArraySize(userPrefVars); i++)
+    {
+    cartRemove(cart, userPrefVars[i]);
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefVars[i]);
+    cartRemove(cart, shadow);
+    }
+for (i = 0; i < ArraySize(userPrefPrefixes); i++)
+    {
+    cartRemovePrefix(cart, userPrefPrefixes[i]);
+    safef(shadow, sizeof shadow, "%s%s", cgiMultListShadowPrefix(), userPrefPrefixes[i]);
+    cartRemovePrefix(cart, shadow);
+    }
+// Add, not set: a form variable can have several values.
+slReverse(pPrefs);
+struct slPair *pref;
+for (pref = *pPrefs; pref != NULL; pref = pref->next)
+    {
+    if (pref->val != NULL)
+        cartAddString(cart, pref->name, pref->val);
+    }
+slPairFreeValsAndList(pPrefs);
+}
+
 /* The cart as it was stored, before the variables of this request were applied to it.  cartNew
  * sets it only for a request with hgSession variables, as only those can load a session. */
 static char *cartStateBeforeRequest = NULL;
@@ -1060,6 +1170,65 @@ hashFreeWithVals(&bHash, freez);
 return same;
 }
 
+/* The hgsCartFingerprint of the cart as it was stored, before the variables of this request were
+ * applied to it.  cartNew sets it, like cartStateBeforeRequest. */
+static char *cartFingerprintBeforeRequest = NULL;
+
+/* Set by cartFingerprintOnSave: saveState then writes hgsCartFingerprint. */
+static boolean fingerprintOnSave = FALSE;
+
+static char *cartFingerprint(char *contents, char *owner, char *name)
+/* Return a string that names the session owner/name and holds a checksum of the tracks and
+ * settings in contents, a CGI-encoded cart, so two carts with the same fingerprint show the same
+ * session unchanged.  The position is left out: a view that only moved elsewhere is still the
+ * session.  Free the result. */
+{
+struct hash *hash = cartContentsToHash(contents);
+freeMem(hashRemove(hash, positionCgiName));
+struct hashEl *el, *list = hashElListHash(hash);
+slSort(&list, hashElCmp);
+struct dyString *dy = dyStringNew(4096);
+for (el = list; el != NULL; el = el->next)
+    dyStringPrintf(dy, "%s=%s\n", el->name, (char *)el->val);
+unsigned char sha[SHA_DIGEST_LENGTH];
+SHA1((const unsigned char *)dy->string, dy->stringSize, sha);
+char shaHex[(SHA_DIGEST_LENGTH + 1) * 2];
+hexBinaryString(sha, SHA_DIGEST_LENGTH, shaHex, sizeof shaHex);
+dyStringClear(dy);
+dyStringPrintf(dy, "%s %s/%s", shaHex, owner, name);
+hashElFreeList(&list);
+hashFreeWithVals(&hash, freez);
+return dyStringCannibalize(&dy);
+}
+
+void cartFingerprintOnSave(struct cart *cart)
+/* A session was just loaded into this cart and this page shows it.  When the cart is saved, store
+ * a checksum of its tracks and settings, without the position, with the session's name, so that
+ * opening the same session again from this view makes no copy of it for Restore Previous Session.
+ * Comparing the view with the session's own contents does not work: hgTracks changes the cart on
+ * the first page after a load, e.g. it drops visibilities that are the trackDb default. */
+{
+if (cartRecentSessionsEnabled())
+    fingerprintOnSave = TRUE;
+}
+
+static void cartWriteFingerprint(struct cart *cart)
+/* If cartFingerprintOnSave was called, set hgsCartFingerprint for the cart as it is now. */
+{
+if (!fingerprintOnSave)
+    return;
+char *owner = cartOptionalString(cart, hgsOtherUserName);
+char *name = cartOptionalString(cart, hgsOtherUserSessionName);
+if (isEmpty(owner) || isEmpty(name))
+    return;
+struct dyString *dy = dyStringNew(4096);
+cartEncodeStateExt(cart, dy, TRUE, hgSessionPrefix);
+char *fingerprint = cartFingerprint(dy->string, owner, name);
+cartSetString(cart, hgsCartFingerprint, fingerprint);
+freeMem(fingerprint);
+dyStringFree(&dy);
+}
+
 static struct cartDb *cartNewestCopyIfSame(struct sqlConnection *conn, struct cart *cart,
                                            char *contents)
 /* Return the sessionDb row of the newest copy on the list of recent views if it has the same
@@ -1082,7 +1251,8 @@ slPairFreeValsAndList(&list);
 return newest;
 }
 
-static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedName, char *loadedContents)
+static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedOwner, char *loadedName,
+                                      char *loadedContents)
 /* A full session load is about to replace the cart.  Store a copy of the view the user had in a
  * sessionDb row and put that on the list of recent views, the only way a row gets on that list.
  * The view is the cart of the hgsid as it was before this request, or, for a request without a
@@ -1090,8 +1260,9 @@ static boolean cartKeepCopyBeforeLoad(struct cart *cart, char *loadedName, char 
  * is a new one, or the row of the oldest copy when that is about to drop off the list, so a user
  * has at most MAX_RECENT_SESSIONS copies.  If the view is the same as the newest copy, that copy
  * is relabeled and moved to the top instead, so opening one session twice does not list the
- * same view twice.  If loadedContents, the session being loaded, is the same as the view,
- * nothing would be lost: no copy is made and FALSE is returned. */
+ * same view twice.  If the view is the session loadedOwner/loadedName as it was opened, unchanged,
+ * or loadedContents, the session being loaded, is the same as the view, nothing would be lost:
+ * no copy is made and FALSE is returned. */
 {
 if (!cartRecentSessionsEnabled() || cart->sessionInfo == NULL)
     return TRUE;
@@ -1106,7 +1277,14 @@ if (cartStateBeforeRequest != NULL)
     dyStringAppend(dy, cartStateBeforeRequest);
 else
     cartEncodeStateExt(cart, dy, TRUE, hgSessionPrefix);
-if (sameCartContents(dy->string, loadedContents))
+boolean sameAsLoaded = sameCartContents(dy->string, loadedContents);
+if (!sameAsLoaded && cartFingerprintBeforeRequest != NULL && isNotEmpty(loadedOwner))
+    {
+    char *fingerprint = cartFingerprint(dy->string, loadedOwner, loadedName);
+    sameAsLoaded = sameString(fingerprint, cartFingerprintBeforeRequest);
+    freeMem(fingerprint);
+    }
+if (sameAsLoaded)
     {
     dyStringFree(&dy);
     return FALSE;
@@ -1199,7 +1377,8 @@ if (row != NULL)
         pubSessionsTableString = cloneString(pubSessionsTableString);
         boolean copyKept = TRUE;
         if (!merge)
-            copyKept = cartKeepCopyBeforeLoad(cart, sessionName, row[1]);
+            copyKept = cartKeepCopyBeforeLoad(cart, sessionOwner, sessionName, row[1]);
+        struct slPair *userPrefs = cartSaveUserPrefs(cart);
         char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
         struct sqlConnection *conn2 = hConnectCentral();
         sessionTouchLastUse(conn2, encSessionOwner, encSessionName);
@@ -1215,6 +1394,8 @@ if (row != NULL)
             cartSetString(cart, hgSessionTableState, sessionTableString);
         if (pubSessionsTableString != NULL)
             cartSetString(cart, hgPublicSessionsTableState, pubSessionsTableString);
+        if (userPrefs != NULL)
+            cartRestoreUserPrefs(cart, &userPrefs);
         if (oldVars)
             hashEmpty(oldVars);
         /* Overload settings explicitly passed in via CGI (except for the
@@ -1248,6 +1429,7 @@ if (row != NULL)
             && (userName == NULL || !sameString(sessionOwner, userName)))
             {
             cartRemoveLike(cart, MYVAR_SHARED_CART_PREFIX "*");
+            cartRemove(cart, MYVARIANTS_TOKEN_VAR);
             }
         }
     else
@@ -1816,7 +1998,8 @@ char *sessionTableString = cartOptionalString(cart, hgSessionTableState);
 sessionTableString = cloneString(sessionTableString);
 char *pubSessionsTableString = cartOptionalString(cart, hgPublicSessionsTableState);
 pubSessionsTableString = cloneString(pubSessionsTableString);
-cartKeepCopyBeforeLoad(cart, "", NULL);
+cartKeepCopyBeforeLoad(cart, NULL, "", NULL);
+struct slPair *userPrefs = cartSaveUserPrefs(cart);
 char *recentSessions = cloneString(cartOptionalString(cart, RECENT_SESSIONS_VAR));
 cartRemoveLike(cart, "*");
 cartSetString(cart, sessionVar, hgsid);
@@ -1858,6 +2041,8 @@ if (stats.validCount == 0 && vsErrorCount(&stats) > 0)
     isValidEnough = FALSE;
 if (isValidEnough)
     {
+    if (userPrefs != NULL)
+        cartRestoreUserPrefs(cart, &userPrefs);
     if (oldVars)
         hashEmpty(oldVars);
     /* Overload settings explicitly passed in via CGI (except for the
@@ -1873,6 +2058,8 @@ if (isValidEnough)
         cartRemove(cart, hgsOtherUserName);
         }
     }
+else if (userPrefs != NULL)
+    cartRestoreUserPrefs(cart, &userPrefs);
 if (isNotEmpty(actionVar))
     cartRemove(cart, actionVar);
 if (recentSessions)
@@ -2041,6 +2228,48 @@ cartRemove(cart, "db");
 return TRUE;
 }
 
+// The pages below are shown by the bare early error handler, before the page header exists,
+// so they bring their own title bar and margins.
+// The handler wraps the message in <P>, which the browser closes empty at the first <div>.
+#define EARLY_ERROR_PAGE_START \
+        "<div style='background:#003a72; padding:8px 24px'>" \
+        "<style>body {margin:0; font-family:Arial,Helvetica,sans-serif} p:empty {display:none}</style>" \
+        "<a href='../index.html' style='color:white; text-decoration:none; font-size:20px'>" \
+        "UCSC Genome Browser</a></div>" \
+        "<div style='margin:16px 24px; max-width:50em; font-size:15px; line-height:1.5'>"
+
+static void hubGenomeNotFoundAbort(char *genome, struct hubConnectStatus *hub)
+/* A hubUrl= request asked to open genome, which the hub's genomes.txt lists without a
+ * twoBitPath, so it has to be an assembly we have, and we don't have it.  Without this the
+ * browser would quietly open the default assembly instead.  refs #30832 */
+{
+char *hubUrl = (hub != NULL) ? hub->hubUrl : "";
+// a constant, passed with |none| so the HTML is not encoded
+char *hubIdNote = startsWith("hub_", genome) ?
+    "<p>A name that starts with <b>hub_</b> and a number refers to an assembly hub that is "
+    "connected on one particular Genome Browser server, and the number is different on every "
+    "server. Connect that assembly hub first. In genomes.txt, name the assembly the way the "
+    "assembly hub's own genomes.txt does, without the hub_ and the number, because that name "
+    "is the same on every server.</p>" : "";
+errAbort(EARLY_ERROR_PAGE_START
+        "<h2>Genome assembly not found</h2>"
+        "<p>The track hub <b>%s</b> lists the assembly <b>%s</b> in its genomes.txt file, "
+        "but this assembly is not available on this Genome Browser.</p>"
+        "%s|none|"
+        "<p>If you made this hub, check the genomes.txt file:</p>"
+        "<ul><li>If <b>%s</b> is your own assembly, its stanza needs a <b>twoBitPath</b> line "
+        "that points to the sequence file.</li>"
+        "<li>If it should be an assembly that we host, check the name for typing errors. UCSC "
+        "assembly names look like <b>hg38</b> or <b>mm39</b>. NCBI assembly accessions look "
+        "like <b>GCF_000001405.40</b>, including the version number after the dot.</li></ul>"
+        "<p>The <a href='../cgi-bin/hgHubConnect#hubDeveloper'>Hub Development</a> tab of the "
+        "Track Hubs page can check the whole hub for errors.</p>"
+        "<p>To look for another assembly, <a href='../cgi-bin/hgGateway'>go back to the "
+        "Genome Browser start page</a>. If you need help, "
+        "<a href='../contacts.html'>contact us</a>.</p></div>",
+        hubUrl, genome, hubIdNote, genome);
+}
+
 static void fixUpDb(struct cart *cart)
 // we want to load Genark hubs or error out if db is not available
 {
@@ -2064,14 +2293,7 @@ if (differentString(aliasDb, db))
         return;
     }
 
-// This is shown by the bare early error handler, before the page header exists, so it
-// brings its own title bar and margins.
-// The handler wraps the message in <P>, which the browser closes empty at the first <div>.
-errAbort("<div style='background:#003a72; padding:8px 24px'>"
-        "<style>body {margin:0; font-family:Arial,Helvetica,sans-serif} p:empty {display:none}</style>"
-        "<a href='../index.html' style='color:white; text-decoration:none; font-size:20px'>"
-        "UCSC Genome Browser</a></div>"
-        "<div style='margin:16px 24px; max-width:50em; font-size:15px; line-height:1.5'>"
+errAbort(EARLY_ERROR_PAGE_START
         "<h2>Genome assembly not found</h2>"
         "<p>The genome assembly <b>%s</b> is not available on this Genome Browser.</p>"
         "<p>First, check the name for typing errors. UCSC assembly names look like "
@@ -2170,6 +2392,72 @@ static boolean isUserAgentException()
 return botExceptionUserAgent();
 }
 
+/* Set when a Table Browser request skipped the captcha, see tableBrowserCaptchaSkip().
+ * Such a request gets no cookie and no new userDb row, and no new sessionDb row
+ * either unless it has a valid hgsid. */
+static boolean captchaSkippedNoStore = FALSE;
+static boolean captchaSkippedWithHgsid = FALSE;
+
+static boolean tableBrowserCaptchaSkip(char *cgi)
+/* With hg.conf tableBrowserCurl on, the curl commands of the Table Browser work without a
+ * captcha. They download data from hgTables, and an IP address is still slowed down by
+ * the bottleneck server. Return TRUE for such a request: one that has noCookie=1, names an
+ * output step and either has a valid hgsid, made by a browser that passed the captcha, or
+ * no hgsid and no custom track or hub. It gets no cookie: a cookie would let the client
+ * skip the captcha on every CGI. */
+{
+if (!sameWord(cgi, "/cgi-bin/hgTables") || !cfgOptionBooleanDefault("tableBrowserCurl", FALSE) ||
+    !cgiOptionalString("noCookie"))
+    return FALSE;
+// keep in sync with the steps of the "Download with curl" button in hgTables/curlCommand.c
+static char *outputSteps[] = {"hgta_doTopSubmit", "hgta_doPrintSelectedFields",
+    "hgta_doGenePredSequence", "hgta_doGenomicDna", "hgta_doGetBed",
+    "hgta_doGetCustomTrackFile"};
+boolean isOutput = FALSE, isSimple = TRUE;
+struct cgiVar *v;
+for (v = cgiVarList(); v != NULL; v = v->next)
+    {
+    char *val = (v->val != NULL ? v->val : "");
+    if (stringArrayIx(v->name, outputSteps, ArraySize(outputSteps)) >= 0)
+        isOutput = TRUE;
+    if (startsWith("hub", v->name) || startsWith("hgHubConnect", v->name) ||
+        startsWith("hgct_", v->name) || sameString("genome", v->name) ||
+        startsWith("hub_", val) || startsWith("ct_", val))
+        isSimple = FALSE;
+    }
+if (!isOutput)
+    return FALSE;
+
+char *ip = cgiRemoteAddr();
+char *table = cgiUsualString("hgta_table", "");
+char *hgsid = cgiOptionalString("hgsid");
+if (hgsid != NULL)
+    {
+    struct sqlConnection *conn = cartDefaultConnector();
+    struct cartDb *cdb = cartDbLoadFromId(conn, sessionDbTable(), hgsid);
+    cartDefaultDisconnector(&conn);
+    if (cdb == NULL)
+        return FALSE;
+    cartDbFree(&cdb);
+    fprintf(stderr, "CAPTCHASKIP_HGTABLES hgsid ip=%s table=%s\n", ip, table);
+    captchaSkippedWithHgsid = TRUE;
+    }
+else if (isSimple)
+    fprintf(stderr, "CAPTCHASKIP_HGTABLES noHgsid ip=%s table=%s\n", ip, table);
+else
+    return FALSE;
+captchaSkippedNoStore = TRUE;
+return TRUE;
+}
+
+static struct cartDb *unsavedCartDb()
+/* Return a cartDb with id 0 that is not in the database. Saving it updates no row. */
+{
+struct cartDb *cdb = emptyCartDb();
+cdb->sessionKey = cloneString("");
+return cdb;
+}
+
 void forceUserIdOrCaptcha(char *userId, boolean userIdFound, boolean fromCommandLine)
 /* print captcha if user did not sent a valid hguid cookie or a valid
  * cloudflare token. Allow certain IPs and user-agents. */
@@ -2260,6 +2548,10 @@ if (token)
         }
 }
 
+// not when the hguid IP tracking asks for a captcha
+if (!cgiOptionalString("captcha") && tableBrowserCaptchaSkip(cgi))
+    return;
+
 printCaptcha();
 }
 
@@ -2293,6 +2585,13 @@ boolean cartRecentSessionsEnabled()
 return cfgOptionBooleanDefault("recentSessions.enable", FALSE);
 }
 
+static boolean recentSessionTooOld(struct slPair *el, time_t now)
+/* Return TRUE if the recent sessions list entry el is older than RECENT_SESSION_MAX_AGE.  The list
+ * is pruned only when a new copy is made, so it can hold such entries. */
+{
+return now - sqlLongLong(el->val) > RECENT_SESSION_MAX_AGE;
+}
+
 char *cartContentsVal(char *contents, char *var)
 /* Return the CGI-decoded value of var from a CGI-encoded cart contents string,
  * or NULL if not present.  Free the result when done. */
@@ -2320,9 +2619,68 @@ cgiDecode(val, val, strlen(val));
 return val;
 }
 
+static struct sqlConnection *locusNameConn(struct hash *dbConns, char *db)
+/* Return a connection to db if it has a locusName table, else NULL.  Most copies on the list
+ * are of the same assembly, so each db is checked and connected to only once: dbConns keeps
+ * the connection, or NULL, per db.  Free them with locusNameConnsFree. */
+{
+struct hashEl *hel = hashLookup(dbConns, db);
+if (hel != NULL)
+    return hel->val;
+struct sqlConnection *conn = NULL;
+if (!trackHubDatabase(db) && sqlDatabaseExists(db))
+    {
+    conn = hAllocConn(db);
+    if (!sqlTableExists(conn, "locusName"))
+        hFreeConn(&conn);
+    }
+hashAdd(dbConns, db, conn);
+return conn;
+}
+
+static void locusNameConnsFree(struct hash **pDbConns)
+/* Give back the connections of locusNameConn and free the hash. */
+{
+struct hashEl *el, *list = hashElListHash(*pDbConns);
+for (el = list; el != NULL; el = el->next)
+    {
+    struct sqlConnection *conn = el->val;
+    hFreeConn(&conn);
+    }
+hashElFreeList(&list);
+hashFree(pDbConns);
+}
+
+static char *cartPositionLocus(struct hash *dbConns, char *db, char *position)
+/* Return the gene or locus at position in db, from the locusName table, as shown on the Sessions
+ * page ("intron STON2"), or NULL if there is none or the region is too large to name its genes.
+ * Free the result. */
+{
+if (isEmpty(db) || isEmpty(position))
+    return NULL;
+struct sqlConnection *conn = locusNameConn(dbConns, db);
+if (conn == NULL)
+    return NULL;
+char *chrom = NULL;
+int start = 0, end = 0;
+char *locus = NULL;
+if (hgParseChromRange(NULL, position, &chrom, &start, &end) && end - start <= 10000000)
+    {
+    // hLocusName without its table check: locusNameConn did that once for the db
+    struct sqlResult *sr = hRangeQuery(conn, "locusName", chrom, start, end, NULL, 0);
+    char **row = sqlNextRow(sr);
+    if (row != NULL)
+        locus = hLocusNameExpand(row[4]);
+    sqlFreeResult(&sr);
+    }
+freeMem(chrom);
+return locus;
+}
+
 char *cartRecentViewsJson(struct cart *cart, int *retCount)
 /* Return the list of recent views, the copies of the cart made just before a session load
- * replaced it, as a JSON list of {hgsid, db, position, timestamp, prevViewOf}, newest first.
+ * replaced it, as a JSON list of {hgsid, db, position, locus, timestamp, prevViewOf}, newest
+ * first.  locus is only there if the assembly has a locusName table.
  * Set *retCount to the number of copies.  Free the result when done. */
 {
 struct slPair *recent = slPairListFromString(cartOptionalString(cart, RECENT_SESSIONS_VAR), FALSE);
@@ -2330,10 +2688,12 @@ char *currentId = cartSessionId(cart);
 struct sqlConnection *conn = cartDefaultConnector();
 struct jsonWrite *jw = jsonWriteNew();
 int count = 0;
+time_t now = time(NULL);
+struct hash *dbConns = hashNew(4);
 jsonWriteListStart(jw, NULL);
 for (struct slPair *el = recent; el != NULL; el = el->next)
     {
-    if (sameString(el->name, currentId))
+    if (sameString(el->name, currentId) || recentSessionTooOld(el, now))
         continue;
     struct cartDb *cdb = cartDbLoadFromId(conn, sessionDbTable(), el->name);
     if (cdb == NULL)
@@ -2349,15 +2709,19 @@ for (struct slPair *el = recent; el != NULL; el = el->next)
         }
     char *db = cartContentsVal(cdb->contents, "db");
     char *position = cartContentsVal(cdb->contents, "position");
+    char *locus = cartPositionLocus(dbConns, db, position);
     jsonWriteObjectStart(jw, NULL);
     jsonWriteString(jw, "hgsid", el->name);
     jsonWriteString(jw, "db", db);
     jsonWriteString(jw, "position", position);
+    if (locus != NULL)
+        jsonWriteString(jw, "locus", locus);
     jsonWriteNumber(jw, "timestamp", sqlLongLong(el->val));
     jsonWriteString(jw, "prevViewOf", prevViewOf);
     jsonWriteObjectEnd(jw);
     freeMem(db);
     freeMem(position);
+    freeMem(locus);
     freeMem(prevViewOf);
     cartDbFree(&cdb);
     count++;
@@ -2365,6 +2729,7 @@ for (struct slPair *el = recent; el != NULL; el = el->next)
 jsonWriteListEnd(jw);
 char *json = cloneString(jw->dy->string);
 jsonWriteFree(&jw);
+locusNameConnsFree(&dbConns);
 cartDefaultDisconnector(&conn);
 slPairFreeValsAndList(&recent);
 if (retCount != NULL)
@@ -2439,7 +2804,8 @@ char *copyId = cloneString(cartString(cart, hgsOpenCopy));
 cartRemove(cart, hgsOpenCopy);
 boolean opened = FALSE;
 struct slPair *list = slPairListFromString(cartOptionalString(cart, RECENT_SESSIONS_VAR), FALSE);
-if (cartRecentSessionsEnabled() && slPairFind(list, copyId) != NULL
+struct slPair *el = slPairFind(list, copyId);
+if (cartRecentSessionsEnabled() && el != NULL && !recentSessionTooOld(el, time(NULL))
         && differentString(copyId, cartSessionId(cart)))
     {
     struct sqlConnection *conn = cartDefaultConnector();
@@ -2532,12 +2898,26 @@ forceUserIdOrCaptcha(userId, userIdFound, fromCli);
 // we rely on the cookie being validated later, so if user requested to reset the cookie settings
 // load the settings after the captcha has been checked
 struct sqlConnection *conn = cartDefaultConnector();
-if ( cgiOptionalString("ignoreCookie") != NULL )
-    cart->userInfo = loadDb(conn, userDbTable(), NULL, &userIdFound);
+if (captchaSkippedNoStore)
+    {
+    // noCookie=1: no cookie and no new rows, see tableBrowserCaptchaSkip().
+    // With a valid hgsid, it reads and updates that session.
+    userIdFound = FALSE;
+    cart->userInfo = unsavedCartDb();
+    if (captchaSkippedWithHgsid)
+        cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    else
+        cart->sessionInfo = unsavedCartDb();
+    }
 else
-    cart->userInfo = loadDb(conn, userDbTable(), userId, &userIdFound);
+    {
+    if ( cgiOptionalString("ignoreCookie") != NULL )
+        cart->userInfo = loadDb(conn, userDbTable(), NULL, &userIdFound);
+    else
+        cart->userInfo = loadDb(conn, userDbTable(), userId, &userIdFound);
 
-cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    cart->sessionInfo = loadDb(conn, sessionDbTable(), sessionId, &sessionIdFound);
+    }
 
 /* Recent sessions come only from userDb.  Read them before cartParseOverHash
  * decodes userInfo->contents in place. */
@@ -2577,6 +2957,7 @@ if (trackRecent)
             cartStateBeforeRequest = dyStringCannibalize(&dy);
         else
             dyStringFree(&dy);
+        cartFingerprintBeforeRequest = cloneString(cartOptionalString(cart, hgsCartFingerprint));
         }
     }
 
@@ -2668,6 +3049,17 @@ if (cartCollectionHubCopyOnWrite() && gLocalHubCopyRequested)
 
 char *newDatabase = hubConnectLoadHubs(cart);
 
+// newDatabase is only set when this request connects a hub and asks for one of its genomes.
+// It has to be an assembly of ours or one of a connected assembly hub (hDbIsActive knows both,
+// and by now hubConnectLoadHubs has loaded the hubs), or getDbAndGenome() would silently fall
+// back to the default one.  A track hub on an assembly hub names it "hub_<id>_<name>", and that
+// fails too when hub <id> is not connected here, e.g. because the id is from another server.
+// Off by default: earlier fixes for this broke other hub cases, so it stays switchable
+// with hubGenomeNotFoundError=on in hg.conf.  refs #30832
+if ((newDatabase != NULL) && cfgOptionBooleanDefault("hubGenomeNotFoundError", FALSE)
+        && !hDbIsActive(newDatabase))
+    hubGenomeNotFoundAbort(newDatabase, hubConnectNewHub());
+
 if (newDatabase != NULL)
     cartSetHubDatabase(cart, oldVars, newDatabase);
 
@@ -2757,6 +3149,8 @@ static void saveState(struct cart *cart)
 {
 struct sqlConnection *conn = cartDefaultConnector();
 struct dyString *encoded = dyStringNew(4096);
+
+cartWriteFingerprint(cart);
 
 /* Make up encoded string holding all variables. */
 cartEncodeState(cart, encoded);
@@ -3084,6 +3478,21 @@ char *s = cartOptionalString(cart, var);
 if (s == NULL)
     return usual;
 return s;
+}
+
+char *cartFormMethod(struct cart *cart, char *usual)
+/* Return "GET" or "POST" for the METHOD of a form: the formMethod cart variable if it is
+ * one of those two words, otherwise usual. */
+{
+char *method = cartOptionalString(cart, "formMethod");
+if (method != NULL)
+    {
+    if (sameWord(method, "GET"))
+        return "GET";
+    if (sameWord(method, "POST"))
+        return "POST";
+    }
+return usual;
 }
 
 char *cartCgiUsualString(struct cart *cart, char *var, char *usual)
@@ -3505,6 +3914,8 @@ void cartWriteCookie(struct cart *cart, char *cookieName)
  * a caller that has already closed the header block loses the cookie rather than printing
  * a Set-Cookie line into the page body, where it never did anything anyway. */
 {
+if (captchaSkippedNoStore)   // see tableBrowserCaptchaSkip()
+    return;
 char *domain = cfgVal("central.domain");
 if (sameWord("HTTPHOST", domain))
     {
@@ -4471,10 +4882,12 @@ for (tdbRef = tdbRefList; tdbRef != NULL; tdbRef = tdbRef->next)
     else
         safef(setting,sizeof(setting),"%s.%s",descendentTdb->track,suffix);
     char *newVal = cartOptionalString(newCart,setting);
-    // A visibility this request created is the request asking for it, not a leftover,
+    // A visibility this request carries is the request asking for it, not a leftover,
     // even when it is "hide", which cartValueHasChanged() counts as unchanged.
-    // So a URL that turns on a container and hides one of its subtracks keeps the hide.
-    boolean setByThisRequest = vis && sameOk(hashFindVal(oldVars,setting),CART_VAR_EMPTY);
+    // So a URL that turns on a container and hides one of its subtracks keeps the hide,
+    // on the first such request and on every later one.  oldVars holds an entry for
+    // each CGI variable in this request and for nothing else (see storeInOldVars()).
+    boolean setByThisRequest = vis && hashLookup(oldVars,setting) != NULL;
     if (    newVal    != NULL
     && (   (parentVal != NULL && sameString(newVal,parentVal))
         || (!setByThisRequest
@@ -5069,7 +5482,7 @@ if (sameOk(cartCgiUsualString(cart, "position", NULL), "lastDbPos"))
     
 if (position == NULL)
     {
-    position = windowsToAscii(cloneString(cartUsualString(cart, "position", NULL)));
+    position = cleanPastedPosition(cloneString(cartUsualString(cart, "position", NULL)));
     }
 
 /* default if not set at all, as would happen if it came from a URL with no

@@ -3,7 +3,8 @@ A = bedToBigBed
 include ../../../inc/common.mk
 
 test: testOddSorted testRgb testMultiInsAtEnd itemsRgb tabSep testBadChrom1 testBbSize1 testBbSize2 testDevStdin testStdin \
-	testCompress testNotSorted testFixScores testSortNotSorted testSortCompress
+	testCompress testNotSorted testFixScores testSortNotSorted testSortCompress testShortBlockList testNoPartialOutput \
+	testNoSortTempFile
 
 # use ! cmd 2> output/$@.err || (${shouldHaveFailed})
 shouldHaveFailed = echo "Error: command should have failed" >&2 && false
@@ -13,6 +14,28 @@ fakeGenomeTwoBit = output/fakeGenome.2bit
 testBadChrom1:  outputDir
 	! ${BINDIR}/${A} input/colored.genbank.bed input/human.chrom.sizes.txt output/noFile.chromAlias.bb -tab -type=bed12+13 -as=input/bigGenePred.as 2> output/testBadChrom1.err || (${shouldHaveFailed})
 	diff expected/testBadChrom1.err output/testBadChrom1.err
+
+# blockCount larger than the blockSizes list can hold is refused before the list is read.
+testShortBlockList: outputDir
+	! ${BINDIR}/${A} -type=bed12 input/shortBlockList.bed input/chrom.sizes output/noFile.shortBlockList.bb 2> output/$@.out || (${shouldHaveFailed})
+	grep '^Error' output/$@.out > output/$@.err
+	diff expected/$@.err output/$@.err
+
+# an error found while writing (score out of range) leaves no partial output file
+testNoPartialOutput: outputDir
+	rm -f output/noFile.badScore.bb
+	! ${BINDIR}/${A} -type=bed6 input/badScore.bed input/chrom.sizes output/noFile.badScore.bb 2> output/$@.out || (${shouldHaveFailed})
+	grep -q 'score (5000) must be between 0 and 1000' output/$@.out
+	test ! -e output/noFile.badScore.bb
+
+# with -sort, an error also leaves no sorted temporary file behind
+testNoSortTempFile: outputDir
+	${MKDIR} -p output/sortTmp
+	ls output/sortTmp | wc -l > output/$@.before
+	! TMPDIR=output/sortTmp ${BINDIR}/${A} -sort -type=bed6 input/badScore.bed input/chrom.sizes output/noFile.badScore.bb 2> output/$@.out || (${shouldHaveFailed})
+	grep -q 'score (5000) must be between 0 and 1000' output/$@.out
+	ls output/sortTmp | wc -l > output/$@.after
+	diff output/$@.before output/$@.after
 
 output/human.chromAlias.bb: outputDir
 	${BINDIR}/${A} input/human.chromAlias.bed input/human.chrom.sizes.txt output/human.chromAlias.bb   -tab -type=bed3+4 -as=input/chromAliasIndex.as -extraIndex=genbank,ensembl,ncbi,ucsc

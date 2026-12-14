@@ -21,8 +21,12 @@ PW_DIR ?= /hive/groups/browser/uiTest/pw
 PW_ENV ?= PLAYWRIGHT_BROWSERS_PATH=$(PW_DIR)/browsers NODE_PATH=$(PW_DIR)/node_modules
 T      ?=
 # TARGET points the whole directory at one server, overriding the `target:` each script
-# carries: `make test TARGET=hgwdev-demo9`, or a ticket park, or a full .../cgi-bin URL.
-# It takes the same values `target:` does. docent.js and preflight.js both read
+# carries. It takes the same values `target:` does (see targetConf.js): a shorthand
+# (rr, genome-test, hgwdev, hgwbeta), a sandbox name (`make test TARGET=hgwdev-demo9`), or
+# a full .../cgi-bin URL. A ticket park has no shorthand. Give its URL with the port from
+# `ts list`: `make test TARGET=http://127.0.0.1:48087/cgi-bin`. A bare park number such as
+# TARGET=37547 is taken as a URL, and every script fails with "Cannot navigate to invalid
+# URL" before it reaches a page. docent.js and preflight.js both read
 # DOCENT_TARGET, so the fixture check and the run agree on which server is being driven.
 # Use it to try a suite somewhere else, not to change where it belongs: the committed
 # scripts stay pointed at their own server, which is what the nightly reads.

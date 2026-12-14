@@ -6,13 +6,17 @@ suitable for inclusion in our own trackDb file set.
 methbaseDownload keeps a mirror of the Smith Lab (USC) hub on hgdownload, under
 /mirrordata/hubs/methbase/v3: hub/ holds the hub's text files and data/ the
 bigData files.  hub/ is a directory of per-assembly subdirectories, each holding
-a trackDb.txt, an mb2_<db>_metadata.tsv, and an mb2_<db>_colors.json.  By
+a trackDb.txt, an mb2_<db>_metadata.tsv, an mb2_<db>_colors.json, and usually a
+methbase.html description page.  By
 default this script copies hub/ (never data/, which is several TB) from
 hgdownload into a scratch directory, works from that, and removes it afterwards;
 --source-dir points it at a local copy of hub/ instead.
 
-methbaseDownload has already pointed every bigDataUrl at the mirror.  Two more
-edits are needed before the stanzas can live in our tree:
+methbaseDownload has already pointed every bigDataUrl at the mirror, and has
+saved the description page as methbase.html beside each trackDb.txt, with every
+html setting naming it.  hgTrackDb reads that page from the assembly's trackDb
+directory, so it is copied there and needs nothing in /gbdb.  Two more edits are
+needed before the stanzas can live in our tree:
 
   1. metaDataUrl and colorSettingsUrl are bare relative filenames.  hgTrackUi
      whitelists exactly those two settings and compares a fetch request against
@@ -42,8 +46,9 @@ treating it as scratch.
 
 A copyMethbaseFiles.sh script is generated into the destination directory to put
 everything in its final place, along with gbdb_manifest, which lists every /gbdb
-path that script sets up, for pushing those files to production.  Nothing here
-edits any file outside the destination directory.
+path that script sets up, for pushing those files to production, and db.list,
+the assemblies covered, on one line for the trackDb make's DBS variable.
+Nothing here edits any file outside the destination directory.
 
 Usage:
   processMethbaseHub [--max-ra-size MB] [--source-dir DIR] <destDir>
@@ -76,6 +81,11 @@ GBDB_SUBDIR = "methBase2"
 
 RA_NAME = "methbase2.ra"
 
+# The description page.  methbaseDownload saves it under this name and points
+# every html setting at it; keep the two in step.
+HTML_SETTING = "html"
+HTML_NAME = "methbase.html"
+
 # List of the /gbdb paths this delivery sets up, for pushing to production.  The
 # set of metadata and color files changes from one delivery to the next, so a
 # fixed list of filenames the way most otto tracks do it will not work here.
@@ -85,6 +95,10 @@ GBDB_MANIFEST_NAME = "gbdb_manifest"
 # (missing, empty, or off-mirror), tab separated.  Always written, so an empty
 # file is the record that the check ran and found nothing.
 MISSING_BIG_DATA_NAME = "missing_bigData"
+
+# The assemblies this delivery covers, on one line separated by spaces, for
+# make DBS="$(cat db.list)" in the trackDb directory once everything is in place.
+DB_LIST_NAME = "db.list"
 
 # Settings whose value is a bare filename in the hub and must become a /gbdb path.
 FETCHED_SETTINGS = ("metaDataUrl", "colorSettingsUrl")
@@ -329,6 +343,17 @@ def referencedSupportFiles(trackDbPath):
     return referenced
 
 
+def htmlSettingValues(trackDbPath):
+    """Every distinct value of an html setting in trackDbPath, as a set."""
+    values = set()
+    with open(trackDbPath) as fh:
+        for line in fh:
+            words = line.split(None, 1)
+            if len(words) == 2 and words[0] == HTML_SETTING:
+                values.add(words[1].strip())
+    return values
+
+
 def hubGenomes(sourceDir):
     """Assemblies declared in the hub's genomes file, or None if it cannot be read.
 
@@ -412,6 +437,22 @@ def validateSource(sourceDir, dbs):
                     "drop the %s setting from %s/trackDb.txt."
                     % (db, setting, filename, srcDbDir, filename, db, setting, db))
 
+        # methbaseDownload rewrites every html setting to name HTML_NAME, so
+        # anything else means the source is not a copy of the mirror, or the
+        # mirror was not refreshed by a current methbaseDownload.
+        for value in sorted(htmlSettingValues(trackDbPath)):
+            if value != HTML_NAME:
+                problems.append(
+                    "%s: trackDb.txt has 'html %s', but methbaseDownload names every "
+                    "description page %s.  Refresh the mirror with the current "
+                    "methbaseDownload, or check that the source is a copy of it."
+                    % (db, value, HTML_NAME))
+            elif not os.path.isfile(os.path.join(srcDbDir, HTML_NAME)):
+                problems.append(
+                    "%s: trackDb.txt has 'html %s', but %s/%s does not exist.  "
+                    "methbaseDownload should have saved it there; check its log for a "
+                    "failed fetch." % (db, value, srcDbDir, HTML_NAME))
+
     if problems:
         sys.stderr.write(
             "ERROR: %d problem(s) with the hub in %s; nothing was written.\n\n"
@@ -426,8 +467,11 @@ def processDb(srcDbDir, destDbDir, db, maxBytes):
     os.mkdir(destDbDir)
 
     trackDbPath = os.path.join(srcDbDir, "trackDb.txt")
+    # validateSource has already made sure this is HTML_NAME or nothing.
+    wantHtml = HTML_NAME in htmlSettingValues(trackDbPath)
 
     support = []
+    html = None
     for name in sorted(os.listdir(srcDbDir)):
         path = os.path.join(srcDbDir, name)
         if not os.path.isfile(path):
@@ -441,9 +485,15 @@ def processDb(srcDbDir, destDbDir, db, maxBytes):
         if name.endswith(".tsv") or name.endswith(".json"):
             shutil.copy2(path, os.path.join(destDbDir, name))
             support.append(name)
+        elif name == HTML_NAME and wantHtml:
+            # Kept out of support: that list becomes /gbdb links, and the
+            # description page is read from the trackDb directory instead.
+            shutil.copy2(path, os.path.join(destDbDir, name))
+            html = name
         else:
             sys.stderr.write(
-                "WARNING: %s/%s is not a .tsv or .json and was not copied\n" % (db, name))
+                "WARNING: %s/%s is not a .tsv, a .json, or a %s named by an html "
+                "setting, and was not copied\n" % (db, name, HTML_NAME))
 
     with open(trackDbPath) as fh:
         stanzas = splitStanzas(fh.read())
@@ -459,7 +509,8 @@ def processDb(srcDbDir, destDbDir, db, maxBytes):
 
     nbytes = sum(os.path.getsize(os.path.join(destDbDir, n)) for n in written)
     return {"db": db, "stanzas": len(stanzas), "files": written, "bytes": nbytes,
-            "support": support, "counts": counts, "bigDataUrls": bigDataUrls}
+            "support": support, "html": html, "counts": counts,
+            "bigDataUrls": bigDataUrls}
 
 
 COPY_SCRIPT_TEMPLATE = r'''#!/bin/bash
@@ -467,18 +518,20 @@ COPY_SCRIPT_TEMPLATE = r'''#!/bin/bash
 #
 # Generated by processMethbaseHub -- edit the source script, not this copy.
 #
-# Copies the methbase2*.ra files plus the facet metadata and color files into
-# each assembly's trackDb directory, then points /gbdb/<db>/%(gbdbSubdir)s/ at the
-# metadata and color files sitting next to this script -- that is where the
-# tracks' metaDataUrl and colorSettingsUrl settings look for them.
+# Copies the methbase2*.ra files, the %(htmlName)s description page, and the
+# facet metadata and color files into each assembly's trackDb directory, then
+# points /gbdb/<db>/%(gbdbSubdir)s/ at the metadata and color files sitting next to
+# this script -- that is where the tracks' metaDataUrl and colorSettingsUrl
+# settings look for them.  The description page needs no /gbdb link: hgTrackDb
+# reads it from the trackDb directory.
 #
 # Because those are symlinks rather than copies, the directory holding this
 # script has to stay put.  Deleting or moving it breaks every track.
 #
 # This deliberately makes no other edits.  Adding "include methbase2.ra" to an
 # assembly's trackDb.ra, defining the dnaMethylation supertrack the composites
-# hang off of (which is where "group" gets set), and removing methbase2*.ra
-# files this update no longer writes are done by hand.
+# hang off of (which is where "group" gets set), and removing methbase2*.ra or
+# %(htmlName)s files this update no longer writes are done by hand.
 
 set -o errexit -o nounset -o pipefail
 
@@ -489,12 +542,18 @@ shopt -s nullglob
 
 GBDB_ROOT="%(gbdbRoot)s"
 GBDB_SUBDIR="%(gbdbSubdir)s"
+HTML_NAME="%(htmlName)s"
 
 DBS="%(dbList)s"
 
 # How many bigDataUrls processMethbaseHub found that do not resolve on the
 # mirror; they are listed in %(missingName)s.
 MISSING_COUNT=%(missingCount)d
+
+# Under cron, MAILTO comes from the crontab.  Fallback is whoever ran it.
+MAIL_TO="${MAILTO:-$USER@ucsc.edu}"
+# Swap commas for spaces in case the cron mail list had multiple recipients
+MAIL_TO="${MAIL_TO//,/ }"
 
 # These are substituted in when this script is generated, and are used to build
 # paths for mkdir, rm, and ln below.  Empty values would point those at the wrong
@@ -520,6 +579,8 @@ usage: $(basename "$0") [--dry-run] <trackDb directory>
 
   --dry-run            report what would happen without copying, linking, or
                        sending mail
+
+The summary mail goes to \$MAILTO if that is set, otherwise to \$USER@ucsc.edu.
 EOF
 }
 
@@ -546,6 +607,8 @@ if [ ! -d "$trackDbDir" ]; then
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)
+# Absolute, for the make command in the mail, which is run from somewhere else.
+trackDbAbs=$(cd "$trackDbDir" && pwd)
 
 # Index every directory in the trackDb tree by name, down to depth 3.  No -L, so
 # symlinked directories are skipped.
@@ -603,6 +666,10 @@ for db in $DBS; do
             staleFiles="$staleFiles $f"
         fi
     done
+    # Likewise a description page, if this update has none for the assembly.
+    if [ -f "${dbPath[$db]}/$HTML_NAME" ] && [ ! -f "$here/$db/$HTML_NAME" ]; then
+        staleFiles="$staleFiles ${dbPath[$db]}/$HTML_NAME"
+    fi
 done
 
 run() {
@@ -630,6 +697,9 @@ for db in $DBS; do
     for f in "$here/$db/"methbase2*.ra; do
         run cp "$f" "$dest/"
     done
+    if [ -f "$here/$db/$HTML_NAME" ]; then
+        run cp "$here/$db/$HTML_NAME" "$dest/"
+    fi
 
     # Copy the metadata and color files into the trackDb directory (a saved copy
     # in git), and point /gbdb at the originals here.  Each link is removed by
@@ -685,20 +755,30 @@ if [ -n "$staleFiles" ]; then
     mailBody="$mailBody
 
 These files were already in the trackDb tree but are not part of this update,
-so nothing includes them any more.  Check, then git rm them:"
+so nothing includes or names them any more.  Check, then git rm them:"
     for f in $staleFiles; do
         mailBody="$mailBody
     $f"
     done
 fi
+mailBody="$mailBody
+
+Once all of the above is done, rebuild trackDb for these assemblies:
+
+    cd $trackDbAbs && make DBS=\"$DBS\"
+
+The same list is in $here/%(dbListName)s, so this also works:
+
+    cd $trackDbAbs && make DBS=\"\$(cat $here/%(dbListName)s)\"
+"
 
 if [ -n "$dryRun" ]; then
     echo
-    echo "would mail $USER@ucsc.edu, subject \"MethBase2 Update\":"
+    echo "would mail $MAIL_TO, subject \"MethBase2 Update\":"
     echo "$mailBody" | sed 's/^/  | /'
 else
-    echo "$mailBody" | mail -s "MethBase2 Update" "$USER@ucsc.edu"
-    echo "mailed $USER@ucsc.edu"
+    echo "$mailBody" | mail -s "MethBase2 Update" $MAIL_TO
+    echo "mailed $MAIL_TO"
 fi
 '''
 
@@ -708,7 +788,8 @@ def writeManifest(destDir, name, entries):
 
     Used for gbdb_manifest (the /gbdb paths copyMethbaseFiles.sh creates links
     at -- symlinks into destDir, so whatever pushes them to production has to
-    follow them rather than copy the links themselves) and missing_bigData.
+    follow them rather than copy the links themselves), missing_bigData, and
+    db.list (a single entry, the space-separated assembly names).
     """
     path = os.path.join(destDir, name)
     with open(path, "w") as fh:
@@ -724,7 +805,9 @@ def writeCopyScript(destDir, dbs, mirrorUrl, missingCount):
             "dbList": " ".join(dbs),
             "gbdbRoot": GBDB_ROOT,
             "gbdbSubdir": GBDB_SUBDIR,
+            "htmlName": HTML_NAME,
             "gbdbManifestName": GBDB_MANIFEST_NAME,
+            "dbListName": DB_LIST_NAME,
             "missingName": MISSING_BIG_DATA_NAME,
             "missingCount": missingCount,
             "mirrorUrl": mirrorUrl.rstrip("/")})
@@ -770,6 +853,7 @@ def convertHub(sourceDir, destDir, maxBytes, mirrorUrl, listing):
                  len(summary["files"]), " ".join(summary["files"])))
 
     scriptPath = writeCopyScript(destDir, dbs, mirrorUrl, len(missing))
+    dbListPath = writeManifest(destDir, DB_LIST_NAME, [" ".join(dbs)])
     gbdbPath = writeManifest(destDir, GBDB_MANIFEST_NAME, gbdbManifest)
     missingPath = writeManifest(destDir, MISSING_BIG_DATA_NAME,
                                 ["\t".join(m) for m in missing])
@@ -777,6 +861,8 @@ def convertHub(sourceDir, destDir, maxBytes, mirrorUrl, listing):
     print()
     print("%d assemblies written to %s" % (len(dbs), os.path.abspath(destDir)))
     print("copy script: %s" % os.path.abspath(scriptPath))
+    print("assembly list: %s (for make DBS=\"$(cat %s)\" in trackDb)"
+          % (os.path.abspath(dbListPath), os.path.abspath(dbListPath)))
     print("gbdb manifest: %s (%d file(s) to push to production)"
           % (os.path.abspath(gbdbPath), len(gbdbManifest)))
     print("Keep this directory: %s/<db>/%s/ will link to the .tsv and .json files"

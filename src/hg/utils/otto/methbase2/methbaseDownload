@@ -22,6 +22,7 @@ Layout under --outDir:
         <db>/trackDb.txt
         <db>/mb2_<db>_metadata.tsv
         <db>/mb2_<db>_colors.json
+        <db>/methbase.html  the composite's description page (see below)
     data/                 the bigDataUrl tree with --stripPrefix removed
         <SRA project>/<sample>/<experiment>/<experiment>.hmr.bb
         ...
@@ -33,6 +34,14 @@ what makes the hub loadable by url from anywhere. Pass --relativeUrls for the
 "../../data/..." form instead, which keeps the tree self-contained so it can be
 moved or served from a different host, at the cost of only working when hub/
 and data/ stay siblings.
+
+The html setting, which names the description page, is handled differently.
+Whatever upstream calls the page, and whether it names it by a relative path or
+by an absolute url, it is saved as methbase.html in that assembly's hub/<db>/
+directory and every html setting is rewritten to name it.  That is the name
+processMethbaseHub copies into our trackDb tree.  All the html settings in one
+assembly have to name the same page, since they all end up as one file; an
+assembly whose settings name two different pages is skipped with an error.
 """
 
 import argparse
@@ -73,8 +82,22 @@ BIG_DATA_TAGS = frozenset([
 # always re-fetched; when it is an absolute url it is treated as a data file
 # instead (see scanTrackDb).
 HUB_TEXT_TAGS = frozenset([
-    "metaDataUrl", "colorSettingsUrl", "html", "groups",
+    "metaDataUrl", "colorSettingsUrl", "groups",
 ])
+
+# The description page setting.  Its target is always fetched and saved under
+# this one name in the assembly's directory, relative or absolute, and the
+# setting rewritten to match (see scanTrackDb).  processMethbaseHub expects this
+# name; keep the two in step.
+HTML_TAG = "html"
+HTML_LOCAL_NAME = "methbase.html"
+
+
+class HtmlConflict(IOError):
+    """One assembly's html settings name more than one page.
+
+    An IOError so that scanHub skips the assembly, the same way it handles a
+    trackDb that cannot be read."""
 
 # how long to wait for the server, in seconds: (connect, read)
 TIMEOUT = (30, 300)
@@ -197,6 +220,8 @@ class Mirror(object):
         self.fileDb = {}
         # (path, oldSize or None, newSize) for every file this run wrote
         self.changes = []
+        # assembly -> url of the description page its html settings name
+        self.htmlSource = {}
 
     # ---------------------------------------------------------------- hub text
 
@@ -234,13 +259,39 @@ class Mirror(object):
             return os.path.relpath(target, outDir)
         return "%s/data/%s" % (self.args.baseUrl.rstrip("/"), rel)
 
-    def scanTrackDb(self, url, localPath, db, seen):
+    def localHtml(self, srcUrl, db, dbDir):
+        """save the description page at srcUrl as dbDir/methbase.html.
+
+        Returns that path.  The page is fetched once per assembly; a second
+        html setting naming the same page reuses it, and one naming a
+        different page raises HtmlConflict, since both cannot have the one
+        name."""
+        prev = self.htmlSource.get(db)
+        localPath = os.path.join(dbDir, HTML_LOCAL_NAME)
+        if prev is not None:
+            if prev != srcUrl:
+                raise HtmlConflict(
+                    "html settings name two different pages, %s and %s, but "
+                    "both would be saved as %s" % (prev, srcUrl, HTML_LOCAL_NAME))
+            return localPath
+        self.htmlSource[db] = srcUrl
+        try:
+            self.mirrorText(srcUrl, localPath)
+        except IOError as e:
+            # Counted as a failure rather than a warning: the rewritten setting
+            # names this file, so without it the track has no description.
+            sys.stderr.write("ERROR %s: %s\n" % (srcUrl, e))
+            self.failures.append((srcUrl, str(e)))
+        return localPath
+
+    def scanTrackDb(self, url, localPath, db, dbDir, seen):
         """mirror one trackDb.txt, noting and relinking every file it names.
 
         The copy written to disk has each bigDataUrl replaced by a relative
         path to where that file will land under data/, which is what makes the
-        mirror loadable on its own. Follows include lines; `seen` guards
-        against an include cycle."""
+        mirror loadable on its own, and each html setting replaced by the
+        path to dbDir/methbase.html, the assembly's copy of the description
+        page. Follows include lines; `seen` guards against an include cycle."""
         if url in seen:
             return
         seen.add(url)
@@ -255,12 +306,21 @@ class Mirror(object):
             tag = parts[0] if parts else None
             val = parts[1].strip() if len(parts) == 2 else None
 
+            # Checked before anything else, so an absolute url here gets
+            # saved as methbase.html too, rather than being filed under data/
+            # by the branch below.  Raising HtmlConflict partway through
+            # leaves this file unwritten.
+            if tag == HTML_TAG and val:
+                htmlPath = self.localHtml(urljoin(url, val), db, dbDir)
+                indent = line[:len(line) - len(line.lstrip())]
+                out.append("%s%s %s\n" % (indent, tag,
+                                          os.path.relpath(htmlPath, outDir)))
+                continue
+
             # A hub-text setting given as an absolute url is not hub-local
-            # at all - MethBase2 writes its description pages as
-            # "html http://smithlab.usc.edu/methbase/data/.../x.html" - so
-            # file it under data/ and relink it like any other data file.
-            # Left alone it would both mangle the local path and leave the
-            # mirrored trackDb reaching back to smithlab for the page.
+            # at all, so file it under data/ and relink it like any other
+            # data file. Left alone it would both mangle the local path and
+            # leave the mirrored trackDb reaching back to smithlab for it.
             if val and (tag in BIG_DATA_TAGS or
                         (tag in HUB_TEXT_TAGS and isAbsoluteUrl(val))):
                 dataUrl = urljoin(url, val)
@@ -288,7 +348,7 @@ class Mirror(object):
 
         for val in includes:
             self.scanTrackDb(urljoin(url, val), os.path.join(outDir, val),
-                             db, seen)
+                             db, dbDir, seen)
 
     def scanHub(self):
         "mirror hub.txt, genomes.txt and every trackDb, filling self.dataFiles"
@@ -327,15 +387,17 @@ class Mirror(object):
         print("hub has %d assemblies, reading their trackDb files" % len(genomes))
         for db, tdbPath in genomes:
             before = len(self.dataFiles)
+            localTdb = os.path.join(self.hubDir, tdbPath)
             try:
-                self.scanTrackDb(urljoin(genomesUrl, tdbPath),
-                                 os.path.join(self.hubDir, tdbPath), db, set())
+                self.scanTrackDb(urljoin(genomesUrl, tdbPath), localTdb, db,
+                                 os.path.dirname(localTdb), set())
             except IOError as e:
                 # An assembly listed in genomes.txt whose directory was never
                 # published upstream must not sink the whole mirror - as of
                 # 2026-09-15 the MethBase2 faceted hub declares aplCal1 but
-                # serves no aplCal1/trackDb.txt. Skipped assemblies are counted
-                # and make the exit status non-zero, so this is never silent.
+                # serves no aplCal1/trackDb.txt. An HtmlConflict lands here
+                # too. Skipped assemblies are counted and make the exit
+                # status non-zero, so this is never silent.
                 sys.stderr.write("warning: skipping assembly %s: %s\n" % (db, e))
                 self.skippedGenomes.append(db)
                 continue
@@ -473,7 +535,7 @@ class Mirror(object):
         retVal = 0
         if self.skippedGenomes:
             print("SKIPPED %d assemblies listed in genomes.txt whose trackDb "
-                  "could not be read: %s"
+                  "could not be read or processed (see the warnings above): %s"
                   % (len(self.skippedGenomes), ", ".join(self.skippedGenomes)))
             retVal = 1
         if self.failures:

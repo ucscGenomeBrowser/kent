@@ -1,1 +1,1 @@
-#define PARA_VERSION "12.20"
+#define PARA_VERSION "12.21"

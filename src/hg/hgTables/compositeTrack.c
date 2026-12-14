@@ -161,7 +161,7 @@ htmlOpen("Merge subtracks of %s (%s)",
 	 curTrack->table, curTrack->longLabel);
 
 hPrintf("<FORM ACTION=\"../cgi-bin/hgTables\" NAME=\"mainForm\" METHOD=%s>\n",
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 /* Currently selected subtrack table will be the primary subtrack in the
  * merge. */

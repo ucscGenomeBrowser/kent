@@ -11,6 +11,7 @@
 #include "linefile.h"
 #include "hash.h"
 #include "sqlNum.h"
+#include <poll.h>
 
 void *cloneMem(void *pt, size_t size)
 /* Allocate a new buffer of given size, and copy pt to it. */
@@ -3122,6 +3123,18 @@ return chopPrefixAt(s, '.');
 
 
 
+static boolean stdoutReaderGone(FILE *f)
+/* Return TRUE if f writes to a pipe or socket whose reading end has closed. */
+{
+struct pollfd pfd;
+pfd.fd = fileno(f);
+pfd.events = POLLOUT;
+pfd.revents = 0;
+/* Linux reports a pipe with no reader as POLLERR and a socket whose peer closed as
+ * POLLHUP;  other systems report a widowed pipe as POLLHUP too. */
+return (poll(&pfd, 1, 0) == 1) && ((pfd.revents & (POLLERR | POLLHUP)) != 0);
+}
+
 boolean carefulCloseWarn(FILE **pFile)
 /* Close file if open and null out handle to it.
  * Return FALSE and print a warning message if there
@@ -3148,9 +3161,24 @@ if ((pFile != NULL) && ((f = *pFile) != NULL))
         // I/O cleanup causes the invalid memory to be written to the file,
         // possible outputting corruption data.  If would be consistent with
         // stdio behavior to have "stdout" magic name open "/dev/stdout".
-        if (fflush(f) != 0 || ferror(f))
+        //
+        // A reader that has gone away (bigBedToBed ... stdout | head) is not an
+        // error:  with SIGPIPE at its default that ends the program quietly, and
+        // net.c ignores SIGPIPE for https, so the writes fail with EPIPE instead.
+        // Take errno at the failing flush, since a flush of an already-drained
+        // buffer succeeds and leaves errno holding whatever came before.
+        int flushErr = (fflush(f) != 0) ? errno : 0;
+        if (flushErr == EPIPE || stdoutReaderGone(f))
+            ;
+        else if (flushErr != 0)
             {
+            errno = flushErr;
             errnoWarn("error writing to stdout");
+            ok = FALSE;
+            }
+        else if (ferror(f))
+            {
+            warn("error writing to stdout");
             ok = FALSE;
             }
         }
@@ -4118,5 +4146,46 @@ if (!isAllDigits(endStr))
 *retStart = sqlUnsigned(startStr) - 1;
 *retEnd = sqlUnsigned(endStr);
 return TRUE;
+}
+
+int utf8CharLen(unsigned char *s, int n, unsigned long *retCode)
+/* If s starts a well-formed UTF-8 character of two to four bytes, return its length and
+ * put its code point in retCode.  Return 0 if it does not, and -1 if the n bytes end
+ * inside one, so a caller reading a buffer in pieces can wait for more bytes. */
+{
+unsigned char c = s[0];
+int len;
+unsigned long code;
+if (c >= 0xc2 && c <= 0xdf)
+    {
+    len = 2;
+    code = c & 0x1f;
+    }
+else if (c >= 0xe0 && c <= 0xef)
+    {
+    len = 3;
+    code = c & 0x0f;
+    }
+else if (c >= 0xf0 && c <= 0xf4)
+    {
+    len = 4;
+    code = c & 0x07;
+    }
+else
+    return 0;
+int i;
+for (i = 1; i < len; i++)
+    {
+    if (i >= n)
+        return -1;
+    if ((s[i] & 0xc0) != 0x80)
+        return 0;
+    code = (code << 6) | (s[i] & 0x3f);
+    }
+if ((len == 3 && code < 0x800) || (len == 4 && (code < 0x10000 || code > 0x10ffff))
+    || (code >= 0xd800 && code <= 0xdfff))
+    return 0;
+*retCode = code;
+return len;
 }
 

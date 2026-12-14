@@ -1,0 +1,42 @@
+# #38876 -- decorators were not drawn on a track lifted into a multi-region space.
+#
+# hgTracks.c loadDecorators() read the decoration file at the window's own coordinates,
+# which in a space are the space's, and matched a decoration to its item by the item's
+# source position, while the item is drawn at its lifted one.  The old multi-region view
+# drew them, so in a space this was a regression from #37788.
+#
+# Needs multiRegionSpaces=on in the server's hg.conf (grep '^multiRegionSpaces'
+# /usr/local/apache/cgi-bin/hg.conf).  With it off the old view draws the decorations and
+# this script passes for the wrong reason;  the pressed button only says the view is
+# multi-region, not that it is a space.
+#
+# The fixture hub (~braney/docentFixtures/rm38876) has one item, itemA, on
+# chr7_KI270805v1_alt, which singleAltHaplo lays down reverse-complemented, with a glyph
+# decoration (gA) and a block decoration (bA).  Each decoration writes its own map box,
+# whose tooltip is the decoration's name, so the boxes are the check.  The window
+# multi:158329400-158330600 is alt 148,000 down to 147,000 or so (the reversedAlt check in
+# rm37788.reversedAlt places multi:158330001 at alt 147,482).
+#
+# Not asserted:  where the decorations land.  That was checked by eye on the park (the
+# block over 147,700-147,900 and the glyph at 147,055, read off the reversed ruler).
+
+proof:
+  - "assertion-only 2026-12-01 -- written with the fix in park 38876"
+  - "xfail 2026-12-01 -- fails on genome-test: no gA or bA box, itemA drawn"
+  - "sandbox-ab 2026-12-01 -- passes on park 38876 with the fix;  the master build fails the same way as genome-test (curl: no gA or bA box)"
+  - "server-flip 2026-12-08 -- passes on genome-test since the fix (ced0371b31a, f376fd8bdaf) was installed there;  it failed there the same day, before the install"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hubUrl=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~braney%2FdocentFixtures%2Frm38876%2Fhub.txt&virtModeType=singleAltHaplo&singleAltHaploId=chr7_KI270805v1_alt&position=chr7%3A158267495-158477174"
+  - goto: "/cgi-bin/hgTracks?pix=1100&position=multi%3A158329400-158330600"
+  - expect:
+      rows: [rm38876deco]
+      has:
+        - '#hgTracksConfigMultiRegionPage.pressed'
+        - 'area[data-tooltip="itemA"]'
+        - 'area[data-tooltip="gA"]'
+        - 'area[data-tooltip="bA"]'

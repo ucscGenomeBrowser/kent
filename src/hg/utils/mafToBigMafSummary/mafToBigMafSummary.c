@@ -100,9 +100,9 @@ return total / (ms2->chromEnd - ms1->chromStart);
 struct mafComp *mafMaster(struct mafAli *maf, struct mafFile *mf, char *fileName)
 /* Get master component from maf. errAbort if not found. */
 {
-struct mafComp *mcMaster = mafMayFindCompPrefix(maf, referenceDb, ".");
+struct mafComp *mcMaster = mafMayFindCompSpecies(maf, referenceDb, "|.");
 if (mcMaster == NULL)
-    errAbort("Couldn't find %s. sequence line %d of %s\n",
+    errAbort("Couldn't find %s[|.] sequence line %d of %s\n",
              referenceDb, mf->lf->lineIx, fileName);
 return mcMaster;
 }

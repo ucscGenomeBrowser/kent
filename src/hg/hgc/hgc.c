@@ -144,6 +144,7 @@
 #include "ncRna.h"
 #include "gbProtAnn.h"
 #include "hgSeq.h"
+#include "multiRegionSpace.h"
 #include "chain.h"
 #include "chainDb.h"
 #include "chainNetDbLoad.h"
@@ -807,6 +808,14 @@ if (sameWord(organism, "Fugu"))
     printPosOnScaffold(chrom, start, end, strand);
 else
     printPosOnChrom(chrom, start, end, strand, featDna, item);
+}
+
+void printQuickLiftPiece(int piece, int pieceCount)
+/* Say which piece a quickLifted item drawn in pieces is, as its mouseover in hgTracks does.
+ * refs #38816 */
+{
+printf("<b>Lifted in pieces:</b> part %d of %d, counted left to right in the current "
+       "window<br>\n", piece, pieceCount);
 }
 
 void samplePrintPos(struct sample *smp, int smpSize)
@@ -3063,9 +3072,52 @@ switch (cdsStatus)
     }
 }
 
+static struct genePred *clickedGenePredPiece(struct quickLiftPieces *pieces,
+                                             struct genePred *gpList, int *retPiece,
+                                             int *retPieceCount)
+/* gpList is the copies of one transcript that quickLiftGenePreds() read and that were then
+ * lifted, each through its own chain.  Keep the copies hgTracks draws, the ones that lifted
+ * into the window, and number them as hgTracks does.  If one of them is the one clicked, at
+ * o-t, return it alone and say which piece it is;  *retPiece is 0 when it is drawn whole.
+ * Otherwise return all the copies drawn.  The others are freed.  refs #38816 */
+{
+int clickStart = cartUsualInt(cart, "o", -1);
+int clickEnd = cartUsualInt(cart, "t", -1);
+struct genePred *gp, *next, *landedList = NULL, *clicked = NULL;
+for (gp = gpList; gp != NULL; gp = next)
+    {
+    next = gp->next;
+    if ((gp->chrom == NULL) || (positiveRangeIntersection(winStart, winEnd, gp->txStart,
+                                                          gp->txEnd) == 0))
+        {
+        genePredFree(&gp);
+        continue;
+        }
+    quickLiftPieceLanded(pieces, gp, gp->chrom, gp->txStart);
+    if ((clicked == NULL) && sameString(gp->chrom, seqName) && (gp->txStart == clickStart)
+        && (gp->txEnd == clickEnd))
+        clicked = gp;
+    slAddHead(&landedList, gp);
+    }
+slReverse(&landedList);
+*retPiece = *retPieceCount = 0;
+if (clicked == NULL)
+    return landedList;
+quickLiftPieceNumber(pieces, clicked, retPiece, retPieceCount);
+for (gp = landedList; gp != NULL; gp = next)
+    {
+    next = gp->next;
+    if (gp != clicked)
+        genePredFree(&gp);
+    }
+clicked->next = NULL;
+return clicked;
+}
+
 void showGenePos(char *name, struct trackDb *tdb)
 /* Show gene prediction position and other info. */
 {
+int piece = 0, pieceCount = 0;  // which piece of a quickLifted transcript drawn in pieces
 char query[512];
 char *liftDb = cloneString(trackDbSetting(tdb, "quickLiftDb"));
 char *db = (liftDb == NULL) ? database : liftDb;
@@ -3096,13 +3148,30 @@ if (liftDb != NULL)
     sqlSafef(extraWhere, sizeof extraWhere, "name = \"%s\"", name);
     gpList = quickLiftGenePreds(conn, quickLiftFile, rootTable,
         seqName, winStart, winEnd, extraWhere, chainHash);
+    // With multi-chain lifting the transcript is read once for every chain it overlaps,
+    // and hgTracks draws each copy that lands in the window.  Show the clicked copy and
+    // which piece it is, as its mouseover does.  refs #38816
+    struct quickLiftPieces *pieces = NULL;
+    if (quickLiftPieceLabelEnabled(cart))
+        {
+        pieces = quickLiftPiecesNew();
+        for (gp = gpList; gp != NULL; gp = gp->next)
+            quickLiftPieceSource(pieces, gp, gp->name, gp->chrom, gp->txStart, gp->txEnd);
+        }
     quickLiftCalcGenePreds(gpList, chainHash, 0.0, 0.0, TRUE, TRUE, FALSE);
+    if (pieces != NULL)
+        {
+        gpList = clickedGenePredPiece(pieces, gpList, &piece, &pieceCount);
+        quickLiftPiecesFree(&pieces);
+        }
     }
 else
     gpList = genePredReaderLoadQuery(conn, table, query);
 for (gp = gpList; gp != NULL; gp = gp->next)
     {
     printPos(gp->chrom, gp->txStart, gp->txEnd, gp->strand, FALSE, NULL);
+    if (piece > 0)
+        printQuickLiftPiece(piece, pieceCount);
     if(sameString(tdb->type,"genePred")
     && startsWith("ENCODE Gencode",tdb->longLabel)
     && startsWith("ENST",name))
@@ -5834,6 +5903,66 @@ dyStringAppend(url, "file=trace&dopt=trace");
 return dyStringCannibalize(&url);
 }
 
+static struct multiRegionSpan *spaceDnaRanges()
+/* The source ranges of the multi-region space window View DNA came from, or NULL when
+ * it did not come from one.  mrSpaceDna is <chain name>:<synthetic sequence>:<start>-<end>,
+ * start 0-based, as hgTracks.js writes it.  A position, nonVirtPosition included, can only
+ * say the span from the first region to the last, which holds the bases between them as
+ * well.  Read from the request only, never the cart.  refs #37788 */
+{
+static boolean done = FALSE;
+static struct multiRegionSpan *rangeList = NULL;
+if (done)
+    return rangeList;
+done = TRUE;
+char *val = cgiOptionalString("mrSpaceDna");
+if (isEmpty(val))
+    return NULL;
+char *spec = cloneString(val);
+char *chrom = strchr(spec, ':');
+char *range = (chrom == NULL) ? NULL : strrchr(chrom + 1, ':');
+if (range == NULL)
+    return NULL;
+*chrom++ = 0;
+*range++ = 0;
+char *dash = strchr(range, '-');
+if (dash == NULL)
+    return NULL;
+*dash++ = 0;
+if (!isAllDigits(range) || !isAllDigits(dash) || (strlen(range) > 10) || (strlen(dash) > 10))
+    return NULL;
+char *chainFile = multiRegionSpaceChainForName(spec);
+if (chainFile == NULL)
+    return NULL;
+int size = multiRegionSpaceChromSize(chainFile, chrom);
+int start = (int)min((long)size, atol(range));
+int end = (int)min((long)size, atol(dash));
+if (start >= end)
+    return NULL;
+/* Passing database makes it check that the chain describes this assembly:  a link from
+ * another tab, or an edited db=, can pair it with another. */
+rangeList = multiRegionSpaceSourceRanges(chainFile, chrom, start, end, database);
+return rangeList;
+}
+
+static void printSpaceDnaRanges(struct multiRegionSpan *rangeList)
+/* List the regions a multi-region space View DNA will return.  refs #37788 */
+{
+int count = slCount(rangeList), shown = 0, maxShown = 20;
+printf("%d region%s, each in the strand it is drawn in:<BR>\n", count,
+       (count == 1) ? "" : "s");
+struct multiRegionSpan *range;
+for (range = rangeList; (range != NULL) && (shown < maxShown); range = range->next, ++shown)
+    {
+    char position[256];
+    safef(position, sizeof position, "%s:%d-%d", range->chrom, range->start + 1, range->end);
+    htmlPrintf("&nbsp;&nbsp;%s", addCommasToPos(database, position));
+    printf(" (%c)<BR>\n", range->strand);
+    }
+if (count > shown)
+    printf("&nbsp;&nbsp;and %d more<BR>\n", count - shown);
+}
+
 void doGetDna1()
 /* Do first get DNA dialog. */
 {
@@ -5859,6 +5988,18 @@ cgiContinueHiddenVar("o");
 cgiContinueHiddenVar("t");
 cgiContinueHiddenVar("l");
 cgiContinueHiddenVar("r");
+struct multiRegionSpan *spaceRanges = (tbl[0] == 0) ? spaceDnaRanges() : NULL;
+if (spaceRanges != NULL)
+    {
+    cgiContinueHiddenVar("mrSpaceDna");
+    cgiContinueHiddenVar("db");
+    printSpaceDnaRanges(spaceRanges);
+    hgSeqOptionsHtiCart(NULL, cart);
+    puts("<P>");
+    cgiMakeButton("submit", "Get DNA");
+    puts("</FORM><P>");
+    return;
+    }
 puts("Position ");
 savePosInTextBox(seqName, winStart+1, winEnd);
 
@@ -6165,7 +6306,7 @@ if (sameString(casing, "upper"))
 if (*casing != 0)
     cartSetString(cart, "hgSeq.casing", casing);
 
-printf("<FORM ACTION=\"%s\" METHOD=\"%s\">\n\n", hgcName(), cartUsualString(cart, "formMethod", "POST"));
+printf("<FORM ACTION=\"%s\" METHOD=\"%s\">\n\n", hgcName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 cgiMakeHiddenVar("g", "htcGetDna3");
 
@@ -6401,7 +6542,22 @@ if (sameString(action, EXTENDED_DNA_BUTTON))
 
 cartHtmlStart("DNA");
 puts("<PRE>");
-if (tbl[0] == 0)
+struct multiRegionSpan *spaceRanges = (tbl[0] == 0) ? spaceDnaRanges() : NULL;
+if (spaceRanges != NULL)
+    {
+    /* One record per region, in the strand it is drawn in.  The reverse complement box
+     * turns each one over;  hgSeq would otherwise force every record to minus. */
+    boolean revComp = cgiBoolean("hgSeq.revComp");
+    cgiVarExclude("hgSeq.revComp");
+    struct multiRegionSpan *range;
+    itemCount = 0;
+    for (range = spaceRanges; range != NULL; range = range->next, ++itemCount)
+        {
+        char strand = ((range->strand == '-') != revComp) ? '-' : '+';
+        hgSeqRange(database, range->chrom, range->start, range->end, strand, "dna");
+        }
+    }
+else if (tbl[0] == 0)
     {
     itemCount = 1;
     if ( NULL != (pos = stripCommas(cartOptionalString(cart, "getDnaPos"))) &&
@@ -24236,10 +24392,15 @@ void bigPslHandlingCtAndGeneric(struct sqlConnection *conn, struct trackDb *tdb,
 {
 if (blatIsResultTrack(tdb))
     {
+    /* blatCtPsl: a rename of the track changes its id (blatCt), but not this, so the link still
+     * works when the track is renamed while this page is open (hgBlat doCtReopen). */
     char *encTrack = cgiEncode(tdb->track);
-    printf("<p><a href='hgBlat?blatNewPage=1&db=%s&blatCt=%s&%s'>&lsaquo; Back to BLAT results</a></p>\n",
-           database, encTrack, cartSidUrlString(cart));
+    char *pslId = blatCtPslId(tdb);
+    printf("<p><a href='hgBlat?blatNewPage=1&db=%s&blatCt=%s%s%s&%s'>&lsaquo; Back to BLAT results</a></p>\n",
+           database, encTrack, pslId != NULL ? "&blatCtPsl=" : "", pslId != NULL ? pslId : "",
+           cartSidUrlString(cart));
     freeMem(encTrack);
+    freeMem(pslId);
     }
 
 if (startsWith("ct_blat", tdb->track) && !sameString(item,"PrintAllSequences"))
@@ -24265,6 +24426,31 @@ if (startsWith("ct_blat", tdb->track) && !sameString(item,"PrintAllSequences"))
     }
 }
 
+static struct bed *bestClippedItem(struct bed *bedList, char *chrom, char *name, int start,
+                                   int end)
+/* The item a multi-region view linked with only the part it shows, or NULL.  Such a link
+ * carries the clipped start and end, so the item holds the whole of start..end, and has
+ * this name if name is not NULL.  An item clipped at one end only still matches at the
+ * other, so one that does wins over one that merely holds the range.  refs #37788 */
+{
+struct bed *bed, *best = NULL;
+int bestScore = -1;
+for (bed = bedList; bed != NULL; bed = bed->next)
+    {
+    if (!sameString(chrom, bed->chrom) || (bed->chromStart > start) || (bed->chromEnd < end))
+        continue;
+    if ((name != NULL) && ((bed->name == NULL) || !sameString(name, bed->name)))
+        continue;
+    int score = (bed->chromStart == start) + (bed->chromEnd == end);
+    if (score > bestScore)
+        {
+        best = bed;
+        bestScore = score;
+        }
+    }
+return best;
+}
+
 void hgCustom(char *trackId, char *fileItem)
 /* Process click on custom track. */
 {
@@ -24273,6 +24459,8 @@ struct customTrack *ctList = getCtList();
 struct customTrack *ct;
 struct bed *bed = (struct bed *)NULL;
 int start = cartInt(cart, "o");
+/* Only multi-region view links an item with a clipped extent. */
+boolean clippedLinkOk = cartUsualBoolean(cart, "virtMode", FALSE);
 int end = cartInt(cart, "t");
 char *item = cartString(cart, "i");
 char *type;
@@ -24410,6 +24598,30 @@ else
 	    bed = bedLoadN(row+rowOffset, ct->fieldCount);
 	    }
 	sqlFreeResult(&sr);
+	if ((bed == NULL) && clippedLinkOk)
+	    {
+	    /* A multi-region view links an item that runs out of a region with the part
+	     * that is shown, so fall back to the item that holds it.  refs #37788 */
+	    where = sqlDyStringCreate("chromStart <= %d and chromEnd >= %d", start, end);
+	    if (ct->fieldCount >= 4)
+		sqlDyStringPrintf(where, " and name = '%s'", itemName);
+	    sr = hRangeQuery(conn, ct->dbTableName, seqName, start, end,
+			     dyStringContents(where), &rowOffset);
+	    dyStringFree(&where);
+	    struct bed *candidates = NULL;
+	    while ((row = sqlNextRow(sr)) != NULL)
+		slAddHead(&candidates, bedLoadN(row+rowOffset, ct->fieldCount));
+	    sqlFreeResult(&sr);
+	    slReverse(&candidates);
+	    struct bed *best = bestClippedItem(candidates, seqName,
+					       (ct->fieldCount >= 4) ? itemName : NULL, start, end);
+	    if (best != NULL)
+		{
+		slRemoveEl(&candidates, best);
+		bed = best;
+		}
+	    bedFreeList(&candidates);
+	    }
 	hFreeConn(&conn);
 	}
     if (ct->fieldCount < 4)
@@ -24419,6 +24631,8 @@ else
 	    for (bed = ct->bedList; bed != NULL; bed = bed->next)
 		if (bed->chromStart == start && sameString(seqName, bed->chrom))
 		    break;
+	    if ((bed == NULL) && clippedLinkOk)
+		bed = bestClippedItem(ct->bedList, seqName, NULL, start, end);
 	    }
 	if (bed)
 	    printPos(bed->chrom, bed->chromStart, bed->chromEnd, NULL,
@@ -24436,6 +24650,8 @@ else
 		if (bed->chromStart == start && sameString(seqName, bed->chrom))
 		    if (bed->name == NULL || sameString(itemName, bed->name) )
 			break;
+	    if ((bed == NULL) && clippedLinkOk)
+		bed = bestClippedItem(ct->bedList, seqName, itemName, start, end);
 	    }
 	}
     if (bed == NULL)
@@ -28441,15 +28657,34 @@ unlink(bigPslFile);
 
 static char *blatCartDbBefore = NULL;   /* the cart's db, if doMiddle changed it to blatDb */
 
-static void buildBigPsl(char *fileNames)
-/* Build a custom track with a bigPsl file out of blat results.
- * Bring up the bigPsl detail page with all the alignments. */
+static char *blatQueryOrderSetting(char *faName)
+/* Return the track line setting " blatQueryOrder=\"<names>\"" with the query names in the order
+ * of the uploaded FASTA, or "" if it has none.  hgBlat uses it for "Show Query Sequence" on a page
+ * reopened from the track: the bigPsl file has each query's sequence, but not their order.  Names
+ * are cgiEncoded, so they hold no space or quote, and space-separated. */
 {
-char *trackName = cartString(cart, "trackName");
-char *trackDescription = cartString(cart, "trackDescription");
-char *pslName, *faName, *qName;
-parseSs(fileNames, &pslName, &faName, &qName);
+struct dnaSeq *qSeq, *qSeqList = faReadAllMixed(faName);
+if (qSeqList == NULL)
+    return "";
+struct dyString *setting = dyStringCreate(" blatQueryOrder=\"");
+for (qSeq = qSeqList; qSeq != NULL; qSeq = qSeq->next)
+    {
+    char *encName = cgiEncode(qSeq->name);
+    dyStringPrintf(setting, "%s%s", qSeq == qSeqList ? "" : " ", encName);
+    freeMem(encName);
+    }
+dyStringAppendC(setting, '"');
+dnaSeqFreeList(&qSeqList);
+return dyStringCannibalize(&setting);
+}
 
+
+static struct customTrack *blatNewResultCt(char *pslName, char *faName, char *pslSetting,
+                                           char *trackName, char *trackDescription,
+                                           char **retBigBedFile)
+/* Make the bigPsl file of a BLAT search and return a custom track for it.  The track line carries
+ * blatPsl=pslSetting, so a reopen of the same search finds this track (blatFindSearchCt). */
+{
 struct tempName bigBedTn;
 trashDirDateFile(&bigBedTn, "hgBlat", "bp", ".bb");
 char *bigBedFile = bigBedTn.forCgi;
@@ -28478,18 +28713,59 @@ if (blatTrackMin > 0)
     safef(filterTag, sizeof filterTag, " filter.match=%d", blatTrackMin);
     extraForMismatch = catTwoStrings(extraForMismatch, filterTag);
     }
-char buffer[4096];
-safef(buffer, sizeof buffer, customTextTemplate, groupTag, bigBedTn.forCgi, host, extraForMismatch, bigBedTn.forCgi, trackName, trackDescription);
+extraForMismatch = catTwoStrings(extraForMismatch, blatQueryOrderSetting(faName));
+char pslTag[PATH_LEN];
+safef(pslTag, sizeof pslTag, " blatPsl=\"%s\"", pslSetting);
+extraForMismatch = catTwoStrings(extraForMismatch, pslTag);
+struct dyString *trackLine = dyStringNew(4096);
+dyStringPrintf(trackLine, customTextTemplate, groupTag, bigBedTn.forCgi, host, extraForMismatch, bigBedTn.forCgi, trackName, trackDescription);
 
+*retBigBedFile = cloneString(bigBedFile);    /* bigBedTn is on this function's stack */
+return customFactoryParse(database, trackLine->string, FALSE, NULL, NULL);
+}
+
+static void buildBigPsl(char *fileNames)
+/* Build a custom track with a bigPsl file out of blat results, or reuse the one this cart already
+ * has for the same search, then bring up the bigPsl detail page with all the alignments.  hgBlat
+ * asks for the track every time it shows a search's results, also on a reload, on Back and when a
+ * results link is opened again, and each of these used to add another copy of the track. */
+{
+char *trackName = cartString(cart, "trackName");
+char *trackDescription = cartString(cart, "trackDescription");
+char *pslName, *faName, *qName;
+parseSs(fileNames, &pslName, &faName, &qName);
+/* hgBlat writes both files into trash, and a saved session can have moved them to session data. */
+if (!isTrashOrSessionDataPath(pslName) || !isTrashOrSessionDataPath(faName))
+    errAbort("These BLAT results are no longer available.");
+
+/* getCtList has already dropped a track the request removes (CT_DO_REMOVE_VAR): a rename sends
+ * the old name, so a rename always builds a new track. */
 struct customTrack *ctList = getCtList();
-struct customTrack *newCts = customFactoryParse(database, buffer, FALSE, NULL, NULL);
+char *pslSetting = blatPslSetting(pslName);
+struct customTrack *sameSearchCt = blatFindSearchCt(ctList, pslName);
+/* The track's bigBed can be gone while the .pslx is still there: the trash cleaner keeps hgBlat
+ * files for a shorter time than hgSs files.  The loader keeps such a track with networkErrMsg set,
+ * and reusing it would leave a track that never draws.  Drop it and build a new one from the
+ * .pslx; hgBlat sends the dead track's own name, so the new one gets its id. */
+if (sameSearchCt != NULL && sameSearchCt->networkErrMsg != NULL)
+    {
+    slRemoveEl(&ctList, sameSearchCt);
+    sameSearchCt = NULL;
+    }
+struct customTrack *newCts = NULL;
+char *bigBedFile = NULL;
+if (sameSearchCt != NULL)
+    bigBedFile = trackDbSetting(sameSearchCt->tdb, "bigDataUrl");
+else
+    newCts = blatNewResultCt(pslName, faName, pslSetting, trackName, trackDescription,
+                             &bigBedFile);
 
 /* Optionally clear PREVIOUS BLAT result tracks (those tagged blatResult=on) so the user is not
  * confused about which results are current.  hg.conf "blatOldTracks":
  *   keep   (default) - do nothing, every search's track stays as-is
  *   hide             - leave earlier BLAT tracks in the session but set them to hide
  *   delete           - remove earlier BLAT tracks from the session (their trash files age out)
- * Only BLAT-tagged tracks are touched; the track just made is left alone. */
+ * Only BLAT-tagged tracks are touched; the track just made or reused is left alone. */
 char *oldTracks = cfgOptionDefault("blatOldTracks", "keep");
 /* Fail safe on an unrecognized value (e.g. a typo in hg.conf): fall back to "keep" rather than to
  * the destructive "delete" branch below, so a misconfiguration never silently discards a user's
@@ -28511,7 +28787,7 @@ if (differentString(oldTracks, "keep"))
     for (ct = ctList; ct != NULL; ct = next)
         {
         next = ct->next;
-        if (blatIsResultTrack(ct->tdb))
+        if (ct != sameSearchCt && blatIsResultTrack(ct->tdb))
             {
             if (sameString(oldTracks, "hide"))
                 {
@@ -28539,7 +28815,7 @@ if (sameString(cfgOptionDefault("blatOnlyLatestCheckbox", "off"), "on")
     for (ct = ctList; ct != NULL; ct = next)
         {
         next = ct->next;
-        if (blatIsResultTrack(ct->tdb))
+        if (ct != sameSearchCt && blatIsResultTrack(ct->tdb))
             {
             cartRemove(cart, ct->tdb->track);   /* no orphaned visibility for a reused ct_ id */
             continue;   /* drop it; customTracksSaveCart below writes out only the kept list */
@@ -28555,10 +28831,18 @@ if (sameString(cfgOptionDefault("blatOnlyLatestCheckbox", "off"), "on")
  * deleted.  The old visibility cart variable outlives the deleted track and would silently start
  * the new track hidden (seen with "I'm feeling lucky": the user lands on hgTracks and the result
  * is invisible, RM #38086).  Runs after every block above that can set "hide" (blatOldTracks=hide
- * included), so ordering cannot hide the new track again. */
-customTracksClearCartVis(cart, newCts);
-
-theCtList = customTrackAddToList(ctList, newCts, NULL, FALSE);
+ * included), so ordering cannot hide the new track again.  A reused track is shown again too, as
+ * a new one would be: the user is looking at its results. */
+if (sameSearchCt != NULL)
+    {
+    cartRemove(cart, sameSearchCt->tdb->track);
+    theCtList = ctList;
+    }
+else
+    {
+    customTracksClearCartVis(cart, newCts);
+    theCtList = customTrackAddToList(ctList, newCts, NULL, FALSE);
+    }
 
 customTracksSaveCart(database, cart, theCtList);
 
@@ -28567,13 +28851,14 @@ customTracksSaveCart(database, cart, theCtList);
  * BLAT custom tracks from earlier searches. */
 cartSetString(cart, "blatLastBigBed", bigBedFile);
 
+char *ctTrack = (sameSearchCt != NULL) ? sameSearchCt->tdb->track : newCts->tdb->track;
 cartSetString(cart, "i", "PrintAllSequences");
-hgCustom(newCts->tdb->track, NULL);
+hgCustom(ctTrack, NULL);
 
 if (sameOk(cartOptionalString(cart, "autoRearr"), "1"))  
     {
     char snakeVar[256];
-    safef(snakeVar, sizeof snakeVar, "%s.doSnake", newCts->tdb->track);
+    safef(snakeVar, sizeof snakeVar, "%s.doSnake", ctTrack);
     cartSetString(cart, snakeVar, "1");
     }
 
@@ -30166,7 +30451,8 @@ doMiddle();
 // "u"/"s" are the shared BLAT link's session selectors (loadBlatShareSessionIfAny); exclude them so
 // they are not left in the reader's cart and written into any session they later save.
 char *excludeVars[] = {"Submit", "submit", "g", "i", "aliTable", "aliTrack", "addp", "pred",
-                       "quickLiftCcds", "u", "s", "blatBuildDb", "blatTrackMin", NULL};
+                       "quickLiftCcds", "u", "s", "blatBuildDb", "blatTrackMin", "mrSpaceDna",
+                       NULL};
 
 int main(int argc, char *argv[])
 {

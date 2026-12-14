@@ -1,7 +1,6 @@
 {
-    "label": {
-        "LCL": "#F0C000",
-        "Sperm": "#FF8838",
-        "Blood": "#B05020"
+    "tissue": {
+        "blood": "#F0C000",
+        "sperm": "#FF8838"
     }
 }

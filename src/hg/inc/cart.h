@@ -199,6 +199,10 @@ return cartNonemptyString(cart, _cartVarDbName(db, name));
 char *cartUsualString(struct cart *cart, char *var, char *usual);
 /* Return variable value if it exists or usual if not. */
 
+char *cartFormMethod(struct cart *cart, char *usual);
+/* Return "GET" or "POST" for the METHOD of a form: the formMethod cart variable if it is
+ * one of those two words, otherwise usual. */
+
 INLINE char *cartUsualStringDb(struct cart *cart, char *db, char *var, char *usual)
 /* Return var_$db value if it exists or usual if not. */
 {
@@ -520,6 +524,10 @@ void sessionTouchLastUse(struct sqlConnection *conn, char *encUserName,
 			 char *encSessionName);
 /* Increment namedSessionDb.useCount and update lastUse for this session. */
 
+void cartSetKeepUserPrefsOnLoad(boolean keep);
+/* FALSE makes later session loads take the display preferences from the session, for code that
+ * loads a session only to save it again. */
+
 void cartLoadUserSession(struct sqlConnection *conn, char *sessionOwner,
 			 char *sessionName, struct cart *cart,
 			 struct hash *oldVars, char *actionVar);
@@ -754,9 +762,21 @@ char *cartOrCfgOption(struct cart *cart, char *name);
 /* Value of hgsSessionJustLoaded when a session load made no copy, because the cart already had
  * the tracks and settings of that session. */
 #define hgsNoCopyNeeded "noCopy"
+/* A checksum of the tracks and settings, without the position, with the owner/name of the session
+ * they came from, written when the first page after a session load is saved
+ * (cartFingerprintOnSave).  If the cart still has that checksum when the same session is opened
+ * again, no copy is made.  The hgS_ prefix keeps it out of its own checksum and of saved
+ * sessions. */
+#define hgsCartFingerprint hgSessionPrefix "cartFingerprint"
 
 boolean cartRecentSessionsEnabled();
 /* Return TRUE if hg.conf turns on recent session tracking. */
+
+void cartFingerprintOnSave(struct cart *cart);
+/* A session was just loaded into this cart and this page shows it.  When the cart is saved, store
+ * a checksum of its tracks and settings, without the position, with the session's name, so that
+ * opening the same session again from this view makes no copy of it for Restore Previous
+ * Session. */
 
 char *cartContentsVal(char *contents, char *var);
 /* Return the CGI-decoded value of var from a CGI-encoded cart contents string,

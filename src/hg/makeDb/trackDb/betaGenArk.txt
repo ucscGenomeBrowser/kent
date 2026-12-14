@@ -4,8 +4,7 @@
 tiberius
 VEuPathDB
 TOGAv2
-evaSnp8
-evaSnp9
+evaSnp
 vgp577way
 HPRCv2
 lowelab

@@ -1,0 +1,92 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varsInPubs">Variants in Papers</a> collection.
+It shows 2.2 million small variants from Virtual Geneticist&reg; - Variant, a commercial
+database by <a href="https://btgenomics.com/" target="_blank">Breakthrough Genomics</a> that
+links genomic variants to the publications that report them. For every variant, the track shows
+the number of publications that cite it, and how many of them report a certain type of evidence:
+a pathogenic, benign or unknown classification, case-control studies, patients, homozygous,
+compound heterozygous or de novo observations, functional studies and segregation with disease.
+</p>
+<p>
+The track contains only publication counts. The full report on a variant, with the publications
+themselves, is on the Virtual Geneticist website, which is linked from the details page of each
+variant.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Variants are labeled with the nucleotide change (reference&gt;alternative allele). Insertions
+and deletions include the base before the change, as in VCF files. Mousing over a variant shows
+its gene, its dbSNP rsID or HGVS name, the total number of publications and the number of
+publications in each evidence category. Categories without publications are left out, on the
+mouseover and on the details page. Clicking a variant opens its details page with these
+counts and a link to the variant report on the Virtual Geneticist website.
+</p>
+<p>
+Variants are colored by the total number of publications that cite them:
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#B71C1C;width:2em">&nbsp;</th>
+      <td>more than 20 publications</td></tr>
+  <tr><th style="background-color:#EF5350;width:2em">&nbsp;</th>
+      <td>5 to 20 publications</td></tr>
+  <tr><th style="background-color:#FFCDD2;width:2em">&nbsp;</th>
+      <td>fewer than 5 publications</td></tr>
+</table>
+<p>
+The track settings page has filters for the total number of publications and the number of
+publications that support a pathogenic or a benign classification. Zoomed out to more than 40
+kbp, the track shows the number of variants per pixel as a density graph.
+</p>
+
+<h2>Methods</h2>
+<p>
+Breakthrough Genomics compiled the publication counts by mining the scientific literature for
+mentions of each variant and sorting the evidence reported in each publication into the
+categories above. Variants were identified by their rsID or HGVS name. A publication can be
+counted in more than one evidence category. See the
+<a href="https://vg-variant.btgenomics.com/" target="_blank">Virtual Geneticist website</a> for
+details.
+</p>
+<p>
+Breakthrough Genomics provided the data as a bigBed file in hg38 coordinates, at
+<a href="https://genome.ucsc.edu/hubspace/68/zhang8870/VGVariant/vgVariant.bb"
+target="_blank">https://genome.ucsc.edu/hubspace/68/zhang8870/VGVariant/vgVariant.bb</a>. We
+replaced counts of zero with empty fields, as well as the loss-of-function count of -1, which
+the file uses when this category does not apply to a variant. We also added the mouseover text.
+No variants were removed. Our update script checks that all chromosome names and coordinates
+are valid for hg38 and compares each new release to the previous one. The commands
+are documented in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/vgVariant.txt"
+target="_blank">makeDoc file</a>, the script is in our
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/vgVariant"
+target="_blank">source repository</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to spreadsheet or
+tab-separated tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu" target="_blank">API</a>, track=<i>vgVariant</i>.
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file that can
+be downloaded from
+<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/vgVariant/" target="_blank">our download
+server</a>. The file for this track is called <tt>vgVariant.bb</tt>. Individual regions or the
+whole genome annotation can be obtained using our tool <tt>bigBedToBed</tt>, which can be
+compiled from the source code or downloaded as a precompiled binary for your system.
+Instructions for downloading source code and binaries can be found
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">here</a>. The tool can also be used to obtain features within a given range,
+e.g. <tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/vgVariant/vgVariant.bb
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Breakthrough Genomics for providing the data.
+</p>

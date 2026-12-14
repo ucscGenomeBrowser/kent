@@ -149,9 +149,11 @@ struct slName *multiRegionSpaceChromNames(char *chainFile);
 
 char *multiRegionSpaceSoleChrom(char *chainFile);
 /* The name of the one synthetic sequence this space has, or NULL for an empty chain.
- * A space always has exactly one:  regions from a single source sequence lay into a
- * sequence named after it, and regions from several lay into one called "multi",
- * since a browser can only display one sequence at a time.  Do not free the result. */
+ * A space built by regionsToChain has exactly one:  regions from a single source
+ * sequence lay into a sequence named after it, and regions from several lay into one
+ * called "multi", since a browser can only display one sequence at a time.  This does
+ * not check that:  given a chain with more than one, it returns the first name.  Do not
+ * free the result. */
 
 int multiRegionSpaceChromSize(char *chainFile, char *chrom);
 /* The size of one synthetic sequence, or -1 if there is no such sequence. */
@@ -168,7 +170,22 @@ struct dnaSeq *multiRegionSpaceDna(char *chainFile, char *sourceTwoBit,
  * sourceTwoBit is passed in rather than looked up from a database name on purpose.
  * In a space the source and the display assembly have the same name, and that name
  * means the display coordinates;  a source read that went looking for its own
- * sequence by that name would get the synthetic answer back.  refs #37788 */
+ * sequence by that name would get the synthetic answer back.
+ * Never returns NULL:  an empty range gives an empty sequence, and that includes
+ * 0,0, which here does NOT mean the whole sequence.  hChromSeq() turns 0,0 into the
+ * whole sequence before it calls this.  refs #37788 */
+
+
+struct multiRegionSpan *multiRegionSpaceSourceRanges(char *chainFile, char *chrom,
+                                                     int start, int end, char *sourceDb);
+/* The source ranges a window of the synthetic sequence shows, in the order they are
+ * laid out, with strand '-' for a range drawn reverse-complemented.  Neighbouring
+ * pieces are merged only when they are contiguous on the source as well.  Reads the
+ * chain only, so it works without a space installed, as in hgc.  If sourceDb is not
+ * NULL, returns NULL unless every source sequence the window reaches is in sourceDb
+ * with the size the chain gives it;  do not pass a db that is in a space, where sizes
+ * are synthetic.  Unlike the rest of struct multiRegionSpan, each chrom here is a clone
+ * the caller owns.  refs #37788 */
 
 
 /* ---- Drawing in a space ---- */
@@ -198,5 +215,12 @@ char *multiRegionSpaceForDb(char *db);
 char *multiRegionSpaceSourceTwoBit(char *db);
 /* The source assembly's 2bit for a db in a space.  This is the only way to read
  * source sequence once a space is installed. */
+
+struct dnaSeq *multiRegionSpaceSourceDna(char *db, char *seqName, int start, int end);
+/* Mixed case sequence of the SOURCE assembly behind db, which must be in a space,
+ * read from its 2bit by this thread's cached handle.  For a sequence that is not in
+ * the space at all, such as an alt haplotype a PSL track names as its query.  start
+ * and end both 0 mean the whole sequence, as in hFetchSeq();  any other empty range
+ * gives an empty sequence. */
 
 #endif /* MULTIREGIONSPACE_H */

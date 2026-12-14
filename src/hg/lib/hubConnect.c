@@ -418,17 +418,16 @@ return sqlUnsigned(ptr2+1);
 }
 
 char *hubNameFromGroupName(char *groupName)
-/* Given something like "hub_123_myWig" return hub_123 */
+/* Given something like "hub_123_myWig" return hub_123.  A name that is not a hub's, like
+ * "map", comes back unchanged. */
 {
 char *hubName = cloneString(groupName);
-
-char *ptr1 = hubName;
-ptr1 += 4;
-char *ptr2 = strchr(ptr1, '_');
-
-if (ptr2 != NULL)
-    *ptr2 = 0;
-
+if (isHubTrack(hubName))
+    {
+    char *ptr2 = strchr(hubName + strlen(hubTrackPrefix), '_');
+    if (ptr2 != NULL)
+        *ptr2 = 0;
+    }
 return hubName;
 }
 
@@ -471,10 +470,11 @@ char *hubConnectSkipHubPrefix(char *trackName)
 if(!startsWith("hub_", trackName))
     return trackName;
 
-trackName += 4;
-trackName = strchr(trackName, '_');
-assert(trackName != NULL);
-return trackName + 1;
+// a hub's own genome or track can be called hub_<something> without an id; keep it as is
+char *afterId = strchr(trackName + 4, '_');
+if (afterId == NULL)
+    return trackName;
+return afterId + 1;
 }
 
 struct hubConnectStatus *hubFromIdNoAbort(unsigned hubId)
@@ -572,7 +572,13 @@ for(tdb = tdbList; tdb; tdb = tdb->next)
 void quickLiftAssignChainOne(struct trackDb *tdb, char *quickLiftChain, char *db)
 /* Assign a quickLift chain to one track.  See hubConnect.h. */
 {
-addQuickToHash( tdb->settingsHash, quickLiftChain, db);
+/* trackDbHashSettings(), because settingsHash is built lazily and a native tdb that
+ * nothing has asked for a setting yet still has none.  hashReplace(), because a
+ * track can be stamped on more than one request path, and hashAdd() would leave the
+ * first stamp shadowed underneath the second.  refs #37788 */
+struct hash *settings = trackDbHashSettings(tdb);
+hashReplace(settings, "quickLiftUrl", quickLiftChain);
+hashReplace(settings, "quickLiftDb", db);
 }
 
 // a string to define trackDb for quickLift chain
@@ -895,7 +901,10 @@ for(; urls; urls = urls->next)
 
                 for(; genomeList; genomeList = genomeList->next)
                     {
-                    if (sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
+                    // genome= can give the bare name or the full name; a track hub's genome
+                    // can itself be a hub_<id>_ name from another hub.  refs #30832
+                    if (sameString(assemblyDb, genomeList->name)
+                        || sameString(assemblyDb, hubConnectSkipHubPrefix(genomeList->name)))
                         {
                         if (hub->errorMessage)
                             errAbort("Hub error: %s", hub->errorMessage);
@@ -1457,6 +1466,22 @@ freeMem(hubUrl);
 return ret;
 }
 
+boolean hubConnectIsCuratedDb(char *database)
+/* Return TRUE if database is a curated hub assembly.  For an attached hub assembly,
+ * hub_<id>_<genome>, the attached hub must be the curated hub itself.  A hub is free to
+ * name one of its genomes after a curated assembly, and taking that name alone reads the
+ * genome's dbDb fields, including defaultPos and organism, from the curated assembly
+ * rather than from the hub.  refs #38867 */
+{
+char *undecorated = trackHubSkipHubName(database);
+if (!trackHubDatabase(database))
+    return hubConnectIsCurated(undecorated);
+struct trackHubGenome *genome = trackHubGetGenome(database);
+if ((genome == NULL) || (genome->trackHub == NULL))
+    return FALSE;
+return hubConnectIsCuratedHubUrl(undecorated, genome->trackHub->url);
+}
+
 static int lookForCuratedHubs(struct cart *cart, char *db,  char *curatedHubPrefix)
 /* Check to see if db is a curated hub which will require the hub to be attached. 
  * The variable curatedHubPrefix has the release to use (alpha, beta, public, or a user name ) */
@@ -1617,7 +1642,15 @@ char *hubConnectLoadHubs(struct cart *cart)
 char *dbSpec = asmAliasFindUnlessGenArk(cartOptionalString(cart, "db"));
 char *curatedHubPrefix = getCuratedHubPrefix();
 if (dbSpec != NULL)
-    lookForCuratedHubs(cart, trackHubSkipHubName(dbSpec), curatedHubPrefix);
+    {
+    /* An assembly that came from an attached hub keeps that hub.  A hub is free to name one of
+     * its genomes after a curated assembly, and attaching the curated hub of that name here
+     * replaces the assembly the cart is on with a different one.  refs #38867 */
+    char *undecorated = trackHubSkipHubName(dbSpec);
+    unsigned hubId;
+    if (!hubIdFromTrackNameNoAbort(dbSpec, &hubId) || hubConnectIdIsCuratedHub(undecorated, hubId))
+        lookForCuratedHubs(cart, undecorated, curatedHubPrefix);
+    }
 
 char *newDatabase = checkForNew( cart);
 newDatabase = asmAliasFindUnlessGenArk(newDatabase);

@@ -12,6 +12,7 @@
 #include "hdb.h"
 #include "hgTracks.h"
 #include "bed.h"
+#include "genePred.h"
 #include "binRange.h"
 #include "myVariants.h"
 #include "myVariantsShare.h"
@@ -33,6 +34,7 @@
 #include "genbank.h"
 #include "regexHelper.h"
 #include "hCommon.h"
+#include "obscure.h"
 
 /* The columns, plus the names the details page uses for its own controls: a
  * custom field submits as <trackName>_<fieldName>, so a field called "delete"
@@ -41,7 +43,7 @@ static char *reservedFieldNames[] = {
     "bin", "chrom", "chromStart", "chromEnd", "name", "score", "strand",
     "thickStart", "thickEnd", "itemRgb", "blockCount", "blockSizes",
     "chromStarts", "description", "db", "ref", "alt",
-    "mouseover", "itemType", "cnvType", "id",
+    "mouseover", "itemType", "subType", "exonFrames", "id",
     "delete", "cancel", "moveTo", "moveToNew", "moveSave", "moveSaveMsg", "moveWarn",
     "projectSelect", "position", NULL
 };
@@ -330,6 +332,21 @@ if ((problem = alleleProblem(altWhat, item->alt)) != NULL)
     return problem;
 if ((problem = refMismatchProblem(item)) != NULL)
     return problem;
+static char alleleMsg[256];
+if (isNotEmpty(item->ref) && isNotEmpty(item->alt) && sameString(item->ref, item->alt))
+    {
+    safef(alleleMsg, sizeof alleleMsg, "The Ref allele and the %s are both %.60s, so there "
+        "is no change.  Correct one of them.", altWhat, item->ref);
+    return alleleMsg;
+    }
+if (isNotEmpty(item->ref) && item->ref[0] != '*' && item->ref[0] != '<'
+    && (int)strlen(item->ref) != item->chromEnd - item->chromStart)
+    {
+    safef(alleleMsg, sizeof alleleMsg, "The Ref allele has %d bases, but the position "
+        "covers %d.  The Ref allele is the genome's bases over the whole position.",
+        (int)strlen(item->ref), item->chromEnd - item->chromStart);
+    return alleleMsg;
+    }
 struct slPair *cv;
 for (cv = customVals; cv != NULL; cv = cv->next)
     {
@@ -339,6 +356,35 @@ for (cv = customVals; cv != NULL; cv = cv->next)
         return problem;
     }
 return NULL;
+}
+
+static void stripItemControlChars(struct myVariants *item, struct slPair *customVals)
+/* Remove control characters from the text typed into an annotation and from
+ * customVals, the custom field values.  A shared track can be edited by someone
+ * other than its owner, and the owner's pages must still draw. */
+{
+myVariantsStripControlChars(item->name);
+myVariantsStripControlChars(item->description);
+myVariantsStripControlChars(item->mouseover);
+/* The label and mouseover are one line, so a pasted tab or line break in them
+ * becomes a space. */
+if (item->name != NULL)
+    {
+    subChar(item->name, '\t', ' ');
+    subChar(item->name, '\n', ' ');
+    subChar(item->name, '\r', ' ');
+    }
+if (item->mouseover != NULL)
+    {
+    subChar(item->mouseover, '\t', ' ');
+    subChar(item->mouseover, '\n', ' ');
+    subChar(item->mouseover, '\r', ' ');
+    }
+myVariantsStripControlChars(item->ref);
+myVariantsStripControlChars(item->alt);
+struct slPair *cv;
+for (cv = customVals; cv != NULL; cv = cv->next)
+    myVariantsStripControlChars((char *)cv->val);
 }
 
 static boolean hasTabOrNewline(char *s)
@@ -361,6 +407,12 @@ if (hasTabOrNewline(item->chrom))
     errAbort("chrom contains illegal whitespace");
 if (hasTabOrNewline(item->name))
     errAbort("name contains illegal whitespace");
+/* thickStart equal to thickEnd is a non-coding transcript. */
+if (item->thickStart != item->thickEnd
+    && (item->thickStart < item->chromStart || item->thickEnd > item->chromEnd))
+    hUserAbort("The CDS, %u-%u, must lie inside the position, %s:%u-%u.",
+        item->thickStart + 1, item->thickEnd, item->chrom, item->chromStart + 1,
+        item->chromEnd);
 
 struct dyString *dy = dyStringNew(256);
 int i;
@@ -388,11 +440,27 @@ if (got != 12)
     errAbort("validateItemBlocks: chopped %d fields, expected 12", got);
 struct bed tmp;
 ZeroVar(&tmp);
-loadAndValidateBed(row, 12, 12, lf, &tmp, NULL, TRUE);
+/* A problem here is in what the user typed, so it is reported as a message
+ * without a stack dump in the error log. */
+struct errCatch *errCatch = errCatchNew();
+if (errCatchStart(errCatch))
+    loadAndValidateBed(row, 12, 12, lf, &tmp, NULL, TRUE);
+errCatchEnd(errCatch);
 lineFileClose(&lf);
 freeMem(buf);
 freeMem(tmp.blockSizes);
 freeMem(tmp.chromStarts);
+if (errCatch->gotError)
+    {
+    char *message = trimSpaces(errCatch->message->string);
+    char *formName = stringIn("my annotations form: ", message);
+    if (formName != NULL)
+        message = formName + strlen("my annotations form: ");
+    message = cloneString(message);
+    errCatchFree(&errCatch);
+    hUserAbort("The annotation could not be saved: %s", message);
+    }
+errCatchFree(&errCatch);
 }
 
 static struct myVariantsProject *existingProjectFromJson(char *userName, struct jsonElement *json)
@@ -465,6 +533,198 @@ item->blockSizes[0] = item->chromEnd - item->chromStart;
 item->chromStarts[0] = 0;
 }
 
+static boolean isPrimerPair(struct myVariants *item)
+/* TRUE for a primer pair, whose two blocks are its primer sites. */
+{
+return sameOk(item->itemType, "primer") && sameOk(item->subType, "pair");
+}
+
+static struct genePred *transcriptGenePred(struct myVariants *item)
+/* Return a genePred for a coding transcript on a known strand, or NULL for
+ * anything else: codons cannot be read off a transcript without a strand.
+ * Without exon frames, the codon drawing counts the frame from the coding
+ * start. */
+{
+if (differentString(item->itemType, "transcript") || item->thickStart >= item->thickEnd
+    || (item->strand[0] != '+' && item->strand[0] != '-'))
+    return NULL;
+struct genePred *gp;
+AllocVar(gp);
+gp->name = cloneString(item->name);
+gp->chrom = cloneString(item->chrom);
+gp->strand[0] = item->strand[0];
+gp->txStart = item->chromStart;
+gp->txEnd = item->chromEnd;
+gp->cdsStart = item->thickStart;
+gp->cdsEnd = item->thickEnd;
+gp->exonCount = item->blockCount;
+AllocArray(gp->exonStarts, item->blockCount);
+AllocArray(gp->exonEnds, item->blockCount);
+int i;
+for (i = 0; i < item->blockCount; i++)
+    {
+    gp->exonStarts[i] = item->chromStart + item->chromStarts[i];
+    gp->exonEnds[i] = gp->exonStarts[i] + item->blockSizes[i];
+    }
+if (item->exonFrames != NULL)
+    {
+    gp->optFields |= genePredExonFramesFld;
+    gp->exonFrames = cloneMem(item->exonFrames, item->blockCount * sizeof(int));
+    }
+return gp;
+}
+
+static char *exonFramesProblem(struct myVariants *item)
+/* Check a transcript's exon frames against its strand and coding region with
+ * genePredCheck.  Returns a message for the user, or NULL when it has no frames
+ * or they fit. */
+{
+if (item->exonFrames == NULL)
+    return NULL;
+if (item->strand[0] != '+' && item->strand[0] != '-')
+    return cloneString("Exon frames need the strand of the transcript, + or -.");
+struct genePred *gp = transcriptGenePred(item);
+if (gp == NULL)
+    return cloneString("Exon frames need a coding region.  Set CDS Start and CDS End, "
+        "or leave the frames blank.");
+/* genePredCheck numbers exons from 0, so its own messages are not shown. */
+FILE *devNull = mustOpen("/dev/null", "w");
+int errorCount = genePredCheck("exonFrames", devNull, -1, gp);
+carefulClose(&devNull);
+genePredFree(&gp);
+if (errorCount == 0)
+    return NULL;
+return cloneString("These exon frames do not fit the coding region.  An exon that overlaps "
+    "CDS Start to CDS End needs a frame of 0, 1 or 2, and an exon outside it needs -1.");
+}
+
+static boolean filterChoiceSet(struct slName *choices)
+/* TRUE if choices, a filter's chosen values, narrow what is drawn. */
+{
+return choices != NULL && !slNameInList(choices, "All");
+}
+
+static boolean filterHidesItem(char *trackName, struct myVariants *item)
+/* TRUE if the type or subtype filter of trackName, as myVariantsFilterClause
+ * applies it, leaves item out of the drawing. */
+{
+char var[512];
+safef(var, sizeof var, "%s.filterBy.itemType", trackName);
+struct slName *types = cartOptionalSlNameList(cart, var);
+safef(var, sizeof var, "%s.filterBy.subType", trackName);
+struct slName *subs = cartOptionalSlNameList(cart, var);
+boolean hidden = FALSE;
+if (filterChoiceSet(types) && !slNameInList(types, naForNull(item->itemType)))
+    hidden = TRUE;
+if (!hidden && filterChoiceSet(subs))
+    {
+    /* A chosen subtype narrows only the type it belongs to. */
+    int subCount, subIx;
+    char **subTypes = myVariantsSubTypes(item->itemType, &subCount);
+    boolean typeNarrowed = FALSE;
+    for (subIx = 0; subIx < subCount; subIx++)
+        if (slNameInList(subs, subTypes[subIx]))
+            typeNarrowed = TRUE;
+    if (typeNarrowed && !slNameInList(subs, naForNull(item->subType)))
+        hidden = TRUE;
+    }
+slFreeList(&types);
+slFreeList(&subs);
+return hidden;
+}
+
+static char *exonFramesNote(struct myVariants *item)
+/* Return a note for the user when a transcript's exon frames differ from the
+ * ones its CDS and exons give, or NULL when they match or it has none.  A real
+ * transcript can differ, at a frameshift, so this is a note and not a refusal.
+ * Caller frees. */
+{
+if (item->exonFrames == NULL)
+    return NULL;
+struct genePred *gp = transcriptGenePred(item);
+if (gp == NULL)
+    return NULL;
+freez(&gp->exonFrames);
+gp->optFields &= ~genePredExonFramesFld;
+genePredAddExonFrames(gp);
+struct dyString *expected = dyStringNew(0);
+boolean differ = FALSE;
+int i;
+for (i = 0; i < item->blockCount; i++)
+    {
+    if (i > 0)
+        dyStringAppendC(expected, ',');
+    dyStringPrintf(expected, "%d", gp->exonFrames[i]);
+    if (gp->exonFrames[i] != item->exonFrames[i])
+        differ = TRUE;
+    }
+genePredFree(&gp);
+char *note = NULL;
+if (differ)
+    {
+    struct dyString *dy = dyStringCreate("The exon frames you gave differ from the ones CDS "
+        "Start and the exons give (%s).  Codons are drawn from the frames you gave.  Leave "
+        "the frames blank to use the computed ones.", dyStringContents(expected));
+    note = dyStringCannibalize(&dy);
+    }
+dyStringFree(&expected);
+return note;
+}
+
+static char *setItemExonFrames(struct myVariants *item, char *s)
+/* Set item->exonFrames from a comma list such as "0,2,-1", one frame per block
+ * in genomic order, as in a genePred.  An empty s, or an item that is not a
+ * transcript, clears them.  Call after the blocks are final.  Returns a message
+ * for the user when the list is wrong, else NULL. */
+{
+freez(&item->exonFrames);
+if (isEmpty(s) || differentString(item->itemType, "transcript"))
+    return NULL;
+char *copy = cloneString(s);
+eraseWhiteSpace(copy);
+char *trimmed = copy;
+if (lastChar(trimmed) == ',')
+    trimmed[strlen(trimmed) - 1] = '\0';
+if (isEmpty(trimmed))
+    {
+    freeMem(copy);
+    return NULL;
+    }
+int count = chopByChar(trimmed, ',', NULL, 0);
+if (count != item->blockCount)
+    {
+    freeMem(copy);
+    struct dyString *dy = dyStringCreate("There are %d exon frames for %u exons.  "
+        "Give one frame per exon, in order along the genome.", count, item->blockCount);
+    return dyStringCannibalize(&dy);
+    }
+char **words;
+AllocArray(words, count);
+chopByChar(trimmed, ',', words, count);
+int *frames;
+AllocArray(frames, count);
+int i;
+for (i = 0; i < count; i++)
+    {
+    if (sameString(words[i], "-1") || sameString(words[i], "0")
+        || sameString(words[i], "1") || sameString(words[i], "2"))
+        frames[i] = atoi(words[i]);
+    else
+        {
+        struct dyString *dy = dyStringCreate("\"%s\" is not an exon frame.  "
+            "An exon frame is 0, 1 or 2, or -1 for an exon with no coding bases.", words[i]);
+        freeMem(frames);
+        freeMem(words);
+        freeMem(copy);
+        return dyStringCannibalize(&dy);
+        }
+    }
+freeMem(words);
+freeMem(copy);
+item->exonFrames = frames;
+return NULL;
+}
+
 void myVariantsJsCommand(char *command, struct track *trackList, struct hash *trackHash)
 /* Execute some command sent to us from the javaScript.  All we know for sure is that
  * the first word of the command is "myVariants."  We expect it to be of format:
@@ -480,12 +740,12 @@ if (userName == NULL)
     return;
     }
 
-/* This command runs mysql commands so require the hgsids match to prevent CSRF. */
-char *suppliedHgsid = cgiOptionalString("hgsid");
-char *expectedHgsid = cartSessionId(cart);
-if (isEmpty(suppliedHgsid) || isEmpty(expectedHgsid)
-    || !sameString(suppliedHgsid, expectedHgsid))
-    errAbort("session token missing or invalid");
+/* This command writes to the database, so it must be a POST that carries the
+ * write token only this user's own pages have. */
+if (!myVariantsRequestIsPost()
+    || !myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR)))
+    hUserAbort("This request did not come from one of your own pages.  Reload the page "
+        "and try again.");
 
 /* Parse out command into local variables.  The JSON payload is everything past
  * the command and track name, taken verbatim: it carries user text that may hold
@@ -543,6 +803,10 @@ if (isNotEmpty(hideFieldName))
                 "changed in another window.  Reload the page and try again.", hideFieldName);
         hFreeConn(&conn);
         myVariantsProjectFreeList(&proj);
+        /* The page reads this to tell a done hide from a warning. */
+        jsInline("// START myVarFieldHidden\n");
+        jsInline("var myVarFieldHidden = true;\n");
+        jsInline("// END myVarFieldHidden\n");
         }
     else
         hUserAbort("This track has no field named \"%s\" to hide.", hideFieldName);
@@ -575,12 +839,15 @@ AllocVar(item);
         jsonOptionalStringField(json, "itemType", "snv"));
     if (itemType == NULL)
         errAbort("invalid itemType");
-    char *cnvType = "";
-    if (sameString(itemType, "cnv"))
+    char *subType = "";
+    int subTypeCount;
+    myVariantsSubTypes(itemType, &subTypeCount);
+    if (subTypeCount > 0)
         {
-        cnvType = myVariantsCanonicalCnvType(jsonOptionalStringField(json, "cnvType", ""));
-        if (cnvType == NULL)
-            errAbort("invalid cnvType");
+        subType = myVariantsCanonicalSubType(itemType,
+            jsonOptionalStringField(json, "subType", ""));
+        if (subType == NULL)
+            errAbort("invalid subType");
         }
     unsigned color;
     htmlColorForCode(colorCode, &color);
@@ -607,10 +874,10 @@ AllocVar(item);
     item->chrom = cloneString(chrom);
     item->chromStart = chromStart;
     item->chromEnd = chromEnd;
-    /* SNV/CNV/other items don't carry a thick range or BED12 blocks; force defaults
-     * so a stale value from a view toggle in the client can't leak through. */
-    if (sameString(itemType, "snv") || sameString(itemType, "cnv")
-        || sameString(itemType, "other"))
+    /* Only a transcript has a thick range of its own; the rest are drawn thick
+     * end to end.  Force that so a stale value from a view toggle in the client
+     * can't leak through. */
+    if (differentString(itemType, "transcript"))
         {
         item->thickStart = chromStart;
         item->thickEnd = chromEnd;
@@ -634,7 +901,8 @@ AllocVar(item);
     item->description = cloneString(description);
     /* A browser sends a textarea's line breaks as CR LF; keep only the LF. */
     stripChar(item->description, '\r');
-    if (sameString(itemType, "transcript") || sameString(itemType, "other"))
+    if (sameString(itemType, "transcript") || sameString(itemType, "other")
+        || sameString(itemType, "regulatory") || sameString(itemType, "primer"))
         {
         item->ref = cloneString("");
         item->alt = cloneString("");
@@ -653,11 +921,12 @@ AllocVar(item);
     item->db = database;
     item->mouseover = cloneString(mouseover);
     item->itemType = cloneString(itemType);
-    item->cnvType = cloneString(cnvType);
+    item->subType = cloneString(subType);
     }
 
 if (!item)
     return;
+stripItemControlChars(item, NULL);
 char *textProblem = itemTextProblem(item, NULL);
 if (textProblem != NULL)
     hUserAbort("%s", textProblem);
@@ -697,8 +966,22 @@ if (blockSizesJson && blockSizesJson->type == jsonList &&
             }
         }
     }
+if (differentString(item->itemType, "transcript") && !isPrimerPair(item)
+    && item->blockCount > 0)
+    {
+    /* Only a transcript or a primer pair has blocks of its own. */
+    item->blockCount = 0;
+    freez(&item->blockSizes);
+    freez(&item->chromStarts);
+    }
 ensureItemBlocks(item);
 validateItemBlocks(item);
+char *framesProblem = setItemExonFrames(item, jsonOptionalStringField(json, "exonFrames", ""));
+if (framesProblem == NULL)
+    framesProblem = exonFramesProblem(item);
+if (framesProblem != NULL)
+    hUserAbort("%s", framesProblem);
+char *framesNote = exonFramesNote(item);
 
 /* Check every custom field name before anything is written, so a bad one
  * leaves no new track and no new column behind. */
@@ -733,6 +1016,8 @@ if (extraFieldsJson && extraFieldsJson->type == jsonList)
 /* The project owns the table the annotation goes in, and is created here when
  * the user asked for a new one. */
 struct myVariantsProject *proj = projectForSaveFromJson(userName, json);
+if (proj == NULL && myVariantsAtProjectLimit(userName))
+    hUserAbort("%s", myVariantsProjectLimitMessage());
 if (proj == NULL)
     errAbort("Could not open a track to save this annotation in.");
 char *tableName = proj->dbTable;
@@ -771,13 +1056,24 @@ if (extraFieldsJson && extraFieldsJson->type == jsonList)
                 dyStringFree(&alterSql);
                 }
             }
-        slPairAdd(&item->customFields, cfName, cloneString(cfValue));
+        char *cleanValue = cloneString(cfValue);
+        myVariantsStripControlChars(cleanValue);
+        slPairAdd(&item->customFields, cfName, cleanValue);
         }
     slReverse(&item->customFields);
     }
 
 /* Add item to database. */
 myVariantsSaveToDb(conn, item, tableName, 0);
+if (framesNote != NULL)
+    {
+    warn("%s", framesNote);
+    freeMem(framesNote);
+    }
+if (filterHidesItem(myVariantsProjectTrackName(proj), item))
+    warn("The annotation was saved, but the track's filter hides annotations of this "
+        "type, so it is not drawn.  Change the filter on the track's settings page to "
+        "see it.");
 
 /* A track the user hid, or removed on another assembly, left its name set to
  * hide in the cart, and the track comes back under that name as soon as it
@@ -810,6 +1106,21 @@ static int myVariantsExtraHeight(struct track *track)
 return tl.fontHeight+2;
 }
 
+#define REFUSED_EDIT_MESSAGE "Your change was not saved, because the page it came from " \
+    "is out of date.  Reload that page and make the change again."
+
+static void pageWarning(char *message)
+/* Show message in the page's own warning box.  For code that runs before any of
+ * the page exists, where warn() would print above the page and errAbort would
+ * replace it. */
+{
+char *encoded = htmlEncode(message);
+char *literal = javaScriptLiteralEncode(encoded);
+jsInlineF("warn('%s');\n", literal);
+freeMem(literal);
+freeMem(encoded);
+}
+
 static void clearItemFieldVars(char *trackName)
 /* Drop every "<trackName>_..." variable a details-page submission left in the
  * cart.  Per-track state that is not part of a submission, such as the track's
@@ -840,7 +1151,10 @@ static char *refuseItemEdit(char *trackName, char *message, struct myVariants **
 clearItemFieldVars(trackName);
 myVariantsFree(pItem);
 slPairFreeValsAndList(pCustomVals);
-return cloneString(message);
+if (endsWith(message, "The annotation is unchanged."))
+    return cloneString(message);
+struct dyString *dy = dyStringCreate("%s  The annotation is unchanged.", message);
+return dyStringCannibalize(&dy);
 }
 
 static boolean positionNumbersFit(char *spec)
@@ -933,9 +1247,30 @@ if (sameString(dest, MYVARIANTS_NEW_PROJECT))
 else if (isAllDigits(dest))
     destProj = myVariantsProjectForUser(userName, sqlUnsigned(dest));
 if (destProj == NULL)
+    {
+    if (sameString(dest, MYVARIANTS_NEW_PROJECT) && isNotEmpty(newLabel)
+        && myVariantsAtProjectLimit(userName))
+        {
+        char *message = myVariantsProjectLimitMessage();
+        pageWarning(message);
+        freeMem(message);
+        }
     return;
+    }
 if (sameString(destProj->dbTable, srcTable))
     {
+    myVariantsProjectFreeList(&destProj);
+    return;
+    }
+/* A new track named like one the user has is that track.  Moving into it could
+ * drop fields with no warning, so the move is refused. */
+if (sameString(dest, MYVARIANTS_NEW_PROJECT) && !destIsNew)
+    {
+    struct dyString *dy = dyStringCreate("The annotation was not moved.  You already have "
+        "a track named \"%s\".  Pick it from the Track menu to move the annotation there.",
+        destProj->label);
+    pageWarning(dy->string);
+    dyStringFree(&dy);
     myVariantsProjectFreeList(&destProj);
     return;
     }
@@ -976,6 +1311,8 @@ struct slName *destFields = sqlListFields(conn, destProj->dbTable);
  * Quoted, because a custom field can be named order or group. */
 struct dyString *insCols = dyStringNew(256);
 struct dyString *selCols = dyStringNew(256);
+/* Fields shown here that the destination keeps hidden. */
+struct dyString *nowHidden = dyStringNew(0);
 struct slName *fld;
 boolean anyCols = FALSE;
 for (fld = srcFields; fld != NULL; fld = fld->next)
@@ -983,6 +1320,8 @@ for (fld = srcFields; fld != NULL; fld = fld->next)
     char *destCol = moveDestColumn(destFields, fld->name);
     if (sameString(fld->name, "id") || destCol == NULL)
         continue;
+    if (!startsWithNoCase("_hidden_", fld->name) && startsWithNoCase("_hidden_", destCol))
+        dyStringPrintf(nowHidden, "%s%s", nowHidden->stringSize ? ", " : "", fld->name);
     if (anyCols)
         {
         sqlDyStringPrintf(insCols, ",");
@@ -1007,10 +1346,19 @@ if (anyCols)
         /* The destination may have been hidden or removed on this assembly
          * before it held anything here. */
         cartRemove(cart, myVariantsProjectTrackName(destProj));
+        if (nowHidden->stringSize > 0)
+            {
+            struct dyString *dy = dyStringCreate("The annotation was moved to \"%s\".  "
+                "That track hides these fields, so their values are kept but not shown: %s.",
+                destProj->label, nowHidden->string);
+            pageWarning(dy->string);
+            dyStringFree(&dy);
+            }
         }
     }
 dyStringFree(&insCols);
 dyStringFree(&selCols);
+dyStringFree(&nowHidden);
 myVariantsProjectFreeList(&destProj);
 }
 
@@ -1032,6 +1380,7 @@ if (item == NULL)
     return NULL;
 char problem[512];
 struct slPair *customVals = NULL;
+unsigned oldBlockCount = item->blockCount;
 
 /* The type decides which of the other fields the row keeps, so read it first. */
 char *newType = itemEditValue(trackName, "itemType");
@@ -1076,18 +1425,18 @@ if (newVal != NULL)
     item->itemRgb = color;
     }
 
-newVal = itemEditValue(trackName, "cnvType");
+newVal = itemEditValue(trackName, "subType");
 if (newVal != NULL)
     {
     if (isEmpty(newVal))
-        item->cnvType = cloneString("");
+        item->subType = cloneString("");
     else
         {
-        char *canonical = myVariantsCanonicalCnvType(newVal);
+        char *canonical = myVariantsCanonicalSubType(item->itemType, newVal);
         if (canonical == NULL)
-            return refuseItemEdit(trackName, "That is not one of the CNV types.",
-                &item, &customVals);
-        item->cnvType = cloneString(canonical);
+            return refuseItemEdit(trackName, "That is not one of the subtypes of this "
+                "annotation type.", &item, &customVals);
+        item->subType = cloneString(canonical);
         }
     }
 
@@ -1171,20 +1520,43 @@ char *thickStartStr = itemEditValue(trackName, "thickStart");
 char *thickEndStr = itemEditValue(trackName, "thickEnd");
 if (thickStartStr != NULL && thickEndStr != NULL)
     {
-    if (!isAllDigits(thickStartStr) || !isAllDigits(thickEndStr))
+    /* The details page shows a 1-based CDS start, and both blank for a
+     * transcript with no coding region. */
+    if (isEmpty(thickStartStr) && isEmpty(thickEndStr))
+        {
+        item->thickStart = item->chromEnd;
+        item->thickEnd = item->chromEnd;
+        }
+    else if (!isAllDigits(thickStartStr) || !isAllDigits(thickEndStr)
+        || sqlUnsigned(thickStartStr) < 1)
         return refuseItemEdit(trackName,
-            "CDS Start and CDS End have to be whole numbers.  "
+            "Fill in both CDS start and CDS end as positions, or leave both blank for a "
+            "transcript with no coding region.  The annotation is unchanged.",
+            &item, &customVals);
+    else
+        {
+        item->thickStart = sqlUnsigned(thickStartStr) - 1;
+        item->thickEnd = sqlUnsigned(thickEndStr);
+        }
+    }
+newVal = itemEditValue(trackName, "strand");
+if (newVal != NULL)
+    {
+    if (differentString(newVal, "+") && differentString(newVal, "-")
+        && differentString(newVal, "."))
+        return refuseItemEdit(trackName, "The strand has to be +, - or none.  "
             "The annotation is unchanged.", &item, &customVals);
-    item->thickStart = sqlUnsigned(thickStartStr);
-    item->thickEnd = sqlUnsigned(thickEndStr);
+    item->strand[0] = newVal[0];
     }
 
 /* Blocks.  The details page submits its hidden block inputs whatever the type
- * is; only a transcript keeps them, and the collapse below owns the rest. */
+ * is; only a transcript or primer pair keeps them, and the collapse below owns
+ * the rest.  A primer pair's blocks are its primer sites. */
 char *countStr = itemEditValue(trackName, "blockCount");
 char *sizesStr = itemEditValue(trackName, "blockSizes");
 char *startsStr = itemEditValue(trackName, "chromStarts");
-if (isTranscript && countStr != NULL && sizesStr != NULL && startsStr != NULL)
+if ((isTranscript || isPrimerPair(item))
+    && countStr != NULL && sizesStr != NULL && startsStr != NULL)
     {
     if (!isAllDigits(countStr) || !isNumberList(sizesStr) || !isNumberList(startsStr))
         return refuseItemEdit(trackName,
@@ -1225,28 +1597,57 @@ slFreeList(&customCols);
 
 /* Fields the row's type no longer has: a type change must not leave alleles on
  * a transcript or a CNV term on a short variant. */
-if (isTranscript || sameOk(item->itemType, "other"))
+if (differentString(item->itemType, "snv") && differentString(item->itemType, "cnv"))
     {
     item->ref = cloneString("");
     item->alt = cloneString("");
-    item->cnvType = cloneString("");
     }
-else if (sameOk(item->itemType, "snv"))
-    item->cnvType = cloneString("");
 else if (sameOk(item->itemType, "cnv"))
     item->ref = cloneString("");
-/* Only a transcript draws as an exon structure, so every other type collapses
- * to one full-span block with no separate coding range. */
+if (myVariantsCanonicalSubType(item->itemType, item->subType) == NULL)
+    item->subType = cloneString("");
+/* Only a transcript has a coding range, and only a transcript or primer pair
+ * has blocks, so the rest collapse to one full-span block. */
 if (!isTranscript)
     {
     item->thickStart = item->chromStart;
     item->thickEnd = item->chromEnd;
+    }
+if (!isTranscript && !isPrimerPair(item))
+    {
     item->blockCount = 0;
     freez(&item->blockSizes);
     freez(&item->chromStarts);
     }
 ensureItemBlocks(item);
 
+/* Exon frames, checked against the blocks as they now stand.  Frames left from
+ * before an edit that changed the number of exons no longer line up, so drop
+ * them. */
+char *framesStr = itemEditValue(trackName, "exonFrames");
+boolean framesChanged = FALSE;
+if (framesStr != NULL)
+    {
+    int *oldFrames = item->exonFrames;
+    item->exonFrames = NULL;
+    char *framesProblem = setItemExonFrames(item, framesStr);
+    if (framesProblem != NULL)
+        {
+        freeMem(oldFrames);
+        return refuseItemEdit(trackName, framesProblem, &item, &customVals);
+        }
+    if (item->exonFrames != NULL)
+        framesChanged = (oldFrames == NULL || item->blockCount != oldBlockCount
+            || memcmp(oldFrames, item->exonFrames, item->blockCount * sizeof(int)) != 0);
+    freeMem(oldFrames);
+    }
+else if (!isTranscript || item->blockCount != oldBlockCount)
+    freez(&item->exonFrames);
+char *framesProblem = exonFramesProblem(item);
+if (framesProblem != NULL)
+    return refuseItemEdit(trackName, framesProblem, &item, &customVals);
+
+stripItemControlChars(item, customVals);
 char *textProblem = itemTextProblem(item, customVals);
 if (textProblem != NULL)
     return refuseItemEdit(trackName, textProblem, &item, &customVals);
@@ -1276,6 +1677,7 @@ if (errCatchStart(errCatch))
     sqlDyStringPrintf(upd, ", chromStart=%u", item->chromStart);
     sqlDyStringPrintf(upd, ", chromEnd=%u", item->chromEnd);
     sqlDyStringPrintf(upd, ", name='%s'", item->name);
+    sqlDyStringPrintf(upd, ", strand='%s'", item->strand);
     sqlDyStringPrintf(upd, ", thickStart=%u", item->thickStart);
     sqlDyStringPrintf(upd, ", thickEnd=%u", item->thickEnd);
     sqlDyStringPrintf(upd, ", itemRgb=%u", item->itemRgb);
@@ -1297,7 +1699,12 @@ if (errCatchStart(errCatch))
     sqlDyStringPrintf(upd, ", alt='%s'", item->alt);
     sqlDyStringPrintf(upd, ", mouseover='%s'", item->mouseover);
     sqlDyStringPrintf(upd, ", itemType='%s'", item->itemType);
-    sqlDyStringPrintf(upd, ", cnvType='%s'", item->cnvType);
+    sqlDyStringPrintf(upd, ", subType='%s'", item->subType);
+    struct dyString *framesCsv = dyStringNew(64);
+    for (i = 0; item->exonFrames != NULL && i < item->blockCount; i++)
+        dyStringPrintf(framesCsv, "%d,", item->exonFrames[i]);
+    sqlDyStringPrintf(upd, ", exonFrames='%s'", dyStringContents(framesCsv));
+    dyStringFree(&framesCsv);
     struct slPair *cv;
     for (cv = customVals; cv != NULL; cv = cv->next)
         sqlDyStringPrintf(upd, ", `%s`='%s'", cv->name, (char *)cv->val);
@@ -1307,13 +1714,22 @@ if (errCatchStart(errCatch))
 errCatchEnd(errCatch);
 if (errCatch->gotError)
     {
-    safef(problem, sizeof problem, "%s  The annotation is unchanged.",
+    /* A SQL error quotes the whole statement, which can be longer than problem
+     * holds, and safef aborts rather than cut it short. */
+    safef(problem, sizeof problem, "%.300s  The annotation is unchanged.",
         errCatch->message->string);
     errCatchFree(&errCatch);
     return refuseItemEdit(trackName, problem, &item, &customVals);
     }
 errCatchFree(&errCatch);
 
+if (framesChanged)
+    {
+    char *framesNote = exonFramesNote(item);
+    if (framesNote != NULL)
+        pageWarning(framesNote);
+    freeMem(framesNote);
+    }
 slPairFreeValsAndList(&customVals);
 myVariantsFree(&item);
 return NULL;
@@ -1323,7 +1739,7 @@ static void myVariantsEditOrDelete(char *trackName, struct sqlConnection *conn, 
 /* Troll through cart variables looking for things that indicate user edited item
  * or deleted it in hgc,  and carry out edits. See hgc/myVariantsClick.c. */
 {
-char varName[128];
+char varName[SMALLBUF];
 char sql[256];
 safef(varName, sizeof(varName), "%s_%s", trackName, "id");
 char *idString = cartOptionalString(cart, varName);
@@ -1372,15 +1788,8 @@ if (idString != NULL)
     char *problem = applyItemEdits(trackName, conn, tableName, id);
     if (problem != NULL)
         {
-        /* All of this runs before any of the page exists, so the message goes to
-         * the page's own warning box rather than to warn(), which would print
-         * above the page, or errAbort, which would replace it.  A refused
-         * submission is refused whole, so the move is dropped with it. */
-        char *encoded = htmlEncode(problem);
-        char *literal = javaScriptLiteralEncode(encoded);
-        jsInlineF("warn('%s');\n", literal);
-        freeMem(literal);
-        freeMem(encoded);
+        /* A refused submission is refused whole, so the move is dropped with it. */
+        pageWarning(problem);
         freeMem(problem);
         freeMem(moveDest);
         freeMem(moveLabel);
@@ -1398,6 +1807,82 @@ if (idString != NULL)
      * apply to whichever row is edited next. */
     clearItemFieldVars(trackName);
     }
+}
+
+static char *myVariantsFilterClause(filterBy_t *filterBySet)
+/* Return the SQL clause for the track's type and subtype filters, or NULL when
+ * neither is set.  A chosen subtype narrows only the types it belongs to, so
+ * picking a CNV subtype leaves the SNVs, transcripts and other types alone. */
+{
+filterBy_t *typeFilter = NULL, *subFilter = NULL, *fb;
+for (fb = filterBySet; fb != NULL; fb = fb->next)
+    {
+    if (filterByAllChosen(fb))
+        continue;
+    if (sameString(fb->column, "itemType"))
+        typeFilter = fb;
+    else if (sameString(fb->column, "subType"))
+        subFilter = fb;
+    }
+if (typeFilter == NULL && subFilter == NULL)
+    return NULL;
+struct dyString *dy = dyStringNew(0);
+if (typeFilter != NULL)
+    {
+    char *clause = filterByClause(typeFilter);
+    sqlDyStringPrintf(dy, "%-s", clause);
+    freeMem(clause);
+    }
+if (subFilter != NULL)
+    {
+    /* The types that have one of the chosen subtypes. */
+    struct dyString *types = dyStringNew(0);
+    boolean haveType = FALSE;
+    int ix;
+    for (ix = 0; ix < myVariantsNumItemTypes; ix++)
+        {
+        int subCount, subIx;
+        char **subTypes = myVariantsSubTypes(myVariantsItemTypes[ix], &subCount);
+        for (subIx = 0; subIx < subCount; subIx++)
+            if (slNameInList(subFilter->slChoices, subTypes[subIx]))
+                {
+                if (haveType)
+                    sqlDyStringPrintf(types, ",");
+                sqlDyStringPrintf(types, "'%s'", myVariantsItemTypes[ix]);
+                haveType = TRUE;
+                break;
+                }
+        }
+    if (haveType)
+        {
+        char *clause = filterByClause(subFilter);
+        if (dy->stringSize > 0)
+            sqlDyStringPrintf(dy, " and ");
+        sqlDyStringPrintf(dy, "(itemType not in (%-s) or %-s)", types->string, clause);
+        freeMem(clause);
+        }
+    dyStringFree(&types);
+    }
+if (dy->stringSize == 0)
+    {
+    dyStringFree(&dy);
+    return NULL;
+    }
+return dyStringCannibalize(&dy);
+}
+
+static int countMyVariantsItems(struct sqlConnection *conn, char *tableName, char *whereExtra)
+/* Count the items in the current window matching the whereExtra clause. */
+{
+struct dyString *query = sqlDyStringCreate("select count(*) from %s where ", tableName);
+hAddBinToQueryGeneral("bin", winStart, winEnd, query);
+sqlDyStringPrintf(query, " chrom='%s' and chromStart < %d and chromEnd > %d",
+        chromName, winEnd, winStart);
+if (isNotEmpty(whereExtra))
+    sqlDyStringPrintf(query, " and (%-s)", whereExtra);
+int count = sqlQuickNum(conn, query->string);
+dyStringFree(&query);
+return count;
 }
 
 static struct linkedFeatures *loadMyVariantsItems(struct sqlConnection *conn,
@@ -1446,6 +1931,7 @@ while ((row = sqlNextRow(sr)) != NULL)
                                     item->blockCount * sizeof(int));
         }
     lf = bedMungToLinkedFeatures(&bed, tdb, 12, 0, 1000, TRUE);
+    lf->original = transcriptGenePred(item);
     /* The tooltip is written into the DOM as HTML, so the user's own text is
      * escaped and only the <br> separators below are markup.  These tracks get
      * shared, so the text can come from someone else. */
@@ -1460,6 +1946,13 @@ while ((row = sqlNextRow(sr)) != NULL)
         char *escaped = htmlEncode(item->name);
         dyStringPrintf(mouseover, "%s", escaped);
         freeMem(escaped);
+        if (isNotEmpty(item->subType) && isNotEmpty(myVariantsSubTypeLabel(item->itemType)))
+            {
+            escaped = htmlEncode(item->subType);
+            dyStringPrintf(mouseover, "<br>%s: %s", myVariantsSubTypeLabel(item->itemType),
+                escaped);
+            freeMem(escaped);
+            }
         if (item->ref != NULL && isNotEmpty(item->ref))
             {
             escaped = htmlEncode(item->ref);
@@ -1469,7 +1962,8 @@ while ((row = sqlNextRow(sr)) != NULL)
         if (item->alt != NULL && isNotEmpty(item->alt))
             {
             escaped = htmlEncode(item->alt);
-            dyStringPrintf(mouseover, "<br>Alt: %s", escaped);
+            dyStringPrintf(mouseover, "<br>%s: %s",
+                sameOk(item->itemType, "cnv") ? "Sequence" : "Alt", escaped);
             freeMem(escaped);
             }
         lf->mouseOver = cloneString(dyStringContents(mouseover));
@@ -1493,21 +1987,86 @@ if (isEmpty(newLabel))
     return;
 newLabel = cloneString(newLabel);
 cartRemove(cart, varName);
-if (differentString(newLabel, proj->label) &&
+if (strlen(newLabel) > MYVARIANTS_TEXT_MAX)
+    {
+    struct dyString *dy = dyStringCreate("The track \"%s\" was not renamed.  A track name "
+        "can be at most %d characters.", proj->label, MYVARIANTS_TEXT_MAX);
+    pageWarning(dy->string);
+    dyStringFree(&dy);
+    }
+else if (differentString(newLabel, proj->label) &&
     !myVariantsRenameProject(proj->id, getUserName(), newLabel))
     {
-    /* This runs before any of the page exists, so the message goes to the
-     * page's own warning box, as a refused item edit's does. */
     struct dyString *dy = dyStringCreate("Could not rename the track \"%s\" to \"%s\".  "
         "You may already have a track with that name.", proj->label, newLabel);
-    char *encoded = htmlEncode(dy->string);
-    char *literal = javaScriptLiteralEncode(encoded);
-    jsInlineF("warn('%s');\n", literal);
-    freeMem(literal);
-    freeMem(encoded);
+    pageWarning(dy->string);
     dyStringFree(&dy);
     }
 freeMem(newLabel);
+}
+
+static void dropEditsForGoneTracks(struct myVariantsProject *projects)
+/* Remove the pending edit and rename variables of own tracks that are not in
+ * projects, because the track was deleted after the page that sent them was
+ * made, and say that the change was not saved. */
+{
+struct hash *own = hashNew(0);
+struct myVariantsProject *proj;
+for (proj = projects; proj != NULL; proj = proj->next)
+    hashAdd(own, myVariantsProjectTrackName(proj), NULL);
+struct hashEl *vars = cartFindPrefix(cart, "myVariants_"), *hel;
+struct slName *gone = NULL;
+for (hel = vars; hel != NULL; hel = hel->next)
+    {
+    /* A field of an own track, such as one named gene_id, is not a gone track. */
+    boolean ownVar = FALSE;
+    for (proj = projects; proj != NULL && !ownVar; proj = proj->next)
+        {
+        char *own = myVariantsProjectTrackName(proj);
+        int len = strlen(own);
+        if (startsWith(own, hel->name) && (hel->name[len] == '_' || hel->name[len] == '.'))
+            ownVar = TRUE;
+        }
+    if (ownVar || startsWith(MYVARIANTS_SHARED_TRACK_PREFIX, hel->name))
+        continue;
+    char *trackName = cloneString(hel->name);
+    if (endsWith(trackName, ".projectLabel"))
+        trackName[strlen(trackName) - strlen(".projectLabel")] = 0;
+    else if (endsWith(trackName, "_id"))
+        trackName[strlen(trackName) - strlen("_id")] = 0;
+    else
+        {
+        freeMem(trackName);
+        continue;
+        }
+    if (hashLookup(own, trackName) == NULL)
+        slNameStore(&gone, trackName);
+    freeMem(trackName);
+    }
+hashElFreeList(&vars);
+struct slName *name;
+for (name = gone; name != NULL; name = name->next)
+    {
+    char renameVar[256];
+    safef(renameVar, sizeof renameVar, "%s.projectLabel", name->name);
+    cartRemove(cart, renameVar);
+    clearItemFieldVars(name->name);
+    }
+if (gone != NULL)
+    pageWarning("Your change was not saved, because the track it was for has been "
+        "deleted.");
+slFreeList(&gone);
+hashFree(&own);
+}
+
+void myVariantsShowRemovalRefused()
+/* Show in the page's warning box why a removal of a My Annotations track was
+ * refused while the custom tracks were parsed, if one was. */
+{
+char *message = myVariantsRemovalRefusedMessage();
+if (message != NULL)
+    pageWarning(message);
+freeMem(message);
 }
 
 void myVariantsApplyPendingEdits()
@@ -1522,30 +2081,45 @@ char *userName = getUserName();
 if (isEmpty(userName))
     return;
 struct myVariantsProject *projects = myVariantsListProjects(userName), *proj;
+dropEditsForGoneTracks(projects);
 if (projects == NULL)
     return;
-/* These edits write to the database, so they need a matching hgsid, as the
- * API writes do.  Without one the pending variables are dropped. */
-char *suppliedHgsid = cgiOptionalString("hgsid");
-boolean hgsidOk = isNotEmpty(suppliedHgsid) && sameOk(suppliedHgsid, cartSessionId(cart));
-struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
+/* These edits write to the database, so they need the write token, which the
+ * details page and the settings page send with them in the request.  Without it
+ * the pending variables are dropped. */
+boolean tokenOk = myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR));
+boolean refused = FALSE;
+struct sqlConnection *conn = NULL;
 for (proj = projects; proj != NULL; proj = proj->next)
     {
     char *trackName = myVariantsProjectTrackName(proj);
-    if (!hgsidOk)
+    char idVar[256], renameVar[256];
+    safef(idVar, sizeof idVar, "%s_id", trackName);
+    safef(renameVar, sizeof renameVar, "%s.projectLabel", trackName);
+    /* Most pages carry no edit, and then there is nothing to do. */
+    boolean hasEdit = cartVarExists(cart, idVar);
+    if (!hasEdit && !cartVarExists(cart, renameVar))
+        continue;
+    if (!tokenOk)
         {
-        char varName[256];
-        safef(varName, sizeof varName, "%s.projectLabel", trackName);
-        cartRemove(cart, varName);
-        clearItemFieldVars(trackName);
+        cartRemove(cart, renameVar);
+        if (hasEdit)
+            clearItemFieldVars(trackName);
+        refused = TRUE;
         continue;
         }
     applyPendingRename(proj, trackName);
+    if (!hasEdit)
+        continue;
+    if (conn == NULL)
+        conn = hAllocConn(CUSTOM_TRASH);
     if (sqlTableExists(conn, proj->dbTable))
         myVariantsEditOrDelete(trackName, conn, proj->dbTable);
     }
 hFreeConn(&conn);
 myVariantsProjectFreeList(&projects);
+if (refused)
+    pageWarning(REFUSED_EDIT_MESSAGE);
 }
 
 void myVariantsLoadItems(struct track *track)
@@ -1567,11 +2141,34 @@ if (!sqlTableExists(conn, ct->dbTableName))
     hFreeConn(&conn);
     return;
     }
-char *whereClause = myVariantsScopeWhere(database, track->track);
+struct dyString *where = dyStringNew(0);
+char *scopeClause = myVariantsScopeWhere(database, track->track);
+if (scopeClause != NULL)
+    sqlDyStringPrintf(where, "%-s", scopeClause);
+filterBy_t *filterBySet = filterBySetGet(track->tdb, cart, NULL);
+char *filterClause = myVariantsFilterClause(filterBySet);
+if (filterClause != NULL)
+    {
+    if (scopeClause != NULL)
+        sqlDyStringPrintf(where, " and ");
+    sqlDyStringPrintf(where, "%-s", filterClause);
+    }
 struct linkedFeatures *lfList = loadMyVariantsItems(conn, ct->dbTableName,
-    track->tdb, whereClause);
+    track->tdb, dyStringContents(where));
+/* The filter is applied in the query, so the items it left out are counted
+ * apart, for the label to say how many. */
+if (filterClause != NULL)
+    {
+    int total = countMyVariantsItems(conn, ct->dbTableName, scopeClause);
+    int shown = slCount(lfList);
+    if (total > shown)
+        labelTrackAsFilteredNumber(track, total - shown);
+    }
 hFreeConn(&conn);
-freeMem(whereClause);
+freeMem(scopeClause);
+freeMem(filterClause);
+filterBySetFree(&filterBySet);
+dyStringFree(&where);
 slReverse(&lfList);
 track->items = lfList;
 }
@@ -1647,6 +2244,9 @@ puts(jw->dy->string);
 jsonWriteFree(&jw);
 exit(0);
 }
+
+#define NOT_LOGGED_IN_MESSAGE "You are not logged in.  Log in to use My Annotations, " \
+    "then try again."
 
 static void apiError(int httpStatus, char *message)
 /* Send error JSON response with given HTTP status and exit. */
@@ -1752,7 +2352,7 @@ void myVariantsDownloadApiHandler(char *scope)
 {
 char *userName = getUserName();
 if (userName == NULL)
-    apiError(401, "not logged in");
+    apiError(401, NOT_LOGGED_IN_MESSAGE);
 boolean allDbs = sameOk(scope, MYVARIANTS_DOWNLOAD_ALL);
 char *db = cgiOptionalString("db");
 char *onlyTrack = cgiOptionalString(MYVARIANTS_DOWNLOAD_TRACK_VAR);
@@ -1788,9 +2388,16 @@ if (allFields == NULL)
     apiError(500, "cannot read annotation columns");
 int colCount = slCount(allFields) + 1;   /* +1 for the project column */
 
+/* A one-track download is named for the track, so it does not overwrite the
+ * all-tracks file.  The name keeps letters, digits, dot, dash and underscore. */
 char fileName[256];
-safef(fileName, sizeof fileName, "myAnnotations_%s.%s",
-    allDbs ? "allAssemblies" : db, asCsv ? "csv" : "tsv");
+safef(fileName, sizeof fileName, "myAnnotations_%.100s%s%s.%s",
+    isNotEmpty(onlyTrack) ? projects->label : "", isNotEmpty(onlyTrack) ? "_" : "",
+    allDbs ? "allAssemblies" : naForNull(db), asCsv ? "csv" : "tsv");
+char *c;
+for (c = fileName; *c != 0; c++)
+    if (!isalnum((unsigned char)*c) && strchr("._-", *c) == NULL)
+        *c = '_';
 printf("Content-Type: text/plain\n");
 printf("Content-Disposition: attachment; filename=%s\n\n", fileName);
 
@@ -1947,16 +2554,21 @@ item->score = 0;
 item->name = cloneString(input);
 if (strlen(input) > MYVARIANTS_TEXT_MAX)
     {
+    freeMem(item->name);
+    struct dyString *cut = dyStringNew(MYVARIANTS_TEXT_MAX + 1);
+    dyStringAppendN(cut, input, MYVARIANTS_TEXT_MAX - 3);
+    dyStringAppend(cut, "...");
+    item->name = dyStringCannibalize(&cut);
     char msg[256];
-    safef(msg, sizeof msg, "The term is longer than the %d characters a label can hold.  "
-        "Shorten the label before saving.", MYVARIANTS_TEXT_MAX);
+    safef(msg, sizeof msg, "The term is longer than the %d characters a label can hold, "
+        "so the label is cut short to fit.", MYVARIANTS_TEXT_MAX);
     addLookupWarning(msg);
     }
 item->db = cloneString(db);
 item->description = cloneString(emptyForNull(pos->description));
 item->mouseover = cloneString("");
 item->itemType = cloneString("snv");
-item->cnvType = cloneString("");
+item->subType = cloneString("");
 /* The alleles are read off a term the parser takes; the label keeps the
  * user's own spelling. */
 char *term = hgvsTermOnAccession(db, input);
@@ -1985,8 +2597,8 @@ if (row != NULL && sameString(row->chrom, pos->chrom))
         {
         freeMem(item->itemType);
         item->itemType = cloneString("cnv");
-        freeMem(item->cnvType);
-        item->cnvType = cloneString(cnvTypeForChange(changeType));
+        freeMem(item->subType);
+        item->subType = cloneString(cnvTypeForChange(changeType));
         item->ref = cloneString("");
         item->alt = cloneString("");
         }
@@ -2061,7 +2673,7 @@ item->db = cloneString(db);
 item->description = cloneString(emptyForNull(pos->description));
 item->mouseover = cloneString("");
 item->itemType = cloneString("");
-item->cnvType = cloneString("");
+item->subType = cloneString("");
 }
 
 struct mvMatch
@@ -2135,7 +2747,7 @@ jsonWriteString(jw, "alt", emptyForNull(item->alt));
 jsonWriteString(jw, "name", emptyForNull(item->name));
 jsonWriteString(jw, "description", emptyForNull(item->description));
 jsonWriteString(jw, "itemType", emptyForNull(item->itemType));
-jsonWriteString(jw, "cnvType", emptyForNull(item->cnvType));
+jsonWriteString(jw, "subType", emptyForNull(item->subType));
 }
 
 static boolean fillItemFromGnomadTerm(char *db, char *input, struct myVariants *item,
@@ -2202,7 +2814,7 @@ item->db = cloneString(db);
 item->description = cloneString("");
 item->mouseover = cloneString("");
 item->itemType = cloneString("snv");
-item->cnvType = cloneString("");
+item->subType = cloneString("");
 item->alt = alt;
 item->ref = ref;
 if (strlen(ref) <= MYVARIANTS_TEXT_MAX)
@@ -2390,7 +3002,7 @@ void myVariantsResolveApiHandler(char *input)
 {
 char *userName = getUserName();
 if (userName == NULL)
-    apiError(401, "not logged in");
+    apiError(401, NOT_LOGGED_IN_MESSAGE);
 char *db = cgiOptionalString("db");
 if (isEmpty(db))
     apiError(400, "missing required parameter: db");
@@ -2448,8 +3060,9 @@ if (!ok && matches != NULL)
     apiSuccess(jw);
     }
 
+/* A term that matches nothing is an answer, so it goes out with status 200. */
 if (!ok)
-    apiError(404, errMsg ? errMsg : "could not resolve search term");
+    apiError(200, errMsg ? errMsg : "could not resolve search term");
 
 struct jsonWrite *jw = jsonWriteNew();
 jsonWriteObjectStart(jw, NULL);
@@ -2460,27 +3073,23 @@ jsonWriteObjectEnd(jw);
 apiSuccess(jw);
 }
 
-static void shareToJson(struct jsonWrite *jw, struct myVariantsShare *share,
-    char *projectLabel)
-/* Write a single share record as a JSON object into jw.  The label of the
- * shared project stands in for the share's own label: a share is a link on one
- * project, so the project's name is the only name it needs. */
+static void requireWriteRequest(char *userName)
+/* Call apiError (does not return) unless this is a POST that carries the write
+ * token for userName.  A page on another site can make the browser send the
+ * login cookie, but cannot know the token. */
 {
-jsonWriteObjectStart(jw, NULL);
-jsonWriteNumber(jw, "id", share->id);
-jsonWriteString(jw, "ownerUser", share->ownerUser);
-jsonWriteString(jw, "shareToken", share->shareToken);
-jsonWriteNumber(jw, "projectId", share->projectId);
-jsonWriteString(jw, "project", emptyForNull(projectLabel));
-jsonWriteNumber(jw, "permission", share->permission);
-jsonWriteString(jw, "createdAt", share->createdAt);
-jsonWriteObjectEnd(jw);
+if (!myVariantsRequestIsPost())
+    apiError(405, "this request has to be a POST");
+if (!myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR)))
+    apiError(403, "this request did not come from one of your own pages; reload the page "
+        "and try again");
+/* Every CGI variable lands in the cart, and these handlers can write the cart
+ * back. */
+cartRemove(cart, MYVARIANTS_TOKEN_VAR);
 }
 
 static boolean isStateChangingShareAction(char *action)
-/* Returns TRUE for actions that modify the share table.  Those require an
- * hgsid match to defend against CSRF; read-only actions don't, because the
- * response only goes to the originating cookie-bearing browser. */
+/* Returns TRUE for actions that modify the share table. */
 {
 return sameString(action, "createShare") || sameString(action, "revokeShare")
     || sameString(action, "setSharePermission");
@@ -2520,20 +3129,10 @@ void myVariantsShareApiHandler(char *action)
 {
 char *userName = getUserName();
 if (userName == NULL)
-    apiError(401, "not logged in");
+    apiError(401, NOT_LOGGED_IN_MESSAGE);
 
-/* CSRF protection for state-changing actions: require the request to carry
- * an hgsid matching the user's session.  An attacker page can fire requests
- * with the user's cookies but cannot read or guess the session id, so this
- * blocks cross-site forgery of share creation/revocation. */
 if (isStateChangingShareAction(action))
-    {
-    char *suppliedHgsid = cgiOptionalString("hgsid");
-    char *expectedHgsid = cartSessionId(cart);
-    if (isEmpty(suppliedHgsid) || isEmpty(expectedHgsid)
-        || !sameString(suppliedHgsid, expectedHgsid))
-        apiError(403, "session token missing or invalid");
-    }
+    requireWriteRequest(userName);
 
 struct sqlConnection *conn = hConnectCentral();
 
@@ -2570,25 +3169,27 @@ if (sameString(action, "createShare"))
     hDisconnectCentral(&conn);
     apiSuccess(jw);
     }
-else if (sameString(action, "getShares"))
+else if (sameString(action, "getShare"))
     {
-    /* Every project, not just the one whose page this is: a share the user
-     * cannot see is a share the user cannot revoke. */
-    struct myVariantsShare *shares = myVariantsGetSharesForOwner(conn, userName);
+    /* The share link on one track.  The "share" key is left out when the track
+     * has none. */
+    struct myVariantsProject *proj = shareProjectFromCgi(userName);
+    struct myVariantsShare *share = myVariantsGetShareForProject(conn, proj->id);
     struct jsonWrite *jw = jsonWriteNew();
     jsonWriteObjectStart(jw, NULL);
     jsonWriteString(jw, "status", "ok");
-    jsonWriteListStart(jw, "shares");
-    struct myVariantsShare *share;
-    for (share = shares; share != NULL; share = share->next)
+    if (share != NULL)
         {
-        struct myVariantsProject *proj = myVariantsProjectById(conn, share->projectId);
-        shareToJson(jw, share, proj ? proj->label : NULL);
-        myVariantsProjectFreeList(&proj);
+        jsonWriteObjectStart(jw, "share");
+        jsonWriteNumber(jw, "id", share->id);
+        jsonWriteString(jw, "shareToken", share->shareToken);
+        jsonWriteNumber(jw, "permission", share->permission);
+        jsonWriteString(jw, "createdAt", share->createdAt);
+        jsonWriteObjectEnd(jw);
         }
-    jsonWriteListEnd(jw);
     jsonWriteObjectEnd(jw);
-    myVariantsShareFreeList(&shares);
+    myVariantsShareFree(&share);
+    myVariantsProjectFreeList(&proj);
     hDisconnectCentral(&conn);
     apiSuccess(jw);
     }
@@ -2686,6 +3287,71 @@ myVariantsProjectFreeList(&projects);
 myVariantsShareFreeList(&shares);
 }
 
+static void writeIntListJson(struct jsonWrite *jw, char *name, int *vals, int count)
+/* Write count ints as a JSON list called name. */
+{
+jsonWriteListStart(jw, name);
+int i;
+for (i = 0; vals != NULL && i < count; i++)
+    jsonWriteNumber(jw, NULL, vals[i]);
+jsonWriteListEnd(jw);
+}
+
+static void writeItemJson(char *userName, char *trackName, unsigned itemId)
+/* Answer with one annotation of trackName, one of the user's own tracks or a
+ * track shared with them, so a copy of it can start from all of its fields.
+ * Calls apiError or apiSuccess, so does not return. */
+{
+if (isEmpty(trackName) || itemId == 0)
+    apiError(400, "missing required parameter: track or itemId");
+char *table = NULL;
+if (isMyVariantsSharedTrack(trackName))
+    {
+    struct myVariantsShare *share = myVariantsResolveSharedTrack(trackName, cart);
+    table = myVariantsShareDbTable(share);
+    myVariantsShareFree(&share);
+    }
+else
+    {
+    struct myVariantsProject *proj = myVariantsFindProject(userName, trackName);
+    if (proj != NULL)
+        table = cloneString(proj->dbTable);
+    myVariantsProjectFreeList(&proj);
+    }
+if (isEmpty(table))
+    apiError(404, "no such track for the current user");
+struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
+struct myVariants *item = NULL;
+if (sqlTableExists(conn, table))
+    {
+    struct dyString *query = sqlDyStringCreate("select * from %s where id=%u", table, itemId);
+    item = myVariantsLoadByQuery(conn, dyStringCannibalize(&query));
+    }
+hFreeConn(&conn);
+freeMem(table);
+if (item == NULL)
+    apiError(404, "no such annotation");
+struct jsonWrite *jw = jsonWriteNew();
+jsonWriteObjectStart(jw, NULL);
+jsonWriteString(jw, "name", item->name);
+jsonWriteString(jw, "itemType", item->itemType);
+jsonWriteString(jw, "subType", item->subType);
+jsonWriteString(jw, "strand", item->strand);
+jsonWriteString(jw, "ref", item->ref);
+jsonWriteString(jw, "alt", item->alt);
+jsonWriteNumber(jw, "chromStart", item->chromStart);
+jsonWriteNumber(jw, "chromEnd", item->chromEnd);
+jsonWriteNumber(jw, "thickStart", item->thickStart);
+jsonWriteNumber(jw, "thickEnd", item->thickEnd);
+writeIntListJson(jw, "blockSizes", item->blockSizes, item->blockCount);
+writeIntListJson(jw, "chromStarts", item->chromStarts, item->blockCount);
+writeIntListJson(jw, "exonFrames", item->exonFrames,
+    item->exonFrames != NULL ? item->blockCount : 0);
+jsonWriteObjectEnd(jw);
+myVariantsFree(&item);
+apiSuccess(jw);
+}
+
 void myVariantsProjectApiHandler(char *action)
 /* Handle the track manager's requests: list the user's projects, create one,
  * rename one or delete one.  Outputs JSON to stdout and calls exit(0).  Called
@@ -2693,22 +3359,10 @@ void myVariantsProjectApiHandler(char *action)
 {
 char *userName = getUserName();
 if (userName == NULL)
-    apiError(401, "not logged in");
+    apiError(401, NOT_LOGGED_IN_MESSAGE);
 
-/* CSRF protection for the actions that write: an attacker page can fire a
- * request carrying the user's cookies but cannot read the session id, so a
- * write has to name a session that already exists.
- *
- * What this compares is not two independent values - cartSessionId comes from
- * this same hgsid - so read it as a test of whether the id resolved.  cartNew
- * mints a fresh session for an id it cannot find, and that new id is what comes
- * back here, so a missing or stale hgsid mismatches and a real one matches. */
-if (!sameString(action, "getProjects"))
-    {
-    char *suppliedHgsid = cgiOptionalString("hgsid");
-    if (isEmpty(suppliedHgsid) || !sameOk(suppliedHgsid, cartSessionId(cart)))
-        apiError(403, "session token missing or invalid");
-    }
+if (!sameString(action, "getProjects") && !sameString(action, "getItem"))
+    requireWriteRequest(userName);
 
 /* Every answer carries the project list, and a count is per assembly. */
 char *db = cgiOptionalString("db");
@@ -2733,6 +3387,8 @@ else if (sameString(action, "createProject"))
         apiError(400, "missing required parameter: " MYVARIANTS_PROJECT_LABEL_VAR);
     boolean created = FALSE;
     struct myVariantsProject *proj = myVariantsNewProject(userName, label, &created);
+    if (proj == NULL && myVariantsAtProjectLimit(userName))
+        apiError(400, myVariantsProjectLimitMessage());
     if (proj == NULL)
         apiError(400, "could not make a track with that name");
     if (created)
@@ -2821,6 +3477,8 @@ else if (sameString(action, "deleteProject"))
     cartCheckout(&cart);
     apiSuccess(jw);
     }
+else if (sameString(action, "getItem"))
+    writeItemJson(userName, cgiOptionalString("track"), apiOptionalNumber("itemId", 0));
 else
     apiError(400, "unknown action");
 }
@@ -2865,6 +3523,37 @@ safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", token);
 char *cartVal = myVariantsShareCartValue(share);
 cartSetString(cart, cartVar, cartVal);
 freeMem(cartVal);
+
+/* A shared track with nothing on this assembly draws nothing, so say where its
+ * annotations are. */
+char *dbTable = myVariantsShareDbTable(share);
+if (dbTable != NULL && myVariantsCountForDb(dbTable, database) == 0)
+    {
+    struct slPair *counts = myVariantsTableDbCounts(dbTable), *count;
+    struct dyString *msg = dyStringCreate("The shared track has no annotations on %s.",
+        database);
+    boolean first = TRUE;
+    for (count = counts; count != NULL; count = count->next)
+        {
+        /* Only names made of letters, digits, dot and underscore go in the link. */
+        char *c;
+        boolean plain = TRUE;
+        for (c = count->name; *c != 0; c++)
+            if (!isalnum((unsigned char)*c) && *c != '_' && *c != '.')
+                plain = FALSE;
+        if (!plain)
+            continue;
+        dyStringPrintf(msg, "%s <a href='%s?db=%s&hgsid=%s'>%s</a> (%d)",
+            first ? "  Its annotations are on" : ",", hgTracksName(), count->name,
+            cartSessionId(cart), count->name, ptToInt(count->val));
+        first = FALSE;
+        }
+    dyStringAppend(msg, first ? "" : ".");
+    notify(msg->string, "myVarShareOtherDb");
+    dyStringFree(&msg);
+    slPairFreeList(&counts);
+    }
+freeMem(dbTable);
 myVariantsShareFree(&share);
 }
 
@@ -2877,19 +3566,26 @@ void myVariantsProcessSharedEdits()
 char *userName = getUserName();
 if (userName == NULL)
     return;
-struct hashEl *shareVars = cartFindPrefix(cart, MYVAR_SHARED_CART_PREFIX);
+/* A pending edit is a set of variables named for the track, among them
+ * <track>_id.  Finding them by name needs no database query. */
+struct hashEl *editVars = cartFindPrefix(cart, MYVARIANTS_SHARED_TRACK_PREFIX);
 struct hashEl *el;
-for (el = shareVars; el != NULL; el = el->next)
+boolean tokenOk = myVariantsWriteTokenOk(userName, cgiOptionalString(MYVARIANTS_TOKEN_VAR));
+boolean refused = FALSE;
+for (el = editVars; el != NULL; el = el->next)
     {
-    /* The suffix of a cart variable name is whatever the request said it was, so
-     * check it before it goes into a buffer. */
-    char *token = el->name + strlen(MYVAR_SHARED_CART_PREFIX);
-    if (!myVariantsIsShareToken(token))
+    if (!endsWith(el->name, "_id"))
         continue;
-    char trackName[512];
-    safef(trackName, sizeof(trackName), MYVARIANTS_SHARED_TRACK_PREFIX "%s", token);
+    /* The rest of a cart variable name is whatever the request said it was, so
+     * check it before it goes into a buffer. */
+    char trackName[128];
+    int nameLen = strlen(el->name) - strlen("_id");
+    if (nameLen >= sizeof(trackName))
+        continue;
+    safencpy(trackName, sizeof(trackName), el->name, nameLen);
+    if (!isMyVariantsSharedTrack(trackName))
+        continue;
 
-    /* Check if there's a pending edit for this shared track */
     char varName[256];
     safef(varName, sizeof(varName), "%s_%s", trackName, "id");
     char *idString = cloneString(cartOptionalString(cart, varName));
@@ -2917,14 +3613,25 @@ for (el = shareVars; el != NULL; el = el->next)
         }
 
     /* Revalidate via hgcentral so revoked/downgraded shares can't write. */
-    struct myVariantsShare *liveShare = myVariantsResolveSharedTrack(trackName, cart);
-    char *tableName = myVariantsShareDbTable(liveShare);
-    if (cancelled || liveShare == NULL
-        || liveShare->permission != MYVAR_PERM_READWRITE || isEmpty(tableName))
+    struct myVariantsShare *liveShare = NULL;
+    char *tableName = NULL;
+    if (!cancelled && tokenOk)
+        {
+        liveShare = myVariantsResolveSharedTrack(trackName, cart);
+        tableName = myVariantsShareDbTable(liveShare);
+        }
+    if (liveShare == NULL || liveShare->permission != MYVAR_PERM_READWRITE
+        || isEmpty(tableName))
         {
         /* Drop the whole submission rather than leaving it queued.  A refused
          * edit that stayed in the cart would be applied by a later request once
          * the permission changed. */
+        if (!cancelled && !refused)
+            {
+            refused = TRUE;
+            pageWarning(tokenOk ? "Your change was not saved, because the owner of this "
+                "shared track no longer lets you edit it." : REFUSED_EDIT_MESSAGE);
+            }
         clearItemFieldVars(trackName);
         myVariantsShareFree(&liveShare);
         freeMem(tableName);
@@ -2934,16 +3641,21 @@ for (el = shareVars; el != NULL; el = el->next)
     /* Apply field edits.  The share names one project, and a project is one
      * table, so tableName is the whole of what a recipient can reach. */
     struct sqlConnection *conn = hAllocConn(CUSTOM_TRASH);
-    applyItemEdits(trackName, conn, tableName, id);
+    char *problem = applyItemEdits(trackName, conn, tableName, id);
     hFreeConn(&conn);
     freeMem(tableName);
     myVariantsShareFree(&liveShare);
+    if (problem != NULL)
+        {
+        pageWarning(problem);
+        freeMem(problem);
+        }
     /* A field whose value failed validation leaves its variable behind, so
      * sweep the rest of the submission instead of carrying it to a later
      * request. */
     clearItemFieldVars(trackName);
     }
-hashElFreeList(&shareVars);
+hashElFreeList(&editVars);
 }
 
 boolean myVariantsTrackEnabled()

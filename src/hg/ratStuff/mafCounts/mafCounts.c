@@ -82,8 +82,9 @@ for(; (maf = mafNext(mf)) != NULL;)
     // if this block is not contiguos with the last one, we need to start a new wig span
     if (blockStart != last)
         {
-        char *chrom = strchr(comp->src, '.');
-        *chrom++ = 0;
+        char srcBuf[1024];
+        safecpy(srcBuf, sizeof(srcBuf), comp->src);
+        char *chrom = mafSplitSrcGetChrom(srcBuf, NULL);
         for(jj = 0; jj < NUMBER_OF_NUCS; jj++)
 	    fprintf(f[jj], "fixedStep chrom=%s start=%d step=1\n", chrom, blockStart + 1);
 

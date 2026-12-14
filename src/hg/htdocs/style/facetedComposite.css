@@ -23,10 +23,58 @@
 /* The data type checkboxes control what every selected sample contributes to
    the image, which is a different kind of choice from the track settings above
    them, so box them off. */
+/* A tinted band rather than a black frame, so the data type checkboxes stand
+   out from the page.  Same blue family as the table header (lightblue), only
+   paler.  It sits at the top of the table column, right above the table whose
+   rows it applies to.  The border: none also overrides the colored left bar
+   from HGStyle.css. */
 #dataTypeSelector {
-    border: 1px solid black;
-    padding: 0.4em 0.6em;
-    margin-bottom: 0.6em;
+    border: none;
+    background-color: #dcebf7;
+    padding: 0.5em 0.8em;
+    margin: 0 0 0.6em 0;
+    /* Heading on the left, checkboxes beside it.  When the two do not fit
+       side by side, the checkboxes drop below the heading. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.8em;
+    row-gap: 0.3em;
+}
+/* The checkboxes wrap as a block of their own, so a second row starts under
+   the first checkbox, not under the heading. */
+#dataTypeSelector .dtOptions {
+    flex: 1 1 20em;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.2em;
+    row-gap: 0.3em;
+}
+/* A checkbox and its title move to the next row together.  A title longer
+   than the whole row wraps its own text, indented past the checkbox. */
+#dataTypeSelector .dtOptions label {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3em;
+}
+#dataTypeSelector .dtOptions input {
+    margin: 0;
+}
+/* No data types: no band, and no gap above the table either (HGStyle.css
+   gives an empty one a margin, which made sense when it sat above the page). */
+#dataTypeSelector:empty {
+    margin: 0;
+}
+/* Save was clicked with rows selected but no data type, and the dialog about
+   it was closed: a red outline until a type is ticked, and one flash of the
+   background to draw the eye.  An outline rather than a border, so the page
+   does not shift. */
+#dataTypeSelector.dt-missing {
+    outline: 3px solid #c00000;
+    animation: dt-flash 0.6s ease-in-out 1;
+}
+@keyframes dt-flash {
+    50% { background-color: #f4c6c6; }
 }
 
 #container {
@@ -38,15 +86,17 @@
 }
 /* Hidden by facetedComposite.js when no column produced any checkboxes.  It is
    a fixed-width, non-shrinking flex column, so an empty one would otherwise
-   leave 300px of blank space beside the table. */
+   leave 240px of blank space beside the table. */
 #filters.no-facets {
     display: none;
 }
+/* Narrow, to leave the table the room: wide enough for the three links at
+   the top and most facet values on one line; a very long value wraps. */
 #filters {
     display: flex;
     flex-direction: column;
     gap: 1em;
-    width: 300px;
+    width: 240px;
     flex-shrink: 0;
     /* ADS: the lines below are for vertical scrolling if needed */
     /* max-height: 80vh; */
@@ -139,6 +189,7 @@ table.dataTable tbody tr:hover {
     display: inline-block;
     width: 1em;
     height: 1em;
+    flex-shrink: 0;     /* a long value name must not squeeze it away */
     vertical-align: middle;
     /* background-color set dynamically in JS */
 }
@@ -146,6 +197,80 @@ table.dataTable tbody tr:hover {
 .facet-heading {
     cursor: pointer;
     user-select: none;
+}
+/* Facet heading and its small "Clear" link on one line */
+#filters > div > .facet-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8em;
+}
+/* A facet's "Clear" link shows only while the pointer is over that facet
+   group, or keyboard focus is in it, so the sidebar is a plain list of
+   headings otherwise.  visibility rather than display, so nothing moves when
+   it appears. */
+a.facet-clear {
+    font-size: 0.85em;
+    visibility: hidden;
+}
+.facet-group:hover a.facet-clear,
+.facet-group:focus-within a.facet-clear {
+    visibility: visible;
+}
+/* "Filters" section title, a little larger than the facet headings, kept
+   close to the links under it (the sidebar's 1em gap would set it apart). */
+#filters > #filters-title {
+    font-weight: bold;
+    font-size: 1.15em;
+    margin-bottom: -0.6em;
+}
+/* "Clear all", "Collapse all", "Open all": small links on one line.
+   Two ids, to win over the column layout of "#filters > div". */
+#filters > #filter-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.8em;
+    font-size: 0.85em;
+}
+/* "Search all columns of the table", in the toolbar right after the
+   All / shown-in-the-browser tabs and their info icon. */
+#global-search {
+    box-sizing: border-box;
+    padding: 3px 5px;
+    width: 16em;
+    margin-left: 1em;
+}
+/* "Save and return to browser" and the filter chips share one line above the
+   table; the chips drop their own separator line and spacing there. */
+#save-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1em;
+    margin: 0 0 0.6em 0;
+}
+/* small "Clear all" (untick every row) right after the save button */
+a#unselect-all {
+    font-size: 0.85em;
+}
+/* "All" over the select-all checkbox in the table header */
+label.select-all-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8em;
+}
+#save-row > #active-filters {
+    border-top: none;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    flex: 1 1 auto;
+}
+/* The toolbar with the All / shown-in-the-browser tabs starts the table
+   column, level with the save button that starts the sidebar.  DataTables
+   gives every layout row a top margin, which would push it lower. */
+#theMetaDataTable_wrapper > .dt-layout-row:first-child {
+    margin-top: 0;
 }
 .facet-heading::after {
     content: "  ❯";
@@ -265,6 +390,164 @@ a.facet-only:focus {
     font-size: 0.85em;
     white-space: nowrap;
 }
+/* "Show N more" link under a track finder facet's top values, and the
+   "All... (N)" link under a faceted composite facet's */
+a.facet-more {
+    font-size: 0.85em;
+    align-self: flex-start;
+}
+
+/* "All..." dialog: every value of one faceted composite facet, in a
+   scrolling grid.
+   Anchored near the top rather than centered, so that as the filter box
+   narrows the list the dialog shrinks from the bottom and the box stays put
+   under the pointer.  Padding is on the inner div, so the only click that
+   lands on the dialog element itself is one on the backdrop. */
+#facet-more-dialog {
+    width: min(90vw, 1000px);
+    margin: 8vh auto auto;
+    padding: 0;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+#facet-more-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.3);
+}
+#facet-more-dialog .fmd-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    padding: 0.8em 1em;
+}
+#facet-more-dialog .fmd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.1em;
+}
+#facet-more-dialog .fmd-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.4em;
+    line-height: 1;
+    color: #666;
+}
+#facet-more-dialog .fmd-close:hover {
+    color: #c00;
+}
+#facet-more-dialog .fmd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em;
+}
+#facet-more-dialog .fmd-filter {
+    flex: 0 1 20em;
+    min-width: 10em;
+    padding: 0.2em 0.4em;
+}
+#facet-more-dialog .fmd-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 0.9em;
+}
+#facet-more-dialog .fmd-sort-tabs {
+    display: inline-flex;
+}
+/* The column count is set from facetedComposite.js; filled across each row,
+   then down, and scrolls once the list outgrows the box. */
+#facet-more-dialog .fmd-grid {
+    min-width: 0;
+    max-height: 60vh;
+    overflow-y: auto;
+    display: grid;
+    column-gap: 1em;
+    row-gap: 0.2em;
+    align-content: start;
+    padding-right: 0.3em;   /* keep the last column clear of the scrollbar */
+}
+#facet-more-dialog .fmd-item {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
+}
+#facet-more-dialog .fmd-item:hover {
+    background-color: #d3eaff;   /* same light blue as a hovered table row */
+}
+#facet-more-dialog .fmd-item input,
+#facet-more-dialog .fmd-item .color-box {
+    flex-shrink: 0;
+}
+#facet-more-dialog .fmd-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#facet-more-dialog .fmd-count {
+    flex-shrink: 0;
+    color: #555;
+}
+#facet-more-dialog .fmd-empty {
+    grid-column: 1 / -1;
+    color: #555;
+    font-style: italic;
+    padding: 1em 0;
+}
+#facet-more-dialog .fmd-footer {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    font-size: 0.9em;
+    color: #333;
+    border-top: 1px solid #ddd;
+    padding-top: 0.6em;
+}
+#facet-more-dialog .fmd-buttons {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5em;
+}
+
+/* Tag pills after a track's description in the track finder */
+.trackTag {
+    display: inline-block;
+    margin-left: 0.4em;
+    padding: 0 0.5em;
+    background-color: #e0e8f0;
+    border-radius: 12px;
+    font-size: 0.85em;
+    color: #333;
+    white-space: nowrap;
+}
+/* Assembly name after a track's label when the finder lists more than one assembly */
+.trackDbLabel {
+    display: inline-block;
+    margin-left: 0.4em;
+    padding: 0 0.4em;
+    border: 1px solid #aaa;
+    border-radius: 3px;
+    font-size: 0.85em;
+    color: #555;
+    white-space: nowrap;
+}
+/* Assembly checkboxes and their loading status above the track finder table */
+#finderDbs {
+    margin-bottom: 8px;
+}
+#finderDbs label {
+    margin-right: 1em;
+}
+#finderDbStatus {
+    color: #777;
+}
 .filter-chip .remove-chip {
     background: none;
     border: none;
@@ -278,11 +561,10 @@ a.facet-only:focus {
     color: #c00;
 }
 
+/* Sits right under the All / shown-in-the-browser tabs it describes */
 #sortNote {
     color: #555;            /* same muted grey as the loading indicator */
-    padding-bottom: 0.6em;
-    border-bottom: 1px solid #ddd;
-    margin-bottom: 0.75em;
+    margin: 0.3em 0 0.6em 0;
 }
 
 /* "Group by" tabs, shown next to the All/Active tabs when the composite has
@@ -332,4 +614,12 @@ table.dt-rowReorder-float {
     background-color: #fff;
     opacity: 0.9;
     outline: 1px solid #aaa;
+}
+
+/* Track search page shown on the Find Tracks Advanced Search tab.  The height
+   leaves room for the dialog title, tab bar and buttons. */
+#advancedSearchFrame {
+    width: 100%;
+    height: calc(100vh - 230px);
+    border: 0;
 }

@@ -1131,6 +1131,14 @@ if ((sc->conn = conn = mysql_init(NULL)) == NULL)
 // Fix problem where client LOCAL setting is disabled by default for security
 mysql_options(conn, MYSQL_OPT_LOCAL_INFILE, NULL);
 
+// Our tables are latin1 but hold UTF-8 bytes.  A newer client library defaults
+// to utf8mb4, so the server converts between the two: letters missing from
+// latin1 become '?', and comparing a non-ASCII string with a latin1 column
+// fails with "Illegal mix of collations".  "binary" turns the conversion off,
+// as the older latin1 client default did, and keeps utf8mb4 tables correct.
+if (cfgOptionBooleanDefault("db.binaryCharset", FALSE))
+    mysql_options(conn, MYSQL_SET_CHARSET_NAME, "binary");
+
 // Boolean option to tell client to verify that the host server certificate Subject CN equals the hostname.
 // If turned on this can defeat Man-In-The-Middle attacks.
 

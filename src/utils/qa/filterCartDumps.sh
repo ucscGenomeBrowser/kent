@@ -22,7 +22,7 @@ for url in  $(grep -o 'href=\"[^\"]*\"'  "$index_file" | awk -F '"' '{print $2}'
     load_time=$(echo "$end_time - $start_time" | bc)
     
     # Extract the session date from the index.html file
-    filename=$(echo "$url" | grep -o '[0-9]*\._genome_[^&]*\.txt')
+    filename=$(echo "$url" | sed 's|.*/||; s|&.*||')
     session_date=$(grep "$filename" "$index_file" | grep -o '<td>[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9]:[0-9][0-9]</td>' | sed 's/<td>//;s/<\/td>//')
     
     echo "$response" | grep 'position ' \

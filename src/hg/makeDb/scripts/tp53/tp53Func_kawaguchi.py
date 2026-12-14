@@ -27,11 +27,13 @@ DEFAULT_SRC = "/hive/users/lrnassar/claude/RM37399/tp53_downloads/kato_FunctionI
 
 AA_CHANGE_RE = re.compile(r'^([A-Z])(\d+)([A-Z])$')
 
-# Raw column values &#8594; (class label, color)
+# Raw column values &#8594; (class label, color). Hub palette (tp53FuncLib, VCEP QC
+# item 10): the CSpec counts both Dimer and Monomer as abnormal; Dimer, the
+# intermediate state, gets the lighter red.
 OLIG_MAP = {
-    'TETR': ('Normal (Tetramer)',   '0,210,0'),      # green
-    'DIM':  ('Abnormal (Dimer)',    '245,152,152'),  # pink
-    'MON':  ('Abnormal (Monomer)',  '180,0,0'),      # dark red
+    'TETR': ('Normal (Tetramer)',   lib.COLOR_B_MODERATE),
+    'DIM':  ('Abnormal (Dimer)',    lib.COLOR_P_SUPPORTING),
+    'MON':  ('Abnormal (Monomer)',  lib.COLOR_P_MODERATE),
 }
 
 AUTOSQL = """table TP53FuncKawaguchi

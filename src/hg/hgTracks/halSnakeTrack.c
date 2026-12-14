@@ -1753,7 +1753,7 @@ struct sqlConnection *conn = hAllocConn(database);
 struct sqlResult *sr = NULL;
 struct linkedFeatures *list = NULL, *lf;
 int qs;
-char optionChr[128]; /* Option -  chromosome filter */
+char optionChr[SMALLBUF]; /* Option -  chromosome filter */
 char *optionChrStr;
 char extraWhere[128] ;
 struct cartOptions *chainCart;
@@ -1896,7 +1896,7 @@ if (normScoreAvailable)
     }
 else
     {
-    char option[128]; /* Option -  rainbow chromosome color */
+    char option[SMALLBUF]; /* Option -  rainbow chromosome color */
     char *optionStr;	/* this old option was broken before */
 
     safef(option, sizeof(option), "%s.color", tg->table);

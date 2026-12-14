@@ -66,6 +66,7 @@ for (typeIx = 0; typeIx < ArraySize(genePredMenu); ++typeIx)
     hPrintf(" %s<BR>\n", genePredMenu[typeIx]);
     }
 cgiMakeButton(hgtaDoGenePredSequence, "submit");
+makeCurlButton(hgtaDoGenePredSequence);
 hPrintf(" ");
 cgiMakeButton(hgtaDoMainPage, "cancel");
 hPrintf("</FORM>\n");
@@ -295,6 +296,7 @@ if (doGalaxy())
 else
     {
     cgiMakeButton(hgtaDoGenomicDna, "get sequence");
+    makeCurlButton(hgtaDoGenomicDna);
     hPrintf(" ");
     cgiMakeButton(hgtaDoMainPage, "cancel");
     hPrintf("</FORM>");

@@ -75,7 +75,8 @@ while ((chain = chainRead(lf)) != NULL)
     {
     while (chain->id >= idArrLen)
 	{
-	idArr = needMoreMem(idArr, idArrLen, idArrLen*2*sizeof(idArr[0]));
+	idArr = needMoreMem(idArr, idArrLen*sizeof(idArr[0]),
+			    idArrLen*2*sizeof(idArr[0]));
 	idArrLen *= 2;
 	}
     if (idArr[chain->id] == NULL)

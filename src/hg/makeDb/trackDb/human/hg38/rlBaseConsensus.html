@@ -1,0 +1,182 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=dnaStructure">DNA Structure</a>
+collection. It shows the sites where R-loops were found again and again across
+public R-loop mapping experiments, as computed by
+<a href="https://rlbase.bishop-lab.com/" target="_blank">RLBase</a>.
+RLBase reprocessed 810 public R-loop mapping samples with one pipeline, kept the
+samples that passed its quality model, and then looked for genomic sites where
+many samples have a peak.
+</p>
+<p>
+R-loop mapping methods fall into two groups, and RLBase built a separate
+consensus for each. Most methods capture DNA:RNA hybrids with the S9.6 antibody
+(DRIP-seq and its variants). The other methods use RNase H1 (dRNH), either a
+catalytically dead version that binds hybrids but does not cut them, or only
+its hybrid binding domain (R-ChIP, MapR and others). The two groups find partly
+different sites, so both are shown.
+</p>
+<p>The track has these subtracks:</p>
+<ul>
+<li><b>RL Regions</b>: about 58,000 R-loop regions (RLBase v1), the merged
+peaks of both consensus groups, with a confidence score and the number of
+samples, studies, assays and cell types that support each region.</li>
+<li><b>S9.6 Peaks</b> and <b>dRNH Peaks</b>: about 37,000 and 34,000
+consensus peaks, regions where enough samples of one group have a peak.</li>
+<li><b>S9.6 Signal</b> and <b>dRNH Signal</b>: for every 10 bp of the genome,
+the number of samples of the group that have a peak there.</li>
+<li><b>RLFS</b>: 250,000 R-loop forming sequences, predicted from the
+genome sequence alone with QmRLFS-finder. These are sites where the sequence
+favors R-loop formation, independent of any experiment. This subtrack is off by
+default.</li>
+</ul>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+RL Regions are colored by the consensus group they were found in:
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#D82626;width:2em">&nbsp;</th>
+      <td>S9.6 antibody samples only</td></tr>
+  <tr><th style="background-color:#00779E;width:2em">&nbsp;</th>
+      <td>dRNH samples only</td></tr>
+  <tr><th style="background-color:#2E00B8;width:2em">&nbsp;</th>
+      <td>Both S9.6 and dRNH samples</td></tr>
+</table>
+<p>
+Clicking a region shows all its annotations. The RL Regions can be filtered by
+confidence score, number of supporting samples, consensus group and overlap
+with a predicted R-loop forming sequence. The confidence score combines, for
+each region, the percentage of supporting samples that the RLBase quality model
+classifies as good, the number of studies, and the median peak q-value and
+signal of the samples (geometric mean of these four, each scaled), and gives a
+25% bonus to regions found in both groups. Higher scores mean more reproducible
+regions.
+</p>
+<p>
+The peaks are drawn darker when more samples have a peak at the summit. The
+signal subtracks show the same count as a graph.
+</p>
+
+<h2>Methods</h2>
+<p>
+RLBase collected 810 public R-loop mapping samples from SRA and GEO and
+processed them with RLPipes: reads were trimmed and filtered with fastp,
+aligned to hg38 with bwa-mem2, and broad peaks were called with MACS (with the
+input control when there was one). Each sample was labeled POS (an R-loop
+pulldown) or NEG (an input, IgG or RNase H-treated control), and a quality
+model based on the enrichment of peaks around predicted R-loop forming
+sequences classified it as POS or NEG. For the consensus, RLBase used the
+samples that were both labeled and predicted POS and had more than 5,000 peaks,
+and took 5,000 randomly chosen peaks with q &lt; 0.05 from each, so that every
+sample has the same weight. This was done separately for the S9.6 antibody and
+the dRNH group. The genome was cut into 10 bp windows and the number of samples
+with a peak in each window was counted (the signal tracks). Consensus peaks were called on
+these counts with <tt>macs3 bdgpeakcall -g 1000</tt>, with a cutoff of 15% of
+the samples in the group (at least 5). The RL regions are the merged union of
+the S9.6 and dRNH consensus peaks on the main chromosomes. RLBase annotated
+each region with the samples and studies that support it, genes, repeats and
+ENCODE blacklist regions, and correlated its R-loop signal with gene expression
+across conditions that have matched RNA-seq data (Spearman correlation,
+Benjamini-Hochberg adjusted). R-loop forming sequences were predicted with
+<a href="https://github.com/piroonj/QmRLFS-finder" target="_blank">QmRLFS-finder</a>.
+See Miller et al. 2023 and the
+<a href="https://github.com/Bishop-Laboratory/RLBase-data" target="_blank">RLBase-data
+repository</a> for details.
+</p>
+<p>
+The consensus signal bigWigs and the RLFS bigBed were downloaded from the
+RLBase Amazon S3 bucket
+(<a href="https://rlbase-data.s3.amazonaws.com/misc/rlregions_S96.bw" target="_blank">rlregions_S96.bw</a>,
+<a href="https://rlbase-data.s3.amazonaws.com/misc/rlregions_dRNH.bw" target="_blank">rlregions_dRNH.bw</a>,
+<a href="https://rlbase-data.s3.amazonaws.com/misc/rlfs_hg38.bb" target="_blank">rlfs_hg38.bb</a>)
+and are shown unchanged.
+The RL regions were converted from the RLHub table
+<a href="https://rlbase-data.s3.amazonaws.com/RLHub/rlregions_table.rda" target="_blank">rlregions_table.rda</a>
+to a bigBed file with all annotation columns except the sample and study lists.
+RLBase's own RL region bigBed has one region fewer (58,339): its color scale
+assigns no color to the lowest-scoring region, which is then left out. The
+consensus peaks were called again from the consensus signal bigWigs with
+<tt>macs2 bdgpeakcall</tt> and the cutoffs that RLBase used (29 samples for
+S9.6, 9 for dRNH). This gives exactly the peaks in RLBase's own peak files, plus
+six peaks at the start of chr1 in each group (for example the peaks under
+RL1, RL2 and RL3) that are missing from those files because of a problem in
+the RLBase track hub script. The peak names are therefore numbered differently
+than in RLBase. All steps are documented in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/dnaStructure.txt"
+target="_blank">makeDoc file</a>, the scripts are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/rlBase"
+target="_blank">kent source tree</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there
+to spreadsheet or tab-separated tables. From scripts, the data can be accessed
+through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>. Each
+subtrack has its own track name, e.g. track=<i>rlBaseRegions</i>; the others
+are rlBaseS96Peaks, rlBasedRNHPeaks, rlBaseS96Signal, rlBasedRNHSignal and
+rlBaseRlfs.
+</p>
+<p>
+For automated download and analysis, the files can be downloaded from
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/rlBase/consensus/" target="_blank">our
+download server</a>. bigBed files can be converted to BED with
+<tt>bigBedToBed</tt> and bigWig files to bedGraph with
+<tt>bigWigToBedGraph</tt>; both can also extract a region, e.g.
+<tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/hg38/rlBase/consensus/rlBaseRegions.bb
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>. The tools can be compiled
+from the source code or downloaded as precompiled binaries for your system, see
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
+</p>
+<p>
+The original data, including tables of the RL regions with all supporting
+samples, can be downloaded from the Download section of
+<a href="https://rlbase.bishop-lab.com/" target="_blank">RLBase</a> and through
+the <a href="https://github.com/Bishop-Laboratory/RLHub" target="_blank">RLHub</a>
+R package.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Henry Miller, Alexander Bishop and the RLBase team for making their
+data available.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Miller HE, Montemayor D, Li J, Levy SA, Pawar R, Hartono S, Sharma K, Frost B, Chedin F, Bishop AJR.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/36039757/" target="_blank">
+Exploration and analysis of R-loop mapping data with RLBase</a>.
+<em>Nucleic Acids Res</em>. 2023 Jan 6;51(D1):D1129-D1137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/36039757" target="_blank">36039757</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9825527/" target="_blank">PMC9825527</a>
+</p>
+
+
+
+<p>
+Miller HE, Montemayor D, Levy S, Sharma K, Frost B, Bishop AJR.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/38292828/" target="_blank">
+RLSuite: An Integrative R-Loop Bioinformatics Framework</a>.
+<em>J Bioinform Syst Biol</em>. 2023;6(4):364-378.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/38292828" target="_blank">38292828</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10827345/" target="_blank">PMC10827345</a>
+</p>
+
+
+
+<p>
+Jenjaroenpun P, Wongsurawat T, Yenamandra SP, Kuznetsov VA.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/26400173/" target="_blank">
+QmRLFS-finder: a model, web server and stand-alone tool for prediction and analysis of R-loop
+forming sequences</a>.
+<em>Nucleic Acids Res</em>. 2015 Nov 16;43(20):10081.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/26400173" target="_blank">26400173</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4787779/" target="_blank">PMC4787779</a>
+</p>
+

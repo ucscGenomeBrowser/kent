@@ -1,0 +1,67 @@
+AT1/AT2	Alveolar type 1/2 epithelial cell	17,119,51	lung	Fetal	Healthy
+Adventitial fibro	Adventitial fibroblast	153,79,0	lung	Fetal	Healthy
+Aerocyte	Aerocyte capillary endothelial cell	136,204,238	lung	Fetal	Healthy
+Airway SMC	Airway smooth muscle cell	221,204,119	lung	Fetal	Healthy
+Airway fibro	Airway fibroblast	153,79,0	lung	Fetal	Healthy
+Alveolar fibro	Alveolar fibroblast	153,79,0	lung	Fetal	Healthy
+Arterial endo	Arterial endothelial cell	136,204,238	lung	Fetal	Healthy
+Basal	Basal epithelial cell	17,119,51	lung	Fetal	Healthy
+CD16+ NK	CD16+ NK cell	238,102,119	lung	Fetal	Healthy
+CD4 T	CD4 T cell	238,102,119	lung	Fetal	Healthy
+CD56bright NK	CD56bright NK cell	238,102,119	lung	Fetal	Healthy
+CD5- mature B	CD5- mature B cell	238,102,119	lung	Fetal	Healthy
+CD5+ mature B	CD5+ mature B cell	238,102,119	lung	Fetal	Healthy
+CD8 T	CD8 T cell	238,102,119	lung	Fetal	Healthy
+CX3CR1+ mac	CX3CR1+ macrophage	238,102,119	lung	Fetal	Healthy
+Ciliated	Ciliated epithelial cell	17,119,51	lung	Fetal	Healthy
+Club	Club cell	17,119,51	lung	Fetal	Healthy
+DC1	Conventional dendritic cell 1	238,102,119	lung	Fetal	Healthy
+DC2	Conventional dendritic cell 2	238,102,119	lung	Fetal	Healthy
+Def. ery.	Definitive erythrocyte	170,68,153	lung	Fetal	Healthy
+Deuterosomal	Deuterosomal cell	17,119,51	lung	Fetal	Healthy
+Early fibro	Early fibroblast	153,79,0	lung	Fetal	Healthy
+Early meso	Early mesothelial cell	17,119,51	lung	Fetal	Healthy
+Early tip/stalk/a	Early tip/stalk/airway progenitor	17,119,51	lung	Fetal	Healthy
+GHRL+ NE	GHRL+ neuroendocrine cell	17,119,51	lung	Fetal	Healthy
+ILC2	Group 2 innate lymphoid cell	238,102,119	lung	Fetal	Healthy
+ILC3/Th17	ILC3/Th17 cell	238,102,119	lung	Fetal	Healthy
+ILCP	Innate lymphoid cell progenitor	238,102,119	lung	Fetal	Healthy
+Immature B	Immature B cell	238,102,119	lung	Fetal	Healthy
+Interm fibro	Intermediate fibroblast	153,79,0	lung	Fetal	Healthy
+Interm lymphatic	Intermediate lymphatic endothelial cell	136,204,238	lung	Fetal	Healthy
+Large pre-B	Large pre-B cell	238,102,119	lung	Fetal	Healthy
+Late airway proge	Late airway progenitor	17,119,51	lung	Fetal	Healthy
+Late cap	Late capillary endothelial cell	136,204,238	lung	Fetal	Healthy
+Late pre-B	Late pre-B cell	238,102,119	lung	Fetal	Healthy
+Late pro-B	Late pro-B cell	238,102,119	lung	Fetal	Healthy
+Late tip	Late tip progenitor	17,119,51	lung	Fetal	Healthy
+Lymphatic endo	Lymphatic endothelial cell	136,204,238	lung	Fetal	Healthy
+MUC 16+ ciliated	MUC16+ ciliated cell	17,119,51	lung	Fetal	Healthy
+Megk	Megakaryocyte	170,68,153	lung	Fetal	Healthy
+Mid airway progen	Mid airway progenitor	17,119,51	lung	Fetal	Healthy
+Mid cap	Mid capillary endothelial cell	136,204,238	lung	Fetal	Healthy
+Mid fibro	Mid fibroblast	153,79,0	lung	Fetal	Healthy
+Mid/late meso	Mid/late mesothelial cell	17,119,51	lung	Fetal	Healthy
+Mid stalk	Mid stalk progenitor	17,119,51	lung	Fetal	Healthy
+Mid tip	Mid tip progenitor	17,119,51	lung	Fetal	Healthy
+Monocyte	Monocyte	238,102,119	lung	Fetal	Healthy
+Myelocyte-like	Myelocyte-like cell	238,102,119	lung	Fetal	Healthy
+Myofibro	Myofibroblast	153,79,0	lung	Fetal	Healthy
+NKT	Natural killer T	238,102,119	lung	Fetal	Healthy
+Neuron	Neuron	86,180,233	lung	Fetal	Healthy
+Neutrophil	Neutrophil	238,102,119	lung	Fetal	Healthy
+Pericyte	Pericyte	221,204,119	lung	Fetal	Healthy
+Pri. ery.	Primitive erythrocyte	170,68,153	lung	Fetal	Healthy
+Pro-B	Pro-B cell	238,102,119	lung	Fetal	Healthy
+Pulmonary NE	Pulmonary neuroendocrine cell	17,119,51	lung	Fetal	Healthy
+SCG3+ lymphatic e	SCG3+ lymphatic endothelial cell	136,204,238	lung	Fetal	Healthy
+SPP1+ mac	SPP1+ macrophage	238,102,119	lung	Fetal	Healthy
+Schwann	Schwann cell	153,153,153	lung	Fetal	Healthy
+Secretory	Secretory 1/2 cell	17,119,51	lung	Fetal	Healthy
+Small pre-B	Small pre-B cell	238,102,119	lung	Fetal	Healthy
+Squamous	Squamous epithelial cell	17,119,51	lung	Fetal	Healthy
+Treg	Regulatory T cell	238,102,119	lung	Fetal	Healthy
+Vascular SMC	Vascular smooth muscle cell	221,204,119	lung	Fetal	Healthy
+Venous endo	Venous endothelial cell	136,204,238	lung	Fetal	Healthy
+ADC	Activated dendritic cell	238,102,119	lung	Fetal	Healthy
+Lung ATAC merged	All cell types	72,72,72	lung	Fetal	Healthy

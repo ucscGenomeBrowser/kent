@@ -4,6 +4,7 @@ shortLabel TADs
 longLabel Topologically associating domains (TADs) and boundaries from Hi-C studies
 group regulation
 html tads
+pennantIcon New red ../goldenPath/newsarch.html#120126 "Released Dec. 1, 2026"
 
 track tadsDixon
 parent tads
@@ -258,7 +259,7 @@ filterByRange.contexts on
 filterLimits.contexts 1:37
 filterLabel.contexts Number of cell-type maps sharing the boundary
 labelFields none
-mouseOver <b>Boundary recurrent:</b> $contexts / 37 cell-type maps<br><b>Stability percentile (0-1):</b> $percentile
+mouseOver <b>Number of cell-type maps sharing the boundary:</b> $contexts / 37<br><b>Stability percentile (0-1):</b> $percentile
 html tadsMcArthur
 
 include tads3dgb.ra

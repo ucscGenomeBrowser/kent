@@ -7,6 +7,10 @@ Drives colors from CSpec GN009 v2.4.0 Supplementary Table S3 &#8212; 4,193 misse
 variants with pre-assigned PS3/BS3 codes integrating Kato, Funk, Giacomelli,
 Kotler, and Kawaguchi assays.
 
+Codes keep the VCEP's names (PS3 and BS3 without a suffix at their default
+strength). Codon 72 rows are shown as changes from the reference Pro72 (Table S3
+R72H is P72H here) and S3's R72P row is dropped (tp53FuncLib.s3_reference_key).
+
 bigBed 9+7 with filterValues on preliminaryCode.
 """
 
@@ -14,6 +18,7 @@ import argparse
 import os
 import re
 import sys
+from collections import Counter
 
 import openpyxl
 
@@ -25,16 +30,9 @@ DEFAULT_SRC = "/hive/users/lrnassar/claude/RM37399/tp53_downloads/Functional-wor
 
 PROT_RE = re.compile(r'^([A-Z])(\d+)([A-Z])$')
 
-CLASSES = {
-    'PS3':              ("180,0,0",    "+4", "PS3_Strong"),
-    'PS3_Strong':       ("180,0,0",    "+4", "PS3_Strong"),
-    'PS3_Moderate':     ("210,0,0",    "+2", "PS3_Moderate"),
-    'PS3_Supporting':   ("245,152,152","+1", "PS3_Supporting"),
-    'No evidence':      ("200,200,200","0",  "No evidence"),
-    'BS3_Supporting':   ("213,247,213","-1", "BS3_Supporting"),
-    'BS3':              ("0,210,0",    "-4", "BS3_Strong"),
-    'BS3_Strong':       ("0,210,0",    "-4", "BS3_Strong"),
-}
+# The Table S3 codes, in the order of the trackDb filter. Points and colors come from
+# tp53FuncLib (code_points, code_color).
+S3_CODES = ('PS3', 'PS3_Moderate', 'PS3_Supporting', 'No evidence', 'BS3_Supporting', 'BS3')
 
 AUTOSQL = """table TP53FuncPrelim
 "TP53 VCEP preliminary PS3/BS3 functional codes from CSpec GN009 v2.4.0 Table S3"
@@ -48,7 +46,7 @@ AUTOSQL = """table TP53FuncPrelim
    uint   thickStart;       "Same as chromStart"
    uint   thickEnd;         "Same as chromEnd"
    uint   reserved;         "RGB color"
-   string preliminaryCode;  "PS3_Strong / PS3_Moderate / PS3_Supporting / No evidence / BS3_Supporting / BS3_Strong"
+   string preliminaryCode;  "PS3/PS3_Moderate/PS3_Supporting/No evidence/BS3_Supporting/BS3"
    string points;           "Tavtigian points"
    string katoClass;        "Kato 2003 class (Non-functional/Partially/Functional/No data)"
    string giacomelliClass;  "Giacomelli 2018 LOF call"
@@ -78,31 +76,60 @@ def na(v):
     return s
 
 
-CODON72_CAVEAT = (
-    "<br><b>Note:</b> Codon 72 in Table S3 uses the R72 haplotype (rs1042522) "
-    "as background, not the NP_000537.3 Pro reference. Interpretation applies "
-    "to variants on the R72 allele; clinicians should consider the haplotype "
-    "when applying this data."
-)
+def points_str(code):
+    """Points of a code as shown in the BED and mouseover: '+4', '-1', '0'."""
+    pts = lib.code_points(code)
+    return "{:+d}".format(pts) if pts else "0"
 
 
-def _fmt_assay(class_label, raw_value, raw_label):
-    """Combine class label with raw score (e.g., 'Non-functional (9.2% WT)')."""
-    if raw_value in (None, "", "N/A"):
+def raw_scores_by_protein(raw_scores):
+    """Re-key lib.load_per_paper_raw_scores() ({item name: {paper: value}}) on the
+    resulting protein, (codon, alt amino acid) -> {paper: (value, the paper's own name)}.
+
+    The papers name codon 72 changes from different wild types (Kato P72H, Giacomelli
+    R72H: both His72), so a lookup by name would miss one of them. Giacomelli's R72P is
+    the reference Pro72 protein: its key (72, 'P') matches no Table S3 row here, so it is
+    never attached to anything, P72R included. Elsewhere every paper's wild type matches
+    NP_000537.3, so the key is the same as the name."""
+    out = {}
+    for name, papers in raw_scores.items():
+        m = PROT_RE.match(name)
+        if not m or m.group(3) not in lib.ONE_TO_THREE or m.group(3) == '*':
+            continue
+        key = (int(m.group(2)), m.group(3))
+        for paper, val in papers.items():
+            prev = out.setdefault(key, {}).get(paper)
+            if prev is not None and prev[1] != name:
+                raise ValueError("{}: {} and {} are the same protein change".format(
+                    paper, prev[1], name))
+            out[key][paper] = (val, name)
+    return out
+
+
+def _fmt_assay(class_label, raw, raw_label, item_name):
+    """Combine class label with raw score (e.g., 'Non-functional (median % WT: 9.2)').
+    raw is (value, the paper's own name) or None; the paper's name is added when it
+    differs from ours (codon 72: Giacomelli lists our P72H as R72H)."""
+    if raw is None or raw[0] in (None, "", "N/A"):
         return class_label
-    if raw_label:
-        return "{} ({}: {})".format(class_label, raw_label, raw_value)
-    return "{} ({})".format(class_label, raw_value)
+    value, src_name = raw
+    listed = "; listed as {}".format(src_name) if src_name != item_name else ""
+    return "{} ({}: {}{})".format(class_label, raw_label, value, listed)
 
 
-def mouseover(name, hgvsp, code, points, kato, giac, kotl, kaw, funk,
-              codon, raw_scores):
-    caveat = CODON72_CAVEAT if codon == 72 else ""
-    rs = raw_scores.get(name, {})
+def mouseover(v, points, raw):
+    """v: a row from load_variants; raw: {paper: (value, name)} for its protein change."""
+    note = ""
+    if v['n_rows'] > 1:
+        note += ("<br><b>Nucleotide change:</b> {} (Table S3 gives this protein change a "
+                 "separate row per nucleotide change)").format(v['seq_change'])
+    if v['codon'] == 72:
+        note += "<br><b>Codon 72:</b> this is Table S3's {} row. {}".format(
+            v['s3_name'], lib.CODON72_NOTE)
     return (
         "<b>Preliminary &#8212; VCEP Table S3</b>"
-        "<br><b>Variant:</b> p.{hgvsp} (NP_000537.3)"
-        "<br><b>ACMG code:</b> {code} ({points} pts)"
+        "<br><b>Variant:</b> {hgvsp} ({name}; NP_000537.3)"
+        "<br><b>ACMG code:</b> {code} ({points})"
         "<br><b>Contributing assays (class &#8212; raw score):</b>"
         "<br>&nbsp;&nbsp;Kato 2003: {kato}"
         "<br>&nbsp;&nbsp;Giacomelli 2018: {giac}"
@@ -110,62 +137,77 @@ def mouseover(name, hgvsp, code, points, kato, giac, kotl, kaw, funk,
         "<br>&nbsp;&nbsp;Kawaguchi 2005: {kaw}"
         "<br>&nbsp;&nbsp;Funk 2025: {funk}"
         "<br><b>Source:</b> CSpec GN009 v2.4.0 &#167;PS3/BS3"
-        "{caveat}"
+        "{note}"
     ).format(
-        name=name, hgvsp=hgvsp, code=code, points=points,
-        kato=_fmt_assay(kato, rs.get('kato'),       "median % WT"),
-        giac=_fmt_assay(giac, rs.get('giacomelli'), "etoposide Z"),
-        kotl=kotl,  # Kotler has no raw score subtrack (Table S3 class only)
-        kaw =_fmt_assay(kaw,  rs.get('kawaguchi'),  "OD state"),
-        funk=_fmt_assay(funk, rs.get('funk'),       "RFS median"),
-        caveat=caveat,
+        name=v['short'], hgvsp=v['hgvsp'], code=v['code'], points=points,
+        kato=_fmt_assay(v['kato'], raw.get('kato'),       "median % WT", v['short']),
+        giac=_fmt_assay(v['giac'], raw.get('giacomelli'), "etoposide Z", v['short']),
+        kotl=v['kotl'],  # Kotler has no raw score subtrack (Table S3 class only)
+        kaw =_fmt_assay(v['kaw'],  raw.get('kawaguchi'),  "OD state",    v['short']),
+        funk=_fmt_assay(v['funk'], raw.get('funk'),       "RFS median",  v['short']),
+        note=note,
     )
 
 
 def load_variants(src_xlsx):
+    """Table S3 rows keyed on the change from the reference protein (codon 72: S3 R72H
+    is P72H here). Returns (rows, Table S3 names of the rows dropped: S3's R72P)."""
     wb = openpyxl.load_workbook(src_xlsx, data_only=True)
     ws = wb["Supplementary Table S3"]
     out = []
+    dropped = []
     for row in ws.iter_rows(min_row=4, values_only=True):
         parsed = parse_missense(row[0])
         if not parsed:
             continue
-        wt, codon, alt = parsed
+        key = lib.s3_reference_key(parsed)
+        if key is None:
+            dropped.append(row[0].strip())
+            continue
+        wt, codon, alt = key
         code_raw = str(row[7]).strip() if row[7] is not None else 'No evidence'
+        code = lib.display_code(code_raw)
+        if code not in S3_CODES:
+            raise ValueError("Table S3 {}: unknown code '{}'".format(row[0], code_raw))
         out.append({
             'wt': wt, 'codon': codon, 'alt': alt,
             'short': "{}{}{}".format(wt, codon, alt),
-            'hgvsp': "{}{}{}".format(wt, codon, alt),
+            'hgvsp': lib.protein_change_three(wt, codon, alt),
+            's3_name': row[0].strip(),
+            'seq_change': str(row[1]).strip() if row[1] is not None else '',
             'kato': na(row[2]),
             'funk': na(row[3]),
             'giac': na(row[4]),
             'kotl': na(row[5]),
             'kaw': na(row[6]),
-            'code': code_raw,
+            'code': code,
         })
-    return out
+    # Table S3 lists 24 protein changes once per nucleotide change; say so on those rows.
+    n_rows = {}
+    for v in out:
+        n_rows[v['short']] = n_rows.get(v['short'], 0) + 1
+    for v in out:
+        v['n_rows'] = n_rows[v['short']]
+    return out, dropped
 
 
-def generate_bed(variants, tx, raw_scores):
+def generate_bed(variants, tx, raw_by_protein):
     lines = []
     chrom = tx['chrom']
     for v in variants:
         code = v['code']
-        if code not in CLASSES:
-            code = 'No evidence'
-        color, points, display_code = CLASSES[code]
+        points = points_str(code)
         segs = lib.aa_codon_genomic(v['codon'], tx)
         if not segs:
             continue
+        mo = lib.html_ascii_safe(
+            mouseover(v, points, raw_by_protein.get((v['codon'], v['alt']), {})))
         for g_start, g_end, _ex in segs:
-            mo = mouseover(v['short'], v['hgvsp'], display_code, points,
-                           v['kato'], v['giac'], v['kotl'], v['kaw'], v['funk'],
-                           v['codon'], raw_scores)
             lines.append("\t".join([
                 chrom, str(g_start), str(g_end),
                 v['short'], "0", ".",
                 str(g_start), str(g_end),
-                color, display_code, points,
+                lib.code_color(code), code, points,
                 v['kato'], v['giac'], v['kotl'], v['kaw'], v['funk'],
                 mo,
             ]))
@@ -176,14 +218,20 @@ def build(db, outdir, src_xlsx):
     print("=== {} ===".format(db))
     os.makedirs(outdir, exist_ok=True)
     tx = lib.get_transcript_info(db)
-    variants = load_variants(src_xlsx)
-    print("  {} missense variants".format(len(variants)))
-    from collections import Counter
+    variants, dropped = load_variants(src_xlsx)
+    print("  {} missense variants; dropped Table S3 rows: {}".format(
+        len(variants), dropped))
     print("  Distribution: {}".format(Counter(v['code'] for v in variants)))
-    raw_scores = lib.load_per_paper_raw_scores()
+    raw_by_protein = raw_scores_by_protein(lib.load_per_paper_raw_scores())
     print("  Per-paper raw-score lookup: {} unique missense changes".format(
-        len(raw_scores)))
-    bed_lines = generate_bed(variants, tx, raw_scores)
+        len(raw_by_protein)))
+    for v in variants:
+        if v['codon'] == 72:
+            raw = raw_by_protein.get((72, v['alt']), {})
+            print("    codon 72: {} (S3 {}) {}: {}".format(
+                v['short'], v['s3_name'], v['code'],
+                {p: "{} {}".format(n, val) for p, (val, n) in sorted(raw.items())}))
+    bed_lines = generate_bed(variants, tx, raw_by_protein)
     print("  {} BED rows".format(len(bed_lines)))
 
     as_file = os.path.join(outdir, "TP53FuncPrelim.as")

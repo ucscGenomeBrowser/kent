@@ -462,7 +462,7 @@ puts(
 // Print form with configuration HTML, and track description
 printf(
 "<form action='%s' name='MAIN_FORM' method=%s>\n\n",
-                hgTracksName(), cartUsualString(cart, "formMethod", "POST"));
+                hgTracksName(), cartFormMethod(cart, "POST"));
 printTrackHeader(db, tdb);
 printTrackConfig(tdb);
 puts(

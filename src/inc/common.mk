@@ -80,6 +80,18 @@ ifeq (${ZLIB},)
   ZLIB=$(kentSrc)/submodules/zlib-ng/libz.a
 endif
 
+# mimalloc, from the submodule in submodules/mimalloc, replaces the glibc malloc
+# in a program that links it.  It helps threaded programs, where the glibc arena
+# locks can cost a fifth of the processor time.  Nothing links it by default: a
+# program opts in with "externObjects = ${MIMALLOC}" in its makefile.
+# src/makefile builds it.
+# Empty on macOS, where a static override does not work, so the program falls
+# back to the system malloc.  Override with MIMALLOC= to build without it.
+# refs #38953
+ifeq ($(UNAME_S),Linux)
+  MIMALLOC ?= $(kentSrc)/lib/$(MACHTYPE)/mimalloc.o
+endif
+
 # for Darwin (Mac OSX), use static libs when they can be found
 ifeq ($(UNAME_S),Darwin)
   ifneq ($(wildcard /opt/local/include/openssl/ssl.h),)
@@ -397,6 +409,13 @@ else
    endif
 endif
 
+# Put ${ZLIB} in front of the MySQL/MariaDB client.  A static libmariadbclient.a or
+# libmysqlclient.a carries its own copy of zlib, and a static link takes the first
+# archive that defines a symbol.  userApp.mk links MYSQLLIBS before L, so without
+# this the utilities, including the distributed userApps, got the client's zlib and
+# not the one chosen above.  refs #38128
+MYSQLLIBS := ${ZLIB} ${MYSQLLIBS}
+
 #global external libraries
 L+=${PNGLIB} ${MLIB} ${ZLIB} ${BZ2LIB} ${ICONVLIB}
 HG_INC+=${PNGINCL}
@@ -561,9 +580,27 @@ CC_PROG_OPTS = ${COPT} ${CFLAGS} ${HG_DEFS} ${LOWELAB_DEFS} ${HG_WARN} ${HG_INC}
 # because that was the first line of the first .d file.  Setting .DEFAULT_GOAL
 # back to what it was (usually nothing, since common.mk is read before the
 # makefile's own rules) hands the choice back to the makefile.
+#
+# An object that has no .d file was compiled before this was in place, or with
+# DEPGEN turned off.  Make cannot see its headers, so a header change would never
+# rebuild it.  kentObjsWithoutDeps lists those objects, and the rule below makes
+# each of them depend on a phony target, which forces one recompile.  That
+# recompile writes the .d, so the object is tracked from then on and is not
+# forced again.  Only objects with a .c source are listed: C++ objects are not
+# compiled with DEPGEN and would otherwise rebuild on every run.  Its argument is
+# a directory prefix, empty here; lib and hg/lib call it for their
+# subdirectories.  The rules sit inside the goal save and restore for the same
+# reason the include does.
 DEPGEN = -MMD -MP
+kentObjsWithoutDeps = $(filter-out $(patsubst %.d,%.o,$(wildcard $(1)*.d)),\
+    $(filter $(patsubst %.c,%.o,$(wildcard $(1)*.c)),$(wildcard $(1)*.o)))
 kentSavedGoal := $(.DEFAULT_GOAL)
 -include $(wildcard *.d)
+ifneq ($(strip ${DEPGEN}),)
+$(call kentObjsWithoutDeps,): kentForceRebuild
+endif
+.PHONY: kentForceRebuild
+kentForceRebuild:
 .DEFAULT_GOAL := $(kentSavedGoal)
 
 # autodetect UCSC installation of node.js:

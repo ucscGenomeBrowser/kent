@@ -1,0 +1,7323 @@
+hub tooManyShownHub
+shortLabel Too Many Shown Test Hub
+longLabel Hub to test containers that turn on too many tracks at once
+email email@email.com
+descriptionUrl desc.html
+useOneFile on
+
+genome hg19
+
+# 101 subtracks on: warn
+track manyOn
+compositeTrack on
+shortLabel Many On
+longLabel Many On
+type bigBed 6
+html desc.html
+visibility dense
+
+    track manyOn0
+    parent manyOn
+    shortLabel manyOn0
+    longLabel manyOn0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn1
+    parent manyOn
+    shortLabel manyOn1
+    longLabel manyOn1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn2
+    parent manyOn
+    shortLabel manyOn2
+    longLabel manyOn2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn3
+    parent manyOn
+    shortLabel manyOn3
+    longLabel manyOn3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn4
+    parent manyOn
+    shortLabel manyOn4
+    longLabel manyOn4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn5
+    parent manyOn
+    shortLabel manyOn5
+    longLabel manyOn5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn6
+    parent manyOn
+    shortLabel manyOn6
+    longLabel manyOn6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn7
+    parent manyOn
+    shortLabel manyOn7
+    longLabel manyOn7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn8
+    parent manyOn
+    shortLabel manyOn8
+    longLabel manyOn8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn9
+    parent manyOn
+    shortLabel manyOn9
+    longLabel manyOn9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn10
+    parent manyOn
+    shortLabel manyOn10
+    longLabel manyOn10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn11
+    parent manyOn
+    shortLabel manyOn11
+    longLabel manyOn11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn12
+    parent manyOn
+    shortLabel manyOn12
+    longLabel manyOn12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn13
+    parent manyOn
+    shortLabel manyOn13
+    longLabel manyOn13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn14
+    parent manyOn
+    shortLabel manyOn14
+    longLabel manyOn14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn15
+    parent manyOn
+    shortLabel manyOn15
+    longLabel manyOn15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn16
+    parent manyOn
+    shortLabel manyOn16
+    longLabel manyOn16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn17
+    parent manyOn
+    shortLabel manyOn17
+    longLabel manyOn17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn18
+    parent manyOn
+    shortLabel manyOn18
+    longLabel manyOn18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn19
+    parent manyOn
+    shortLabel manyOn19
+    longLabel manyOn19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn20
+    parent manyOn
+    shortLabel manyOn20
+    longLabel manyOn20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn21
+    parent manyOn
+    shortLabel manyOn21
+    longLabel manyOn21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn22
+    parent manyOn
+    shortLabel manyOn22
+    longLabel manyOn22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn23
+    parent manyOn
+    shortLabel manyOn23
+    longLabel manyOn23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn24
+    parent manyOn
+    shortLabel manyOn24
+    longLabel manyOn24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn25
+    parent manyOn
+    shortLabel manyOn25
+    longLabel manyOn25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn26
+    parent manyOn
+    shortLabel manyOn26
+    longLabel manyOn26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn27
+    parent manyOn
+    shortLabel manyOn27
+    longLabel manyOn27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn28
+    parent manyOn
+    shortLabel manyOn28
+    longLabel manyOn28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn29
+    parent manyOn
+    shortLabel manyOn29
+    longLabel manyOn29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn30
+    parent manyOn
+    shortLabel manyOn30
+    longLabel manyOn30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn31
+    parent manyOn
+    shortLabel manyOn31
+    longLabel manyOn31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn32
+    parent manyOn
+    shortLabel manyOn32
+    longLabel manyOn32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn33
+    parent manyOn
+    shortLabel manyOn33
+    longLabel manyOn33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn34
+    parent manyOn
+    shortLabel manyOn34
+    longLabel manyOn34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn35
+    parent manyOn
+    shortLabel manyOn35
+    longLabel manyOn35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn36
+    parent manyOn
+    shortLabel manyOn36
+    longLabel manyOn36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn37
+    parent manyOn
+    shortLabel manyOn37
+    longLabel manyOn37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn38
+    parent manyOn
+    shortLabel manyOn38
+    longLabel manyOn38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn39
+    parent manyOn
+    shortLabel manyOn39
+    longLabel manyOn39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn40
+    parent manyOn
+    shortLabel manyOn40
+    longLabel manyOn40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn41
+    parent manyOn
+    shortLabel manyOn41
+    longLabel manyOn41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn42
+    parent manyOn
+    shortLabel manyOn42
+    longLabel manyOn42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn43
+    parent manyOn
+    shortLabel manyOn43
+    longLabel manyOn43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn44
+    parent manyOn
+    shortLabel manyOn44
+    longLabel manyOn44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn45
+    parent manyOn
+    shortLabel manyOn45
+    longLabel manyOn45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn46
+    parent manyOn
+    shortLabel manyOn46
+    longLabel manyOn46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn47
+    parent manyOn
+    shortLabel manyOn47
+    longLabel manyOn47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn48
+    parent manyOn
+    shortLabel manyOn48
+    longLabel manyOn48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn49
+    parent manyOn
+    shortLabel manyOn49
+    longLabel manyOn49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn50
+    parent manyOn
+    shortLabel manyOn50
+    longLabel manyOn50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn51
+    parent manyOn
+    shortLabel manyOn51
+    longLabel manyOn51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn52
+    parent manyOn
+    shortLabel manyOn52
+    longLabel manyOn52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn53
+    parent manyOn
+    shortLabel manyOn53
+    longLabel manyOn53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn54
+    parent manyOn
+    shortLabel manyOn54
+    longLabel manyOn54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn55
+    parent manyOn
+    shortLabel manyOn55
+    longLabel manyOn55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn56
+    parent manyOn
+    shortLabel manyOn56
+    longLabel manyOn56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn57
+    parent manyOn
+    shortLabel manyOn57
+    longLabel manyOn57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn58
+    parent manyOn
+    shortLabel manyOn58
+    longLabel manyOn58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn59
+    parent manyOn
+    shortLabel manyOn59
+    longLabel manyOn59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn60
+    parent manyOn
+    shortLabel manyOn60
+    longLabel manyOn60
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn61
+    parent manyOn
+    shortLabel manyOn61
+    longLabel manyOn61
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn62
+    parent manyOn
+    shortLabel manyOn62
+    longLabel manyOn62
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn63
+    parent manyOn
+    shortLabel manyOn63
+    longLabel manyOn63
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn64
+    parent manyOn
+    shortLabel manyOn64
+    longLabel manyOn64
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn65
+    parent manyOn
+    shortLabel manyOn65
+    longLabel manyOn65
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn66
+    parent manyOn
+    shortLabel manyOn66
+    longLabel manyOn66
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn67
+    parent manyOn
+    shortLabel manyOn67
+    longLabel manyOn67
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn68
+    parent manyOn
+    shortLabel manyOn68
+    longLabel manyOn68
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn69
+    parent manyOn
+    shortLabel manyOn69
+    longLabel manyOn69
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn70
+    parent manyOn
+    shortLabel manyOn70
+    longLabel manyOn70
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn71
+    parent manyOn
+    shortLabel manyOn71
+    longLabel manyOn71
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn72
+    parent manyOn
+    shortLabel manyOn72
+    longLabel manyOn72
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn73
+    parent manyOn
+    shortLabel manyOn73
+    longLabel manyOn73
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn74
+    parent manyOn
+    shortLabel manyOn74
+    longLabel manyOn74
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn75
+    parent manyOn
+    shortLabel manyOn75
+    longLabel manyOn75
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn76
+    parent manyOn
+    shortLabel manyOn76
+    longLabel manyOn76
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn77
+    parent manyOn
+    shortLabel manyOn77
+    longLabel manyOn77
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn78
+    parent manyOn
+    shortLabel manyOn78
+    longLabel manyOn78
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn79
+    parent manyOn
+    shortLabel manyOn79
+    longLabel manyOn79
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn80
+    parent manyOn
+    shortLabel manyOn80
+    longLabel manyOn80
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn81
+    parent manyOn
+    shortLabel manyOn81
+    longLabel manyOn81
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn82
+    parent manyOn
+    shortLabel manyOn82
+    longLabel manyOn82
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn83
+    parent manyOn
+    shortLabel manyOn83
+    longLabel manyOn83
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn84
+    parent manyOn
+    shortLabel manyOn84
+    longLabel manyOn84
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn85
+    parent manyOn
+    shortLabel manyOn85
+    longLabel manyOn85
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn86
+    parent manyOn
+    shortLabel manyOn86
+    longLabel manyOn86
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn87
+    parent manyOn
+    shortLabel manyOn87
+    longLabel manyOn87
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn88
+    parent manyOn
+    shortLabel manyOn88
+    longLabel manyOn88
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn89
+    parent manyOn
+    shortLabel manyOn89
+    longLabel manyOn89
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn90
+    parent manyOn
+    shortLabel manyOn90
+    longLabel manyOn90
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn91
+    parent manyOn
+    shortLabel manyOn91
+    longLabel manyOn91
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn92
+    parent manyOn
+    shortLabel manyOn92
+    longLabel manyOn92
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn93
+    parent manyOn
+    shortLabel manyOn93
+    longLabel manyOn93
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn94
+    parent manyOn
+    shortLabel manyOn94
+    longLabel manyOn94
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn95
+    parent manyOn
+    shortLabel manyOn95
+    longLabel manyOn95
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn96
+    parent manyOn
+    shortLabel manyOn96
+    longLabel manyOn96
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn97
+    parent manyOn
+    shortLabel manyOn97
+    longLabel manyOn97
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn98
+    parent manyOn
+    shortLabel manyOn98
+    longLabel manyOn98
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn99
+    parent manyOn
+    shortLabel manyOn99
+    longLabel manyOn99
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track manyOn100
+    parent manyOn
+    shortLabel manyOn100
+    longLabel manyOn100
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+# 101 subtracks, all but one off: no warning
+track mostOff
+compositeTrack on
+shortLabel Most Off
+longLabel Most Off
+type bigBed 6
+html desc.html
+visibility dense
+
+    track mostOff0
+    parent mostOff
+    shortLabel mostOff0
+    longLabel mostOff0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff1
+    parent mostOff off
+    shortLabel mostOff1
+    longLabel mostOff1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff2
+    parent mostOff off
+    shortLabel mostOff2
+    longLabel mostOff2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff3
+    parent mostOff off
+    shortLabel mostOff3
+    longLabel mostOff3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff4
+    parent mostOff off
+    shortLabel mostOff4
+    longLabel mostOff4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff5
+    parent mostOff off
+    shortLabel mostOff5
+    longLabel mostOff5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff6
+    parent mostOff off
+    shortLabel mostOff6
+    longLabel mostOff6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff7
+    parent mostOff off
+    shortLabel mostOff7
+    longLabel mostOff7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff8
+    parent mostOff off
+    shortLabel mostOff8
+    longLabel mostOff8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff9
+    parent mostOff off
+    shortLabel mostOff9
+    longLabel mostOff9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff10
+    parent mostOff off
+    shortLabel mostOff10
+    longLabel mostOff10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff11
+    parent mostOff off
+    shortLabel mostOff11
+    longLabel mostOff11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff12
+    parent mostOff off
+    shortLabel mostOff12
+    longLabel mostOff12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff13
+    parent mostOff off
+    shortLabel mostOff13
+    longLabel mostOff13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff14
+    parent mostOff off
+    shortLabel mostOff14
+    longLabel mostOff14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff15
+    parent mostOff off
+    shortLabel mostOff15
+    longLabel mostOff15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff16
+    parent mostOff off
+    shortLabel mostOff16
+    longLabel mostOff16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff17
+    parent mostOff off
+    shortLabel mostOff17
+    longLabel mostOff17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff18
+    parent mostOff off
+    shortLabel mostOff18
+    longLabel mostOff18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff19
+    parent mostOff off
+    shortLabel mostOff19
+    longLabel mostOff19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff20
+    parent mostOff off
+    shortLabel mostOff20
+    longLabel mostOff20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff21
+    parent mostOff off
+    shortLabel mostOff21
+    longLabel mostOff21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff22
+    parent mostOff off
+    shortLabel mostOff22
+    longLabel mostOff22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff23
+    parent mostOff off
+    shortLabel mostOff23
+    longLabel mostOff23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff24
+    parent mostOff off
+    shortLabel mostOff24
+    longLabel mostOff24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff25
+    parent mostOff off
+    shortLabel mostOff25
+    longLabel mostOff25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff26
+    parent mostOff off
+    shortLabel mostOff26
+    longLabel mostOff26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff27
+    parent mostOff off
+    shortLabel mostOff27
+    longLabel mostOff27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff28
+    parent mostOff off
+    shortLabel mostOff28
+    longLabel mostOff28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff29
+    parent mostOff off
+    shortLabel mostOff29
+    longLabel mostOff29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff30
+    parent mostOff off
+    shortLabel mostOff30
+    longLabel mostOff30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff31
+    parent mostOff off
+    shortLabel mostOff31
+    longLabel mostOff31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff32
+    parent mostOff off
+    shortLabel mostOff32
+    longLabel mostOff32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff33
+    parent mostOff off
+    shortLabel mostOff33
+    longLabel mostOff33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff34
+    parent mostOff off
+    shortLabel mostOff34
+    longLabel mostOff34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff35
+    parent mostOff off
+    shortLabel mostOff35
+    longLabel mostOff35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff36
+    parent mostOff off
+    shortLabel mostOff36
+    longLabel mostOff36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff37
+    parent mostOff off
+    shortLabel mostOff37
+    longLabel mostOff37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff38
+    parent mostOff off
+    shortLabel mostOff38
+    longLabel mostOff38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff39
+    parent mostOff off
+    shortLabel mostOff39
+    longLabel mostOff39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff40
+    parent mostOff off
+    shortLabel mostOff40
+    longLabel mostOff40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff41
+    parent mostOff off
+    shortLabel mostOff41
+    longLabel mostOff41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff42
+    parent mostOff off
+    shortLabel mostOff42
+    longLabel mostOff42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff43
+    parent mostOff off
+    shortLabel mostOff43
+    longLabel mostOff43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff44
+    parent mostOff off
+    shortLabel mostOff44
+    longLabel mostOff44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff45
+    parent mostOff off
+    shortLabel mostOff45
+    longLabel mostOff45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff46
+    parent mostOff off
+    shortLabel mostOff46
+    longLabel mostOff46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff47
+    parent mostOff off
+    shortLabel mostOff47
+    longLabel mostOff47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff48
+    parent mostOff off
+    shortLabel mostOff48
+    longLabel mostOff48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff49
+    parent mostOff off
+    shortLabel mostOff49
+    longLabel mostOff49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff50
+    parent mostOff off
+    shortLabel mostOff50
+    longLabel mostOff50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff51
+    parent mostOff off
+    shortLabel mostOff51
+    longLabel mostOff51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff52
+    parent mostOff off
+    shortLabel mostOff52
+    longLabel mostOff52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff53
+    parent mostOff off
+    shortLabel mostOff53
+    longLabel mostOff53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff54
+    parent mostOff off
+    shortLabel mostOff54
+    longLabel mostOff54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff55
+    parent mostOff off
+    shortLabel mostOff55
+    longLabel mostOff55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff56
+    parent mostOff off
+    shortLabel mostOff56
+    longLabel mostOff56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff57
+    parent mostOff off
+    shortLabel mostOff57
+    longLabel mostOff57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff58
+    parent mostOff off
+    shortLabel mostOff58
+    longLabel mostOff58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff59
+    parent mostOff off
+    shortLabel mostOff59
+    longLabel mostOff59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff60
+    parent mostOff off
+    shortLabel mostOff60
+    longLabel mostOff60
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff61
+    parent mostOff off
+    shortLabel mostOff61
+    longLabel mostOff61
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff62
+    parent mostOff off
+    shortLabel mostOff62
+    longLabel mostOff62
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff63
+    parent mostOff off
+    shortLabel mostOff63
+    longLabel mostOff63
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff64
+    parent mostOff off
+    shortLabel mostOff64
+    longLabel mostOff64
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff65
+    parent mostOff off
+    shortLabel mostOff65
+    longLabel mostOff65
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff66
+    parent mostOff off
+    shortLabel mostOff66
+    longLabel mostOff66
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff67
+    parent mostOff off
+    shortLabel mostOff67
+    longLabel mostOff67
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff68
+    parent mostOff off
+    shortLabel mostOff68
+    longLabel mostOff68
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff69
+    parent mostOff off
+    shortLabel mostOff69
+    longLabel mostOff69
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff70
+    parent mostOff off
+    shortLabel mostOff70
+    longLabel mostOff70
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff71
+    parent mostOff off
+    shortLabel mostOff71
+    longLabel mostOff71
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff72
+    parent mostOff off
+    shortLabel mostOff72
+    longLabel mostOff72
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff73
+    parent mostOff off
+    shortLabel mostOff73
+    longLabel mostOff73
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff74
+    parent mostOff off
+    shortLabel mostOff74
+    longLabel mostOff74
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff75
+    parent mostOff off
+    shortLabel mostOff75
+    longLabel mostOff75
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff76
+    parent mostOff off
+    shortLabel mostOff76
+    longLabel mostOff76
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff77
+    parent mostOff off
+    shortLabel mostOff77
+    longLabel mostOff77
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff78
+    parent mostOff off
+    shortLabel mostOff78
+    longLabel mostOff78
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff79
+    parent mostOff off
+    shortLabel mostOff79
+    longLabel mostOff79
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff80
+    parent mostOff off
+    shortLabel mostOff80
+    longLabel mostOff80
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff81
+    parent mostOff off
+    shortLabel mostOff81
+    longLabel mostOff81
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff82
+    parent mostOff off
+    shortLabel mostOff82
+    longLabel mostOff82
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff83
+    parent mostOff off
+    shortLabel mostOff83
+    longLabel mostOff83
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff84
+    parent mostOff off
+    shortLabel mostOff84
+    longLabel mostOff84
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff85
+    parent mostOff off
+    shortLabel mostOff85
+    longLabel mostOff85
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff86
+    parent mostOff off
+    shortLabel mostOff86
+    longLabel mostOff86
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff87
+    parent mostOff off
+    shortLabel mostOff87
+    longLabel mostOff87
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff88
+    parent mostOff off
+    shortLabel mostOff88
+    longLabel mostOff88
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff89
+    parent mostOff off
+    shortLabel mostOff89
+    longLabel mostOff89
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff90
+    parent mostOff off
+    shortLabel mostOff90
+    longLabel mostOff90
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff91
+    parent mostOff off
+    shortLabel mostOff91
+    longLabel mostOff91
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff92
+    parent mostOff off
+    shortLabel mostOff92
+    longLabel mostOff92
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff93
+    parent mostOff off
+    shortLabel mostOff93
+    longLabel mostOff93
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff94
+    parent mostOff off
+    shortLabel mostOff94
+    longLabel mostOff94
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff95
+    parent mostOff off
+    shortLabel mostOff95
+    longLabel mostOff95
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff96
+    parent mostOff off
+    shortLabel mostOff96
+    longLabel mostOff96
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff97
+    parent mostOff off
+    shortLabel mostOff97
+    longLabel mostOff97
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff98
+    parent mostOff off
+    shortLabel mostOff98
+    longLabel mostOff98
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff99
+    parent mostOff off
+    shortLabel mostOff99
+    longLabel mostOff99
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track mostOff100
+    parent mostOff off
+    shortLabel mostOff100
+    longLabel mostOff100
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+# exactly 100 on: no warning
+track hundred
+compositeTrack on
+shortLabel Hundred
+longLabel Hundred
+type bigBed 6
+html desc.html
+visibility dense
+
+    track hundred0
+    parent hundred
+    shortLabel hundred0
+    longLabel hundred0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred1
+    parent hundred
+    shortLabel hundred1
+    longLabel hundred1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred2
+    parent hundred
+    shortLabel hundred2
+    longLabel hundred2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred3
+    parent hundred
+    shortLabel hundred3
+    longLabel hundred3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred4
+    parent hundred
+    shortLabel hundred4
+    longLabel hundred4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred5
+    parent hundred
+    shortLabel hundred5
+    longLabel hundred5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred6
+    parent hundred
+    shortLabel hundred6
+    longLabel hundred6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred7
+    parent hundred
+    shortLabel hundred7
+    longLabel hundred7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred8
+    parent hundred
+    shortLabel hundred8
+    longLabel hundred8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred9
+    parent hundred
+    shortLabel hundred9
+    longLabel hundred9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred10
+    parent hundred
+    shortLabel hundred10
+    longLabel hundred10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred11
+    parent hundred
+    shortLabel hundred11
+    longLabel hundred11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred12
+    parent hundred
+    shortLabel hundred12
+    longLabel hundred12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred13
+    parent hundred
+    shortLabel hundred13
+    longLabel hundred13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred14
+    parent hundred
+    shortLabel hundred14
+    longLabel hundred14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred15
+    parent hundred
+    shortLabel hundred15
+    longLabel hundred15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred16
+    parent hundred
+    shortLabel hundred16
+    longLabel hundred16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred17
+    parent hundred
+    shortLabel hundred17
+    longLabel hundred17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred18
+    parent hundred
+    shortLabel hundred18
+    longLabel hundred18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred19
+    parent hundred
+    shortLabel hundred19
+    longLabel hundred19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred20
+    parent hundred
+    shortLabel hundred20
+    longLabel hundred20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred21
+    parent hundred
+    shortLabel hundred21
+    longLabel hundred21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred22
+    parent hundred
+    shortLabel hundred22
+    longLabel hundred22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred23
+    parent hundred
+    shortLabel hundred23
+    longLabel hundred23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred24
+    parent hundred
+    shortLabel hundred24
+    longLabel hundred24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred25
+    parent hundred
+    shortLabel hundred25
+    longLabel hundred25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred26
+    parent hundred
+    shortLabel hundred26
+    longLabel hundred26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred27
+    parent hundred
+    shortLabel hundred27
+    longLabel hundred27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred28
+    parent hundred
+    shortLabel hundred28
+    longLabel hundred28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred29
+    parent hundred
+    shortLabel hundred29
+    longLabel hundred29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred30
+    parent hundred
+    shortLabel hundred30
+    longLabel hundred30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred31
+    parent hundred
+    shortLabel hundred31
+    longLabel hundred31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred32
+    parent hundred
+    shortLabel hundred32
+    longLabel hundred32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred33
+    parent hundred
+    shortLabel hundred33
+    longLabel hundred33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred34
+    parent hundred
+    shortLabel hundred34
+    longLabel hundred34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred35
+    parent hundred
+    shortLabel hundred35
+    longLabel hundred35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred36
+    parent hundred
+    shortLabel hundred36
+    longLabel hundred36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred37
+    parent hundred
+    shortLabel hundred37
+    longLabel hundred37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred38
+    parent hundred
+    shortLabel hundred38
+    longLabel hundred38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred39
+    parent hundred
+    shortLabel hundred39
+    longLabel hundred39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred40
+    parent hundred
+    shortLabel hundred40
+    longLabel hundred40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred41
+    parent hundred
+    shortLabel hundred41
+    longLabel hundred41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred42
+    parent hundred
+    shortLabel hundred42
+    longLabel hundred42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred43
+    parent hundred
+    shortLabel hundred43
+    longLabel hundred43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred44
+    parent hundred
+    shortLabel hundred44
+    longLabel hundred44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred45
+    parent hundred
+    shortLabel hundred45
+    longLabel hundred45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred46
+    parent hundred
+    shortLabel hundred46
+    longLabel hundred46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred47
+    parent hundred
+    shortLabel hundred47
+    longLabel hundred47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred48
+    parent hundred
+    shortLabel hundred48
+    longLabel hundred48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred49
+    parent hundred
+    shortLabel hundred49
+    longLabel hundred49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred50
+    parent hundred
+    shortLabel hundred50
+    longLabel hundred50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred51
+    parent hundred
+    shortLabel hundred51
+    longLabel hundred51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred52
+    parent hundred
+    shortLabel hundred52
+    longLabel hundred52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred53
+    parent hundred
+    shortLabel hundred53
+    longLabel hundred53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred54
+    parent hundred
+    shortLabel hundred54
+    longLabel hundred54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred55
+    parent hundred
+    shortLabel hundred55
+    longLabel hundred55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred56
+    parent hundred
+    shortLabel hundred56
+    longLabel hundred56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred57
+    parent hundred
+    shortLabel hundred57
+    longLabel hundred57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred58
+    parent hundred
+    shortLabel hundred58
+    longLabel hundred58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred59
+    parent hundred
+    shortLabel hundred59
+    longLabel hundred59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred60
+    parent hundred
+    shortLabel hundred60
+    longLabel hundred60
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred61
+    parent hundred
+    shortLabel hundred61
+    longLabel hundred61
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred62
+    parent hundred
+    shortLabel hundred62
+    longLabel hundred62
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred63
+    parent hundred
+    shortLabel hundred63
+    longLabel hundred63
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred64
+    parent hundred
+    shortLabel hundred64
+    longLabel hundred64
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred65
+    parent hundred
+    shortLabel hundred65
+    longLabel hundred65
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred66
+    parent hundred
+    shortLabel hundred66
+    longLabel hundred66
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred67
+    parent hundred
+    shortLabel hundred67
+    longLabel hundred67
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred68
+    parent hundred
+    shortLabel hundred68
+    longLabel hundred68
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred69
+    parent hundred
+    shortLabel hundred69
+    longLabel hundred69
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred70
+    parent hundred
+    shortLabel hundred70
+    longLabel hundred70
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred71
+    parent hundred
+    shortLabel hundred71
+    longLabel hundred71
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred72
+    parent hundred
+    shortLabel hundred72
+    longLabel hundred72
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred73
+    parent hundred
+    shortLabel hundred73
+    longLabel hundred73
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred74
+    parent hundred
+    shortLabel hundred74
+    longLabel hundred74
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred75
+    parent hundred
+    shortLabel hundred75
+    longLabel hundred75
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred76
+    parent hundred
+    shortLabel hundred76
+    longLabel hundred76
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred77
+    parent hundred
+    shortLabel hundred77
+    longLabel hundred77
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred78
+    parent hundred
+    shortLabel hundred78
+    longLabel hundred78
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred79
+    parent hundred
+    shortLabel hundred79
+    longLabel hundred79
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred80
+    parent hundred
+    shortLabel hundred80
+    longLabel hundred80
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred81
+    parent hundred
+    shortLabel hundred81
+    longLabel hundred81
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred82
+    parent hundred
+    shortLabel hundred82
+    longLabel hundred82
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred83
+    parent hundred
+    shortLabel hundred83
+    longLabel hundred83
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred84
+    parent hundred
+    shortLabel hundred84
+    longLabel hundred84
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred85
+    parent hundred
+    shortLabel hundred85
+    longLabel hundred85
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred86
+    parent hundred
+    shortLabel hundred86
+    longLabel hundred86
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred87
+    parent hundred
+    shortLabel hundred87
+    longLabel hundred87
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred88
+    parent hundred
+    shortLabel hundred88
+    longLabel hundred88
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred89
+    parent hundred
+    shortLabel hundred89
+    longLabel hundred89
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred90
+    parent hundred
+    shortLabel hundred90
+    longLabel hundred90
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred91
+    parent hundred
+    shortLabel hundred91
+    longLabel hundred91
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred92
+    parent hundred
+    shortLabel hundred92
+    longLabel hundred92
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred93
+    parent hundred
+    shortLabel hundred93
+    longLabel hundred93
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred94
+    parent hundred
+    shortLabel hundred94
+    longLabel hundred94
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred95
+    parent hundred
+    shortLabel hundred95
+    longLabel hundred95
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred96
+    parent hundred
+    shortLabel hundred96
+    longLabel hundred96
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred97
+    parent hundred
+    shortLabel hundred97
+    longLabel hundred97
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred98
+    parent hundred
+    shortLabel hundred98
+    longLabel hundred98
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track hundred99
+    parent hundred
+    shortLabel hundred99
+    longLabel hundred99
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+# superTrack: two shown composites of 60 each, one hidden composite of 60: superTrack warns (120), composites do not
+track superMany
+superTrack on
+shortLabel Super Many
+longLabel Super Many
+html desc.html
+
+track superA
+compositeTrack on
+shortLabel superA
+longLabel superA
+type bigBed 6
+html desc.html
+parent superMany
+visibility dense
+
+    track superA0
+    parent superA
+    shortLabel superA0
+    longLabel superA0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA1
+    parent superA
+    shortLabel superA1
+    longLabel superA1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA2
+    parent superA
+    shortLabel superA2
+    longLabel superA2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA3
+    parent superA
+    shortLabel superA3
+    longLabel superA3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA4
+    parent superA
+    shortLabel superA4
+    longLabel superA4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA5
+    parent superA
+    shortLabel superA5
+    longLabel superA5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA6
+    parent superA
+    shortLabel superA6
+    longLabel superA6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA7
+    parent superA
+    shortLabel superA7
+    longLabel superA7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA8
+    parent superA
+    shortLabel superA8
+    longLabel superA8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA9
+    parent superA
+    shortLabel superA9
+    longLabel superA9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA10
+    parent superA
+    shortLabel superA10
+    longLabel superA10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA11
+    parent superA
+    shortLabel superA11
+    longLabel superA11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA12
+    parent superA
+    shortLabel superA12
+    longLabel superA12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA13
+    parent superA
+    shortLabel superA13
+    longLabel superA13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA14
+    parent superA
+    shortLabel superA14
+    longLabel superA14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA15
+    parent superA
+    shortLabel superA15
+    longLabel superA15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA16
+    parent superA
+    shortLabel superA16
+    longLabel superA16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA17
+    parent superA
+    shortLabel superA17
+    longLabel superA17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA18
+    parent superA
+    shortLabel superA18
+    longLabel superA18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA19
+    parent superA
+    shortLabel superA19
+    longLabel superA19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA20
+    parent superA
+    shortLabel superA20
+    longLabel superA20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA21
+    parent superA
+    shortLabel superA21
+    longLabel superA21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA22
+    parent superA
+    shortLabel superA22
+    longLabel superA22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA23
+    parent superA
+    shortLabel superA23
+    longLabel superA23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA24
+    parent superA
+    shortLabel superA24
+    longLabel superA24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA25
+    parent superA
+    shortLabel superA25
+    longLabel superA25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA26
+    parent superA
+    shortLabel superA26
+    longLabel superA26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA27
+    parent superA
+    shortLabel superA27
+    longLabel superA27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA28
+    parent superA
+    shortLabel superA28
+    longLabel superA28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA29
+    parent superA
+    shortLabel superA29
+    longLabel superA29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA30
+    parent superA
+    shortLabel superA30
+    longLabel superA30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA31
+    parent superA
+    shortLabel superA31
+    longLabel superA31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA32
+    parent superA
+    shortLabel superA32
+    longLabel superA32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA33
+    parent superA
+    shortLabel superA33
+    longLabel superA33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA34
+    parent superA
+    shortLabel superA34
+    longLabel superA34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA35
+    parent superA
+    shortLabel superA35
+    longLabel superA35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA36
+    parent superA
+    shortLabel superA36
+    longLabel superA36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA37
+    parent superA
+    shortLabel superA37
+    longLabel superA37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA38
+    parent superA
+    shortLabel superA38
+    longLabel superA38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA39
+    parent superA
+    shortLabel superA39
+    longLabel superA39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA40
+    parent superA
+    shortLabel superA40
+    longLabel superA40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA41
+    parent superA
+    shortLabel superA41
+    longLabel superA41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA42
+    parent superA
+    shortLabel superA42
+    longLabel superA42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA43
+    parent superA
+    shortLabel superA43
+    longLabel superA43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA44
+    parent superA
+    shortLabel superA44
+    longLabel superA44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA45
+    parent superA
+    shortLabel superA45
+    longLabel superA45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA46
+    parent superA
+    shortLabel superA46
+    longLabel superA46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA47
+    parent superA
+    shortLabel superA47
+    longLabel superA47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA48
+    parent superA
+    shortLabel superA48
+    longLabel superA48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA49
+    parent superA
+    shortLabel superA49
+    longLabel superA49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA50
+    parent superA
+    shortLabel superA50
+    longLabel superA50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA51
+    parent superA
+    shortLabel superA51
+    longLabel superA51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA52
+    parent superA
+    shortLabel superA52
+    longLabel superA52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA53
+    parent superA
+    shortLabel superA53
+    longLabel superA53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA54
+    parent superA
+    shortLabel superA54
+    longLabel superA54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA55
+    parent superA
+    shortLabel superA55
+    longLabel superA55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA56
+    parent superA
+    shortLabel superA56
+    longLabel superA56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA57
+    parent superA
+    shortLabel superA57
+    longLabel superA57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA58
+    parent superA
+    shortLabel superA58
+    longLabel superA58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superA59
+    parent superA
+    shortLabel superA59
+    longLabel superA59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+track superB
+compositeTrack on
+shortLabel superB
+longLabel superB
+type bigBed 6
+html desc.html
+parent superMany
+visibility dense
+
+    track superB0
+    parent superB
+    shortLabel superB0
+    longLabel superB0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB1
+    parent superB
+    shortLabel superB1
+    longLabel superB1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB2
+    parent superB
+    shortLabel superB2
+    longLabel superB2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB3
+    parent superB
+    shortLabel superB3
+    longLabel superB3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB4
+    parent superB
+    shortLabel superB4
+    longLabel superB4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB5
+    parent superB
+    shortLabel superB5
+    longLabel superB5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB6
+    parent superB
+    shortLabel superB6
+    longLabel superB6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB7
+    parent superB
+    shortLabel superB7
+    longLabel superB7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB8
+    parent superB
+    shortLabel superB8
+    longLabel superB8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB9
+    parent superB
+    shortLabel superB9
+    longLabel superB9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB10
+    parent superB
+    shortLabel superB10
+    longLabel superB10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB11
+    parent superB
+    shortLabel superB11
+    longLabel superB11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB12
+    parent superB
+    shortLabel superB12
+    longLabel superB12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB13
+    parent superB
+    shortLabel superB13
+    longLabel superB13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB14
+    parent superB
+    shortLabel superB14
+    longLabel superB14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB15
+    parent superB
+    shortLabel superB15
+    longLabel superB15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB16
+    parent superB
+    shortLabel superB16
+    longLabel superB16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB17
+    parent superB
+    shortLabel superB17
+    longLabel superB17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB18
+    parent superB
+    shortLabel superB18
+    longLabel superB18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB19
+    parent superB
+    shortLabel superB19
+    longLabel superB19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB20
+    parent superB
+    shortLabel superB20
+    longLabel superB20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB21
+    parent superB
+    shortLabel superB21
+    longLabel superB21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB22
+    parent superB
+    shortLabel superB22
+    longLabel superB22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB23
+    parent superB
+    shortLabel superB23
+    longLabel superB23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB24
+    parent superB
+    shortLabel superB24
+    longLabel superB24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB25
+    parent superB
+    shortLabel superB25
+    longLabel superB25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB26
+    parent superB
+    shortLabel superB26
+    longLabel superB26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB27
+    parent superB
+    shortLabel superB27
+    longLabel superB27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB28
+    parent superB
+    shortLabel superB28
+    longLabel superB28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB29
+    parent superB
+    shortLabel superB29
+    longLabel superB29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB30
+    parent superB
+    shortLabel superB30
+    longLabel superB30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB31
+    parent superB
+    shortLabel superB31
+    longLabel superB31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB32
+    parent superB
+    shortLabel superB32
+    longLabel superB32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB33
+    parent superB
+    shortLabel superB33
+    longLabel superB33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB34
+    parent superB
+    shortLabel superB34
+    longLabel superB34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB35
+    parent superB
+    shortLabel superB35
+    longLabel superB35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB36
+    parent superB
+    shortLabel superB36
+    longLabel superB36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB37
+    parent superB
+    shortLabel superB37
+    longLabel superB37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB38
+    parent superB
+    shortLabel superB38
+    longLabel superB38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB39
+    parent superB
+    shortLabel superB39
+    longLabel superB39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB40
+    parent superB
+    shortLabel superB40
+    longLabel superB40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB41
+    parent superB
+    shortLabel superB41
+    longLabel superB41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB42
+    parent superB
+    shortLabel superB42
+    longLabel superB42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB43
+    parent superB
+    shortLabel superB43
+    longLabel superB43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB44
+    parent superB
+    shortLabel superB44
+    longLabel superB44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB45
+    parent superB
+    shortLabel superB45
+    longLabel superB45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB46
+    parent superB
+    shortLabel superB46
+    longLabel superB46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB47
+    parent superB
+    shortLabel superB47
+    longLabel superB47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB48
+    parent superB
+    shortLabel superB48
+    longLabel superB48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB49
+    parent superB
+    shortLabel superB49
+    longLabel superB49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB50
+    parent superB
+    shortLabel superB50
+    longLabel superB50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB51
+    parent superB
+    shortLabel superB51
+    longLabel superB51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB52
+    parent superB
+    shortLabel superB52
+    longLabel superB52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB53
+    parent superB
+    shortLabel superB53
+    longLabel superB53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB54
+    parent superB
+    shortLabel superB54
+    longLabel superB54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB55
+    parent superB
+    shortLabel superB55
+    longLabel superB55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB56
+    parent superB
+    shortLabel superB56
+    longLabel superB56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB57
+    parent superB
+    shortLabel superB57
+    longLabel superB57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB58
+    parent superB
+    shortLabel superB58
+    longLabel superB58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superB59
+    parent superB
+    shortLabel superB59
+    longLabel superB59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+track superHidden
+compositeTrack on
+shortLabel superHidden
+longLabel superHidden
+type bigBed 6
+html desc.html
+parent superMany
+visibility hide
+
+    track superHidden0
+    parent superHidden
+    shortLabel superHidden0
+    longLabel superHidden0
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden1
+    parent superHidden
+    shortLabel superHidden1
+    longLabel superHidden1
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden2
+    parent superHidden
+    shortLabel superHidden2
+    longLabel superHidden2
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden3
+    parent superHidden
+    shortLabel superHidden3
+    longLabel superHidden3
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden4
+    parent superHidden
+    shortLabel superHidden4
+    longLabel superHidden4
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden5
+    parent superHidden
+    shortLabel superHidden5
+    longLabel superHidden5
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden6
+    parent superHidden
+    shortLabel superHidden6
+    longLabel superHidden6
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden7
+    parent superHidden
+    shortLabel superHidden7
+    longLabel superHidden7
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden8
+    parent superHidden
+    shortLabel superHidden8
+    longLabel superHidden8
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden9
+    parent superHidden
+    shortLabel superHidden9
+    longLabel superHidden9
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden10
+    parent superHidden
+    shortLabel superHidden10
+    longLabel superHidden10
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden11
+    parent superHidden
+    shortLabel superHidden11
+    longLabel superHidden11
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden12
+    parent superHidden
+    shortLabel superHidden12
+    longLabel superHidden12
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden13
+    parent superHidden
+    shortLabel superHidden13
+    longLabel superHidden13
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden14
+    parent superHidden
+    shortLabel superHidden14
+    longLabel superHidden14
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden15
+    parent superHidden
+    shortLabel superHidden15
+    longLabel superHidden15
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden16
+    parent superHidden
+    shortLabel superHidden16
+    longLabel superHidden16
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden17
+    parent superHidden
+    shortLabel superHidden17
+    longLabel superHidden17
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden18
+    parent superHidden
+    shortLabel superHidden18
+    longLabel superHidden18
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden19
+    parent superHidden
+    shortLabel superHidden19
+    longLabel superHidden19
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden20
+    parent superHidden
+    shortLabel superHidden20
+    longLabel superHidden20
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden21
+    parent superHidden
+    shortLabel superHidden21
+    longLabel superHidden21
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden22
+    parent superHidden
+    shortLabel superHidden22
+    longLabel superHidden22
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden23
+    parent superHidden
+    shortLabel superHidden23
+    longLabel superHidden23
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden24
+    parent superHidden
+    shortLabel superHidden24
+    longLabel superHidden24
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden25
+    parent superHidden
+    shortLabel superHidden25
+    longLabel superHidden25
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden26
+    parent superHidden
+    shortLabel superHidden26
+    longLabel superHidden26
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden27
+    parent superHidden
+    shortLabel superHidden27
+    longLabel superHidden27
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden28
+    parent superHidden
+    shortLabel superHidden28
+    longLabel superHidden28
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden29
+    parent superHidden
+    shortLabel superHidden29
+    longLabel superHidden29
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden30
+    parent superHidden
+    shortLabel superHidden30
+    longLabel superHidden30
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden31
+    parent superHidden
+    shortLabel superHidden31
+    longLabel superHidden31
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden32
+    parent superHidden
+    shortLabel superHidden32
+    longLabel superHidden32
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden33
+    parent superHidden
+    shortLabel superHidden33
+    longLabel superHidden33
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden34
+    parent superHidden
+    shortLabel superHidden34
+    longLabel superHidden34
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden35
+    parent superHidden
+    shortLabel superHidden35
+    longLabel superHidden35
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden36
+    parent superHidden
+    shortLabel superHidden36
+    longLabel superHidden36
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden37
+    parent superHidden
+    shortLabel superHidden37
+    longLabel superHidden37
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden38
+    parent superHidden
+    shortLabel superHidden38
+    longLabel superHidden38
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden39
+    parent superHidden
+    shortLabel superHidden39
+    longLabel superHidden39
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden40
+    parent superHidden
+    shortLabel superHidden40
+    longLabel superHidden40
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden41
+    parent superHidden
+    shortLabel superHidden41
+    longLabel superHidden41
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden42
+    parent superHidden
+    shortLabel superHidden42
+    longLabel superHidden42
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden43
+    parent superHidden
+    shortLabel superHidden43
+    longLabel superHidden43
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden44
+    parent superHidden
+    shortLabel superHidden44
+    longLabel superHidden44
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden45
+    parent superHidden
+    shortLabel superHidden45
+    longLabel superHidden45
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden46
+    parent superHidden
+    shortLabel superHidden46
+    longLabel superHidden46
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden47
+    parent superHidden
+    shortLabel superHidden47
+    longLabel superHidden47
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden48
+    parent superHidden
+    shortLabel superHidden48
+    longLabel superHidden48
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden49
+    parent superHidden
+    shortLabel superHidden49
+    longLabel superHidden49
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden50
+    parent superHidden
+    shortLabel superHidden50
+    longLabel superHidden50
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden51
+    parent superHidden
+    shortLabel superHidden51
+    longLabel superHidden51
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden52
+    parent superHidden
+    shortLabel superHidden52
+    longLabel superHidden52
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden53
+    parent superHidden
+    shortLabel superHidden53
+    longLabel superHidden53
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden54
+    parent superHidden
+    shortLabel superHidden54
+    longLabel superHidden54
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden55
+    parent superHidden
+    shortLabel superHidden55
+    longLabel superHidden55
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden56
+    parent superHidden
+    shortLabel superHidden56
+    longLabel superHidden56
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden57
+    parent superHidden
+    shortLabel superHidden57
+    longLabel superHidden57
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden58
+    parent superHidden
+    shortLabel superHidden58
+    longLabel superHidden58
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+    track superHidden59
+    parent superHidden
+    shortLabel superHidden59
+    longLabel superHidden59
+    type bigBed 6
+    bigDataUrl test6field.bb
+    html desc.html
+
+# views: 70 shown, and 70 more in a hidden view: no warning
+track viewHidden
+compositeTrack on
+shortLabel viewHidden
+longLabel viewHidden
+subGroup1 view Views vShown=vShown vHidden=vHidden
+type bigBed 6
+html desc.html
+visibility dense
+
+    track vShown
+    parent viewHidden
+    view vShown
+    shortLabel vShown
+    longLabel vShown
+    visibility dense
+
+        track vShown0
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown0
+        longLabel vShown0
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown1
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown1
+        longLabel vShown1
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown2
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown2
+        longLabel vShown2
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown3
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown3
+        longLabel vShown3
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown4
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown4
+        longLabel vShown4
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown5
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown5
+        longLabel vShown5
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown6
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown6
+        longLabel vShown6
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown7
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown7
+        longLabel vShown7
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown8
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown8
+        longLabel vShown8
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown9
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown9
+        longLabel vShown9
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown10
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown10
+        longLabel vShown10
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown11
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown11
+        longLabel vShown11
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown12
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown12
+        longLabel vShown12
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown13
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown13
+        longLabel vShown13
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown14
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown14
+        longLabel vShown14
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown15
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown15
+        longLabel vShown15
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown16
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown16
+        longLabel vShown16
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown17
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown17
+        longLabel vShown17
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown18
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown18
+        longLabel vShown18
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown19
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown19
+        longLabel vShown19
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown20
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown20
+        longLabel vShown20
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown21
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown21
+        longLabel vShown21
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown22
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown22
+        longLabel vShown22
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown23
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown23
+        longLabel vShown23
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown24
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown24
+        longLabel vShown24
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown25
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown25
+        longLabel vShown25
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown26
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown26
+        longLabel vShown26
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown27
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown27
+        longLabel vShown27
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown28
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown28
+        longLabel vShown28
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown29
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown29
+        longLabel vShown29
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown30
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown30
+        longLabel vShown30
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown31
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown31
+        longLabel vShown31
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown32
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown32
+        longLabel vShown32
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown33
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown33
+        longLabel vShown33
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown34
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown34
+        longLabel vShown34
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown35
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown35
+        longLabel vShown35
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown36
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown36
+        longLabel vShown36
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown37
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown37
+        longLabel vShown37
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown38
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown38
+        longLabel vShown38
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown39
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown39
+        longLabel vShown39
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown40
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown40
+        longLabel vShown40
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown41
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown41
+        longLabel vShown41
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown42
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown42
+        longLabel vShown42
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown43
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown43
+        longLabel vShown43
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown44
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown44
+        longLabel vShown44
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown45
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown45
+        longLabel vShown45
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown46
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown46
+        longLabel vShown46
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown47
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown47
+        longLabel vShown47
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown48
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown48
+        longLabel vShown48
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown49
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown49
+        longLabel vShown49
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown50
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown50
+        longLabel vShown50
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown51
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown51
+        longLabel vShown51
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown52
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown52
+        longLabel vShown52
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown53
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown53
+        longLabel vShown53
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown54
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown54
+        longLabel vShown54
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown55
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown55
+        longLabel vShown55
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown56
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown56
+        longLabel vShown56
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown57
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown57
+        longLabel vShown57
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown58
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown58
+        longLabel vShown58
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown59
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown59
+        longLabel vShown59
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown60
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown60
+        longLabel vShown60
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown61
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown61
+        longLabel vShown61
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown62
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown62
+        longLabel vShown62
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown63
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown63
+        longLabel vShown63
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown64
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown64
+        longLabel vShown64
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown65
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown65
+        longLabel vShown65
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown66
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown66
+        longLabel vShown66
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown67
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown67
+        longLabel vShown67
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown68
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown68
+        longLabel vShown68
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vShown69
+        parent vShown
+        subGroups view=vShown
+        shortLabel vShown69
+        longLabel vShown69
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+    track vHidden
+    parent viewHidden
+    view vHidden
+    shortLabel vHidden
+    longLabel vHidden
+    visibility hide
+
+        track vHidden0
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden0
+        longLabel vHidden0
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden1
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden1
+        longLabel vHidden1
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden2
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden2
+        longLabel vHidden2
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden3
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden3
+        longLabel vHidden3
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden4
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden4
+        longLabel vHidden4
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden5
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden5
+        longLabel vHidden5
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden6
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden6
+        longLabel vHidden6
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden7
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden7
+        longLabel vHidden7
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden8
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden8
+        longLabel vHidden8
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden9
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden9
+        longLabel vHidden9
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden10
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden10
+        longLabel vHidden10
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden11
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden11
+        longLabel vHidden11
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden12
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden12
+        longLabel vHidden12
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden13
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden13
+        longLabel vHidden13
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden14
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden14
+        longLabel vHidden14
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden15
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden15
+        longLabel vHidden15
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden16
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden16
+        longLabel vHidden16
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden17
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden17
+        longLabel vHidden17
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden18
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden18
+        longLabel vHidden18
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden19
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden19
+        longLabel vHidden19
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden20
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden20
+        longLabel vHidden20
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden21
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden21
+        longLabel vHidden21
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden22
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden22
+        longLabel vHidden22
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden23
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden23
+        longLabel vHidden23
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden24
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden24
+        longLabel vHidden24
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden25
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden25
+        longLabel vHidden25
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden26
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden26
+        longLabel vHidden26
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden27
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden27
+        longLabel vHidden27
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden28
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden28
+        longLabel vHidden28
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden29
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden29
+        longLabel vHidden29
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden30
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden30
+        longLabel vHidden30
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden31
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden31
+        longLabel vHidden31
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden32
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden32
+        longLabel vHidden32
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden33
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden33
+        longLabel vHidden33
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden34
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden34
+        longLabel vHidden34
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden35
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden35
+        longLabel vHidden35
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden36
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden36
+        longLabel vHidden36
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden37
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden37
+        longLabel vHidden37
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden38
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden38
+        longLabel vHidden38
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden39
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden39
+        longLabel vHidden39
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden40
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden40
+        longLabel vHidden40
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden41
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden41
+        longLabel vHidden41
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden42
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden42
+        longLabel vHidden42
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden43
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden43
+        longLabel vHidden43
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden44
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden44
+        longLabel vHidden44
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden45
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden45
+        longLabel vHidden45
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden46
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden46
+        longLabel vHidden46
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden47
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden47
+        longLabel vHidden47
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden48
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden48
+        longLabel vHidden48
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden49
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden49
+        longLabel vHidden49
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden50
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden50
+        longLabel vHidden50
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden51
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden51
+        longLabel vHidden51
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden52
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden52
+        longLabel vHidden52
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden53
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden53
+        longLabel vHidden53
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden54
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden54
+        longLabel vHidden54
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden55
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden55
+        longLabel vHidden55
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden56
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden56
+        longLabel vHidden56
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden57
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden57
+        longLabel vHidden57
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden58
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden58
+        longLabel vHidden58
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden59
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden59
+        longLabel vHidden59
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden60
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden60
+        longLabel vHidden60
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden61
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden61
+        longLabel vHidden61
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden62
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden62
+        longLabel vHidden62
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden63
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden63
+        longLabel vHidden63
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden64
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden64
+        longLabel vHidden64
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden65
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden65
+        longLabel vHidden65
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden66
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden66
+        longLabel vHidden66
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden67
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden67
+        longLabel vHidden67
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden68
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden68
+        longLabel vHidden68
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vHidden69
+        parent vHidden
+        subGroups view=vHidden
+        shortLabel vHidden69
+        longLabel vHidden69
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+
+# views: 110 subtracks, 105 with 'parent <view> off': no warning
+track viewOff
+compositeTrack on
+shortLabel viewOff
+longLabel viewOff
+subGroup1 view Views vMostOff=vMostOff
+type bigBed 6
+html desc.html
+visibility dense
+
+    track vMostOff
+    parent viewOff
+    view vMostOff
+    shortLabel vMostOff
+    longLabel vMostOff
+    visibility dense
+
+        track vMostOff0
+        parent vMostOff
+        subGroups view=vMostOff
+        shortLabel vMostOff0
+        longLabel vMostOff0
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff1
+        parent vMostOff
+        subGroups view=vMostOff
+        shortLabel vMostOff1
+        longLabel vMostOff1
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff2
+        parent vMostOff
+        subGroups view=vMostOff
+        shortLabel vMostOff2
+        longLabel vMostOff2
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff3
+        parent vMostOff
+        subGroups view=vMostOff
+        shortLabel vMostOff3
+        longLabel vMostOff3
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff4
+        parent vMostOff
+        subGroups view=vMostOff
+        shortLabel vMostOff4
+        longLabel vMostOff4
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff5
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff5
+        longLabel vMostOff5
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff6
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff6
+        longLabel vMostOff6
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff7
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff7
+        longLabel vMostOff7
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff8
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff8
+        longLabel vMostOff8
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff9
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff9
+        longLabel vMostOff9
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff10
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff10
+        longLabel vMostOff10
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff11
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff11
+        longLabel vMostOff11
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff12
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff12
+        longLabel vMostOff12
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff13
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff13
+        longLabel vMostOff13
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff14
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff14
+        longLabel vMostOff14
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff15
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff15
+        longLabel vMostOff15
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff16
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff16
+        longLabel vMostOff16
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff17
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff17
+        longLabel vMostOff17
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff18
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff18
+        longLabel vMostOff18
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff19
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff19
+        longLabel vMostOff19
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff20
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff20
+        longLabel vMostOff20
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff21
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff21
+        longLabel vMostOff21
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff22
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff22
+        longLabel vMostOff22
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff23
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff23
+        longLabel vMostOff23
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff24
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff24
+        longLabel vMostOff24
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff25
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff25
+        longLabel vMostOff25
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff26
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff26
+        longLabel vMostOff26
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff27
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff27
+        longLabel vMostOff27
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff28
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff28
+        longLabel vMostOff28
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff29
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff29
+        longLabel vMostOff29
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff30
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff30
+        longLabel vMostOff30
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff31
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff31
+        longLabel vMostOff31
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff32
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff32
+        longLabel vMostOff32
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff33
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff33
+        longLabel vMostOff33
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff34
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff34
+        longLabel vMostOff34
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff35
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff35
+        longLabel vMostOff35
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff36
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff36
+        longLabel vMostOff36
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff37
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff37
+        longLabel vMostOff37
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff38
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff38
+        longLabel vMostOff38
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff39
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff39
+        longLabel vMostOff39
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff40
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff40
+        longLabel vMostOff40
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff41
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff41
+        longLabel vMostOff41
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff42
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff42
+        longLabel vMostOff42
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff43
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff43
+        longLabel vMostOff43
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff44
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff44
+        longLabel vMostOff44
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff45
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff45
+        longLabel vMostOff45
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff46
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff46
+        longLabel vMostOff46
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff47
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff47
+        longLabel vMostOff47
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff48
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff48
+        longLabel vMostOff48
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff49
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff49
+        longLabel vMostOff49
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff50
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff50
+        longLabel vMostOff50
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff51
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff51
+        longLabel vMostOff51
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff52
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff52
+        longLabel vMostOff52
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff53
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff53
+        longLabel vMostOff53
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff54
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff54
+        longLabel vMostOff54
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff55
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff55
+        longLabel vMostOff55
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff56
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff56
+        longLabel vMostOff56
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff57
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff57
+        longLabel vMostOff57
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff58
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff58
+        longLabel vMostOff58
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff59
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff59
+        longLabel vMostOff59
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff60
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff60
+        longLabel vMostOff60
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff61
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff61
+        longLabel vMostOff61
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff62
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff62
+        longLabel vMostOff62
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff63
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff63
+        longLabel vMostOff63
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff64
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff64
+        longLabel vMostOff64
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff65
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff65
+        longLabel vMostOff65
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff66
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff66
+        longLabel vMostOff66
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff67
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff67
+        longLabel vMostOff67
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff68
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff68
+        longLabel vMostOff68
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff69
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff69
+        longLabel vMostOff69
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff70
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff70
+        longLabel vMostOff70
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff71
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff71
+        longLabel vMostOff71
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff72
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff72
+        longLabel vMostOff72
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff73
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff73
+        longLabel vMostOff73
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff74
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff74
+        longLabel vMostOff74
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff75
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff75
+        longLabel vMostOff75
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff76
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff76
+        longLabel vMostOff76
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff77
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff77
+        longLabel vMostOff77
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff78
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff78
+        longLabel vMostOff78
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff79
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff79
+        longLabel vMostOff79
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff80
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff80
+        longLabel vMostOff80
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff81
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff81
+        longLabel vMostOff81
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff82
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff82
+        longLabel vMostOff82
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff83
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff83
+        longLabel vMostOff83
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff84
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff84
+        longLabel vMostOff84
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff85
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff85
+        longLabel vMostOff85
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff86
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff86
+        longLabel vMostOff86
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff87
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff87
+        longLabel vMostOff87
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff88
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff88
+        longLabel vMostOff88
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff89
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff89
+        longLabel vMostOff89
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff90
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff90
+        longLabel vMostOff90
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff91
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff91
+        longLabel vMostOff91
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff92
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff92
+        longLabel vMostOff92
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff93
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff93
+        longLabel vMostOff93
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff94
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff94
+        longLabel vMostOff94
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff95
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff95
+        longLabel vMostOff95
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff96
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff96
+        longLabel vMostOff96
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff97
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff97
+        longLabel vMostOff97
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff98
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff98
+        longLabel vMostOff98
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff99
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff99
+        longLabel vMostOff99
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff100
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff100
+        longLabel vMostOff100
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff101
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff101
+        longLabel vMostOff101
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff102
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff102
+        longLabel vMostOff102
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff103
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff103
+        longLabel vMostOff103
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff104
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff104
+        longLabel vMostOff104
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff105
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff105
+        longLabel vMostOff105
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff106
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff106
+        longLabel vMostOff106
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff107
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff107
+        longLabel vMostOff107
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff108
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff108
+        longLabel vMostOff108
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vMostOff109
+        parent vMostOff off
+        subGroups view=vMostOff
+        shortLabel vMostOff109
+        longLabel vMostOff109
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+
+# views: 60 + 60 shown: warn
+track viewWarn
+compositeTrack on
+shortLabel viewWarn
+longLabel viewWarn
+subGroup1 view Views vA=vA vB=vB
+type bigBed 6
+html desc.html
+visibility dense
+
+    track vA
+    parent viewWarn
+    view vA
+    shortLabel vA
+    longLabel vA
+    visibility dense
+
+        track vA0
+        parent vA
+        subGroups view=vA
+        shortLabel vA0
+        longLabel vA0
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA1
+        parent vA
+        subGroups view=vA
+        shortLabel vA1
+        longLabel vA1
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA2
+        parent vA
+        subGroups view=vA
+        shortLabel vA2
+        longLabel vA2
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA3
+        parent vA
+        subGroups view=vA
+        shortLabel vA3
+        longLabel vA3
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA4
+        parent vA
+        subGroups view=vA
+        shortLabel vA4
+        longLabel vA4
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA5
+        parent vA
+        subGroups view=vA
+        shortLabel vA5
+        longLabel vA5
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA6
+        parent vA
+        subGroups view=vA
+        shortLabel vA6
+        longLabel vA6
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA7
+        parent vA
+        subGroups view=vA
+        shortLabel vA7
+        longLabel vA7
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA8
+        parent vA
+        subGroups view=vA
+        shortLabel vA8
+        longLabel vA8
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA9
+        parent vA
+        subGroups view=vA
+        shortLabel vA9
+        longLabel vA9
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA10
+        parent vA
+        subGroups view=vA
+        shortLabel vA10
+        longLabel vA10
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA11
+        parent vA
+        subGroups view=vA
+        shortLabel vA11
+        longLabel vA11
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA12
+        parent vA
+        subGroups view=vA
+        shortLabel vA12
+        longLabel vA12
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA13
+        parent vA
+        subGroups view=vA
+        shortLabel vA13
+        longLabel vA13
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA14
+        parent vA
+        subGroups view=vA
+        shortLabel vA14
+        longLabel vA14
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA15
+        parent vA
+        subGroups view=vA
+        shortLabel vA15
+        longLabel vA15
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA16
+        parent vA
+        subGroups view=vA
+        shortLabel vA16
+        longLabel vA16
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA17
+        parent vA
+        subGroups view=vA
+        shortLabel vA17
+        longLabel vA17
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA18
+        parent vA
+        subGroups view=vA
+        shortLabel vA18
+        longLabel vA18
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA19
+        parent vA
+        subGroups view=vA
+        shortLabel vA19
+        longLabel vA19
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA20
+        parent vA
+        subGroups view=vA
+        shortLabel vA20
+        longLabel vA20
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA21
+        parent vA
+        subGroups view=vA
+        shortLabel vA21
+        longLabel vA21
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA22
+        parent vA
+        subGroups view=vA
+        shortLabel vA22
+        longLabel vA22
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA23
+        parent vA
+        subGroups view=vA
+        shortLabel vA23
+        longLabel vA23
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA24
+        parent vA
+        subGroups view=vA
+        shortLabel vA24
+        longLabel vA24
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA25
+        parent vA
+        subGroups view=vA
+        shortLabel vA25
+        longLabel vA25
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA26
+        parent vA
+        subGroups view=vA
+        shortLabel vA26
+        longLabel vA26
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA27
+        parent vA
+        subGroups view=vA
+        shortLabel vA27
+        longLabel vA27
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA28
+        parent vA
+        subGroups view=vA
+        shortLabel vA28
+        longLabel vA28
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA29
+        parent vA
+        subGroups view=vA
+        shortLabel vA29
+        longLabel vA29
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA30
+        parent vA
+        subGroups view=vA
+        shortLabel vA30
+        longLabel vA30
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA31
+        parent vA
+        subGroups view=vA
+        shortLabel vA31
+        longLabel vA31
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA32
+        parent vA
+        subGroups view=vA
+        shortLabel vA32
+        longLabel vA32
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA33
+        parent vA
+        subGroups view=vA
+        shortLabel vA33
+        longLabel vA33
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA34
+        parent vA
+        subGroups view=vA
+        shortLabel vA34
+        longLabel vA34
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA35
+        parent vA
+        subGroups view=vA
+        shortLabel vA35
+        longLabel vA35
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA36
+        parent vA
+        subGroups view=vA
+        shortLabel vA36
+        longLabel vA36
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA37
+        parent vA
+        subGroups view=vA
+        shortLabel vA37
+        longLabel vA37
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA38
+        parent vA
+        subGroups view=vA
+        shortLabel vA38
+        longLabel vA38
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA39
+        parent vA
+        subGroups view=vA
+        shortLabel vA39
+        longLabel vA39
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA40
+        parent vA
+        subGroups view=vA
+        shortLabel vA40
+        longLabel vA40
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA41
+        parent vA
+        subGroups view=vA
+        shortLabel vA41
+        longLabel vA41
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA42
+        parent vA
+        subGroups view=vA
+        shortLabel vA42
+        longLabel vA42
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA43
+        parent vA
+        subGroups view=vA
+        shortLabel vA43
+        longLabel vA43
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA44
+        parent vA
+        subGroups view=vA
+        shortLabel vA44
+        longLabel vA44
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA45
+        parent vA
+        subGroups view=vA
+        shortLabel vA45
+        longLabel vA45
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA46
+        parent vA
+        subGroups view=vA
+        shortLabel vA46
+        longLabel vA46
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA47
+        parent vA
+        subGroups view=vA
+        shortLabel vA47
+        longLabel vA47
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA48
+        parent vA
+        subGroups view=vA
+        shortLabel vA48
+        longLabel vA48
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA49
+        parent vA
+        subGroups view=vA
+        shortLabel vA49
+        longLabel vA49
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA50
+        parent vA
+        subGroups view=vA
+        shortLabel vA50
+        longLabel vA50
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA51
+        parent vA
+        subGroups view=vA
+        shortLabel vA51
+        longLabel vA51
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA52
+        parent vA
+        subGroups view=vA
+        shortLabel vA52
+        longLabel vA52
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA53
+        parent vA
+        subGroups view=vA
+        shortLabel vA53
+        longLabel vA53
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA54
+        parent vA
+        subGroups view=vA
+        shortLabel vA54
+        longLabel vA54
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA55
+        parent vA
+        subGroups view=vA
+        shortLabel vA55
+        longLabel vA55
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA56
+        parent vA
+        subGroups view=vA
+        shortLabel vA56
+        longLabel vA56
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA57
+        parent vA
+        subGroups view=vA
+        shortLabel vA57
+        longLabel vA57
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA58
+        parent vA
+        subGroups view=vA
+        shortLabel vA58
+        longLabel vA58
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vA59
+        parent vA
+        subGroups view=vA
+        shortLabel vA59
+        longLabel vA59
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+    track vB
+    parent viewWarn
+    view vB
+    shortLabel vB
+    longLabel vB
+    visibility dense
+
+        track vB0
+        parent vB
+        subGroups view=vB
+        shortLabel vB0
+        longLabel vB0
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB1
+        parent vB
+        subGroups view=vB
+        shortLabel vB1
+        longLabel vB1
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB2
+        parent vB
+        subGroups view=vB
+        shortLabel vB2
+        longLabel vB2
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB3
+        parent vB
+        subGroups view=vB
+        shortLabel vB3
+        longLabel vB3
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB4
+        parent vB
+        subGroups view=vB
+        shortLabel vB4
+        longLabel vB4
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB5
+        parent vB
+        subGroups view=vB
+        shortLabel vB5
+        longLabel vB5
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB6
+        parent vB
+        subGroups view=vB
+        shortLabel vB6
+        longLabel vB6
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB7
+        parent vB
+        subGroups view=vB
+        shortLabel vB7
+        longLabel vB7
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB8
+        parent vB
+        subGroups view=vB
+        shortLabel vB8
+        longLabel vB8
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB9
+        parent vB
+        subGroups view=vB
+        shortLabel vB9
+        longLabel vB9
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB10
+        parent vB
+        subGroups view=vB
+        shortLabel vB10
+        longLabel vB10
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB11
+        parent vB
+        subGroups view=vB
+        shortLabel vB11
+        longLabel vB11
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB12
+        parent vB
+        subGroups view=vB
+        shortLabel vB12
+        longLabel vB12
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB13
+        parent vB
+        subGroups view=vB
+        shortLabel vB13
+        longLabel vB13
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB14
+        parent vB
+        subGroups view=vB
+        shortLabel vB14
+        longLabel vB14
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB15
+        parent vB
+        subGroups view=vB
+        shortLabel vB15
+        longLabel vB15
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB16
+        parent vB
+        subGroups view=vB
+        shortLabel vB16
+        longLabel vB16
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB17
+        parent vB
+        subGroups view=vB
+        shortLabel vB17
+        longLabel vB17
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB18
+        parent vB
+        subGroups view=vB
+        shortLabel vB18
+        longLabel vB18
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB19
+        parent vB
+        subGroups view=vB
+        shortLabel vB19
+        longLabel vB19
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB20
+        parent vB
+        subGroups view=vB
+        shortLabel vB20
+        longLabel vB20
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB21
+        parent vB
+        subGroups view=vB
+        shortLabel vB21
+        longLabel vB21
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB22
+        parent vB
+        subGroups view=vB
+        shortLabel vB22
+        longLabel vB22
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB23
+        parent vB
+        subGroups view=vB
+        shortLabel vB23
+        longLabel vB23
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB24
+        parent vB
+        subGroups view=vB
+        shortLabel vB24
+        longLabel vB24
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB25
+        parent vB
+        subGroups view=vB
+        shortLabel vB25
+        longLabel vB25
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB26
+        parent vB
+        subGroups view=vB
+        shortLabel vB26
+        longLabel vB26
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB27
+        parent vB
+        subGroups view=vB
+        shortLabel vB27
+        longLabel vB27
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB28
+        parent vB
+        subGroups view=vB
+        shortLabel vB28
+        longLabel vB28
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB29
+        parent vB
+        subGroups view=vB
+        shortLabel vB29
+        longLabel vB29
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB30
+        parent vB
+        subGroups view=vB
+        shortLabel vB30
+        longLabel vB30
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB31
+        parent vB
+        subGroups view=vB
+        shortLabel vB31
+        longLabel vB31
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB32
+        parent vB
+        subGroups view=vB
+        shortLabel vB32
+        longLabel vB32
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB33
+        parent vB
+        subGroups view=vB
+        shortLabel vB33
+        longLabel vB33
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB34
+        parent vB
+        subGroups view=vB
+        shortLabel vB34
+        longLabel vB34
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB35
+        parent vB
+        subGroups view=vB
+        shortLabel vB35
+        longLabel vB35
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB36
+        parent vB
+        subGroups view=vB
+        shortLabel vB36
+        longLabel vB36
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB37
+        parent vB
+        subGroups view=vB
+        shortLabel vB37
+        longLabel vB37
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB38
+        parent vB
+        subGroups view=vB
+        shortLabel vB38
+        longLabel vB38
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB39
+        parent vB
+        subGroups view=vB
+        shortLabel vB39
+        longLabel vB39
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB40
+        parent vB
+        subGroups view=vB
+        shortLabel vB40
+        longLabel vB40
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB41
+        parent vB
+        subGroups view=vB
+        shortLabel vB41
+        longLabel vB41
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB42
+        parent vB
+        subGroups view=vB
+        shortLabel vB42
+        longLabel vB42
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB43
+        parent vB
+        subGroups view=vB
+        shortLabel vB43
+        longLabel vB43
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB44
+        parent vB
+        subGroups view=vB
+        shortLabel vB44
+        longLabel vB44
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB45
+        parent vB
+        subGroups view=vB
+        shortLabel vB45
+        longLabel vB45
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB46
+        parent vB
+        subGroups view=vB
+        shortLabel vB46
+        longLabel vB46
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB47
+        parent vB
+        subGroups view=vB
+        shortLabel vB47
+        longLabel vB47
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB48
+        parent vB
+        subGroups view=vB
+        shortLabel vB48
+        longLabel vB48
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB49
+        parent vB
+        subGroups view=vB
+        shortLabel vB49
+        longLabel vB49
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB50
+        parent vB
+        subGroups view=vB
+        shortLabel vB50
+        longLabel vB50
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB51
+        parent vB
+        subGroups view=vB
+        shortLabel vB51
+        longLabel vB51
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB52
+        parent vB
+        subGroups view=vB
+        shortLabel vB52
+        longLabel vB52
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB53
+        parent vB
+        subGroups view=vB
+        shortLabel vB53
+        longLabel vB53
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB54
+        parent vB
+        subGroups view=vB
+        shortLabel vB54
+        longLabel vB54
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB55
+        parent vB
+        subGroups view=vB
+        shortLabel vB55
+        longLabel vB55
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB56
+        parent vB
+        subGroups view=vB
+        shortLabel vB56
+        longLabel vB56
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB57
+        parent vB
+        subGroups view=vB
+        shortLabel vB57
+        longLabel vB57
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB58
+        parent vB
+        subGroups view=vB
+        shortLabel vB58
+        longLabel vB58
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+
+        track vB59
+        parent vB
+        subGroups view=vB
+        shortLabel vB59
+        longLabel vB59
+        type bigBed 6
+        bigDataUrl test6field.bb
+        html desc.html
+

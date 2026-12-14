@@ -1,0 +1,12 @@
+#	searching for motif: GGGTTTAGTA, length: 10
+#	type output: bed format
+#	specified sequence: hg19.chrM.fa.gz
+#	sizeof(motifVal): 8
+#	motif: 'GGGTTTAGTA' length 10
+#	rever: 'TACTAAACCC' length 10
+#	processing: chrM
+#	found: 0 times + strand, 3 times - strand
+#	% of chromosome: 0 % + strand 0.00181039 % - strand
+chrM	13685	13695	1	1000	-
+chrM	14581	14591	2	1000	-
+chrM	14635	14645	3	1000	-

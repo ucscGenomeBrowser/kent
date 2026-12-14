@@ -687,7 +687,12 @@ for (bb = bbList; bb != NULL; bb = bb->next)
                             char *base = trackDbSetting(tdb, "bigDataUrl");
                             if (isNotEmpty(base))
                                 {
-                                char *abs = trackHubRelativeUrl(base, cval->val.jeString);
+                                char *abs = NULL;
+                                struct errCatch *urlCatch = errCatchNew();
+                                if (errCatchStart(urlCatch))
+                                    abs = trackHubRelativeUrl(base, cval->val.jeString);
+                                errCatchEnd(urlCatch);
+                                errCatchFree(&urlCatch);
                                 if (abs != NULL)
                                     {
                                     jsonWriteString(jw, cel->name, abs);

@@ -1,0 +1,113 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=dnaInstability">DNA Instability</a>
+collection. It shows the 125 human chromosomal fragile sites collected by the HumCFS database.
+Fragile sites are regions that show gaps or breaks on metaphase chromosomes when DNA
+replication is put under stress, for example with aphidicolin or a lack of folic acid.
+Common fragile sites are present in all people, rare fragile sites in less than 5% of the
+population, and many of the rare ones are expanded repeats, like FRAXA in the Fragile X
+syndrome.
+</p>
+<p>
+Most fragile sites have only been mapped to a chromosome band by cytogenetics, so most features
+of this track cover a whole cytoband and are several megabases long. Only six sites have more
+precise coordinates from the literature.
+</p>
+
+<h2>Display Conventions</h2>
+<p>
+Click a site to see its cytoband, inducer, where the position comes from, the band and
+coordinates as given by HumCFS, and any corrections we made. The link at the top of the
+details page opens the HumCFS page for the site, which lists the genes and miRNAs in it. The
+sites can be filtered by frequency, inducer and position source on the track settings page.
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#0000FF;width:2em">&nbsp;</th>
+      <td>Blue: common fragile site</td></tr>
+  <tr><th style="background-color:#FF0000;width:2em">&nbsp;</th>
+      <td>Red: rare fragile site</td></tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+HumCFS (Kumar et al. 2019) is a manually curated database. The authors searched PubMed for
+fragile site articles (4068 hits) and took the name, coordinates, cytoband, inducer and
+frequency of each fragile site from 83 articles. Sites that have not been characterized at
+the molecular level were defined as the region of their cytoband, the others by the
+coordinates given in the literature. The database also lists the protein-coding genes
+(Ensembl) and miRNAs (miRBase) inside each site.
+</p>
+<p>
+The data was downloaded from the
+<a href="https://webs.iiitd.edu.in/raghava/humcfs/download.html" target="_blank">HumCFS
+download page</a> in December 2026, together with the gene tables of the HumCFS website, which
+hold the cytoband, inducer and frequency of each site. The HumCFS paper states hg38 for the
+coordinates, but most are the hg19 positions of cytoband boundaries, and some contain typos
+(e.g. FRA10A ends at 1,089,500,001). The BED download disagrees with the website for ten sites
+and does not contain FRA21A. We therefore placed the sites again on hg38:
+</p>
+<ul>
+  <li>119 sites cover the hg38 extent of their cytoband, including all its sub-bands
+  (e.g. 10q23.3 covers 10q23.31 to 10q23.33).</li>
+  <li>Six sites (FRA5D, FRA9E, FRA10E, FRA11G, FRA22A, FRAXB) have coordinates that are not
+  band boundaries and that overlap their band. These were lifted from hg19 to hg38 with
+  liftOver.</li>
+  <li>Three sites have coordinates that do not fit their band: FRA16C and FRAXC are outside of it
+  and the coordinates of FRA7K end before they start. For these, the band was used.</li>
+  <li>Seven band names were corrected. FRA2F, FRA2G, FRA3D, FRA4B, FRA7G and FRA7H have p and q
+  swapped: the band name does not exist on that chromosome arm, and HGNC and the HumCFS
+  coordinates both give the other arm. FRA2L has the band of FRA2K (2q22.3), its coordinates
+  are 2p11.2.</li>
+</ul>
+<p>
+The original band and coordinates and the reason for each correction are shown on the details
+page of every site. The commands are documented in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/dnaInstability.txt"
+target="_blank">makeDoc file</a>, the scripts are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/dnaInstability"
+target="_blank">kent source tree</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-separated tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu" target="_blank">API</a>, track=<i>humcfs</i>.
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file that can be
+downloaded from <a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/dnaInstability/"
+target="_blank">our download server</a>. The file for this track is called
+<tt>humcfs.bb</tt>. Individual regions or the whole genome annotation can be obtained using our
+tool <tt>bigBedToBed</tt>, which can be compiled from the source code or downloaded as a
+precompiled binary for your system. Instructions for downloading source code and binaries can be
+found <a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">here</a>. The tool can also be used to obtain features within a given range,
+e.g. <tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/dnaInstability/humcfs.bb
+-chrom=chr3 -start=0 -end=100000000 stdout</tt>
+</p>
+<p>
+The original data can be downloaded from the
+<a href="https://webs.iiitd.edu.in/raghava/humcfs/download.html" target="_blank">HumCFS
+website</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to the Raghava lab at IIIT-Delhi for making HumCFS available.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Kumar R, Nagpal G, Kumar V, Usmani SS, Agrawal P, Raghava GPS.
+<a href="https://bmcgenomics.biomedcentral.com/articles/10.1186/s12864-018-5330-5" target="_blank">
+HumCFS: a database of fragile sites in human chromosomes</a>.
+<em>BMC Genomics</em>. 2019 Apr 18;19(Suppl 9):985.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/30999860" target="_blank">30999860</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7402404/" target="_blank">PMC7402404</a>
+</p>
+

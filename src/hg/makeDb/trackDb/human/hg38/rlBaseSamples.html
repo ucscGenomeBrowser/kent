@@ -1,0 +1,143 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=dnaStructure">DNA Structure</a>
+collection. It shows the read coverage of 275 individual R-loop mapping
+samples from 41 studies, as reprocessed by
+<a href="https://rlbase.bishop-lab.com/" target="_blank">RLBase</a>. These are
+all human samples in RLBase that are R-loop pulldowns (not input, IgG or RNase H
+controls) and that RLBase's quality model also predicts to map R-loops well.
+For the consensus sites derived from these and other samples, see
+<a href="hgTrackUi?g=rlBaseConsensus">RLBase Consensus</a>.
+</p>
+<p>
+The samples come from more than 30 cell types and from several
+methods. Most of them use the S9.6 antibody against DNA:RNA hybrids (DRIP-seq
+and its variants, RDIP-seq). Others use RNase H1, either a catalytically dead
+version that binds hybrids without cutting them or only its hybrid binding
+domain (R-ChIP, MapR, RLCnT-HBD and others).
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each sample is a separate subtrack. The track settings page shows a table of
+all samples, where samples can be selected by cell type, assay, assay family,
+probe, condition, genotype, treatment, strandedness and lab, or by text search.
+The table also links to the SRA experiment, the GEO sample, the SRA study and
+the PubMed entry of each sample. Five samples, one per assay family, are shown
+by default.
+</p>
+<p>
+The signal is the number of reads per 50 bp bin, not normalized for
+sequencing depth, so the y-axis is scaled automatically for each sample and the
+heights of different samples cannot be compared directly. The subtracks are
+colored by assay family:
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#FF0000;width:2em">&nbsp;</th>
+      <td>DRIP family: pulldown of DNA:RNA hybrids from extracted nucleic acids (DRIP, DRIPc, sDRIP, ssDRIP, qDRIP, DRIPc-HBD)</td></tr>
+  <tr><th style="background-color:#0000FF;width:2em">&nbsp;</th>
+      <td>R-ChIP family: chromatin immunoprecipitation of a dead RNase H1 expressed in the cells (R-ChIP, RR-ChIP)</td></tr>
+  <tr><th style="background-color:#006B1B;width:2em">&nbsp;</th>
+      <td>MapR family: RNase H1-guided cleavage by micrococcal nuclease (MapR, RNH-CnR)</td></tr>
+  <tr><th style="background-color:#E04B00;width:2em">&nbsp;</th>
+      <td>RLCnT family: R-loop CUT&amp;Tag with S9.6 or an RNase H1 hybrid binding domain (RLCnT-S96, RLCnT-HBD)</td></tr>
+  <tr><th style="background-color:#BD009D;width:2em">&nbsp;</th>
+      <td>RDIP family: immunoprecipitation from sonicated, RNase-treated nucleic acids (RDIP, m6A-DIP)</td></tr>
+  <tr><th style="background-color:#646464;width:2em">&nbsp;</th>
+      <td>Other (DRNA)</td></tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+RLBase collected 810 public R-loop mapping samples from SRA and GEO, with
+metadata curated by hand, and processed them with its RLPipes pipeline. Reads
+were trimmed and filtered with fastp and aligned to hg38 with bwa-mem2. The
+coverage bigWigs were made with deepTools <tt>bamCoverage</tt> with
+<tt>--minMappingQuality 20 --ignoreDuplicates</tt> and the default bin size of
+50 bp and no normalization. Peaks were called with MACS in broad mode. Each
+sample was labeled POS when it is expected to show R-loops and NEG when it is a
+control (input, IgG, RNase H treatment), and a quality model trained on these
+labels, based on how strongly a sample's peaks are enriched around predicted
+R-loop forming sequences, predicted for every sample whether it maps R-loops
+well. See Miller et al. 2023 and the
+<a href="https://github.com/Bishop-Laboratory/RLPipes" target="_blank">RLPipes</a>
+and <a href="https://github.com/Bishop-Laboratory/RLBase-data" target="_blank">RLBase-data</a>
+repositories for details.
+</p>
+<p>
+The sample table <tt>rlsamples.rda</tt> was downloaded from the RLHub section of
+the RLBase Amazon S3 bucket
+(<a href="https://rlbase-data.s3.amazonaws.com/RLHub/rlsamples.rda" target="_blank">https://rlbase-data.s3.amazonaws.com/RLHub/rlsamples.rda</a>).
+Of its 611 hg38 samples we kept the 275 that are labeled POS and also predicted
+POS. Nine of these are marked as discarded in the RLBase table; they are
+included here, and the sample table on the track settings page shows this flag.
+Their bigWig files were downloaded unchanged from the
+<a href="https://rlbase-data.s3.amazonaws.com/?prefix=coverage/" target="_blank">coverage
+directory</a> of the RLBase S3 bucket, e.g.
+<tt>https://rlbase-data.s3.amazonaws.com/coverage/SRX9417238_hg38.bw</tt>.
+A few cell type codes were written out (LP, ML, BE and STR are the luminal
+progenitor, mature luminal, basal epithelial and stromal fractions of breast
+tissue, SHS5Y5 is SH-SY5Y). All steps are documented in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/dnaStructure.txt"
+target="_blank">makeDoc file</a>, the scripts are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/rlBase"
+target="_blank">kent source tree</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there
+to spreadsheet or tab-separated tables. From scripts, the data can be accessed
+through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>. Each
+sample is its own track, named <tt>rlBaseSamples_</tt> followed by the SRA
+experiment accession, for example track=<i>rlBaseSamples_SRX9417238</i>.
+</p>
+<p>
+For automated download and analysis, the bigWig files can be downloaded from
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/rlBase/samples/" target="_blank">our
+download server</a>; the sample table is
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/rlBase/rlBaseSamples_metadata.tsv" target="_blank">rlBaseSamples_metadata.tsv</a>.
+Individual regions or whole files can be converted to bedGraph with our tool
+<tt>bigWigToBedGraph</tt>, e.g.
+<tt>bigWigToBedGraph https://hgdownload.soe.ucsc.edu/gbdb/hg38/rlBase/samples/SRX9417238_hg38.bw
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>. The tool can be compiled
+from the source code or downloaded as a precompiled binary for your system, see
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
+</p>
+<p>
+The original files, including peaks, the samples not shown here and samples
+for other species, can be downloaded from the Download section of
+<a href="https://rlbase.bishop-lab.com/" target="_blank">RLBase</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Henry Miller, Alexander Bishop and the RLBase team, and to the many
+labs that made their R-loop mapping data public.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Miller HE, Montemayor D, Li J, Levy SA, Pawar R, Hartono S, Sharma K, Frost B, Chedin F, Bishop AJR.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/36039757/" target="_blank">
+Exploration and analysis of R-loop mapping data with RLBase</a>.
+<em>Nucleic Acids Res</em>. 2023 Jan 6;51(D1):D1129-D1137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/36039757" target="_blank">36039757</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9825527/" target="_blank">PMC9825527</a>
+</p>
+
+
+
+<p>
+Miller HE, Montemayor D, Levy S, Sharma K, Frost B, Bishop AJR.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/38292828/" target="_blank">
+RLSuite: An Integrative R-Loop Bioinformatics Framework</a>.
+<em>J Bioinform Syst Biol</em>. 2023;6(4):364-378.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/38292828" target="_blank">38292828</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10827345/" target="_blank">PMC10827345</a>
+</p>
+

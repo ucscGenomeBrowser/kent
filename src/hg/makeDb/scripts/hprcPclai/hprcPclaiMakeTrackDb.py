@@ -22,7 +22,7 @@ import csv
 
 TRACK = "hprcPclai"
 GBDB = "/gbdb/$D/hprcPclai"
-DATA_VERSION = "HPRC Release 2, PCLAI v1.1 (GRCh38 coordinates)"
+DATA_VERSION = "PCLAI v1.1"
 
 # Only four coordinates ever appear in the centroid field across all haplotypes:
 # the four ancestry clusters PCLAI discretizes to. They would make a good

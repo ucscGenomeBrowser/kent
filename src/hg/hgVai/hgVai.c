@@ -39,7 +39,7 @@
 #include "annoStreamBigBed.h"
 #include "annoStreamDb.h"
 #include "annoStreamVcf.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "obscure.h"
 #include "chromAlias.h"
 
@@ -239,7 +239,7 @@ cartSaveSession(cart);
 printf("</FORM>\n");
 
 printf("<FORM ACTION=\"%s\" NAME=\"mainForm\" ID=\"mainForm\" METHOD=%s>\n",
-	cgiScriptName(), cartUsualString(cart, "formMethod", "POST"));
+	cgiScriptName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 
 //#*** ------------------ end verbatim ---------------
@@ -502,7 +502,7 @@ puts("<BR>");
 boolean isGeneTrack(struct trackDb *tdb, void *filterData)
 /* This is a TdbFilterFunction to get genePred tracks. */
 {
-return (startsWith("genePred", tdb->type) || sameString("bigGenePred", tdb->type));
+return (startsWith("genePred", tdb->type) || startsWithWord("bigGenePred", tdb->type));
 }
 
 char *selectGenes()
@@ -783,10 +783,21 @@ if (tagVersions == NULL && !startsWith(hubTrackPrefix, database))
 return slNameCloneList(tagVersions);
 }
 
+static boolean knownGeneIsSqlTrack()
+/* Return TRUE if this database has a knownGene table and the knownGene track reads it.
+ * When the knownGene track is a bigGenePred file, knownToTag and knownCanonical can't be
+ * joined with it. */
+{
+if (! hTableExists(database, "knownGene"))
+    return FALSE;
+struct trackDb *tdb = tdbForTrack(database, "knownGene", &fullTrackList);
+return (tdb == NULL || trackDbSetting(tdb, "bigDataUrl") == NULL);
+}
+
 boolean knownGeneHasGencodeTags()
 /* Return TRUE if this database has knownToTag for knownGene. */
 {
-return hTableExists(database, "knownGene") && hTableExists(database, "knownToTag");
+return knownGeneIsSqlTrack() && hTableExists(database, "knownToTag");
 }
 
 boolean hasGencodeTags()
@@ -834,7 +845,7 @@ boolean hasTxStatus()
 {
 if (hasGencodeTags())
     return TRUE;
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     return TRUE;
 if (hTableExists(database, "refGene") && genbankTableExists(database, refSeqStatusTable))
     return TRUE;
@@ -933,7 +944,7 @@ if (hasGencodeTags())
          "associated with each transcript.<BR>");
     puts("</div>");
     }
-if (hTableExists(database, "knownGene") && hTableExists(database, "knownCanonical"))
+if (knownGeneIsSqlTrack() && hTableExists(database, "knownCanonical"))
     {
     boolean isVisible = sameString(geneTrack, "knownGene");
     somethingIsVisible |= isVisible;
@@ -1821,7 +1832,7 @@ if (cartUsualBoolean(cart, "hgva_require_consEl", FALSE))
 static void getCartPosOrDie(char **retChrom, uint *retStart, uint *retEnd)
 /* Get chrom:start-end from cart, errAbort if any problems. */
 {
-char *position = windowsToAscii(cartString(cart, hgvaRange));
+char *position = cleanPastedPosition(cartString(cart, hgvaRange));
 if (! parsePosition(position, retChrom, retStart, retEnd))
     errAbort("Expected position to be chrom:start-end but got '%s'", position);
 }
@@ -2070,7 +2081,7 @@ if (! fileExists(sampleFile) || forceRebuild)
     {
     struct annoStreamer *geneStream = hAnnoStreamerFromTrackDb(assembly, geneTdb->table, geneTdb,
                                                                NULL, ANNO_NO_LIMIT, NULL);
-    boolean isBig = sameString(geneTdb->type, "bigGenePred");
+    boolean isBig = startsWithWord("bigGenePred", geneTdb->type);
     boolean gotCoding = FALSE, gotNonCoding = FALSE;
     struct genePred *gpList = genesFromPosition(geneStream, isBig, &gotCoding, &gotNonCoding);
     FILE *f = mustOpen(sampleFile, "w");
@@ -2692,7 +2703,7 @@ if (cartUsualBoolean(cart, "hgva_txStatus_gencode", FALSE))
         }
     }
 if (cartUsualBoolean(cart, "hgva_txStatus_knownCanonical", FALSE) &&
-    sameString(track, "knownGene") &&
+    sameString(track, "knownGene") && knownGeneIsSqlTrack() &&
     hTableExists(db, "knownCanonical"))
     {
     slAddHead(&txStatusExtras, joinerDtfNew(db, "knownCanonical", "transcript"));
@@ -2865,6 +2876,15 @@ if (geneTdb == NULL)
         return;
         }
     }
+if (! isGeneTrack(geneTdb, NULL))
+    {
+    // The functional effect predictions need gene models
+    warn("Gene track %s has type %s; it must be genePred or bigGenePred",
+         geneTrack, geneTdb->type);
+    if (! isCommandLine)
+        doUi();
+    return;
+    }
 
 int maxVarRows = cartUsualInt(cart, "hgva_variantLimit", 10);
 struct annoStreamer *primary = NULL;
@@ -2990,7 +3010,7 @@ struct hgPositions *lookupPosition(struct dyString *dyWarn)
 /* Look up position (aka range) if need be.  Return a container of matching tables and positions.
  * Warnings/errors are appended to dyWarn. */
 {
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgvaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgvaRange, "")));
 range = trimSpaces(range);
 if (isEmpty(range))
     range = hDefaultPos(database);
@@ -3041,7 +3061,7 @@ if (udcCacheTimeout() < timeout)
     udcSetCacheTimeout(timeout);
 knetUdcInstall();
 
-char *range = trimSpaces(windowsToAscii(cartUsualString(cart, hgvaRange, "")));
+char *range = trimSpaces(cleanPastedPosition(cartUsualString(cart, hgvaRange, "")));
 cartSetLastPosition(cart, range, oldVars);
 cartTrackDbInit(cart, &fullTrackList, &fullGroupList, TRUE);
 struct dyString *dyWarn = dyStringNew(0);

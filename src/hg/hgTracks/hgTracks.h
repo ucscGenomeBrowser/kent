@@ -66,6 +66,15 @@
 
 #define MULTI_REGION_CFG_BUTTON_TOP     "multiRegionButtonTop"
 
+#define MULTI_REGION_BIG_GENE_TRACK     "mrBigGeneTrack"
+/* cart variable:  the bigGenePred track maneExons and maneGenes read, refs #38830 */
+#define MULTI_REGION_TRACK              "mrTrack"
+/* cart variable:  the track whose items trackItems lays out, refs #38830 */
+#define MULTI_REGION_TRACK_PADDING      "mrTrackPadding"
+/* cart variable:  bases of padding around each item in trackItems */
+#define MULTI_REGION_EXON_NUMBERS       "mrExonNumbers"
+/* cart variable:  number the exons above the ruler in exon view, default on */
+
 /* for botDelay call, 10 second for warning, 20 second for immediate exit */
 #define delayFraction   0.25
 extern long enteredMainTime;
@@ -102,6 +111,9 @@ struct track
 
     void *items;               /* Some type of slList of items. */
     struct decoratorGroup *decoratorGroup;   /* Some type of slList of decoration sets for items. */
+    struct hash *liftedItemKeys;  /* A quickLifted track with decorators:  how a decoration
+                                   * file names an item, "chrom:start-end:name" in the other
+                                   * assembly, to a struct liftedItemKey for each copy drawn. */
 
     char *(*itemName)(struct track *tg, void *item);
     /* Return name of one of an item to display on left side. */
@@ -125,6 +137,11 @@ struct track
 
     int (*itemRightPixels)(struct track *tg, void *item);
     /* Return number of pixels needed to right of item for additional labeling. (Optional) */
+
+    int (*itemLeftPixels)(struct track *tg, void *item);
+    /* Return number of pixels needed to left of item for additional labeling. (Optional)
+     * Not additive with normal item labels (i.e. drawItemLabel) - the larger of the two
+     * values is used. */
 
     void (*preDrawMultiRegion)(struct track *tg);
     /* Handle multi-region issues after predraw and before draw such as autoScale for wigs. */
@@ -291,6 +308,7 @@ struct track
     boolean syncChildVisToSelf;	/* If TRUE sync visibility to of children to self. */
     char *networkErrMsg;        /* Network layer error message */
     boolean parallelLoading;    /* If loading in parallel, usually network resources. */
+    boolean pastHeightCap;      /* Left unloaded: sure to fall past the image height limit. */
     struct bbiSummaryElement *summary;  /* for bigBed */
     struct bbiSummaryElement *sumAll;   /* for bigBed */
     boolean drawLabelInBox;     /* draw labels into the features instead of next to them */
@@ -449,6 +467,9 @@ struct linkedFeatures
                                          * coding bases of the whole gene 5' of each exon's
                                          * first coding base (-1 for none), so codons keep
                                          * their numbers.  NULL otherwise. */
+    int liftPiece, liftPieceCount;      /* A quickLifted item drawn in liftPieceCount pieces
+                                         * is piece liftPiece of them, counted from 1 along
+                                         * the reference.  0 when it is drawn whole. */
     };
 
 struct linkedFeaturesSeries
@@ -541,6 +562,8 @@ extern boolean virtChromChanged;     /* Has the virtChrom changed? */
 extern boolean emAltHighlight;      /* Highlight alternativing regions in virt view? */
 extern int emPadding;               /* # bases padding for exon-mostly regions */
 extern int gmPadding;               /* # bases padding for gene-mostly regions */
+extern int manePadding;             /* # bases padding for MANE exon regions */
+extern int trackItemsPadding;       /* # bases padding for the trackItems regions */
 extern char *emGeneTable;           /* Gene table to use for exon mostly */
 extern struct track *emGeneTrack;   /* Track for gene table for exon mostly */
 extern struct rgbColor vertWindowSeparatorColor; /* color for vertical windows separator */
@@ -1035,8 +1058,8 @@ struct linkedFeatures *linkedFeaturesFromGenePred(struct track *tg, struct geneP
 
 struct linkedFeatures *lfFromGenePredInRange(struct track *tg, char *table,
                                              char *chrom, int start, int end);
-/* Return linked features from range of a gene prediction table, quickLifting them
- * when the track is lifted. */
+/* Return linked features from range of tg's gene prediction table (tg->tdb->table),
+ * quickLifting them when the track is lifted.  The table argument is not read. */
 
 struct linkedFeatures *bedMungToLinkedFeatures(struct bed **pBed, struct trackDb *tdb,
 	int fieldCount, int scoreMin, int scoreMax, boolean useItemRgb);
@@ -1217,6 +1240,10 @@ void coverageMethods(struct track *tg);
 void cytoBandIdeoMethods(struct track *tg);
 /* Draw ideogram of chromosome. */
 
+char *cytoBandIdeoSpaceChrom();
+/* In a multi-region space, the source chromosome the ideogram shows, or NULL if there is
+ * none.  NULL outside a space.  refs #37788 */
+
 void cytoBandMethods(struct track *tg);
 /* Make track for simple repeats. */
 
@@ -1370,9 +1397,8 @@ void myVariantsMethods(struct track *track);
 void myVariantsJsCommand(char *command, struct track *trackList, struct hash *trackHash);
 /* Execute some command sent to us from the javaScript.  All we know for sure is that
  * the first word of the command is "myVariants."  We expect it to be of format:
- *    myVariants <trackName> <chrom> <chromStart> <chromEnd>
- * If it is indeed of this form then we'll create a new myVariants that references this
- * location and stick it in the named track. */
+ *    myVariants <trackName> <jsonData>
+ * where jsonData is a JSON string containing the item details */
 
 boolean myVariantsTrackEnabled();
 /* Return TRUE if the "My Variants" feature is enabled in hg.conf
@@ -1398,6 +1424,10 @@ void myVariantsApplyPendingEdits();
  * before the custom tracks are parsed, so a delete that empties this assembly
  * takes the track off the same page instead of leaving an empty one behind
  * until the next load. */
+
+void myVariantsShowRemovalRefused();
+/* Show in the page's warning box why a removal of a My Annotations track was
+ * refused while the custom tracks were parsed, if one was. */
 
 void myVariantsDownloadCheckParams(char *scope);
 /* Reject a malformed download request before the cart is built, which is where
@@ -1816,6 +1846,18 @@ TrackHandler lookupTrackHandlerClosestToHome(struct trackDb *tdb);
 boolean liftedInSpace(struct track *tg);
 /* Is this track lifted into a multi-region space? */
 
+int tdbHasDecorators(struct track *track);
+/* Does the track's trackDb have any decorator settings? */
+
+struct liftedItemKey
+/* One drawn copy of a quickLifted item, as a decoration has to name it. */
+    {
+    struct liftedItemKey *next;
+    char *key;          /* "chrom:start-end:name" in the coordinates it is drawn in */
+    char *chrom;        /* The sequence it is drawn on. */
+    int start, end;     /* Its drawn extent. */
+    };
+
 boolean applyTrackHandler(struct track *track, TrackHandler handler);
 /* Run the name handler on track and remember it, so that a multi-region space can run
  * it again once the track is stamped.  Return FALSE if the handler was left out. */
@@ -1842,6 +1884,12 @@ void registerTrackHandler(char *name, TrackHandler handler);
 
 void doSearchTracks(struct group *groupList);
 
+boolean trackFinderEnabled();
+/* Return TRUE if hg.conf turns on the Find Tracks dialog. */
+
+void trackFinderCartJson();
+/* Answer the Find Tracks dialog's cartJson request.  The cart is read but never saved. */
+
 boolean superTrackHasVisibleMembers(struct trackDb *tdb);
 
 enum trackVisibility limitedVisFromComposite(struct track *subtrack);
@@ -1857,7 +1905,6 @@ char *getScoreFilterClause(struct cart *cart,struct trackDb *tdb,char *scoreColu
 // Returns "score >= ..." extra where clause if one is needed
 
 /* useful for declaring small arrays */
-#define SMALLBUF 128
 #define LARGEBUF 256
 /* and for dyStringNew */
 #define SMALLDYBUF 64
@@ -1925,7 +1972,20 @@ void bigBaseViewMethods(struct track *track, struct trackDb *tdb,
 
 struct baseRange;
 
+typedef void sourceRangeFunc(char *srcChrom, int srcStart, int srcEnd, int x, int width,
+                             void *context);
+/* Called by forEachSourceRange() for each source range of a window. */
+
+void forEachSourceRange(char *chainFile, char *chrom, int start, int end, int insideX,
+                        int width, sourceRangeFunc *func, void *context);
+/* Call func for each source range of the window:  its source sequence, its whole source
+ * span, and the pixels of its part on screen.  For labels above the ruler, e.g. exon
+ * numbers.  refs #38830 */
+
 struct baseRange *loadBaseRangesFromChain(char *chainFile, char *chrom, int start, int end);
+/* Return the source-coordinate ranges overlapping [start,end), read off the chain that
+ * maps this assembly back to its source.  Used to drive the main base position ruler in
+ * source coordinates. */
 
 char *sourceChromForWindow(char *chainFile, char *chrom, int start, int end);
 /* The source sequence this window maps back to, or NULL when it spans more than one. */
@@ -1945,7 +2005,8 @@ char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end);
  * maps back to more than one source sequence.  The counterpart of
  * windowsSpanPosition() for a synthetic assembly. */
 
-char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end);
+char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
+	char *retStrand);
 /* The source-coordinate span of this window on the first source sequence it shows, or
  * NULL when it shows none.  The counterpart of nonVirtPositionFromWindows(). */
 
@@ -1974,8 +2035,6 @@ void mapSourceRangePositions(struct imgTrack *imgTrack, char *chainFile, char *c
                              int start, int end, int insideX, int width, int y1, int y2);
 /* Put a map box over the ruler for each source range in the window, whose mouseover is
  * the source position of the part on screen. */
-/* Open a baseView bigBed by url and return source-coordinate ranges overlapping
- * [start,end).  Used to drive the main base position ruler in source coords. */
 
 void drawSourceCoordRuler(struct hvGfx *hvg, struct baseRange *rangeList,
                           int seqStart, int seqEnd, int yOff, int rulerHeight, MgFont *font);
@@ -2047,6 +2106,42 @@ void setEMGeneTrack();
 
 void findBestEMGeneTable(struct track *trackList);
 /* Find the best gene table to use for exonMostly */
+
+struct trackDb *maneExonsTdb();
+/* The bigGenePred track that the maneExons and maneGenes multi-region modes read (MANE,
+ * or with multiRegionNewUi the one picked in the dialog), or NULL if this assembly has
+ * none or the modes are switched off in hg.conf. */
+
+boolean multiRegionNewUi();
+/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
+
+boolean isBigGeneMultiRegionMode(char *mode);
+/* Is mode one of the two that read a bigGenePred track, maneExons or maneGenes? */
+
+boolean multiRegionTrackUsable(struct trackDb *tdb);
+/* Can the trackItems mode lay out the items of tdb?  bigBed family tracks, native or from
+ * a hub, and native tracks of a table with one item per row. */
+
+struct trackDb *multiRegionTrackTdb();
+/* The track whose items the trackItems mode lays out, or NULL.  Kept. */
+
+void multiRegionTrackSearch();
+/* Answer the multi-region dialog's track search, hgt.mrTrackSearch=<words>, with JSON. */
+
+void multiRegionGeneTrackList();
+/* Answer the multi-region dialog's gene track menu, hgt.mrGeneTracks=1, with JSON. */
+
+void multiRegionTranscriptList();
+/* Answer the multi-region dialog's transcript menu, hgt.mrTranscripts=<gene track> and
+ * hgt.mrPos=<chrom:start-end>, with JSON. */
+
+int bigGenePredSymbolIx(struct bbiFile *bbi);
+/* The column of a bigGenePred file that holds the gene symbol, or -1.  The files differ:
+ * MANE has it in geneName2, GENCODE in geneName.  refs #38830 */
+
+void printMultiRegionBanner();
+/* With multiRegionNewUi, in a multi-region mode, print the bar above the image that says
+ * what is shown, with links to change the settings and to leave the mode. */
 
 struct window *makeWindowListFromVirtChrom(long virtWinStart, long virtWinEnd);
 /* make list of windows from virtual position on virtualChrom */
@@ -2141,9 +2236,6 @@ Color blackItemNameColor(struct track *tg, void *item, struct hvGfx *hvg);
 void linkedFeaturesMapItem(struct track *tg, struct hvGfx *hvg, void *item,
 				char *itemName, char *mapItemName, int start, int end,
 				int x, int y, int width, int height);
-
-boolean recTrackSetsEnabled();
-/* Return TRUE if feature is available */
 
 boolean recTrackSetsChangeDetectEnabled();
 /* Return TRUE if feature is available, in hgConf */

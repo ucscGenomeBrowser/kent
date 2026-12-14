@@ -15,6 +15,7 @@
 #include "dnaseq.h"
 #include "dnautil.h"
 #include "hdb.h"
+#include "multiRegionSpace.h"
 #include "psl.h"
 #include "fa.h"
 #include "genePred.h"
@@ -548,9 +549,16 @@ itemCount++;
 char *directUrl = trackDbSetting(tg->tdb, "directUrl");
 boolean withHgsid = (trackDbSetting(tg->tdb, "hgsid") != NULL);
 char *trackName = (tg->originalTrack != NULL) ? tg->originalTrack : tg->track;
-// lf is always a single linkedFeatures here. Paired-end BAM tracks use the series methods,
-// whose mapItemName would read lf as a linkedFeaturesSeries; the pair has the read's name.
-char *mapName = (tg->mapItemName == linkedFeaturesSeriesName) ? lf->name : tg->mapItemName(tg, lf);
+// lf is always a single linkedFeatures here, but the items of a paired-end BAM track are
+// linkedFeaturesSeries, and the track's name methods (also ctMapItemName, which calls
+// tg->itemName) read their item as one. So give them a series around lf, with the pair's
+// name, which is the read's name (lfsFromLf).
+struct linkedFeaturesSeries lfs = {.name = lf->name, .start = lf->start, .end = lf->end,
+                                   .features = lf};
+boolean isSeries = (tg->itemName == linkedFeaturesSeriesName ||
+                    tg->mapItemName == linkedFeaturesSeriesName);
+void *item = isSeries ? (void *)&lfs : (void *)lf;
+char *mapName = tg->mapItemName(tg, item);
 mapBoxHgcOrHgGene(hvg, lf->start, lf->end, x, y, width, height,
                   trackName, mapName, text, directUrl, withHgsid, NULL);
 }
@@ -1673,7 +1681,12 @@ else
 	    nextWord(&sourceDb);
 	    if (isEmpty(sourceDb))
 		sourceDb = seqDb;
-	    mrnaSeq = hChromSeq(sourceDb, name, 0, 0);
+	    /* A query name is a sequence of the source assembly, even in a multi-region
+	     * space whose own sequence has the same name.  refs #37788 */
+	    if (multiRegionSpaceForDb(sourceDb) != NULL)
+		mrnaSeq = multiRegionSpaceSourceDna(sourceDb, name, 0, 0);
+	    else
+		mrnaSeq = hChromSeq(sourceDb, name, 0, 0);
 	    }
 	else
 	    mrnaSeq = hGenBankGetMrna(seqDb, name, NULL);

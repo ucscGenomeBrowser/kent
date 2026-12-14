@@ -591,9 +591,12 @@ var genomePos = {
             var matches = /^multi:[0-9]+-([0-9]+)/.exec(position);
             var modeType = (hgTracks.virtModeType === "customUrl" ? "Custom regions on virtual chromosome" :
                             (hgTracks.virtModeType === "exonMostly" ? "Exon view of" :
+                            (hgTracks.virtModeType === "maneExons" ? "Exon view of" :
+                            (hgTracks.virtModeType === "maneGenes" ? "Gene view of" :
+                            (hgTracks.virtModeType === "trackItems" ? "Track items view of" :
                             (hgTracks.virtModeType === "geneMostly" ? "Gene view of" :
                             (hgTracks.virtModeType === "singleAltHaplo" ? "Alternate haplotype as virtual chromosome" :
-                                        "Unknown mode"))));
+                                        "Unknown mode")))))));
             var str = modeType + "&nbsp;" + position;
             if (matches) {
                 end = matches[1];
@@ -657,7 +660,7 @@ var myVariants = {
     reservedFieldNames: ["bin", "chrom", "chromStart", "chromEnd", "name", "score",
         "strand", "thickStart", "thickEnd", "itemRgb", "blockCount", "blockSizes",
         "chromStarts", "description", "db", "ref", "alt", "mouseover",
-        "itemType", "cnvType", "id",
+        "itemType", "subType", "exonFrames", "id",
         "delete", "cancel", "moveTo", "moveToNew", "moveSave", "moveSaveMsg", "moveWarn",
         "projectSelect", "position"],
 
@@ -666,6 +669,43 @@ var myVariants = {
     // since getElementById cannot see a detached form. Null until the form is
     // built, and it is never built for a user who is not logged in.
     formEle: null,
+
+    viewIsOneSequence: function() {
+        // FALSE in multi-region view, whose made-up sequence is not a place an
+        // annotation can go.
+        return hgTracks.chromName !== "multi" && hgTracks.chromName !== "virt";
+    },
+
+    typeForSpan: function(type, bedStart, bedEnd) {
+        // The type to use for a position of this size: a small variant spans
+        // a few bases, so a longer range picked while the form was on one
+        // starts as Other instead.
+        return (type === "snv" && bedEnd - bedStart > 50) ? "other" : type;
+    },
+
+    parseRange: function(spec) {
+        // parseBedRange, except that the made-up sequence of multi-region view
+        // is not a place an annotation can go.
+        let range = parseBedRange(spec);
+        if (range && (range.chrom === "multi" || range.chrom === "virt"))
+            return null;
+        return range;
+    },
+
+    writeToken: function() {
+        // The token every request that changes the user's annotations has to
+        // carry. The server puts it in the page for a logged-in user.
+        return (typeof hgTracks !== 'undefined' && hgTracks.myVariantsToken)
+               ? hgTracks.myVariantsToken : "";
+    },
+
+    postBody: function() {
+        // A POST body holding the write token, for a request that changes
+        // something. The token goes in the body so it stays out of server logs.
+        let body = new URLSearchParams();
+        body.append("myVarToken", myVariants.writeToken());
+        return body;
+    },
 
     projects: function() {
         // The user's projects, each with its track name and its own custom
@@ -853,19 +893,17 @@ var myVariants = {
     createBedForm: function(dialogEle) {
         // Shared top fields (visible in all manual modes)
         const commonTopFields = [
-            { label: "Label", id: "name", type: "text", placeholder: "Optional item label",
-              info: "A short label for this annotation, displayed in the browser" },
+            { label: "Label", id: "name", type: "text", placeholder: "optional",
+              info: "Shown next to the item in the browser" },
             { label: "Color", id: "color", type: "text" },
         ];
         // SNV-only field (between commonTop and alt/sequence)
         const snvOnlyFields = [
-            { label: "Ref", id: "ref", type: "text", placeholder: "Optional reference allele sequence",
-              info: "Reference allele sequence at this position" },
+            { label: "Ref", id: "ref", type: "text", placeholder: "e.g. G (optional)" },
         ];
         // Alt/Sequence field: shown for SNV (label="Alt") and CNV (label="Sequence")
         const altField = { label: "Alt", id: "alt", type: "text",
-            placeholder: "Optional alternate allele sequence",
-            info: "Alternate (variant) allele sequence" };
+            placeholder: "e.g. A (optional)" };
         // Position fields: shown always for Transcript; collapsible for SNV/CNV
         const positionFields = [
             { label: "Position", id: "positionRange", type: "text",
@@ -874,29 +912,36 @@ var myVariants = {
                   + "or a single base like chr1:1000 is used as typed; a gene "
                   + "symbol or an HGVS term is looked up and filled in for you" },
             { label: "Score", id: "score", type: "number",
-              info: "Score from 0-1000. Higher scores display darker" },
-            { label: "Strand", id: "strand", type: "text",
-              info: "Strand: + for forward, - for reverse, . for unknown" },
+              placeholder: "0 to 1000",
+              info: "Used when the track shades items by score: a higher score draws darker" },
+            { label: "Strand", id: "strand", type: "select",
+              options: [[".", "none"], ["+", "+ (forward)"], ["-", "- (reverse)"]] },
         ];
         // Transcript-only CDS fields (displayed as CDS Start/End; stored as thickStart/thickEnd)
         const cdsFields = [
-            { label: "CDS Start (0-based)", id: "thickStart", type: "number",
-              info: "BED thickStart: start of the coding region. Leave both CDS Start "
-                  + "and CDS End blank for a thin block." },
-            { label: "CDS End", id: "thickEnd", type: "number",
-              info: "BED thickEnd: end of the coding region. Leave both CDS Start "
-                  + "and CDS End blank for a thin block." },
+            { label: "CDS start", id: "thickStart", type: "number",
+              info: "Position of the first base of the coding region. Leave CDS start "
+                  + "and CDS end blank for a transcript with no coding region." },
+            { label: "CDS end", id: "thickEnd", type: "number",
+              info: "Position of the last base of the coding region. Leave CDS start "
+                  + "and CDS end blank for a transcript with no coding region." },
         ];
         // Shared bottom fields
         const commonBottomFields = [
-            { label: "Mouseover", id: "mouseover", type: "text", placeholder: "Short text shown on hover",
-              info: "Short text shown when hovering over this item. If empty, the label and alleles are displayed" },
-            { label: "Description", id: "description", type: "textarea", placeholder: "Longer description/notes",
-              info: "Longer notes or comments about this annotation. Displayed on the details page" },
+            { label: "Mouseover", id: "mouseover", type: "text", placeholder: "optional",
+              info: "Shown when the mouse is over the item. When empty, the label and "
+                  + "alleles are shown" },
+            { label: "Description", id: "description", type: "textarea",
+              placeholder: "optional",
+              info: "Notes, shown on the item's details page" },
         ];
-        // CNV vocabulary, mirrored on the server in myVariantsTrack.c:validCnvTypes
-        const cnvTypeOptions = ["deletion", "duplication", "insertion", "inversion",
-                                "translocation", "complex", "breakend"];
+        // The annotation types, each with its label and subtypes, as the server
+        // lists them in myVariantsItemTypes and myVariantsSubTypes.
+        const itemTypes = hgTracks.myVariantsTypes || [];
+        let typeInfo = function(value) {
+            return itemTypes.find(function(t) { return t.value === value; }) ||
+                   {value: value, label: value, subTypes: []};
+        };
 
         const form = document.createElement("form");
         form.className = "myVariants-form";
@@ -921,13 +966,23 @@ var myVariants = {
         let syncPositionFields = function() {
             let posInput = form.querySelector("#positionRange");
             if (!posInput) return null;
-            let range = parseBedRange(posInput.value);
+            let range = myVariants.parseRange(posInput.value);
             posInput.style.borderColor = range ? "" : "#a00";
             // Scope to the form: the hgTracks ideogram image also has id="chrom".
             let chrom = form.querySelector("#chrom");
             let start = form.querySelector("#start");
             let end = form.querySelector("#end");
             if (range && chrom && start && end) {
+                // CDS boxes that still cover the old position follow the new one;
+                // a CDS the user typed stays.
+                let thickStart = form.querySelector("#thickStart");
+                let thickEnd = form.querySelector("#thickEnd");
+                if (thickStart && thickEnd &&
+                        thickStart.value === String(Number(start.value) + 1) &&
+                        thickEnd.value === String(end.value)) {
+                    thickStart.value = range.start + 1;
+                    thickEnd.value = range.end;
+                }
                 chrom.value = range.chrom;
                 start.value = range.start;
                 end.value = range.end;
@@ -938,7 +993,7 @@ var myVariants = {
         // Says where the position in the box came from. Set through this rather
         // than by element, so it also runs while the form is being built.
         let setPositionSource = function(text) {
-            if (posSourceNote) { posSourceNote.textContent = text; }
+            myVariants.setPositionSourceNote(text);
         };
 
         // Write a BED range into the position box, then push it back out to the
@@ -950,23 +1005,56 @@ var myVariants = {
             syncPositionFields();
         };
 
-        // Switch the form into one of four modes and remember the choice so the
+        // Switch the form to one annotation type and remember the choice so the
         // next dialog open restarts in the same place.
         let applyMode = function(mode) {
             const isTranscript = mode === "transcript";
             const isSnv = mode === "snv";
             const isCnv = mode === "cnv";
-            const isOther = mode === "other";
+            const isPrimer = mode === "primer";
 
-            document.getElementById("typeTranscript").checked = isTranscript;
-            document.getElementById("typeSnv").checked = isSnv;
-            document.getElementById("typeCnv").checked = isCnv;
-            document.getElementById("typeOther").checked = isOther;
+            typeRadioBar.querySelectorAll("input[type=radio]").forEach(function(r) {
+                r.checked = r.value === mode;
+            });
 
-            document.getElementById("refWrapper").style.display = isSnv ? "" : "none";
-            document.getElementById("altWrapper").style.display = (isSnv || isCnv) ? "" : "none";
-            document.getElementById("altLabel").textContent = isCnv ? "Sequence" : "Alt";
-            document.getElementById("cnvTypeWrapper").style.display = isCnv ? "" : "none";
+            refWrapper.style.display = isSnv ? "" : "none";
+            altWrapper.style.display = (isSnv || isCnv) ? "" : "none";
+            // A small variant or a CNV has no strand of its own.
+            posWraps[2].style.display = (isSnv || isCnv) ? "none" : "";
+            if (isSnv || isCnv)
+                posWraps[2].querySelector("select").value = ".";
+            altLabel.textContent = isCnv ? "Sequence" : "Alt";
+
+            // The subtype menu holds the picked type's subtypes, keeping the
+            // current choice when the new type has it too.
+            let info = typeInfo(mode);
+            let keep = subTypeSelect.value;
+            subTypeSelect.textContent = "";
+            info.subTypes.forEach(function(t) {
+                let opt = document.createElement("option");
+                opt.value = t;
+                opt.textContent = t;
+                subTypeSelect.appendChild(opt);
+            });
+            if (info.subTypes.indexOf(keep) >= 0) { subTypeSelect.value = keep; }
+            subTypeLabel.textContent = info.subTypeLabel || "";
+            Object.keys(subTypeIcons).forEach(function(type) {
+                subTypeIcons[type].style.display = type === mode ? "" : "none";
+            });
+            subTypeWrapper.style.display = info.subTypes.length > 0 ? "" : "none";
+
+            // A primer pair uses the block editor for its primer sites, without
+            // exon frames.
+            const isPrimerPair = isPrimer && subTypeSelect.value === "pair";
+            blocksContainer.classList.toggle("mvNoFrames", !isTranscript);
+            blocksLabel.textContent = isPrimerPair ? "Primer sites (optional)" : "Blocks (optional)";
+            blocksHint.textContent = isPrimerPair ?
+                "One block for each primer: the forward primer at the start of the position " +
+                "range, the reverse primer at its end. The position is the whole PCR product. " +
+                "First offset must be 0; last block must reach the end of the range." :
+                "Offsets are relative to the start of the position range. " +
+                "First offset must be 0; last block must reach the end of the " +
+                "range. Leave empty for a single full-span block.";
 
             if (isTranscript) {
                 advancedDiv.style.display = "none";
@@ -974,17 +1062,19 @@ var myVariants = {
                 posWraps.forEach(function(w) { w.style.display = ""; });
                 cdsWraps.forEach(function(w) { w.style.display = ""; });
                 blocksSection.style.display = "";
+                moreSection.appendChild(posWraps[1]);
                 const order = [
                     typeRadioBar,
                     trackWrap, newTrackRow, trackDivider,
-                    posWraps[0],
+                    posWraps[0], assemblyWrap,
                     nameWrap, colorWrap,
                     cdsWraps[0], cdsWraps[1],
-                    posWraps[1], posWraps[2],
+                    posWraps[2],
                     mouseoverWrap, descriptionWrap,
                     blocksSection,
                     advancedDiv, cdsBlocksDiv,
-                    refWrapper, cnvTypeWrapper, altWrapper,
+                    refWrapper, subTypeWrapper, altWrapper,
+                    moreSection,
                     customFieldsSection
                 ];
                 order.forEach(function(el) { manualInpDiv.appendChild(el); });
@@ -992,6 +1082,7 @@ var myVariants = {
                 // Pack wrappers back into their containers.  Position leads;
                 // score and strand follow the alleles.
                 advancedDiv.appendChild(posWraps[0]);
+                moreSection.appendChild(posWraps[1]);
                 cdsWraps.forEach(function(w) { cdsBlocksDiv.appendChild(w); });
                 cdsBlocksDiv.appendChild(blocksSection);
                 advancedDiv.style.display = "";
@@ -999,26 +1090,29 @@ var myVariants = {
                 const order = [
                     typeRadioBar,
                     trackWrap, newTrackRow, trackDivider,
-                    advancedDiv,
+                    advancedDiv, assemblyWrap,
                     nameWrap, colorWrap,
-                    refWrapper, cnvTypeWrapper, altWrapper,
-                    posWraps[1], posWraps[2],
+                    refWrapper, subTypeWrapper, altWrapper,
+                    posWraps[2],
                     cdsBlocksDiv,
                     mouseoverWrap, descriptionWrap,
+                    moreSection,
                     customFieldsSection
                 ];
+                // A primer pair keeps the blocks, without the coding range.
+                if (isPrimerPair) {
+                    blocksSection.style.display = "";
+                    order.splice(order.indexOf(cdsBlocksDiv), 0, blocksSection);
+                }
                 order.forEach(function(el) { manualInpDiv.appendChild(el); });
             }
 
-            try { localStorage.setItem("myVariantsLastMode", mode); } catch (e) { /* private mode */ }
             resizeDialog();
         };
 
         let currentType = function() {
-            if (document.getElementById("typeTranscript").checked) return "transcript";
-            if (document.getElementById("typeCnv").checked) return "cnv";
-            if (document.getElementById("typeOther").checked) return "other";
-            return "snv";
+            let checked = typeRadioBar.querySelector("input[type=radio]:checked");
+            return checked ? checked.value : "snv";
         };
 
         // The term the position box held before a lookup replaced it with the
@@ -1028,6 +1122,9 @@ var myVariants = {
         // What to do once a lookup has filled the form, when something was
         // waiting on it. A save that hits a term instead of a position sets this.
         let lookupDone = null;
+        // Counts lookups, so the answer to an older one that comes back late
+        // cannot fill the form after a newer one.
+        let lookupSeq = 0;
         // The type a lookup switched the form to, and the type before it, so a
         // typed position can put the reader's own type back.
         let lookupType = null;
@@ -1045,17 +1142,20 @@ var myVariants = {
         // variant it is, so its type replaces the form's; a position or gene
         // comes back with no type and leaves the reader's choice alone.
         let applyMatch = function(res) {
-            if (res.itemType) {
+            // A gene or position comes back with no type, so the type follows
+            // its size.
+            let newType = res.itemType ||
+                myVariants.typeForSpan(currentType(), res.start, res.end);
+            if (newType !== currentType()) {
                 if (lookupType === null) { typeBeforeLookup = currentType(); }
-                lookupType = res.itemType;
-                applyMode(res.itemType);
-                let cnvSelect = form.querySelector("#cnvType");
-                if (cnvSelect && res.cnvType) { cnvSelect.value = res.cnvType; }
+                lookupType = newType;
+                applyMode(newType);
             }
+            if (res.itemType && res.subType) { subTypeSelect.value = res.subType; }
             setPositionFields(res.chrom, res.start, res.end);
             let thickStartEl = form.querySelector("#thickStart");
             let thickEndEl = form.querySelector("#thickEnd");
-            if (thickStartEl) { thickStartEl.value = res.start; }
+            if (thickStartEl) { thickStartEl.value = res.start + 1; }
             if (thickEndEl) { thickEndEl.value = res.end; }
             // The search owns the alleles, so assign them, empty values included.
             // Otherwise a second search shows the new position under the first
@@ -1165,6 +1265,7 @@ var myVariants = {
             if (!term) { return; }
             lookedUpTerm = term;
             lookupDone = onDone;
+            let seq = ++lookupSeq;
             // The warn box accumulates, so a third lookup otherwise shows the two
             // earlier errors stacked over the form. Start each one clean.
             if (typeof hideWarnBox === "function") { hideWarnBox(); }
@@ -1176,6 +1277,8 @@ var myVariants = {
             fetch(url, {method: "GET", credentials: "same-origin"})
             .then(function(resp) { return resp.json(); })
             .then(function(res) {
+                if (seq !== lookupSeq)
+                    return;
                 document.body.style.cursor = "";
                 if (btn) { btn.disabled = false; }
                 if (!res || res.error) {
@@ -1196,6 +1299,8 @@ var myVariants = {
                 applyMatch(res);
             })
             .catch(function(err) {
+                if (seq !== lookupSeq)
+                    return;
                 document.body.style.cursor = "";
                 if (btn) { btn.disabled = false; }
                 lookupDone = null;
@@ -1233,32 +1338,40 @@ var myVariants = {
         let lookupButton = document.createElement("button");
         lookupButton.type = "button";
         lookupButton.id = "hgvsSearchButton";
-        lookupButton.textContent = "Look up";
-        lookupButton.title = "Look up a gene symbol or HGVS term and fill in the form";
+        lookupButton.textContent = "Fill in form";
+        lookupButton.title = "Look up the gene symbol or HGVS term in the box and fill in " +
+                             "this form from it. The browser stays where it is.";
         lookupButton.style.marginLeft = "8px";
         lookupButton.addEventListener("click", function() { doLookup(null); });
 
         // Sits next to the position box and says where the position came from.
         let posSourceNote = document.createElement("span");
         posSourceNote.id = "positionSourceNote";
-        posSourceNote.style.cssText = "margin-left:8px; font-size:12px; color:#666;";
+        posSourceNote.style.cssText = "margin-left:8px; font-size:12px;";
 
         // Helper function to create form field (uses createInfoIcon from utils.js)
         let createField = function(field, container) {
+            // mvRow puts the label in a fixed column (HGStyle.css).
             const wrapper = document.createElement("div");
-            wrapper.style.marginBottom = "8px";
+            wrapper.className = field.type === "textarea" ? "mvRow mvRowTop" : "mvRow";
 
             const label = document.createElement("label");
             label.htmlFor = field.id;
             label.textContent = field.label;
-            label.style.display = "inline-block";
-            label.style.minWidth = "140px";
 
             let input;
             if (field.type === "textarea") {
                 input = document.createElement("textarea");
                 input.rows = "4";
                 input.cols = "60";
+            } else if (field.type === "select") {
+                input = document.createElement("select");
+                field.options.forEach(function(opt) {
+                    let option = document.createElement("option");
+                    option.value = opt[0];
+                    option.textContent = opt[1];
+                    input.appendChild(option);
+                });
             } else {
                 input = document.createElement("input");
                 input.type = field.type;
@@ -1277,7 +1390,9 @@ var myVariants = {
                 input.style.width = "70px";
             }
             // These are varchar(255) columns; the server refuses anything longer.
-            if (["name", "mouseover", "ref"].indexOf(field.id) >= 0) {
+            // An allele is not cut short here, which would change it without a
+            // word; the server says it is too long instead.
+            if (["name", "mouseover"].indexOf(field.id) >= 0) {
                 input.maxLength = 255;
             }
             if (field.id === "positionRange") {
@@ -1316,18 +1431,31 @@ var myVariants = {
         let typeRadioBar = document.createElement("div");
         typeRadioBar.id = "typeRadioBar";
         typeRadioBar.style.cssText = "margin-bottom:12px; padding:8px 10px; background:#f7f7f7; border:1px solid #ddd;";
-        typeRadioBar.innerHTML =
-            "<div style='font-weight:bold; font-size:12px; color:#555; margin-bottom:4px;'>Annotation type</div>" +
-            "<div>" +
-                "<label style='margin-right:20px;'><input type='radio' name='myVariantsType' id='typeSnv' value='snv' checked> Short variant (SNV)</label>" +
-                "<label style='margin-right:20px;'><input type='radio' name='myVariantsType' id='typeCnv' value='cnv'> Copy number variant (CNV)</label>" +
-                "<label style='margin-right:20px;'><input type='radio' name='myVariantsType' id='typeTranscript' value='transcript'> Transcript</label>" +
-                "<label><input type='radio' name='myVariantsType' id='typeOther' value='other'> Other</label>" +
-            "</div>";
+        let typeBarTitle = document.createElement("div");
+        typeBarTitle.style.cssText = "font-weight:bold; font-size:12px; color:#555; margin-bottom:4px;";
+        typeBarTitle.textContent = "Annotation type";
+        typeRadioBar.appendChild(typeBarTitle);
+        let typeBarRow = document.createElement("div");
+        itemTypes.forEach(function(t, ix) {
+            let label = document.createElement("label");
+            label.style.marginRight = "20px";
+            let radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = "myVariantsType";
+            radio.value = t.value;
+            radio.checked = ix === 0;
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(" " + t.label));
+            typeBarRow.appendChild(label);
+        });
+        typeRadioBar.appendChild(typeBarRow);
         manualInpDiv.insertBefore(typeRadioBar, manualInpDiv.firstChild);
 
+        // Only a type the user picks is remembered for the next open, not one a
+        // lookup or a right-click copy chose.
         let onTypeRadioChange = function() {
             applyMode(currentType());
+            try { localStorage.setItem("myVariantsLastMode", currentType()); } catch (e) { /* storage blocked */ }
         };
         // The form is not yet in the document, so query the local subtree.
         typeRadioBar.querySelectorAll("input[type=radio]").forEach(function(r) {
@@ -1339,11 +1467,10 @@ var myVariants = {
         // a new one.
         let trackWrap = document.createElement("div");
         trackWrap.id = "trackWrapper";
-        trackWrap.style.marginBottom = "8px";
+        trackWrap.className = "mvRow";
         let trackLabel = document.createElement("label");
         trackLabel.htmlFor = "myVarTrackSelect";
         trackLabel.textContent = "Track";
-        trackLabel.style.cssText = "display:inline-block; min-width:140px;";
         let trackSelect = document.createElement("select");
         trackSelect.id = "myVarTrackSelect";
         trackSelect.style.maxWidth = "260px";
@@ -1358,8 +1485,8 @@ var myVariants = {
         let newTrackButton = document.createElement("button");
         newTrackButton.type = "button";
         newTrackButton.id = "myVarNewTrackButton";
-        newTrackButton.textContent = "+";
-        newTrackButton.title = "Make a new track";
+        newTrackButton.textContent = "+ New track";
+        newTrackButton.title = "Make a new track to save this annotation in";
         newTrackButton.style.cssText = "margin-left:6px; padding:1px 8px; cursor:pointer;";
         trackWrap.appendChild(trackLabel);
         trackWrap.appendChild(trackSelect);
@@ -1465,44 +1592,50 @@ var myVariants = {
         createField(snvOnlyFields[0], refWrapper);
         manualInpDiv.appendChild(refWrapper);
 
-        // CNV-only type select
-        let cnvTypeWrapper = document.createElement("div");
-        cnvTypeWrapper.id = "cnvTypeWrapper";
-        cnvTypeWrapper.style.marginBottom = "8px";
-        let cnvTypeLabel = document.createElement("label");
-        cnvTypeLabel.htmlFor = "cnvType";
-        cnvTypeLabel.textContent = "CNV type";
-        cnvTypeLabel.style.cssText = "display:inline-block; min-width:140px;";
-        let cnvTypeSelect = document.createElement("select");
-        cnvTypeSelect.id = "cnvType";
-        cnvTypeOptions.forEach(function(t) {
-            let opt = document.createElement("option");
-            opt.value = t;
-            opt.textContent = t;
-            cnvTypeSelect.appendChild(opt);
+        // Subtype menu, for the types that have subtypes.  applyMode fills it
+        // in with the picked type's.
+        let subTypeWrapper = document.createElement("div");
+        subTypeWrapper.id = "subTypeWrapper";
+        subTypeWrapper.className = "mvRow";
+        let subTypeLabel = document.createElement("label");
+        subTypeLabel.htmlFor = "subType";
+        let subTypeSelect = document.createElement("select");
+        subTypeSelect.id = "subType";
+        subTypeWrapper.appendChild(subTypeLabel);
+        subTypeWrapper.appendChild(subTypeSelect);
+        // One info icon per type; applyMode shows the picked type's.
+        const subTypeHelp = {
+            cnv: "CNV terms follow gnomAD.",
+            regulatory: "The kind of cis-regulatory element: a promoter, an enhancer, " +
+                "a transcription factor binding site, or a boundary element such as " +
+                "an insulator.",
+            primer: "A pair is one annotation covering the PCR product, with a block " +
+                "at each primer site.  Forward, reverse and probe are a single oligo.  " +
+                "Put the primer sequences in the Description."
+        };
+        let subTypeIcons = {};
+        Object.keys(subTypeHelp).forEach(function(type) {
+            subTypeIcons[type] = createInfoIcon(subTypeHelp[type]);
+            subTypeWrapper.appendChild(subTypeIcons[type]);
         });
-        cnvTypeWrapper.appendChild(cnvTypeLabel);
-        cnvTypeWrapper.appendChild(cnvTypeSelect);
-        cnvTypeWrapper.appendChild(createInfoIcon("CNV vocabulary follows gnomAD"));
-        manualInpDiv.appendChild(cnvTypeWrapper);
+        manualInpDiv.appendChild(subTypeWrapper);
+        // A primer pair has blocks and the other primers do not.
+        subTypeSelect.addEventListener("change", function() { applyMode(currentType()); });
 
         // Alt / Sequence input (shared between SNV and CNV; label switches in applyMode)
         let altWrapper = document.createElement("div");
         altWrapper.id = "altWrapper";
-        altWrapper.style.marginBottom = "8px";
+        altWrapper.className = "mvRow";
         let altLabel = document.createElement("label");
         altLabel.htmlFor = "alt";
         altLabel.id = "altLabel";
         altLabel.textContent = "Alt";
-        altLabel.style.cssText = "display:inline-block; min-width:140px;";
         let altInput = document.createElement("input");
         altInput.type = "text";
         altInput.id = "alt";
         altInput.placeholder = altField.placeholder;
-        altInput.maxLength = 255;
         altWrapper.appendChild(altLabel);
         altWrapper.appendChild(altInput);
-        altWrapper.appendChild(createInfoIcon(altField.info));
         manualInpDiv.appendChild(altWrapper);
 
         let advancedDiv = document.createElement("div");
@@ -1511,6 +1644,31 @@ var myVariants = {
             return createField(field, advancedDiv).parentNode;
         });
         manualInpDiv.appendChild(advancedDiv);
+
+        // An annotation belongs to one assembly, so say which.
+        let assemblyWrap = document.createElement("div");
+        assemblyWrap.className = "mvRow";
+        let assemblyLabel = document.createElement("label");
+        assemblyLabel.textContent = "Assembly";
+        let assemblyText = document.createElement("span");
+        let assemblyName = getDb().replace(/^hub_[0-9]+_/, "");
+        assemblyText.textContent = hgTracks.organism ? hgTracks.organism + " " + assemblyName
+                                                     : assemblyName;
+        assemblyWrap.appendChild(assemblyLabel);
+        assemblyWrap.appendChild(assemblyText);
+        manualInpDiv.appendChild(assemblyWrap);
+
+        // Score only matters to a track that shades items by score, so it is out
+        // of the way until asked for.
+        let moreSection = document.createElement("details");
+        moreSection.id = "myVarAdvanced";
+        moreSection.style.cssText = "margin-top:8px;";
+        let moreSummary = document.createElement("summary");
+        moreSummary.textContent = "Advanced";
+        moreSummary.style.cssText = "cursor:pointer; margin-bottom:6px;";
+        moreSection.appendChild(moreSummary);
+        moreSection.appendChild(posWraps[1]);
+        manualInpDiv.appendChild(moreSection);
 
         // The range travels to the server, and to the block editor, as BED
         // chrom, start and end. The position box is what the user types in;
@@ -1548,9 +1706,11 @@ var myVariants = {
         let hCount = document.createElement("input"); hCount.type = "hidden"; hCount.id = "blockCount";
         let hSizes = document.createElement("input"); hSizes.type = "hidden"; hSizes.id = "blockSizes";
         let hStarts = document.createElement("input"); hStarts.type = "hidden"; hStarts.id = "chromStarts";
+        let hFrames = document.createElement("input"); hFrames.type = "hidden"; hFrames.id = "exonFrames";
         blocksSection.appendChild(hCount);
         blocksSection.appendChild(hSizes);
         blocksSection.appendChild(hStarts);
+        blocksSection.appendChild(hFrames);
         cdsBlocksDiv.appendChild(blocksSection);
         manualInpDiv.appendChild(cdsBlocksDiv);
 
@@ -1631,8 +1791,12 @@ var myVariants = {
                 hideBtn.title = "Hide this custom field (data preserved, can be restored later)";
                 hideBtn.style.cssText = "border:1px solid #ccc; background:#f5f5f5; color:#888; font-size:11px; cursor:pointer; padding:1px 6px; border-radius:3px;";
                 hideBtn.addEventListener("click", function() {
+                    if (hideBtn.disabled)
+                        return;
                     if (!confirm("Hide the '" + existingName + "' field? Data will be preserved but the field will no longer appear."))
                         return;
+                    // A second click while this one is out would send the hide twice.
+                    hideBtn.disabled = true;
                     // Send ALTER TABLE CHANGE COLUMN request to rename with
                     // _hidden_ prefix.  The field is a column on one project's
                     // table, so the request has to say which project.
@@ -1642,11 +1806,15 @@ var myVariants = {
                     let hideUrl = "../cgi-bin/hgTracks?hgt_doJsCommand=" +
                         encodeURIComponent("myVariants myVariants " + JSON.stringify(hideReq)) +
                         "&hgt.trackImgOnly=1&hgt.ideogramToo=1&hgsid=" + getHgsid() + "&db=" + getDb();
-                    fetch(hideUrl, { method: "POST", credentials: "same-origin" })
+                    fetch(hideUrl, { method: "POST", body: myVariants.postBody(),
+                                     credentials: "same-origin" })
                     .then(function(resp) { return resp.text(); })
                     .then(function(html) {
-                        // A refused hide comes back as an error page, not an image.
-                        if (!scrapeVariable(html, "hgTracks")) {
+                        // The server says a hide is done in so many words. A
+                        // refused one comes back as an error page or a page
+                        // with a warning.
+                        if (!scrapeVariable(html, "myVarFieldHidden")) {
+                            hideBtn.disabled = false;
                             let stripped = {};
                             stripJsEmbedded(html, false, stripped);
                             if (!stripped.warnMsg)
@@ -1677,6 +1845,7 @@ var myVariants = {
                             });
                     })
                     .catch(function(err) {
+                        hideBtn.disabled = false;
                         alert("Error hiding field: " + err.message);
                     });
                 });
@@ -1841,10 +2010,17 @@ var myVariants = {
                 let el = form.querySelector("#" + id);
                 if (el) { el.value = value; }
             };
-            // The position starts out as whatever the browser is looking at.
-            setPositionFields(hgTracks.chromName, hgTracks.winStart, hgTracks.winEnd);
-            setField("thickStart", hgTracks.winStart);
-            setField("thickEnd", hgTracks.winEnd);
+            // The position starts out as whatever the browser is looking at,
+            // unless that is a multi-region view, which is on no one sequence.
+            if (myVariants.viewIsOneSequence()) {
+                setPositionFields(hgTracks.chromName, hgTracks.winStart, hgTracks.winEnd);
+                setField("thickStart", hgTracks.winStart + 1);
+                setField("thickEnd", hgTracks.winEnd);
+            } else {
+                setField("positionRange", "");
+                setField("thickStart", "");
+                setField("thickEnd", "");
+            }
             setField("score", 0);
             setField("strand", ".");
             setField("name", "");
@@ -1862,8 +2038,7 @@ var myVariants = {
             lookupDone = null;
             lookupType = null;
             typeBeforeLookup = null;
-            let cnvSelect = form.querySelector("#cnvType");
-            if (cnvSelect) { cnvSelect.selectedIndex = 0; }
+            subTypeSelect.selectedIndex = 0;
             if (colorInput) {
                 colorInput.value = "#000000";
                 // createItem reads the color out of the picker, so the picker
@@ -1875,7 +2050,8 @@ var myVariants = {
             // Also puts back the custom field rows, which are the picked
             // track's own columns.
             myVariants.resetTrackSelect();
-            setPositionSource("From current view");
+            setPositionSource(myVariants.viewIsOneSequence() ? "From current view" :
+                              "Type a position: this view spans several regions");
         };
         applyDefaults();
         // A successful save resets the form through this, so the next annotation
@@ -1902,6 +2078,10 @@ var myVariants = {
 
         // Initialize Spectrum color picker after form is added to DOM
         if (colorInput) {
+            // Spectrum touches localStorage outside its own try when given a
+            // key, which throws in a browser that blocks site storage.
+            let storageOk = true;
+            try { window.localStorage.getItem("myVariantsColors"); } catch (e) { storageOk = false; }
             $(colorInput).spectrum({
                 hideAfterPaletteSelect: true,
                 color: colorInput.value,
@@ -1910,7 +2090,7 @@ var myVariants = {
                 showSelectionPalette: true,
                 showInitial: true,
                 preferredFormat: "hex",
-                localStorageKey: "myVariantsColors"
+                localStorageKey: storageOk ? "myVariantsColors" : false
             });
             spectrumReady = true;
         }
@@ -1930,7 +2110,8 @@ var myVariants = {
                 },
                 hiddenCountInput: hCount,
                 hiddenSizesInput: hSizes,
-                hiddenStartsInput: hStarts
+                hiddenStartsInput: hStarts,
+                hiddenFramesInput: hFrames
             });
         }
 
@@ -1939,6 +2120,37 @@ var myVariants = {
         form.applyMode = applyMode;
         form.syncPositionFields = syncPositionFields;
         form.setPositionFields = setPositionFields;
+        // Fill in what a right-click copy brings with it beyond the position:
+        // strand, coding range, blocks with their frames, subtype and alleles.
+        // The type and position are set before this.
+        form.applyModel = function(model) {
+            let setField = function(id, value) {
+                let el = form.querySelector("#" + id);
+                if (el && value !== undefined && value !== null) { el.value = value; }
+            };
+            // Small variants and CNVs have no strand; their Strand row is hidden.
+            if ((model.strand === "+" || model.strand === "-") &&
+                    currentType() !== "snv" && currentType() !== "cnv")
+                setField("strand", model.strand);
+            let coding = model.cdsEnd > model.cdsStart;
+            setField("thickStart", coding ? model.cdsStart + 1 : "");
+            setField("thickEnd", coding ? model.cdsEnd : "");
+            if (model.subType) {
+                subTypeSelect.value = model.subType;
+                applyMode(currentType());
+            }
+            if (model.itemType || currentType() === "snv") {
+                setField("ref", model.ref);
+                setField("alt", model.alt);
+            }
+            if (form.blocksWidget && model.sizes.length > 1) {
+                form.blocksWidget.clear();
+                model.sizes.forEach(function(size, i) {
+                    form.blocksWidget.addRow(model.starts[i], size,
+                        model.frames.length > 0 ? model.frames[i] : null);
+                });
+            }
+        };
         return form;
     },
 
@@ -1953,24 +2165,37 @@ var myVariants = {
             // Move the collapsed explainer hgTracks emits (htdocs/inc/myVariantsHelp.html)
             // to the top of the dialog, above the form and above the log in prompt.
             let intro = document.getElementById("myVariantsHelpDiv");
+            // Show or hide the rest of the explainer text.
+            let showFullHelp = function() {};
             if (intro) {
                 intro.style.display = "";
                 dialog.appendChild(intro);
+                let helpMore = intro.querySelector("#myAnnotationsHelpMore");
+                let helpText = intro.querySelector("#myAnnotationsHelp");
+                let helpLess = intro.querySelector("#myAnnotationsHelpLess");
+                if (helpMore && helpText && helpLess) {
+                    showFullHelp = function(show) {
+                        helpMore.style.display = show ? "none" : "";
+                        helpText.style.display = show ? "" : "none";
+                    };
+                    helpMore.addEventListener("click", function() { showFullHelp(true); });
+                    helpLess.addEventListener("click", function() { showFullHelp(false); });
+                }
             }
 
             // An array, not an object: only this form can give the save button
             // the id that setSubmitEnabled turns off while a save is in flight.
             dialogButtons = [];
             // Call the function to build the form, but only if logged in already
-            // The dialog is not in the page yet, so look inside it.
-            let introDetails = dialog.querySelector("#myVariantsIntro");
             if (!userIsLoggedIn) {
-                // Without a form there is nothing else to read, so open the explainer.
-                if (introDetails) { introDetails.open = true; }
+                // Without a form there is nothing else to read, so show the full explainer.
+                showFullHelp(true);
                 let msg = document.createElement("div");
                 msg.id = "logInMessage";
                 msg.textContent = "Please log in to use this feature.";
-                dialog.appendChild(msg);
+                msg.style.marginBottom = "8px";
+                // Put it above the explainer so it is the first thing read.
+                dialog.insertBefore(msg, dialog.firstChild);
                 let href = (typeof myVariantsLoginUrl !== "undefined" && myVariantsLoginUrl)
                            ? myVariantsLoginUrl : "./hgSession";
                 dialogButtons.push({
@@ -1982,9 +2207,22 @@ var myVariants = {
                     click: function() { window.location.href = href; }
                 });
             } else {
-                // Someone with no tracks yet is new to this, so open the explainer.
-                if (introDetails && myVariants.projects().length === 0) {
-                    introDetails.open = true;
+                // Someone with no tracks yet is new to this, so show the full
+                // explainer. Anyone else has read it, so it shrinks to a link.
+                if (myVariants.projects().length === 0) {
+                    showFullHelp(true);
+                } else if (intro) {
+                    let aboutLink = intro.querySelector("#myAnnotationsAboutLink");
+                    let introText = intro.querySelector("#myAnnotationsIntroText");
+                    if (aboutLink && introText) {
+                        introText.style.display = "none";
+                        aboutLink.style.display = "";
+                        aboutLink.addEventListener("click", function() {
+                            aboutLink.style.display = "none";
+                            introText.style.display = "";
+                            showFullHelp(true);
+                        });
+                    }
                 }
                 let form = this.createBedForm(dialog);
 
@@ -2000,6 +2238,9 @@ var myVariants = {
                 dialogButtons.push({
                     text: "Save",
                     id: "myVarSaveButton",
+                    // Set apart from Cancel as the button that does the work.
+                    "class": "ui-priority-primary",
+                    style: "font-weight:bold; border-color:#1c4c8c;",
                     click: function() {
                         myVariants.createItem(form);
                     }
@@ -2028,7 +2269,7 @@ var myVariants = {
                 }
             }
             $(dialog).dialog({
-                title: "My Annotations",
+                title: "Add Annotation",
                 resizable: false,
                 height: "auto",
                 width: 580,
@@ -2047,8 +2288,12 @@ var myVariants = {
                     if (form && form.applyMode) {
                         let saved;
                         try { saved = localStorage.getItem("myVariantsLastMode"); } catch (e) { saved = null; }
-                        const validModes = ["snv", "cnv", "transcript", "other"];
-                        form.applyMode(validModes.indexOf(saved) >= 0 ? saved : "snv");
+                        const validModes = (hgTracks.myVariantsTypes || []).map(
+                            function(t) { return t.value; });
+                        let mode = validModes.indexOf(saved) >= 0 ? saved : "snv";
+                        if (myVariants.viewIsOneSequence())
+                            mode = myVariants.typeForSpan(mode, hgTracks.winStart, hgTracks.winEnd);
+                        form.applyMode(mode);
                     }
                 },
                 close: function() {
@@ -2065,19 +2310,8 @@ var myVariants = {
             // Reopening after an async image update; refresh the position fields to
             // the current view. The dialog's open callback re-applies the
             // last-used mode.
-            let form = myVariants.formEle;
-            if (form) {
-                let thickStart = form.querySelector("#thickStart");
-                let thickEnd = form.querySelector("#thickEnd");
-                if (thickStart) thickStart.value = hgTracks.winStart;
-                if (thickEnd) thickEnd.value = hgTracks.winEnd;
-                if (form.setPositionFields) {
-                    form.setPositionFields(hgTracks.chromName, hgTracks.winStart,
-                                           hgTracks.winEnd);
-                }
-            }
-            let noteEl = document.getElementById("positionSourceNote");
-            if (noteEl) { noteEl.textContent = "From current view"; }
+            // The dialog's open callback runs applyDefaults, which sets the
+            // position from the current view.
         }
 
         // if we clicked outside of the pop up, close the popup:
@@ -2089,11 +2323,19 @@ var myVariants = {
             // DOM swap on the description field), e.target is now detached
             // and `.contains(e.target)` would falsely report "outside". Skip.
             if (!document.contains(e.target)) return;
-            // The warn box, the match picker, the modal backdrop and the autocomplete
-            // menu all render outside the dialog, so a click in one of them is not a
-            // click away. Dismissing a warning must not take the form with it.
-            if (e.target.closest(".ui-dialog, .ui-widget-overlay, .ui-autocomplete, #warnBox"))
+            // The warn box, the match picker and the autocomplete menu all render
+            // outside the dialog, so a click in one of them is not a click away.
+            // Dismissing a warning must not take the form with it.
+            if (e.target.closest(".ui-dialog, .ui-autocomplete, #warnBox"))
                 return;
+            // The dialog is modal, so a click away lands on the backdrop.  That
+            // closes the form unless another dialog, like the match picker, is
+            // open on top of it and the backdrop is that one's.
+            if (e.target.closest(".ui-widget-overlay")) {
+                let formDialog = $(dialogEl).closest(".ui-dialog");
+                if ($(".ui-dialog:visible").not(formDialog).length > 0)
+                    return;
+            }
             $("#myVariantsDialog").dialog("close");
         });
     },
@@ -2104,16 +2346,16 @@ var myVariants = {
     managerProjects: [],
     managerChanged: false,
 
-    projectApiUrl: function(action, params) {
+    projectApiUrl: function(action) {
         // A track manager request. Every action needs db, since a count is per
-        // assembly, and hgsid, since the writes are checked against the session.
-        let url = "../cgi-bin/hgTracks?" + "myVarProjectCmd=" + encodeURIComponent(action) +
-                  "&db=" + getDb() + "&hgsid=" + getHgsid();
-        Object.keys(params).forEach(function(key) {
-            url += "&" + key + "=" + encodeURIComponent(params[key]);
-        });
-        return url;
+        // assembly.
+        return "../cgi-bin/hgTracks?" + "myVarProjectCmd=" + encodeURIComponent(action) +
+               "&db=" + getDb() + "&hgsid=" + getHgsid();
     },
+
+    // TRUE while a track manager request is out, so a second click on create,
+    // rename or delete does not send it again.
+    managerBusy: false,
 
     showManagerProblem: function(message) {
         // Say what went wrong, in the manager when it is open and in the page's
@@ -2131,11 +2373,22 @@ var myVariants = {
     projectApiCall: function(action, params, onDone) {
         // Run one track manager request and hand its answer to onDone. Every
         // answer carries the whole project list, so the page's own copy is
-        // replaced here: it is what the form's Track dropdown reads.
+        // replaced here: it is what the form's Track dropdown reads. The
+        // request is a POST with the write token, which the actions that change
+        // something require.
+        if (myVariants.managerBusy)
+            return;
+        myVariants.managerBusy = true;
         myVariants.showManagerProblem("");
-        fetch(myVariants.projectApiUrl(action, params), {credentials: "same-origin"})
+        let body = myVariants.postBody();
+        Object.keys(params).forEach(function(key) {
+            body.append(key, params[key]);
+        });
+        fetch(myVariants.projectApiUrl(action),
+              {method: "POST", body: body, credentials: "same-origin"})
         .then(function(response) { return response.json(); })
         .then(function(data) {
+            myVariants.managerBusy = false;
             if (!data || data.error) {
                 myVariants.showManagerProblem(data && data.error ? data.error
                                               : "The request failed.");
@@ -2148,7 +2401,46 @@ var myVariants = {
             onDone(data);
         })
         .catch(function(error) {
+            myVariants.managerBusy = false;
             myVariants.showManagerProblem("Error: " + error.message);
+        });
+    },
+
+    labelTakenMessage: function(label, projectId) {
+        // The message for a rename to a name another of the user's tracks has,
+        // or "" when the name is free. Names differ only when more than case
+        // differs, as in the database.
+        let lower = label.toLowerCase();
+        let taken = myVariants.projects().some(function(proj) {
+            return String(proj.id) !== String(projectId) && proj.label.toLowerCase() === lower;
+        });
+        return taken ? 'You already have a track named "' + label + '".' : "";
+    },
+
+    renameFromSettings: function(changedVars) {
+        // Take a rename made in the track settings pop-up out of changedVars and
+        // send it as a POST with the write token. The rest of changedVars goes
+        // to the cart or into a GET, where the token must not be.
+        Object.keys(changedVars).forEach(function(name) {
+            let match = name.match(/^(myVariants_[^.]+)\.projectLabel$/);
+            if (!match)
+                return;
+            let trackName = match[1];
+            let label = String(changedVars[name]).trim();
+            delete changedVars[name];
+            let proj = myVariants.projectForTrack(trackName);
+            if (!proj || label === "" || label === proj.label)
+                return;
+            let problem = myVariants.labelTakenMessage(label, proj.id);
+            if (problem !== "") {
+                warn(htmlEncode(problem + " The track was not renamed."));
+                return;
+            }
+            myVariants.projectApiCall("renameProject", {projectId: proj.id, myVarLabel: label},
+                function() {
+                    if (normed($('#imgTbl')))
+                        imageV2.requestImgUpdate(trackName, "", "");
+                });
         });
     },
 
@@ -2200,6 +2492,11 @@ var myVariants = {
                     myVariants.renderManagerList(container);
                     return;
                 }
+                let problem = myVariants.labelTakenMessage(name, proj.id);
+                if (problem !== "") {
+                    myVariants.showManagerProblem(problem);
+                    return;
+                }
                 myVariants.projectApiCall("renameProject",
                     {projectId: proj.id, myVarLabel: name}, function(data) {
                         myVariants.managerChanged = true;
@@ -2212,6 +2509,9 @@ var myVariants = {
                     event.preventDefault();
                     apply();
                 } else if (event.key === "Escape") {
+                    // Escape ends the rename and leaves the manager open.
+                    event.preventDefault();
+                    event.stopPropagation();
                     myVariants.renderManagerList(container);
                 }
             });
@@ -2425,15 +2725,21 @@ var myVariants = {
                 });
                 return;
             }
-            alert(bedRangeProblem(typed));
+            alert(bedRangeProblem(typed) ||
+                  "A position in multi-region view is not on one sequence. " +
+                  "Write the position as chr1:1000-2000.");
             if (posInput) { posInput.focus(); }
             return;
         }
-        // Block validation only matters for the transcript path; SNV/CNV don't carry blocks.
+        // Only a transcript or a primer pair carries blocks.
         let blockResult = {ok: true, noBlocks: true};
-        const isTranscript = !!(document.getElementById("typeTranscript") &&
-                                document.getElementById("typeTranscript").checked);
-        if (isTranscript && form.blocksWidget && form.blocksWidget.getRowCount() > 0) {
+        let checkedType = form.querySelector("input[name=myVariantsType]:checked");
+        const itemType = checkedType ? checkedType.value : "snv";
+        const isTranscript = itemType === "transcript";
+        let subTypeEl = form.querySelector("#subType");
+        const keepsBlocks = isTranscript ||
+            (itemType === "primer" && subTypeEl && subTypeEl.value === "pair");
+        if (keepsBlocks && form.blocksWidget && form.blocksWidget.getRowCount() > 0) {
             blockResult = form.blocksWidget.validate();
             if (!blockResult.ok) {
                 alert("Block error: " + blockResult.msg);
@@ -2443,17 +2749,15 @@ var myVariants = {
         // Submit always uses the manual form; the search box only fills it in.
         const data = {};
         {
-            let itemType = "snv";
-            if (isTranscript) itemType = "transcript";
-            else if (document.getElementById("typeCnv").checked) itemType = "cnv";
-            else if (document.getElementById("typeOther").checked) itemType = "other";
             Array.from(form.elements).forEach( (ele) => {
                 if (ele.name === "hgt_doJsCommand" ||
                         ele.name === "myVariantsType" || ele.id === "positionRange" ||
                         ele.id === "myVarNewTrackName" ||
                         (ele.tagName !== "INPUT" && ele.tagName !== "TEXTAREA")) {return;}
                 const key = ele.id;
-                let value = ele.value;
+                // Control characters other than tab and line breaks are not
+                // text; JSON would carry them as escapes the server keeps as is.
+                let value = ele.value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
                 // Handle Spectrum color picker - get the value from spectrum if available
                 if (ele.id === "color" && $(ele).spectrum) {
                     let spectrumColor = $(ele).spectrum("get");
@@ -2471,10 +2775,12 @@ var myVariants = {
             data.projectId = projectId;
             if (projectId === "")
                 data.newProject = myVariants.defaultProjectLabel();
-            data.cnvType = (itemType === "cnv") ? document.getElementById("cnvType").value : "";
+            // Selects are not collected above, so the subtype and strand are read here.
+            data.subType = (subTypeEl && subTypeEl.options.length > 0) ? subTypeEl.value : "";
+            let strandEl = form.querySelector("#strand");
+            data.strand = strandEl ? strandEl.value : ".";
             if (itemType === "cnv") data.ref = "";
-            else if (itemType === "transcript") { data.ref = ""; data.alt = ""; }
-            else if (itemType === "other") { data.ref = ""; data.alt = ""; }
+            else if (itemType !== "snv") { data.ref = ""; data.alt = ""; }
             // Collect custom fields from the dynamic rows. A bad name stops the
             // submit here so the message stays next to the field it is about.
             let customRows = document.querySelectorAll("#customFieldsList .customFieldRow");
@@ -2503,27 +2809,44 @@ var myVariants = {
                 }
             }
             // Convert hidden block fields from CSV strings to arrays of ints.
-            // Drop blocks entirely for SNV/CNV; server synthesizes a single full-span
-            // block. For transcript with noBlocks (rows added but every size empty),
-            // also drop and let the server synthesize.
+            // Drop blocks for a type that has none; the server synthesizes a single
+            // full-span block.  With noBlocks (rows added but every size empty),
+            // also drop and let the server synthesize.  Exon frames go with the
+            // blocks, as a comma list.
             let bc = parseInt(data.blockCount, 10);
-            if (!isTranscript || !bc || blockResult.noBlocks) {
+            if (!keepsBlocks || !bc || blockResult.noBlocks) {
                 delete data.blockCount;
                 delete data.blockSizes;
                 delete data.chromStarts;
+                delete data.exonFrames;
             } else {
+                if (!isTranscript) { delete data.exonFrames; }
                 data.blockCount = bc;
                 data.blockSizes = data.blockSizes.split(",").map(Number);
                 data.chromStarts = data.chromStarts.split(",").map(Number);
             }
 
-            // if item is a transcript, allow the cdsStart and cdsEnd not existing having
-            // the same meaning as if they are set to chromEnd and create a thin block
+            // The CDS boxes show a 1-based start, like the position box. Both
+            // blank is a transcript with no coding region. Only a transcript
+            // has a coding range; the server draws the rest thick end to end.
             if (isTranscript) {
-                if (!data.thickStart && !data.thickEnd) {
+                let cdsStart = String(data.thickStart || "").trim();
+                let cdsEnd = String(data.thickEnd || "").trim();
+                if (cdsStart === "" && cdsEnd === "") {
                     data.thickStart = data.end;
                     data.thickEnd = data.end;
+                } else if (!/^[0-9]+$/.test(cdsStart) || !/^[0-9]+$/.test(cdsEnd) ||
+                           parseInt(cdsStart, 10) < 1) {
+                    alert("Fill in both CDS start and CDS end as positions, or leave both " +
+                          "blank for a transcript with no coding region.");
+                    return;
+                } else {
+                    data.thickStart = String(parseInt(cdsStart, 10) - 1);
+                    data.thickEnd = cdsEnd;
                 }
+            } else {
+                data.thickStart = data.start;
+                data.thickEnd = data.end;
             }
         }
 
@@ -2551,9 +2874,25 @@ var myVariants = {
     // "save" saves it without asking, "skip" does not offer. Unset asks.
     searchSavePrefKey: "myVariants_searchSavePref",
 
-    // The last search saved without asking, so a reload of the same page does
-    // not save it again.
-    lastAutoSavedKey: "myVariants_lastAutoSaved",
+    // The search the user just typed into the position box of this tab. Only
+    // that search is saved without asking: a link from elsewhere that opens on
+    // a position is offered, never saved. It is used up by the save.
+    typedSearchKey: "myVariants_typedSearch",
+
+    isOnlyCoordinates: function(term) {
+        // TRUE for a plain position, which is a place to go, not a thing to
+        // save. A gnomAD-style variant (chr1-123-A-G) names a change and is kept.
+        let pos = term.replace(/,/g, "");
+        return [canonicalRangeExp, gbrowserRangeExp, lengthRangeExp, bedRangeExp,
+                sqlRangeExp, singleBaseExp, gnomadRangeExp].some(function(re) {
+            return re.test(pos);
+        });
+    },
+
+    noteTypedSearch: function(term) {
+        // Remember that the user typed this search here, for showSearchNote.
+        try { sessionStorage.setItem(myVariants.typedSearchKey, term); } catch (e) { /* storage blocked */ }
+    },
 
     removeSearchSaveBox: function() {
         // Take down the save offer or the saved note of the last search.
@@ -2585,10 +2924,50 @@ var myVariants = {
         notifBoxShow("hgTracks", "myVariantsSearchNote");
     },
 
-    showSearchSavePrompt: function(term) {
-        // Ask whether to save term, with a choice to stop asking.
+    searchSaveTrackLabel: function() {
+        // The name of the track a search save goes into.
+        let proj = myVariants.projectById(myVariants.currentProjectId());
+        return proj ? proj.label : "a new track, My Annotations";
+    },
+
+    autoSavedKey: "myVariants_autoSaved",
+
+    autoSavedId: function(term) {
+        // What identifies a saved search: assembly, track and term.
+        return getDb() + "|" + myVariants.currentProjectId() + "|" + term;
+    },
+
+    wasAutoSaved: function(term) {
+        // TRUE if this search was already saved from the search bar into this
+        // track, without asking or from an offer with "Remember this choice".
+        try {
+            let list = JSON.parse(localStorage.getItem(myVariants.autoSavedKey) || "[]");
+            return list.indexOf(myVariants.autoSavedId(term)) >= 0;
+        } catch (e) { return false; }
+    },
+
+    noteAutoSaved: function(term) {
+        // Remember a saved search, so a later save without asking does not save a
+        // second copy. Only the last 200 are kept.
+        try {
+            let list = JSON.parse(localStorage.getItem(myVariants.autoSavedKey) || "[]");
+            list.push(myVariants.autoSavedId(term));
+            localStorage.setItem(myVariants.autoSavedKey, JSON.stringify(list.slice(-200)));
+        } catch (e) { /* storage blocked */ }
+    },
+
+    showSearchSavePrompt: function(term, warning) {
+        // Ask whether to save term, with a choice to stop asking. warning, if
+        // given, is what the lookup said about the term.
         let content = document.createElement("div");
-        content.appendChild(document.createTextNode("Save " + term + " to My Annotations? "));
+        if (warning) {
+            let warnLine = document.createElement("div");
+            warnLine.textContent = warning;
+            warnLine.style.marginBottom = "4px";
+            content.appendChild(warnLine);
+        }
+        content.appendChild(document.createTextNode("Save " + term + " to " +
+            myVariants.searchSaveTrackLabel() + "? "));
         content.appendChild(createInfoIcon(
             "The annotation goes into the track you last saved to. To pick another " +
             "track, use the <b>Add Annotation</b> button below the image display instead."));
@@ -2628,7 +3007,7 @@ var myVariants = {
         saveBtn.addEventListener("click", function() {
             rememberChoice("save");
             myVariants.removeSearchSaveBox();
-            myVariants.saveSearchedTerm(term);
+            myVariants.saveSearchedTerm(term, remember.checked);
         });
         skipBtn.addEventListener("click", function() {
             rememberChoice("skip");
@@ -2654,6 +3033,10 @@ var myVariants = {
         try { pref = localStorage.getItem(myVariants.searchSavePrefKey); } catch (e) { pref = null; }
         if (pref === "skip")
             return;
+        // Two HGVS terms in one search are two annotations; the form takes them
+        // one at a time.
+        if (/\S+:[cgmnpr]\.\S*\s+\S/.test(term.trim()))
+            return;
         let url = "../cgi-bin/hgTracks?myVarResolveInput=" + encodeURIComponent(term) +
                   "&db=" + getDb() + "&hgsid=" + getHgsid();
         fetch(url, {method: "GET", credentials: "same-origin"})
@@ -2661,17 +3044,26 @@ var myVariants = {
         .then(function(res) {
             if (!res || res.error || seq !== myVariants.searchNoteSeq)
                 return;
-            if (pref !== "save") {
-                myVariants.showSearchSavePrompt(term);
+            // Saved without asking only when the user typed this search here.
+            // Used up either way, so a reload does not save it a second time.
+            let typed = null;
+            try {
+                typed = sessionStorage.getItem(myVariants.typedSearchKey);
+                sessionStorage.removeItem(myVariants.typedSearchKey);
+            } catch (e) { typed = null; }
+            // Saved without asking only into the track the user last saved to,
+            // only once, and only when the lookup had nothing to say about it.
+            if (pref !== "save" || typed !== term || res.warning ||
+                    !hgTracks.myVariantsLastProject || !myVariants.currentProjectId()) {
+                myVariants.showSearchSavePrompt(term, res.warning);
                 return;
             }
-            let saveId = getDb() + ":" + hgTracks.chromName + ":" + hgTracks.winStart + ":" + term;
-            let lastSaved = null;
-            try { lastSaved = sessionStorage.getItem(myVariants.lastAutoSavedKey); } catch (e) { lastSaved = null; }
-            if (lastSaved === saveId)
+            if (myVariants.wasAutoSaved(term)) {
+                myVariants.showSavedNote(term + " is already saved to " +
+                                         myVariants.searchSaveTrackLabel() + ". ");
                 return;
-            try { sessionStorage.setItem(myVariants.lastAutoSavedKey, saveId); } catch (e) { /* private mode */ }
-            myVariants.saveSearchedTerm(term);
+            }
+            myVariants.saveSearchedTerm(term, true);
         })
         .catch(function(err) {
             // The offer is optional, so log the failure rather than warn().
@@ -2697,7 +3089,19 @@ var myVariants = {
         return overlapping.length === 1 ? overlapping[0] : null;
     },
 
-    saveSearchedTerm: function(term) {
+    showSavedNote: function(text) {
+        // Put text in the search-save bar, with a Close button.
+        let content = document.createElement("div");
+        content.appendChild(document.createTextNode(text));
+        let closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.textContent = "Close";
+        closeBtn.addEventListener("click", myVariants.removeSearchSaveBox);
+        content.appendChild(closeBtn);
+        myVariants.showSearchSaveBox(content);
+    },
+
+    saveSearchedTerm: function(term, remember) {
         // Save the term the user just searched, from the offer under the
         // position line or without asking. Resolve it the way the dialog's
         // search box does, then create the item with the form's own defaults, in
@@ -2751,7 +3155,10 @@ var myVariants = {
                 end: String(res.end),
                 thickStart: String(res.start),
                 thickEnd: String(res.end),
-                name: res.name || "",
+                // The label column holds 255 characters; a long insertion's
+                // HGVS term is longer.
+                name: (res.name || "").length > 255 ? res.name.substring(0, 252) + "..." :
+                      (res.name || ""),
                 score: "0",
                 strand: ".",
                 color: "#000000",
@@ -2759,22 +3166,17 @@ var myVariants = {
                 ref: res.ref || "",
                 alt: res.alt || "",
                 itemType: itemType,
-                cnvType: res.cnvType || "",
+                subType: res.subType || "",
                 projectId: myVariants.currentProjectId()
             };
             // Say which track it went into; the dialog is where to pick another.
             let proj = myVariants.projectById(data.projectId);
             let trackLabel = proj ? proj.label : "My Annotations";
             myVariants.postNewItem("myVariants", data, function() {
-                let content = document.createElement("div");
-                content.appendChild(document.createTextNode("Saved " + term + " to " +
-                    trackLabel + ". "));
-                let closeBtn = document.createElement("button");
-                closeBtn.type = "button";
-                closeBtn.textContent = "Close";
-                closeBtn.addEventListener("click", myVariants.removeSearchSaveBox);
-                content.appendChild(closeBtn);
-                myVariants.showSearchSaveBox(content);
+                if (remember)
+                    myVariants.noteAutoSaved(term);
+                myVariants.showSavedNote((res.warning ? res.warning + " " : "") +
+                    "Saved " + term + " to " + trackLabel + ". ");
             });
         })
         .catch(function(err) {
@@ -2794,12 +3196,15 @@ var myVariants = {
         const loadingId = showLoadingImage("imgTbl");
         document.body.style.cursor = "wait";
 
-        // Build request - use fetch() instead of form.submit()
-        const req = encodeURIComponent(`myVariants ${trackName} ${JSON.stringify(data)}`);
-        const url = cart.addUpdatesToUrl(`../cgi-bin/hgTracks?hgt_doJsCommand=${req}&trackName=${trackName}&hgt.trackImgOnly=1&hgt.ideogramToo=1&hgsid=${getHgsid()}&db=${getDb()}`);
+        // The annotation goes in the POST body, so its text stays out of the
+        // server logs.
+        const url = cart.addUpdatesToUrl(`../cgi-bin/hgTracks?trackName=${encodeURIComponent(trackName)}&hgt.trackImgOnly=1&hgt.ideogramToo=1&hgsid=${getHgsid()}&db=${getDb()}`);
+        let body = myVariants.postBody();
+        body.append("hgt_doJsCommand", `myVariants ${trackName} ${JSON.stringify(data)}`);
 
         fetch(url, {
             method: "POST",
+            body: body,
             credentials: "same-origin"
         })
         .then(response => {
@@ -2812,20 +3217,28 @@ var myVariants = {
             hideLoadingImage(loadingId);
             document.body.style.cursor = "";
             myVariants.setSubmitEnabled(true);
-            // A server-side abort comes back as a 200 carrying an error page rather
-            // than an image. updateImgAndMap strips it with debug on, which alerts the
-            // whole page, so strip it here to show the message alone and leave the
-            // dialog open to correct the input.
-            if (!scrapeVariable(html, "hgTracks")) {
+            // The server sends newItemPos only once the annotation is saved. A
+            // refused save comes back as a 200 carrying an error page, or as the
+            // image with a warning when the login has expired. updateImgAndMap
+            // strips an error page with debug on, which alerts the whole page, so
+            // strip it here to show the message alone and leave the dialog open
+            // to correct the input.
+            if (!scrapeVariable(html, "newItemPos")) {
                 let stripped = {};
                 stripJsEmbedded(html, false, stripped);
                 if (!stripped.warnMsg)
                     warn("Could not create the annotation. Please try again.");
                 return;
             }
-            myVariants.handleCreateSuccess(html, data);
-            if (onSaved)
-                onSaved();
+            // The annotation is saved from here on. A failure while redrawing
+            // must not say otherwise, or the user saves it a second time.
+            try {
+                myVariants.handleCreateSuccess(html, data);
+                if (onSaved)
+                    onSaved();
+            } catch (err) {
+                console.error("myVariants: redraw after a save failed:", err);
+            }
         })
         .catch(error => {
             hideLoadingImage(loadingId);
@@ -2852,15 +3265,6 @@ var myVariants = {
             trackIsNew = Object.keys(newJson.trackDb).some(function(id) {
                 return !(id in hgTracks.trackDb);
             });
-        }
-        // Saving into a new track creates it, which is worth saying out loud:
-        // the annotation is not in the track the user was looking at.
-        if (trackIsNew && data && data.newProject) {
-            let known = myVariants.projects().some(function(proj) {
-                return proj.label === data.newProject;
-            });
-            if (!known)
-                warn("New track " + htmlEncode(data.newProject) + " created for this annotation.");
         }
         // The next save defaults to the track this one went into, the way the
         // server's own record of it does. A new track arrives with the reload.
@@ -2901,7 +3305,8 @@ var myVariants = {
         }
 
         // Check stored preference
-        const navPref = localStorage.getItem("myVariants_navPref");
+        let navPref = null;
+        try { navPref = localStorage.getItem("myVariants_navPref"); } catch (e) { /* storage blocked */ }
         if (navPref === "jump") {
             // Auto-navigate to variant
             myVariants.navigateToVariant(variantChrom, variantStart, variantEnd, trackIsNew);
@@ -2913,13 +3318,31 @@ var myVariants = {
                 imageV2.fullReload();
                 return;
             }
-            warn("Annotation created at " + variantChrom + ":" +
+            myVariants.showCreatedNote(variantChrom + ":" +
                  (variantStart+1).toLocaleString() + "-" + variantEnd.toLocaleString());
             return;
         }
 
         // No preference saved - show dialog
         myVariants.showNavigationDialog(variantChrom, variantStart, variantEnd, trackIsNew);
+    },
+
+    showCreatedNote: function(posStr) {
+        // Say where a new annotation went, in a note that is not an error and
+        // goes away by itself.
+        let old = document.getElementById("myVariantsCreatedNote");
+        if (old) { old.remove(); }
+        let box = document.createElement("div");
+        box.id = "myVariantsCreatedNote";
+        box.className = "notifBox";
+        box.textContent = "Annotation created at " + posStr + ". ";
+        let close = document.createElement("button");
+        close.textContent = "Close";
+        close.addEventListener("click", function() { box.remove(); });
+        box.appendChild(close);
+        let parentEl = document.getElementById("TrackHeaderForm") || document.body;
+        parentEl.appendChild(box);
+        setTimeout(function() { box.remove(); }, 8000);
     },
 
     showNavigationDialog: function(chrom, start, end, trackIsNew) {
@@ -2944,7 +3367,7 @@ var myVariants = {
             buttons: {
                 "Go to Annotation": function() {
                     if (document.getElementById("myVariantsRememberNav").checked) {
-                        localStorage.setItem("myVariants_navPref", "jump");
+                        try { localStorage.setItem("myVariants_navPref", "jump"); } catch (e) { /* storage blocked */ }
                     }
                     navigating = true;
                     $(this).dialog("close");
@@ -2952,7 +3375,7 @@ var myVariants = {
                 },
                 "Stay Here": function() {
                     if (document.getElementById("myVariantsRememberNav").checked) {
-                        localStorage.setItem("myVariants_navPref", "stay");
+                        try { localStorage.setItem("myVariants_navPref", "stay"); } catch (e) { /* storage blocked */ }
                     }
                     $(this).dialog("close");
                 }
@@ -3004,10 +3427,152 @@ var myVariants = {
         imageV2.navigateInPlace("position=" + pos, null, true);
     },
 
+    annotationTypeForItem: function(trackId, rec, chromStart, chromEnd) {
+        // The annotation type a new annotation copied from an item of track rec
+        // starts as. chromStart is 1-based. The user can change it in the form.
+        let type = rec && rec.type ? rec.type : "";
+        // The track name says most: a regulatory or structural variant track
+        // holds those whatever its file type.
+        if (/ccre|regulat|enhancer|promoter|tfbs|insulator/i.test(trackId))
+            return "regulatory";
+        if (/cnv|dgv|dosage|gnomadSv|structVar|^sv|clinGen|decipher/i.test(trackId))
+            return "cnv";
+        if (/^(genePred|bigGenePred|psl|bigPsl)\b/.test(type))
+            return "transcript";
+        if (/^(vcf|vcfTabix|vcfPhasedTrio|pgSnp|bigDbSnp)\b/.test(type))
+            return (chromEnd - chromStart + 1 > 50) ? "cnv" : "snv";
+        if (chromEnd - chromStart < 1)
+            return "snv";
+        return "other";
+    },
+
+    itemLabel: function(trackId, linkName, shownName) {
+        // The label a copy of an item starts with. linkName is the item name in
+        // its details page link, shownName the name the menu shows for it.
+        // Use the link's name unless it is an internal id, which is not what
+        // the user sees next to the item.
+        let name = (linkName || "").trim();
+        // A My Annotations item's link name starts with its row id.
+        if (/^myVariants_/.test(trackId))
+            name = name.replace(/^[0-9]+ /, "");
+        // A custom track item's link name starts with its file name.
+        if (/\/trash\//.test(name))
+            name = name.replace(/^\S*\/trash\/\S*\s*/, "");
+        // A hash is an id no one reads.
+        if (/^[0-9a-f]{32}$/i.test(name))
+            name = "";
+        // A mouseover written in HTML, such as gnomAD's, is a table of
+        // details, not a name.
+        if (name === "" && !/[<>]/.test(shownName || ""))
+            name = (shownName || "").trim();
+        return /^[0-9a-f]{32}$/i.test(name) ? "" : name;
+    },
+
+    modelFromRow: function(row, start, end) {
+        // The strand, coding range, blocks and exon frames of one row of a
+        // hubApi getData/track answer, or null when the row is not the item at
+        // start-end (BED coordinates).
+        let first = function(names) {
+            let found = names.find(function(n) { return row[n] !== undefined && row[n] !== null; });
+            return found === undefined ? undefined : row[found];
+        };
+        let list = function(v) {
+            return (v === undefined || v === null) ? [] :
+                String(v).split(",").filter(function(s) { return s.length > 0; }).map(Number);
+        };
+        if (Number(first(["chromStart", "txStart", "tStart"])) !== start ||
+                Number(first(["chromEnd", "txEnd", "tEnd"])) !== end)
+            return null;
+        let model = {strand: row.strand ? String(row.strand).slice(-1) : ".",
+                     sizes: [], starts: [], frames: list(row.exonFrames),
+                     cdsStart: Number(first(["thickStart", "cdsStart"])),
+                     cdsEnd: Number(first(["thickEnd", "cdsEnd"]))};
+        if (row.exonStarts !== undefined && row.exonEnds !== undefined) {
+            let exonStarts = list(row.exonStarts), exonEnds = list(row.exonEnds);
+            exonStarts.forEach(function(s, i) {
+                model.starts.push(s - start);
+                model.sizes.push(exonEnds[i] - s);
+            });
+        } else if (row.blockSizes !== undefined && row.chromStarts !== undefined) {
+            model.sizes = list(row.blockSizes);
+            model.starts = list(row.chromStarts);
+        } else if (row.blockSizes !== undefined && row.tStarts !== undefined) {
+            model.sizes = list(row.blockSizes);
+            model.starts = list(row.tStarts).map(function(s) { return s - start; });
+        }
+        if (model.sizes.length !== model.starts.length)
+            model.sizes = model.starts = [];
+        if (model.frames.length !== model.sizes.length)
+            model.frames = [];
+        if (isNaN(model.cdsStart) || isNaN(model.cdsEnd)) {
+            model.cdsStart = start;
+            model.cdsEnd = end;
+        }
+        return model;
+    },
+
+    fetchSourceItem: function(trackId, chrom, start, end, linkName, onDone) {
+        // Look up the item a right-click copy starts from, and hand onDone the
+        // model modelFromRow makes of it, or null. A My Annotations item comes
+        // from the track manager endpoint with all of its fields, anything else
+        // from the hubApi, which knows native tracks only.
+        let done = function(model) { onDone(model); };
+        if (/^myVariants_/.test(trackId)) {
+            let id = parseInt(linkName, 10);
+            if (!id) { done(null); return; }
+            fetch(myVariants.projectApiUrl("getItem") + "&track=" + encodeURIComponent(trackId) +
+                  "&itemId=" + id, {credentials: "same-origin"})
+            .then(function(response) { return response.ok ? response.json() : null; })
+            .then(function(item) {
+                if (!item || item.error) { done(null); return; }
+                let model = myVariants.modelFromRow(item, start, end);
+                if (model) {
+                    model.itemType = item.itemType;
+                    model.subType = item.subType;
+                    model.ref = item.ref;
+                    model.alt = item.alt;
+                }
+                done(model);
+            })
+            .catch(function() { done(null); });
+            return;
+        }
+        if (/^(hub_|ct_)/.test(trackId)) { done(null); return; }
+        let url = "../cgi-bin/hubApi/getData/track?genome=" + encodeURIComponent(getDb()) +
+                  ";track=" + encodeURIComponent(trackId) + ";chrom=" + encodeURIComponent(chrom) +
+                  ";start=" + start + ";end=" + end;
+        fetch(url, {credentials: "same-origin"})
+        .then(function(response) { return response.ok ? response.json() : null; })
+        .then(function(reply) {
+            let rows = reply ? reply[trackId] : null;
+            // A track split by chromosome answers with its rows under the chromosome.
+            if (rows && !Array.isArray(rows) && Array.isArray(rows[chrom]))
+                rows = rows[chrom];
+            if (!Array.isArray(rows)) { done(null); return; }
+            let named = null, any = null;
+            rows.forEach(function(row) {
+                let model = myVariants.modelFromRow(row, start, end);
+                if (!model) { return; }
+                // dbSNP gives ref and alts, a list; other tracks may give ref and alt.
+                let alt = row.alt || (row.alts ? String(row.alts).split(",")[0] : "");
+                if (row.ref && alt && /^[ACGTN]+$/i.test(row.ref) && /^[ACGTN]+$/i.test(alt)) {
+                    model.ref = String(row.ref).toUpperCase();
+                    model.alt = String(alt).toUpperCase();
+                }
+                if (!any) { any = model; }
+                if (!named && row.name === linkName) { named = model; }
+            });
+            done(named || any);
+        })
+        .catch(function() { done(null); });
+    },
+
     showDialog: function(options) {
         // Open the create form. options.position, when given, is a browser
         // position string the form starts on, which is how the drag-and-select
-        // dialog hands over the region the user marked.
+        // dialog hands over the region the user marked. options.name and
+        // options.itemType, when given, fill in the label and the type, which is
+        // how the right-click menu copies an item.
         let dialog = document.getElementById('myVariantsDialog');
         $(dialog).dialog("open");
         if (!options || !options.position)
@@ -3016,16 +3581,39 @@ var myVariants = {
         // A region the position box cannot read, a multi-region selection for
         // one, leaves the form on the current view.
         let form = myVariants.formEle;
-        let range = parseBedRange(options.position);
+        let range = myVariants.parseRange(options.position);
         if (!form || !range || !form.setPositionFields)
             return;
+        let model = options.model || null;
+        let itemType = model && model.itemType ? model.itemType : options.itemType;
+        if (!itemType && form.querySelector("input[name=myVariantsType]:checked"))
+            itemType = myVariants.typeForSpan(
+                form.querySelector("input[name=myVariantsType]:checked").value,
+                range.start, range.end);
+        if (itemType && form.applyMode)
+            form.applyMode(itemType);
         form.setPositionFields(range.chrom, range.start, range.end);
         let thickStart = form.querySelector("#thickStart");
         let thickEnd = form.querySelector("#thickEnd");
-        if (thickStart) { thickStart.value = range.start; }
+        if (thickStart) { thickStart.value = range.start + 1; }
         if (thickEnd) { thickEnd.value = range.end; }
+        let nameEl = form.querySelector("#name");
+        if (nameEl && options.name)
+            nameEl.value = options.name;
+        if (model && form.applyModel)
+            form.applyModel(model);
+        myVariants.setPositionSourceNote(options.name ? "From " + options.name
+                                                      : "From the region you selected");
+    },
+
+    setPositionSourceNote: function(text) {
+        // Say next to the position box where its position came from, as a note
+        // in brackets so it does not read as a link.
         let noteEl = document.getElementById("positionSourceNote");
-        if (noteEl) { noteEl.textContent = "From the region you selected"; }
+        if (!noteEl && myVariants.formEle)
+            noteEl = myVariants.formEle.querySelector("#positionSourceNote");
+        if (noteEl)
+            noteEl.textContent = text ? "(" + text.charAt(0).toLowerCase() + text.slice(1) + ")" : "";
     },
 };
 
@@ -3482,10 +4070,20 @@ var dragSelect = {
         if (oldHighlight===undefined || doAdd===undefined || doAdd===false || oldHighlight==="") {
             // just set/overwrite the old highlight position, this used to be the default
             hgTracks.highlight = newHighlight;
+            if (hgTracks.highlightSpace !== undefined)
+                hgTracks.highlightSpace = newHighlight;
         }
         else {
             // add to the end of a |-separated list
             hgTracks.highlight = oldHighlight+"|"+newHighlight;
+            // In a multi-region space the drawer reads highlightSpace, one entry per cart
+            // entry.  The new entry is already in the image's coordinates, so it goes on
+            // both lists; the server maps the cart's copy back to the source on the next
+            // request.  refs #37788
+            if (hgTracks.highlightSpace)
+                hgTracks.highlightSpace = hgTracks.highlightSpace+"|"+newHighlight;
+            else if (hgTracks.highlightSpace !== undefined)
+                hgTracks.highlightSpace = newHighlight;
         }
         // we include enableHighlightingDialog because it may have been changed by the dialog
         var cartSettings = {             'highlight': hgTracks.highlight, 
@@ -4558,14 +5156,17 @@ jQuery.fn.panImages = function(){
 
 };
 
-function removeTrackFromVisibleGroup(track) {
+function removeTrackFromVisibleGroup(track, skipReflow) {
 /* When a track has been hidden by the user, remove its select and label from
- * the visible tracks group */
+ * the visible tracks group.  With skipReflow the caller lays the group out
+ * again itself, once for many removals.  Returns true if a cell was removed. */
     let rec = document.querySelector("[id^='visible-'] [data-track=\"" + track + "\"]");
-    if (rec) {
-        rec.parentElement.remove();
+    if (!rec)
+        return false;
+    rec.parentElement.remove();
+    if (!skipReflow)
         reflowVisibleGroup();
-    }
+    return true;
 }
 
 function reflowVisibleGroup() {
@@ -4584,6 +5185,37 @@ function reflowVisibleGroup() {
     let usedRows = Math.max(1, Math.ceil(cells.length / cols));
     for (let row of rows.slice(usedRows))
         row.remove();
+}
+
+function addTrackToVisibleGroup(track) {
+/* When a hidden track has been turned on, copy its select and label from its
+ * own group into the visible tracks group */
+    let visibleRows = document.querySelectorAll("tr[id^='visible-']");
+    if (visibleRows.length === 0)
+        return;
+    if (document.querySelector("[id^='visible-'] [data-track=\"" + track + "\"]"))
+        return;
+    let link = document.querySelector("tr:not([id^='visible-']) a.trackLink[data-track=\"" +
+                                      track + "\"]");
+    let cell = link ? link.closest("td") : null;
+    if (!cell)
+        return;
+    let copy = $(cell).clone(true)[0];  // true keeps the vis select's change handler
+    let lastRow = visibleRows[visibleRows.length - 1];
+    // the group's header spans the full width of the grid
+    let header = document.querySelector("th.visibleTracksToggleBar");
+    let columns = header ? header.colSpan : visibleRows[0].cells.length;
+    let filler = lastRow.querySelector("td:not(.trackLabelTd)");
+    if (filler) {
+        filler.replaceWith(copy);
+    } else if (lastRow.cells.length < columns) {
+        lastRow.appendChild(copy);
+    } else {
+        let newRow = lastRow.cloneNode(false);
+        newRow.id = "visible-added-" + track;
+        newRow.appendChild(copy);
+        lastRow.after(newRow);
+    }
 }
 
   ///////////////////////////////////////
@@ -4804,10 +5436,11 @@ var rightClick = {
                 function mySuccess() {}
         if (menuObject.shown) {
             // warn("Spinning: menu is still shown");
-            setTimeout(function() { rightClick.hitFinish(menuItemClicked, menuObject, cmd); }, 10);
+            setTimeout(function() { rightClick.hitFinish(menuItemClicked, menuObject, cmd, args); }, 10);
             return;
         }
-        if (cmd === 'selectWholeGene' || cmd === 'getDna' || cmd === 'highlightItem' || cmd === 'highlightThisRegion') {
+        if (cmd === 'selectWholeGene' || cmd === 'getDna' || cmd === 'highlightItem' ||
+                cmd === 'highlightThisRegion' || cmd === 'annotateItem') {
                 // bring whole gene into view or redirect to DNA screen.
                 let href = rightClick.selectedMenuItem.href;
                 let url = URL.parse(rightClick.selectedMenuItem.href);
@@ -4849,6 +5482,16 @@ var rightClick = {
                                 dragSelect.highlightThisRegion(newPos2, true);
                                 }
 
+                        } else if (hgTracks.inMultiRegionSpace) {
+                            // In a multi-region space the link carries the item's SOURCE
+                            // position, which is what the cart holds.  Only the server can
+                            // place it on the synthetic image, so add it to the cart with
+                            // the redraw request and let the redraw draw it.  refs #37788
+                            var srcHighlight = makeHighlightString(getDb(), chrom, chromStart,
+                                                                   chromEnd, dragSelect.loadHlColor());
+                            var hlList = hgTracks.highlight ? hgTracks.highlight + "|" + srcHighlight
+                                                            : srcHighlight;
+                            imageV2.navigateInPlace("highlight=" + encodeURIComponent(hlList), null, true);
                         } else {
                             var newChrom = hgTracks.chromName;
                             if (hgTracks.windows && hgTracks.virtualSingleChrom) {
@@ -4859,6 +5502,22 @@ var rightClick = {
                         }
                     } else if (cmd === 'highlightThisItem') {
 
+                    } else if (cmd === 'annotateItem') {
+                        // The link carries the item's real chrom, also in
+                        // multi-region view. The form opens once the item's
+                        // own fields are in, or without them when the lookup
+                        // finds nothing.
+                        let linkName = args ? args.linkName : "";
+                        let options = {
+                            position: chrom + ":" + chromStart + "-" + chromEnd,
+                            name: myVariants.itemLabel(id, linkName, args ? args.name : ""),
+                            itemType: myVariants.annotationTypeForItem(id, hgTracks.trackDb[id],
+                                                                       chromStart, chromEnd)};
+                        myVariants.fetchSourceItem(id, chrom, chromStart - 1, chromEnd, linkName,
+                            function(model) {
+                                options.model = model;
+                                myVariants.showDialog(options);
+                            });
                     } else {
                         var newPosition = genomePos.setByCoordinates(chrom, chromStart, chromEnd);
                         var reg = new RegExp("hgg_gene=([^&]+)");
@@ -5206,6 +5865,12 @@ var rightClick = {
             var highlights = hgTracks.highlight.split("|");
             highlights.splice(rightClick.clickedHighlightIdx, 1); // splice = remove element from array
             hgTracks.highlight = highlights.join("|");
+            // the same index in the drawer's list, which lines up with the cart's.  refs #37788
+            if (hgTracks.highlightSpace) {
+                var spaceHighlights = hgTracks.highlightSpace.split("|");
+                spaceHighlights.splice(rightClick.clickedHighlightIdx, 1);
+                hgTracks.highlightSpace = spaceHighlights.join("|");
+            }
             cart.setVarsObj({'highlight' : hgTracks.highlight});
             imageV2.drawHighlights();
         } else if (cmd === 'toggleMerge') {
@@ -5311,7 +5976,12 @@ var rightClick = {
             "<input type='text' id='trackColorText' size='8' />" +
             "&nbsp;<input id='trackColorPicker' />" +
             "<br><br><label><input type='checkbox' id='trackColorOn' /> " +
-            "Enable color override</label>");
+            "Use this color</label>");
+        $dlg.find("label").after(createInfoIcon(
+            "When checked, the whole track is drawn in the color above, instead of the " +
+            "colors that the track normally uses, including any per-item colors. " +
+            "Uncheck to go back to the track's own colors; the color you picked is " +
+            "kept for next time."));
         $dlg.find("p b").text(rec.shortLabel);
         $dlg.find("#trackColorText").val(currentColor);
         $dlg.find("#trackColorOn").prop("checked", !!rec.colorOverrideOn);
@@ -5363,7 +6033,7 @@ var rightClick = {
             minWidth: 400,
             buttons: {
                 "Apply": function() { applyColor(); },
-                "Ok": function() {
+                "OK": function() {
                     if (applyColor())
                         $(this).dialog("close");
                 }
@@ -5605,7 +6275,7 @@ var rightClick = {
             minWidth: 400,
             buttons: {
                 "Apply": function() { applyColor(); },
-                "Ok": function() {
+                "OK": function() {
                     if (applyColor())
                         $(this).dialog("close");
                 }
@@ -5821,18 +6491,24 @@ var rightClick = {
 
                         // remove special genePred exon mouseover html text
                         // CGIs now use HTML tags, e.g. "<b>Transcript:</b> ENST00000297261.7<br><b>Strand:</b>"
+                        // and hgGene needs the right item name instead of the full Transcript: XYZ,
+                        // so extract it here. Note that hgc links just use the URL below
                         title = rightClick.mouseOverToLabel(decodeURIComponent(title));
 
                         if (title.length > maxLength) {
                             title = title.substring(0, maxLength) + "...";
                         }
 
+                        // The name the mouseover shows, kept for a My Annotations copy.
+                        let shownTitle = title;
+                        let linkName = "";
                         if (isHgc) {
-                            // For GTEx gene and UniProt mouseovers, replace title (which may be a tissue name) with 
+                            // For GTEx gene and UniProt mouseovers, replace title (which may be a tissue name) with
                             // item (gene) name. Also need to unescape the urlencoded characters and the + sign.
                             let a = /i=([^&]+)/.exec(href);
                             if (a && a[1]) {
-                                title = decodeURIComponent(a[1].replace(/\+/g, " "));
+                                linkName = decodeURIComponent(a[1].replace(/\+/g, " "));
+                                title = linkName.trim();
                             }
                         }
                         var titleHtml = htmlEncode(title);
@@ -5976,6 +6652,23 @@ var rightClick = {
                                     rightClick.hit(menuItemClicked, menuObject, "getDna");
                                     return true; }
                             };
+                            // Start a new My Annotations item from this one: the
+                            // add dialog opens on its position, name and kind.
+                            if (typeof doMyVariants !== 'undefined' && doMyVariants) {
+                                let annotateLabel = myVariants.itemLabel(id, linkName || title,
+                                                                         shownTitle);
+                                let annotateArgs = {name: shownTitle, linkName: linkName || title};
+                                // Font Awesome is loaded on hgTracks; the width
+                                // lines it up with the 16px menu images.
+                                o["<i class='fa fa-plus' style='width:16px; text-align:center;'></i>" +
+                                        " Add annotation from " +
+                                        htmlEncode(annotateLabel || "this item") + "..."] = {
+                                    onclick: function(menuItemClicked, menuObject) {
+                                        rightClick.hit(menuItemClicked, menuObject,
+                                                       "annotateItem", annotateArgs);
+                                        return true; }
+                                };
+                            }
                         }
                         o[rightClick.makeImgTag("bookOut.png")+
                                                 " Open details page in new window..."] = {
@@ -6015,6 +6708,24 @@ var rightClick = {
                 }
             }
 
+            // Base Position track (ruler, also draws the sequence when zoomed in):
+            // offer the DNA download page for the current view, like View > DNA Sequence
+            if (rightClick.selectedMenuItem.id === "ruler") {
+                menu.push($.contextMenu.separator);
+                o = {};
+                o[rightClick.makeImgTag("dnaIcon.png") + " View DNA Sequence"] = {
+                    onclick: function(menuItemClicked, menuObject) {
+                        // #dnaLink in the View menu is kept current by genomePos.set()
+                        // when the view is scrolled without a page reload
+                        var dnaHref = $('#dnaLink').attr('href');
+                        if (dnaHref && !hgTracks.inMultiRegionSpace)
+                            window.location.href = dnaHref;
+                        else
+                            gotoGetDnaPage();
+                        return true; }
+                };
+                menu.push(o);
+            }
 
             menu.push($.contextMenu.separator);
             o = {};
@@ -6400,6 +7111,10 @@ var popUpHgt = {
 
     hgTracks: function (whichHgTracksMethod)
     {   // Launches the popup but shields the ajax with a waitOnFunction
+        if (whichHgTracksMethod === "multi-region config" && hgTracks.mrState) {
+            multiRegionDialog.open();   // hg.conf multiRegionNewUi:  built here, no request
+            return;
+        }
         waitOnFunction( popUpHgt._uiDialogRequest, whichHgTracksMethod);
     },
 
@@ -6506,6 +7221,8 @@ var popUpHgt = {
                              { baseUrl: 'hgSuggest?db=' + getDb() + '&type=altOrPatch&prefix=',
                                enterSelectsIdentical: true });
         // Make multi-region option inputs select their associated radio buttons
+        $('input[name="manePadding"]').on("keyup", function() {
+            $('#virtModeType[value="maneExons"]').prop('checked', true); });
         $('input[name="emPadding"]').on("keyup", function() {
             $('#virtModeType[value="exonMostly"]').prop('checked', true); });
         $('input[name="gmPadding"]').on("keyup", function() {
@@ -6522,6 +7239,8 @@ var popUpHgt = {
             var mode = "unknown";
             if (hgTracks.virtModeType === "exonMostly") {
                 msg += "exon";
+            } else if (hgTracks.virtModeType == "maneExons") {
+                msg += "MANE exon";
             } else if (hgTracks.virtModeType == "geneMostly") {
                 msg += "gene";
             } else if (hgTracks.virtModeType == "customUrl") {
@@ -6538,6 +7257,554 @@ var popUpHgt = {
         $('input[name="Cancel"]').on("click", function() {
             $('#hgTracksDialog').dialog('close');
         });
+    }
+};
+
+var multiRegionDialog = {
+    // The multi-region dialog behind hg.conf multiRegionNewUi, refs #38830.  It is built
+    // here, from hgTracks.mrState, so that it opens without a request.  The user picks what
+    // to show (exons, genes, one transcript, the items of a track, own regions, an alt
+    // haplotype), a track and a padding; Show regions posts that to hgTracks as
+    // virtModeType and the variables of that mode.  Three lists are asked from hgTracks
+    // when they are needed:  the gene tracks (hgt.mrGeneTracks), the transcripts in view
+    // (hgt.mrTranscripts) and the track search (hgt.mrTrackSearch).
+
+    selectizes: [],     // the Selectize objects of the open dialog
+
+    // "Load example" under My regions:  the 11 exons of TP53 (NM_000546), per assembly
+    bedExamples: {
+        hg38: "chr17 7668420 7669690 TP53_exon11\nchr17 7670608 7670715 TP53_exon10\n" +
+              "chr17 7673534 7673608 TP53_exon9\nchr17 7673700 7673837 TP53_exon8\n" +
+              "chr17 7674180 7674290 TP53_exon7\nchr17 7674858 7674971 TP53_exon6\n" +
+              "chr17 7675052 7675236 TP53_exon5\nchr17 7675993 7676272 TP53_exon4\n" +
+              "chr17 7676381 7676403 TP53_exon3\nchr17 7676520 7676622 TP53_exon2\n" +
+              "chr17 7687376 7687490 TP53_exon1\n",
+        hg19: "chr17 7571738 7573008 TP53_exon11\nchr17 7573926 7574033 TP53_exon10\n" +
+              "chr17 7576852 7576926 TP53_exon9\nchr17 7577018 7577155 TP53_exon8\n" +
+              "chr17 7577498 7577608 TP53_exon7\nchr17 7578176 7578289 TP53_exon6\n" +
+              "chr17 7578370 7578554 TP53_exon5\nchr17 7579311 7579590 TP53_exon4\n" +
+              "chr17 7579699 7579721 TP53_exon3\nchr17 7579838 7579940 TP53_exon2\n" +
+              "chr17 7590694 7590808 TP53_exon1\n"
+    },
+    geneList: null,     // the answer of hgt.mrGeneTracks, kept for the next opening
+
+    st: function ()
+    {   // the state the page was drawn with
+        return hgTracks.mrState || {};
+    },
+
+    esc: function (s)
+    {
+        return htmlEncode(s === undefined || s === null ? "" : String(s));
+    },
+
+    card: function (value, label, descr, checked)
+    {   // one choice of the Show section
+        return "<label class='mrCard" + (checked ? " mrCardOn" : "") + "'>" +
+               "<input type='radio' name='mrShow' value='" + value + "'" +
+               (checked ? " checked" : "") + ">" +
+               "<span class='mrCardLabel'>" + label + "</span>" +
+               "<span class='mrCardDescr'>" + descr + "</span></label>";
+    },
+
+    section: function (cls, title, body)
+    {
+        return "<div class='" + cls + "'><div class='mrSection'>" + title + "</div>" +
+               "<div class='mrBody'>" + body + "</div></div>";
+    },
+
+    html: function ()
+    {   // the whole dialog
+        var st = multiRegionDialog.st();
+        var esc = multiRegionDialog.esc;
+        var mode = st.mode || "default";
+        var show = {geneMostly: "genes", maneGenes: "genes", customUrl: "regions",
+                    singleAltHaplo: "altHaplo", trackItems: "track",
+                    singleTrans: "transcript"}[mode] || "exons";
+        var pad = {geneMostly: st.gmPadding, maneExons: st.manePadding,
+                   maneGenes: st.manePadding, trackItems: st.trackPadding}[mode];
+        if (pad === undefined)
+            pad = st.emPadding;
+        var h = "<div id='mrDialog' class='mrDialog'>";
+        h += "<p class='mrIntro'>Show several parts of the genome side by side in one image " +
+             "and hide what lies between them, for example only the exons of the genes, " +
+             "without the introns. <a href='../goldenPath/help/multiRegionHelp.html' " +
+             "target='_blank'>Help</a></p>";
+        h += "<div class='mrSection'>Show</div><div class='mrCards'>";
+        h += multiRegionDialog.card("exons", "Exons", "Only show exons, hide all introns, " +
+                     "except the ones present in another transcript", show === "exons");
+        h += multiRegionDialog.card("genes", "Genes", "Only show genes and introns, hide " +
+                     "intergenic space", show === "genes");
+        if (st.transcript)
+            h += multiRegionDialog.card("transcript", "Single transcript",
+                     "Show the exons of a single transcript", show === "transcript");
+        h += multiRegionDialog.card("track", "Track features",
+                     "The items of any other track, e.g. ENCODE cCREs or promoters",
+                     show === "track");
+        h += multiRegionDialog.card("regions", "My regions",
+                     "A manually entered list of regions", show === "regions");
+        if (st.altLoc || st.fixLoc)
+            h += multiRegionDialog.card("altHaplo", "Alt haplotype",
+                     "One alternate haplotype" + (st.fixLoc ? " or fix patch" : "") +
+                     ", placed on its chromosome", show === "altHaplo");
+        h += "</div>";
+
+        h += multiRegionDialog.section("mrGeneOpts", "Gene track",
+             "<label for='mrGeneTrackSel'>Take the gene models from</label> " +
+             "<select id='mrGeneTrackSel' class='mrSelect'>" +
+             "<option value=''>Loading the gene tracks...</option></select>" +
+             "<div class='mrQuickPicks'></div>");
+
+        h += multiRegionDialog.section("mrTransOpts", "Transcript",
+             "<label for='mrTranscriptSel'>Show the exons of</label> " +
+             "<select id='mrTranscriptSel' class='mrTranscriptSel'>" +
+             (st.transId ? "<option value='" + esc(st.transId) + "' data-chrom='" +
+                           esc(st.transChrom) + "' selected>" + esc(st.transId) + "</option>"
+                         : "") +
+             "</select>" +
+             "<div class='mrHint'>The transcripts of the gene track above that overlap the " +
+             "current view.</div>" +
+             "<div><input type='checkbox' id='mrTransCds'" + (st.transCds ? " checked" : "") +
+             "> <label for='mrTransCds'>Coding exons only</label></div>");
+
+        h += multiRegionDialog.section("mrTrackOpts", "Track",
+             "<label for='mrTrackSel'>Take the items of</label> " +
+             "<select id='mrTrackSel' class='mrSelect'>" +
+             (st.track ? "<option value='" + esc(st.track) + "' selected>" +
+                         esc(st.trackLabel) + "</option>" : "") +
+             "</select>" +
+             "<div class='mrHint'>Type a few letters of the track name. Your custom tracks " +
+             "and the tracks of your hubs are included. Filters set on the track are not " +
+             "applied.</div>");
+
+        h += multiRegionDialog.section("mrPadOpts", "Padding",
+             "<label for='mrPadding'><span class='mrPadExons'>Keep this much intron on each " +
+             "side of every exon</span><span class='mrPadGenes'>Keep this much on each side " +
+             "of every gene</span><span class='mrPadTrack'>Keep this much on each side of " +
+             "every item</span></label> " +
+             "<input type='number' id='mrPadding' class='mrPadding' min='0' value='" +
+             esc(pad) + "'> bp" +
+             "<div class='mrHint mrPadExons'>6 bp keeps the splice sites.</div>");
+
+        h += multiRegionDialog.section("mrRegionOpts", "Regions",
+             "<label for='mrBedInput'>Paste regions as BED, one per line, or a URL to a BED " +
+             "file:</label>" +
+             (multiRegionDialog.bedExamples[getDb()] ?
+                 " <a href='#' id='mrBedExample' title='Fill in the exons of TP53 as an " +
+                 "example'>Load example</a>" : "") + "<br>" +
+             "<textarea id='mrBedInput' rows='6' class='mrTextarea' " +
+             "placeholder='chr17 7661779 7687538'>" + esc(st.bedText) + "</textarea>" +
+             (st.showAll ? "<div><input type='checkbox' id='mrShowAll'" +
+                           (st.showAllRegions ? " checked" : "") + "> <label for='mrShowAll'>" +
+                           "Zoom out to show all regions at once</label></div>" : ""));
+
+        if (st.altLoc || st.fixLoc)
+            h += multiRegionDialog.section("mrAltOpts", "Alternate haplotype",
+                 "<label for='singleAltHaploId'>Name of the alternate haplotype" +
+                 (st.fixLoc ? " or fix patch" : "") + ":</label> " +
+                 "<input type='text' id='singleAltHaploId' size='40' value='" +
+                 esc(st.haplo) + "'>");
+
+        h += multiRegionDialog.section("mrDisplayOpts", "Display",
+             "<div class='mrExonNumOpt'><input type='checkbox' id='mrExonNumbers'" +
+             (st.exonNumbers !== false ? " checked" : "") +
+             "> <label for='mrExonNumbers'>Number the exons above the ruler</label></div>" +
+             "<div><input type='checkbox' id='mrAltHighlight'" +
+             (st.altHighlight ? " checked" : "") +
+             "> <label for='mrAltHighlight'>Shade every other region light blue</label></div>");
+
+        h += "<div class='mrFooter'>";
+        if (mode !== "default")
+            h += "<button type='button' id='mrExit' class='gbButton' title='Go back to the " +
+                 "normal view of one region of the genome'>Exit multi-region view</button>";
+        h += "<span class='mrFooterButtons'>" +
+             "<button type='button' id='mrCancel'>Cancel</button> " +
+             "<button type='button' id='mrSubmit' title='Show the genome as set above'>" +
+             "Show regions</button></span></div>";
+        h += "</div>";
+        return h;
+    },
+
+    show: function ()
+    {   // which card is picked
+        return $('#mrDialog input[name="mrShow"]:checked').val();
+    },
+
+    update: function ()
+    {   // show the sections that belong to the picked card
+        var show = multiRegionDialog.show();
+        var gene = (show === "exons" || show === "genes" || show === "transcript");
+        $('#mrDialog .mrCard').each(function () {
+            $(this).toggleClass('mrCardOn', $(this).find('input').prop('checked'));
+        });
+        $('#mrDialog .mrGeneOpts').toggle(gene);
+        $('#mrDialog .mrTransOpts').toggle(show === "transcript");
+        $('#mrDialog .mrTrackOpts').toggle(show === "track");
+        $('#mrDialog .mrPadOpts').toggle(show === "exons" || show === "genes" || show === "track");
+        $('#mrDialog .mrPadExons').toggle(show === "exons");
+        $('#mrDialog .mrPadGenes').toggle(show === "genes");
+        $('#mrDialog .mrPadTrack').toggle(show === "track");
+        $('#mrDialog .mrExonNumOpt').toggle(show === "exons" || show === "transcript");
+        $('#mrDialog .mrRegionOpts').toggle(show === "regions");
+        $('#mrDialog .mrAltOpts').toggle(show === "altHaplo");
+        $('#mrDialog .mrError').remove();
+        $('#mrSubmit').text(show === "altHaplo" ? "Show haplotype" :
+                            (show === "transcript" ? "Show transcript" : "Show regions"));
+        if (show === "transcript")
+            multiRegionDialog.loadTranscripts();
+    },
+
+    error: function (where, msg)
+    {   // show msg under the element where
+        $('#mrDialog .mrError').remove();
+        $('<div class="mrError"></div>').text(msg).insertAfter(where);
+    },
+
+    padding: function ()
+    {   // the padding box as a number, 0 if empty or negative
+        var pad = parseInt($('#mrPadding').val(), 10);
+        return (isNaN(pad) || pad < 0) ? 0 : pad;
+    },
+
+    geneValue: function ()
+    {   // the gene track picked:  B|track for a bigGenePred track, T|table for a genePred one
+        return $('#mrGeneTrackSel').val() || "";
+    },
+
+    vars: function (exit)
+    {   // The variables to send to hgTracks, or null if something is missing.
+        var v = {};
+        v.emAltHighlight = $('#mrAltHighlight').prop('checked') ? 1 : 0;
+        v.mrExonNumbers = $('#mrExonNumbers').prop('checked') ? 1 : 0;
+        if (exit) {
+            v.virtModeType = "default";
+            return v;
+        }
+        var show = multiRegionDialog.show();
+        var pad = multiRegionDialog.padding();
+        var gene = multiRegionDialog.geneValue();
+        var isBig = gene.startsWith("B|");
+        var geneName = gene.substring(2);
+        if ((show === "exons" || show === "genes" || show === "transcript") && gene === "") {
+            multiRegionDialog.error($('#mrGeneTrackSel').parent(), "Please pick a gene track first.");
+            return null;
+        }
+        if (show === "exons" || show === "genes") {
+            if (isBig) {
+                v.virtModeType = (show === "exons" ? "maneExons" : "maneGenes");
+                v.mrBigGeneTrack = geneName;
+                v.manePadding = pad;
+            } else {
+                v.virtModeType = (show === "exons" ? "exonMostly" : "geneMostly");
+                v.emGeneTable = geneName;
+                v[show === "exons" ? "emPadding" : "gmPadding"] = pad;
+            }
+        } else if (show === "transcript") {
+            var opt = $('#mrTranscriptSel option:selected');
+            if (opt.length === 0 || !opt.val()) {
+                multiRegionDialog.error($('#mrTranscriptSel'), "Please pick a transcript first.");
+                return null;
+            }
+            v.virtModeType = "singleTrans";
+            v.singleTransId = opt.val();
+            v.singleTransTable = geneName;
+            v.singleTransChrom = opt.attr('data-chrom');
+            v.singleTransCds = $('#mrTransCds').prop('checked') ? 1 : 0;
+        } else if (show === "track") {
+            var track = $('#mrTrackSel').val();
+            if (!track) {
+                multiRegionDialog.error($('#mrTrackSel').parent(), "Please pick a track first.");
+                return null;
+            }
+            v.virtModeType = "trackItems";
+            v.mrTrack = track;
+            v.mrTrackPadding = pad;
+        } else if (show === "regions") {
+            v.virtModeType = "customUrl";
+            v.multiRegionsBedInput = $('#mrBedInput').val();
+            if ($('#mrShowAll').length)
+                v.virtWinFull = $('#mrShowAll').prop('checked') ? 1 : 0;
+        } else if (show === "altHaplo") {
+            v.virtModeType = "singleAltHaplo";
+            v.singleAltHaploId = $('#singleAltHaploId').val();
+        }
+        return v;
+    },
+
+    submit: function (exit)
+    {   // post the dialog to hgTracks
+        var v = multiRegionDialog.vars(exit);
+        if (v === null)
+            return;
+        v.hgsid = getHgsid();
+        v.db = getDb();
+        var form = $('<form method="POST"></form>').attr('action', '../cgi-bin/hgTracks');
+        Object.keys(v).forEach(function (name) {
+            $('<input type="hidden">').attr('name', name).val(v[name]).appendTo(form);
+        });
+        form.appendTo('body').trigger('submit');
+    },
+
+    fetchJson: function (params)
+    {   // ask hgTracks for one of the dialog's lists
+        var url = '../cgi-bin/hgTracks?hgsid=' + encodeURIComponent(getHgsid()) +
+                  '&db=' + encodeURIComponent(getDb());
+        Object.keys(params).forEach(function (name) {
+            url += '&' + name + '=' + encodeURIComponent(params[name]);
+        });
+        return fetch(url, {credentials: 'same-origin'}).then(function (resp) {
+            if (!resp.ok)
+                throw new Error('HTTP ' + resp.status);
+            return resp.json();
+        });
+    },
+
+    loadGeneTracks: function ()
+    {   // fill the gene track menu and the quick picks
+        if (multiRegionDialog.geneList)
+            multiRegionDialog.fillGeneTracks(multiRegionDialog.geneList);
+        else
+            multiRegionDialog.fetchJson({'hgt.mrGeneTracks': 1})
+                .then(function (data) {
+                    if (data.error)
+                        throw new Error(data.error);
+                    multiRegionDialog.geneList = data;
+                    multiRegionDialog.fillGeneTracks(data);
+                })
+                .catch(function (err) {
+                    $('#mrGeneTrackSel').html("<option value=''>Could not load the gene tracks</option>");
+                    if (window.console)
+                        console.log("multi-region gene tracks: " + err);
+                });
+    },
+
+    fillGeneTracks: function (data)
+    {
+        if (!$('#mrDialog').length)
+            return;     // closed meanwhile
+        var esc = multiRegionDialog.esc;
+        var items = data.items || [];
+        if (items.length === 0) {
+            // no gene track here:  the gene choices go, own regions is picked
+            $('#mrDialog input[name="mrShow"]').filter('[value="exons"],[value="genes"],' +
+                '[value="transcript"]').closest('.mrCard').remove();
+            if (!multiRegionDialog.show())
+                $('#mrDialog input[name="mrShow"][value="regions"]').prop('checked', true);
+            multiRegionDialog.update();
+            return;
+        }
+        // the gene track picked now; without B| or T| either kind
+        var cur = multiRegionDialog.st().gene || "";
+        var curValue = "";
+        items.forEach(function (it) {
+            if (curValue === "" && (it.value === cur || it.value.substring(2) === cur))
+                curValue = it.value;
+        });
+        if (curValue === "")
+            curValue = items[0].value;
+        var h = "", group = null;
+        items.forEach(function (it) {
+            if (it.group !== group) {
+                h += (group === null ? "" : "</optgroup>") +
+                     "<optgroup label='" + esc(it.group) + "'>";
+                group = it.group;
+            }
+            h += "<option value='" + esc(it.value) + "'" +
+                 (it.value === curValue ? " selected" : "") + ">" + esc(it.text) + "</option>";
+        });
+        $('#mrGeneTrackSel').html(h + "</optgroup>");
+        var q = (data.quick || []).map(function (it) {
+            return "<a href='#' class='mrQuickPick' data-value='" + esc(it.value) +
+                   "' title='" + esc(it.title) + "'>" + esc(it.label) + "</a>";
+        });
+        $('#mrDialog .mrQuickPicks').html(q.length ? "Quick pick: " + q.join(" | ") : "");
+        $('#mrDialog .mrQuickPick').on('click', function (ev) {
+            ev.preventDefault();
+            var value = $(this).attr('data-value');
+            var ss = $('#mrGeneTrackSel')[0].selectize;
+            if (ss)
+                ss.setValue(value);
+            else
+                $('#mrGeneTrackSel').val(value).trigger('change');
+        });
+        $('#mrGeneTrackSel').on('change', function () {
+            multiRegionDialog.markQuickPick();
+            if (multiRegionDialog.show() === "transcript")
+                multiRegionDialog.loadTranscripts();
+        });
+        multiRegionDialog.makeSelectize($('#mrGeneTrackSel'), {
+            maxOptions: 100000,
+            respect_word_boundaries: false
+        });
+        multiRegionDialog.markQuickPick();
+        if (multiRegionDialog.show() === "transcript")
+            multiRegionDialog.loadTranscripts();
+    },
+
+    markQuickPick: function ()
+    {   // the quick pick of the gene track that is picked is bold
+        var value = multiRegionDialog.geneValue();
+        $('#mrDialog .mrQuickPick').each(function () {
+            $(this).toggleClass('mrQuickOn', $(this).attr('data-value') === value);
+        });
+    },
+
+    viewPosition: function ()
+    {   // the part of the genome in view, as chrom:start-end
+        return $('#positionDisplay').text().replace(/,/g, '').trim();
+    },
+
+    loadTranscripts: function ()
+    {   // fill the transcript menu with the transcripts of the gene track in view
+        var gene = multiRegionDialog.geneValue();
+        if (gene === "")
+            return;
+        var sel = $('#mrTranscriptSel');
+        var keep = sel.val() || multiRegionDialog.st().transId;
+        if (sel.attr('data-for') === gene)
+            return;     // already the list of this track
+        sel.attr('data-for', gene);
+        sel.html("<option value=''>Loading the transcripts...</option>");
+        multiRegionDialog.fetchJson({'hgt.mrTranscripts': gene.substring(2),
+                                     'hgt.mrPos': multiRegionDialog.viewPosition()})
+            .then(function (data) {
+                if (data.error)
+                    throw new Error(data.error);
+                var esc = multiRegionDialog.esc;
+                var items = data.items || [];
+                if (items.length === 0) {
+                    sel.html("<option value=''>No transcripts of this track in view</option>");
+                    return;
+                }
+                var h = "";
+                items.forEach(function (it) {
+                    h += "<option value='" + esc(it.value) + "' data-chrom='" + esc(it.chrom) +
+                         "'" + (it.value === keep ? " selected" : "") + ">" + esc(it.text) +
+                         "</option>";
+                });
+                if (data.more)
+                    h += "<option value='' disabled>More transcripts in view, zoom in to " +
+                         "see them</option>";
+                sel.html(h);
+            })
+            .catch(function (err) {
+                sel.html("<option value=''>Could not load the transcripts</option>");
+                if (window.console)
+                    console.log("multi-region transcripts: " + err);
+            });
+    },
+
+    trackLoader: function (query, callback)
+    {   // Selectize load function of the track menu:  ask hgTracks for the matching tracks
+        var self = this;
+        multiRegionDialog.fetchJson({'hgt.mrTrackSearch': query})
+            .then(function (data) {
+                // Answers can arrive out of order, e.g. the list for the empty box (asked
+                // for on focus) after the one for what was typed since.  Drop a stale one.
+                if (query !== self.$control_input.val()) {
+                    callback();
+                    return;
+                }
+                var items = data.items || [];
+                if (data.total > items.length)
+                    items.push({value: '\u0000more', disabled: true, descr: '',
+                                text: (data.total - items.length).toLocaleString() +
+                                      ' more, type more to narrow the list'});
+                // only show this answer, but keep the selected track
+                Object.keys(self.options).forEach(function (value) {
+                    if (self.items.indexOf(value) < 0)
+                        delete self.options[value];
+                });
+                self.sifter.items = self.options;
+                self.renderCache = {};
+                self.loadedSearches = {};
+                callback(items);
+            })
+            .catch(function () {
+                callback();
+            });
+    },
+
+    makeSelectize: function (sel, config)
+    {   // make sel a Selectize dropdown, if Selectize is loaded
+        if (typeof $.fn.selectize === 'undefined' || typeof tbTypeToSearch === 'undefined')
+            return;
+        sel.selectize(tbTypeToSearch(config));
+        var ss = sel[0].selectize;
+        if (ss) {
+            multiRegionDialog.selectizes.push(ss);
+            tbDropdowns.push(ss);   // so that opening one closes the other
+        }
+    },
+
+    cleanup: function ()
+    {   // remove the Selectize dropdowns, which live in the body, and the dialog
+        multiRegionDialog.selectizes.forEach(function (ss) {
+            var i = tbDropdowns.indexOf(ss);
+            if (i >= 0)
+                tbDropdowns.splice(i, 1);
+            ss.destroy();
+        });
+        multiRegionDialog.selectizes = [];
+        $('#mrDialogBox').remove();
+    },
+
+    open: function ()
+    {   // build the dialog and show it
+        multiRegionDialog.cleanup();
+        var box = $("<div id='mrDialogBox'></div>").html(multiRegionDialog.html());
+        $('body').append(box);
+        box.dialog({
+            title: "Multi-region view",
+            modal: true,
+            resizable: false,
+            width: Math.min(Math.round($(window).width() * 0.9), $(window).width() - 40),
+            height: 'auto',
+            maxHeight: Math.round($(window).height() * 0.95),
+            closeOnEscape: true,
+            close: function () {
+                multiRegionDialog.cleanup();
+            }
+        });
+        $('#mrDialog input[name="mrShow"]').on('change', multiRegionDialog.update);
+        $('#mrDialog .mrPadding').on('keydown', function (ev) {
+            if (ev.key === "Enter") {
+                ev.preventDefault();
+                multiRegionDialog.submit(false);
+            }
+        });
+        $('#mrSubmit').on('click', function () { multiRegionDialog.submit(false); });
+        $('#mrExit').on('click', function () { multiRegionDialog.submit(true); });
+        $('#mrCancel').on('click', function () { box.dialog('close'); });
+        $('#mrBedExample').on('click', function (ev) {
+            ev.preventDefault();
+            $('#mrBedInput').val(multiRegionDialog.bedExamples[getDb()]);
+        });
+        multiRegionDialog.makeSelectize($('#mrTrackSel'), {
+            placeholder: 'Type to search all tracks',
+            valueField: 'value',
+            labelField: 'text',
+            searchField: ['text', 'descr'],
+            maxOptions: 1000,
+            preload: 'focus',
+            loadThrottle: 250,
+            load: multiRegionDialog.trackLoader,
+            // the server has matched every word already, show all it sent
+            score: function () { return function () { return 1; }; },
+            render: {
+                option: function (item, escape) {
+                    return '<div class="option"><b>' + escape(item.text) + '</b>' +
+                           (item.descr ? '<br><span class="mrOptDescr">' + escape(item.descr) +
+                                         '</span>' : '') + '</div>';
+                }
+            }
+        });
+        if ($('#singleAltHaploId').length)
+            autocompleteCat.init($('#singleAltHaploId'),
+                                 { baseUrl: 'hgSuggest?db=' + getDb() + '&type=altOrPatch&prefix=',
+                                   enterSelectsIdentical: true });
+        multiRegionDialog.update();
+        multiRegionDialog.loadGeneTracks();
     }
 };
 
@@ -6849,20 +8116,46 @@ function addKeyboardHelpEntries() {
     $('#cartResetMenuLink').after(html);
 }
 
-// A function for the keyboard shortcut:
-// View DNA
-function gotoGetDnaPage() {
+// The hgc Get DNA URL for the view, or null if the position cannot be read.
+function getDnaPageUrl() {
+    // hgc's l= is 0-based.  hgTracks.winStart already is; the position box and
+    // nonVirtPosition are 1-based, as a user reads them, so take one off those.
     var position = hgTracks.chromName+":"+hgTracks.winStart+"-"+hgTracks.winEnd;
-    if (hgTracks.virtualSingleChrom && (pos.chrom.search("multi") === 0)) {
+    var oneBased = false;
+    if (hgTracks.virtualSingleChrom && (hgTracks.chromName.search("multi") === 0)) {
         position = genomePos.get().replace(/,/g,'');
-    } else if (hgTracks.windows && hgTracks.nonVirtPosition) {
+        oneBased = true;
+    } else if ((hgTracks.windows || hgTracks.inMultiRegionSpace) && hgTracks.nonVirtPosition) {
+        // a multi-region space is drawn on "multi", which hgc has no sequence for, so
+        // ask for the source position the position box shows.  refs #37788
         position = hgTracks.nonVirtPosition;
+        oneBased = true;
     }
     var pos = parsePosition(position);
     if (pos) {
-        var url = "hgc?hgsid="+getHgsid()+"&g=getDna&i=mixed&c="+pos.chrom+"&l="+pos.start+"&r="+pos.end+"&db="+getDb();
-        window.location.href = url;
+        var start = oneBased ? pos.start - 1 : pos.start;
+        // The same shape as the View menu link, &o= included, so genomePos.set() can
+        // still rewrite the link after this has replaced it.
+        var url = "hgc?hgsid="+getHgsid()+"&o="+start+"&g=getDna&i=mixed&c="+pos.chrom+
+                  "&l="+start+"&r="+pos.end+"&db="+getDb();
+        // In a space, hgc reads the regions on screen out of the space's chain and gives
+        // each in the strand it is drawn in, rather than the whole source span from the
+        // first region to the last.  refs #37788
+        if (hgTracks.inMultiRegionSpace && hgTracks.multiRegionSpaceChain)
+            url += "&mrSpaceDna=" + encodeURIComponent(hgTracks.multiRegionSpaceChain + ":" +
+                   hgTracks.multiRegionSpaceSeq + ":" + hgTracks.winStart + "-" +
+                   hgTracks.winEnd);
+        return url;
     }
+    return null;
+}
+
+// A function for the keyboard shortcut:
+// View DNA
+function gotoGetDnaPage() {
+    var url = getDnaPageUrl();
+    if (url)
+        window.location.href = url;
     return false;
 }
 
@@ -6944,6 +8237,8 @@ function highlightCurrentPosition(mode) {
         dragSelect.highlightThisRegion(pos, true);
     else {
         hgTracks.highlight = "";
+        if (hgTracks.highlightSpace !== undefined)
+            hgTracks.highlightSpace = "";
         var cartSettings = {'highlight': ""};
         cart.setVarsObj(cartSettings);
         imageV2.drawHighlights();
@@ -6966,8 +8261,15 @@ function deleteCustomTrack (trackName) {
     var xhttp = new XMLHttpRequest();
     // this cannot be asyncronous, as users can click quickly here and the hgCustom calls above cannot run in parallel
     // since we store custom tracks as a text file, not mysql tables
-    xhttp.open("GET", url, false);
-    xhttp.send();
+    // A POST, because removing a My Annotations track needs the write token in the body.
+    xhttp.open("POST", url, false);
+    xhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    var body = (typeof myVariants !== 'undefined') ? myVariants.postBody().toString() : "";
+    xhttp.send(body);
+    if (xhttp.status !== 200) {
+        alert("Could not remove the track (HTTP " + xhttp.status + "). Please try again.");
+        return false;
+    }
     removeCustomTrackCells(trackName);
     return true;
 }
@@ -7112,6 +8414,10 @@ var popUp = {
         // I fixed just such a bug in the code that handles refSeq.
         // See commit daf92c0f9eb331ea60740e6802aabd241d4be363.
         var changedVars = varHashChanges(allVars,popUp.saveAllVars);
+        // A My Annotations rename goes out as its own POST, and comes out of
+        // changedVars, which end up in the cart or in a GET.
+        if (typeof myVariants !== 'undefined')
+            myVariants.renameFromSettings(changedVars);
          // DEBUG Examples:
         //debugDumpFormCollection("saveAllVars", popUp.saveAllVars);
         //debugDumpFormCollection("allVars", allVars);
@@ -7462,9 +8768,7 @@ var imageV2 = {
             if (id) { // The remainder is only needed for full reload
                 imageV2.markAsDirtyPage(); // vis of cfg change
                 imageV2.drawHighlights();
-                if (typeof showMouseovers !== 'undefined' && showMouseovers) {
-                    convertTitleTagsToMouseovers();
-                }
+                convertTitleTagsToMouseovers();
                 return;
             }
         }
@@ -7486,9 +8790,7 @@ var imageV2 = {
         } else {
             imageV2.markAsDirtyPage();
         }
-        if (typeof showMouseovers !== 'undefined' && showMouseovers) {
-            convertTitleTagsToMouseovers();
-        }
+        convertTitleTagsToMouseovers();
         if(typeof window.igvBrowser !== "undefined") {
            window.igvBrowser.search(genomePos.get());
         }
@@ -8151,11 +9453,16 @@ var imageV2 = {
             var mvSearchTerm = null;
             if (this.id === "goButton")
                 mvSearchTerm = myVariants.pickedSearchTerm || genomePos.get().trim();
+            // A plain position is a place to go, not something to save.
+            if (mvSearchTerm && myVariants.isOnlyCoordinates(mvSearchTerm))
+                mvSearchTerm = null;
+            if (mvSearchTerm)
+                myVariants.noteTypedSearch(mvSearchTerm);
             myVariants.pickedSearchTerm = null;
             myVariants.pendingSearchTerm = null;
             // A new search takes down the last one's offer, so it cannot be
             // clicked while the new view is still loading.
-            if (mvSearchTerm !== null)
+            if (this.id === "goButton")
                 myVariants.showSearchNote("");
             // With many tracks an in-place update becomes a page reload, which
             // reads the term from here instead.
@@ -9885,6 +11192,18 @@ $(document).ready(function()
             return true;
         });
     }
+    if ($('#dnaLink').length === 1) {
+        // In a space the menu link names the synthetic sequence and no strand.  Point it at
+        // the source position and the strand the image is drawn in, just before it can be
+        // followed, so a middle-click or "open in new tab" gets the same page.  refs #37788
+        $('#dnaLink').on("mouseenter focus mousedown", function() {
+            if (hgTracks.inMultiRegionSpace) {
+                var url = getDnaPageUrl();
+                if (url)
+                    $(this).attr('href', url);
+            }
+        });
+    }
 
     if (imageV2.enabled) {
 
@@ -9963,9 +11282,16 @@ $(document).ready(function()
             }
             let lsKey = "hgTracks_hideTutorial";
             let isUserLoggedIn = (typeof userLoggedIn !== 'undefined' && userLoggedIn === true);
-            let hideTutorial = localStorage.getItem(lsKey);
             let tutMsgKey = "hgTracks_tutMsgCount";
-            let tmp = localStorage.getItem(tutMsgKey), tutMsgCount = 0;
+            let hideTutorial = null, tmp = null, tutMsgCount = 0;
+            // A browser that blocks site storage throws here. The message could
+            // then not be counted or turned off, so it is not shown.
+            try {
+                hideTutorial = localStorage.getItem(lsKey);
+                tmp = localStorage.getItem(tutMsgKey);
+            } catch (e) {
+                hideTutorial = "1";
+            }
             if (tmp !== null) {tutMsgCount = parseInt(tmp);}
             // if the user is not logged in and they have not already gone through the
             // tutorial
@@ -10061,20 +11387,18 @@ $(document).ready(function()
     });
 
 
-    // add a 'link' to download the current track data (under hg.conf control)
-    if (typeof showDownloadButton !== 'undefined' && showDownloadButton) {
-        newListEl = document.createElement("li");
-        newLink = document.createElement("a");
-        newLink.setAttribute("id", "hgTracksDownload");
-        newLink.setAttribute("name", "downloadTracks");
-        newLink.textContent = "Download Current Track Data";
-        newLink.href = "#";
-        newListEl.appendChild(newLink);
-        let opt = document.querySelector("#downloads > ul");
-        if (opt) {
-            opt.appendChild(newListEl);
-            $("#hgTracksDownload").on("click", downloadCurrentTrackData.showDownloadUi);
-        }
+    // add a 'link' to download the current track data
+    newListEl = document.createElement("li");
+    newLink = document.createElement("a");
+    newLink.setAttribute("id", "hgTracksDownload");
+    newLink.setAttribute("name", "downloadTracks");
+    newLink.textContent = "Download Current Track Data";
+    newLink.href = "#";
+    newListEl.appendChild(newLink);
+    let opt = document.querySelector("#downloads > ul");
+    if (opt) {
+        opt.appendChild(newListEl);
+        $("#hgTracksDownload").on("click", downloadCurrentTrackData.showDownloadUi);
     }
 
     if (typeof doMyVariants !== 'undefined' && doMyVariants) {
@@ -10218,9 +11542,7 @@ $(document).ready(function()
         }
     }
 
-    if (typeof showMouseovers !== 'undefined' && showMouseovers) {
-        convertTitleTagsToMouseovers();
-    }
+    convertTitleTagsToMouseovers();
 
     if (typeof pngTimingSampleRate !== 'undefined' && pngTimingSampleRate > 0) {
         reportPngTiming(pngTimingSampleRate);
@@ -10291,7 +11613,9 @@ function hgtWarnTiming(maxSeconds) {
     if (loadSeconds < maxSeconds)
         return;
 
-    var skipNotification = localStorage.getItem("hgTracks.hideSpeedNotification");
+    var skipNotification = null;
+    try { skipNotification = localStorage.getItem("hgTracks.hideSpeedNotification"); }
+    catch (e) { skipNotification = "1"; }  // storage blocked: the note could not be turned off
     dumpCart(loadSeconds, skipNotification);
         
     if (skipNotification)
@@ -10402,7 +11726,7 @@ var sessionLoadDialog = {
                 'Replaced by</th>' +
                 '<th title="When the copy was made">Date</th>' +
                 '<th title="Genome assembly of the copy">Assembly</th>' +
-                '<th title="Position shown in the copy">Position</th>' +
+                '<th title="Gene and position shown in the copy">Position</th>' +
                 '<th></th></tr></thead><tbody>';
 
         for (var i = 0; i < sorted.length; i++) {
@@ -10411,7 +11735,8 @@ var sessionLoadDialog = {
             html += '<td>' + this.replacedBy(s) + '</td>';
             html += '<td class="nowrap">' + this.formatTimestamp(s.timestamp) + '</td>';
             html += '<td>' + htmlEncode(s.db || '(unknown)') + '</td>';
-            html += '<td class="nowrap">' + htmlEncode(s.position || '(unknown)') + '</td>';
+            html += '<td class="nowrap">' + (s.locus ? '<b>' + htmlEncode(s.locus) + '</b> ' : '') +
+                    htmlEncode(s.position || '(unknown)') + '</td>';
             html += '<td><button type="button" class="recentViewOpen" data-url="' +
                     this.openUrl(s) + '" title="Open these tracks and settings in a new tab">' +
                     'Open</button></td>';
@@ -10471,6 +11796,9 @@ var sessionLoadDialog = {
                 window.recentSessions = list;
                 $('#sessionLoadDialog').dialog('close');
                 sessionLoadDialog.show();
+            })
+            .fail(function() {
+                warn("The list of previous sessions could not be loaded. Please try again later.");
             });
     },
 

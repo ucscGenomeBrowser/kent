@@ -169,7 +169,7 @@ static void gtexEqtlClusterLoadItems(struct track *track)
 struct gtexEqtlClusterTrack *extras;
 AllocVar(extras);
 track->extraUiData = extras;
-char cartVar[64];
+char cartVar[SMALLBUF];
 
 // UI settings
 safef(cartVar, sizeof cartVar, "%s.%s", track->track, GTEX_EQTL_TISSUE_COLOR);

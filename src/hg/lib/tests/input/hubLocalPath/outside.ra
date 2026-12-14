@@ -1,0 +1,5 @@
+track rm38942outside
+shortLabel Outside
+longLabel Track outside udc.localDir
+type bigWig
+bigDataUrl x.bw

@@ -177,7 +177,7 @@
 #define uglyOut stdout /* debugging fprintf target. */
 
 size_t memCheckPoint();
-/* Return the amount of memory allocated since last called. */
+/* Return the amount of memory this thread allocated since it last called. */
 
 void *needMem(size_t size);
 /* Need mem calls abort if the memory allocation fails. The memory
@@ -1683,5 +1683,10 @@ boolean parsePosition(char *position, char **retChrom, uint *retStart, uint *ret
 /* If position is word:number-number (possibly with commas & whitespace),
  * set retChrom, retStart (subtracting 1) and retEnd, and return TRUE.
  * Otherwise return FALSE and leave rets unchanged. */
+
+int utf8CharLen(unsigned char *s, int n, unsigned long *retCode);
+/* If s starts a well-formed UTF-8 character of two to four bytes, return its length and
+ * put its code point in retCode.  Return 0 if it does not, and -1 if the n bytes end
+ * inside one, so a caller reading a buffer in pieces can wait for more bytes. */
 
 #endif /* COMMON_H */

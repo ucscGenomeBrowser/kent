@@ -1317,5 +1317,11 @@ work by adding <code>apiKey=YOUR_UNIQUE_KEY</code> to the end of the URL:</p>
 <p>
 <code>https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&amp;apiKey=YOUR_UNIQUE_KEY</code></p>
 <p>
+To download Table Browser data from a terminal or a script, set up the query in the <a
+href="/cgi-bin/hgTables">Table Browser</a> and click <button>Download with curl</button>. The
+page that opens shows a curl command that downloads the same data. This command does not need an
+API key. If the query uses a custom track, a track hub or a list of identifiers or regions, the
+command contains the ID of your Genome Browser session and works only for a few days.</p>
+<p>
 If you experience any issues using the API key, please <a href="/contacts.html">contact us</a>.</p>
 <!--#include virtual="$ROOT/inc/gbPageEnd.html" -->

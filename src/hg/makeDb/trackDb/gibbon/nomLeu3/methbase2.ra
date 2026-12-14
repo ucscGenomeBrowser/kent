@@ -4,19 +4,20 @@ parent dnaMethylation
 metaDataUrl /gbdb/nomLeu3/methBase2/mb2_nomLeu3_metadata.tsv
 colorSettingsUrl /gbdb/nomLeu3/methBase2/mb2_nomLeu3_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" amr|"Allele-specific methylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_SRX4138631_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP149295/SRS3352531/SRX4138631/SRX4138631.hmr.bb
 type bigBed
-shortLabel White Blood
-longLabel White Blood SRX4138631
+shortLabel blood (hmr)
+longLabel blood SRX4138631 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
@@ -26,8 +27,8 @@ visibility dense
 track Methbase_SRX4138631_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP149295/SRS3352531/SRX4138631/SRX4138631.sym_counts.bw
 type bigWig
-shortLabel White Blood
-longLabel White Blood SRX4138631
+shortLabel blood (levels)
+longLabel blood SRX4138631 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -41,9 +42,8 @@ visibility full
 track Methbase_SRX4138631_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP149295/SRS3352531/SRX4138631/SRX4138631.sym_coverage.bw
 type bigWig
-shortLabel White Blood Reads
-longLabel White Blood Reads SRX4138631
-color 0,0,0
+shortLabel blood (reads)
+longLabel blood SRX4138631 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -51,4 +51,3 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00003
 onlyVisibility full
-visibility hide

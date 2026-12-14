@@ -51,6 +51,7 @@ if ($29 == "NA") {
     }
     pLof=sprintf("pLoF exp: NA, obs: NA, pLI = NA, o/e = NA (NA)")
     pliMouseOver=sprintf("LOEUF: NA, pLI: NA")
+    loeuf = -1
 } else {
     pLI=sprintf("%0.2f", $29)
     pLof=sprintf("pLoF exp: %.1f, obs: %d, pLI = %.2f, o/e = %.2f (%.2f - %.2f)", $28,$27,$29,$30,$35,$36)
@@ -63,23 +64,26 @@ thickEnd=$8
 pliRgb=""
 missRgb=""
 
-if (loeuf == -1) {pliRgb = "160,160,160"}
-else if (loeuf >= 0 && loeuf < 0.1) {pliRgb = "244,0,2"}
-else if (loeuf >= 0.1 && loeuf < 0.2) {pliRgb = "240,74,3"}
-else if (loeuf >= 0.2 && loeuf < 0.3) {pliRgb = "233,127,5"}
-else if (loeuf >= 0.3 && loeuf < 0.4) {pliRgb = "224,165,8"}
-else if (loeuf >= 0.4 && loeuf < 0.5) {pliRgb = "210,191,13"}
-else if (loeuf >= 0.5 && loeuf < 0.6) {pliRgb = "191,210,22"}
-else if (loeuf >= 0.6 && loeuf < 0.7) {pliRgb = "165,224,26"}
-else if (loeuf >= 0.7 && loeuf < 0.8) {pliRgb = "127,233,58"}
-else if (loeuf >= 0.8 && loeuf < 0.9) {pliRgb = "74,240,94"}
-else if (loeuf >= 0.9) {pliRgb = "0,244,153"}
+# Colors follow the gnomAD browser's gene page constraint table, using the
+# two-decimal LOEUF shown on the mouseover: below 0.33 red, below 0.66 orange,
+# below 1 yellow, 1 or more black, NA grey. Same as recolorConstraint.py.
+loeufNum = loeuf + 0
+if (pLI == -1) {pliRgb = "160,160,160"}
+else if (loeufNum >= 0 && loeufNum < 0.33) {pliRgb = "255,38,0"}
+else if (loeufNum >= 0.33 && loeufNum < 0.66) {pliRgb = "255,147,0"}
+else if (loeufNum >= 0.66 && loeufNum < 1) {pliRgb = "255,192,0"}
+else if (loeufNum >= 1) {pliRgb = "0,0,0"}
 else {
     printf "error: loeuf '%s' out of range for gene/transcript: %s\n", loeuf, name > "/dev/stderr"
 }
 
-if ($22 > 3.09)
-    missRgb = "244,0,2"
+# A missing Z (NA or NaN) is grey. Test that it is a number first: awk compares
+# "NA" > 3.09 as text, which is true.
+zIsNum = ($22 ~ /^[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$/)
+if (!zIsNum)
+    missRgb = "160,160,160"
+else if ($22 > 3.09)
+    missRgb = "255,147,0"
 else
     missRgb = "0,0,0"
 
@@ -94,10 +98,15 @@ blockCount=$10
 blockSizes=$11
 blockStarts=$12
 geneName=$18
-missense=sprintf("Missense exp: %.1f, obs: %d, Z = %.2f, o/e = %.2f (%.2f - %.2f)", $20,$19,$22,$21,$33,$34)
+if (zIsNum) {
+    missense=sprintf("Missense exp: %.1f, obs: %d, Z = %.2f, o/e = %.2f (%.2f - %.2f)", $20,$19,$22,$21,$33,$34)
+    missMouseOver=sprintf("Z: %0.2f", $22)
+} else {
+    missense=sprintf("Missense exp: %.1f, obs: %d, Z = NA, o/e = %.2f (%.2f - %.2f)", $20,$19,$21,$33,$34)
+    missMouseOver="Z: NA"
+}
 synonymous=sprintf("Synonymous exp: %.1f, obs: %d, Z = %.2f, o/e = %.2f (%.2f - %.2f)", $24,$23,$26,$25,$31,$32)
 missScore=sprintf("%0.2f", $22)
-missMouseOver=sprintf("Z: %0.2f", $22)
 
 print chrom, chromStart, chromEnd, name, bedScore, strand, thickStart, thickEnd, pliRgb, blockCount, blockSizes, blockStarts, pliMouseOver, loeuf, pLI, geneName, synonymous, pLof >> pliOutFile
 print chrom, chromStart, chromEnd, name, bedScore, strand, thickStart, thickEnd, missRgb, blockCount, blockSizes, blockStarts, missMouseOver, missScore, geneName, synonymous, missense >> missOutFile

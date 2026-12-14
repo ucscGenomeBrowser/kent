@@ -1,0 +1,50 @@
+ERROR: motif string 'TTACATAGTACATAAAGTCATTTACCGTACATA'
+	too long at 33 characters, limit 32
+
+findMotif - find specified motif in sequence
+usage:
+   findMotif [options] -motif=<acgt...> sequence
+where:
+   sequence is a .fa , .nib or .2bit file or a file which is a list of
+       sequence files.
+options:
+   -motif=<acgt...> - search for this specified motif
+                      (case ignored, [acgt] only)
+   NOTE: motif must be at least 4 characters, at most 32
+   -chr=<chrN> - process only this one chrN from the sequence
+   -strand=<+|-> - limit to only one strand.  Default is both.
+   -bedOutput - output bed format (this is the default)
+   -wigOutput - output wiggle data format instead of bed file
+   -misMatch=N - allow N mismatches (0 default == perfect match)
+   -verbose=N - set information level [1-4]
+   -verbose=4 - will display gaps as bed file data lines to stderr
+
+ * libpopcnt.h - C/C++ library for counting the number of 1 bits (bit
+ * population count) in an array as quickly as possible using
+ * specialized CPU instructions i.e. POPCNT, AVX2, AVX512, NEON.
+ *
+ * Copyright (c) 2016 - 2020, Kim Walisch
+ * Copyright (c) 2016 - 2018, Wojciech Muła
+ *
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS 'AS IS'
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS)
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.

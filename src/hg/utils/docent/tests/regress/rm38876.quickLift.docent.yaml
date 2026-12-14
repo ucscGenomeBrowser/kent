@@ -1,0 +1,41 @@
+# #38876 -- decorators were not drawn on a quickLifted track.
+#
+# hgTracks.c loadDecorators() read the decoration file, which is in the source assembly,
+# at the target window's coordinates, and matched a decoration to its item by the item's
+# source position, while the item is drawn at its lifted one.  This was never drawn under
+# quickLift;  the same fix covers multi-region spaces (rm38876.space).
+#
+# The fixture hub (~braney/docentFixtures/rm38876) has itemB on hg38 chr7 with a glyph
+# decoration, gB.  Each decoration writes its own map box, whose tooltip is the
+# decoration's name, so the box is the check.  The first expect makes sure the hg38 view
+# draws gB, so a missing box after the lift is the lift's doing.
+#
+# The convert step cannot run on a ticket sandbox (ts), which cannot write the shared
+# trash/quickLift directory.  The sandbox-ab evidence was taken with curl:  the hs1 lift
+# made on genome-test, opened on park 38876 with the old and the new hgTracks.
+
+proof:
+  - "assertion-only 2026-12-01 -- written with the fix in park 38876"
+  - "xfail 2026-12-01 -- fails on genome-test after the lift: no gB box, itemB drawn;  the hg38 step passes"
+  - "sandbox-ab 2026-12-01 -- by curl on park 38876 (convert made on genome-test): the master hgTracks draws itemB with no gB box on hs1, the fixed one draws both"
+  - "server-flip 2026-12-08 -- passes on genome-test since the fix (ced0371b31a, f376fd8bdaf) was installed there;  it failed there the same day, before the install"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hubUrl=https%3A%2F%2Fhgwdev.gi.ucsc.edu%2F~braney%2FdocentFixtures%2Frm38876%2Fhub.txt&position=chr7%3A158299900-158301100"
+  - expect:
+      rows: [rm38876deco]
+      has:
+        - 'area[data-tooltip="itemB"]'
+        - 'area[data-tooltip="gB"]'
+
+  - convert: {to: hs1, quicklift: true, hideDefaults: true}
+  - open: lift
+  - expect:
+      rows: [rm38876deco]
+      has:
+        - 'area[data-tooltip="itemB"]'
+        - 'area[data-tooltip="gB"]'

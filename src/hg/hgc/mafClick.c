@@ -694,9 +694,9 @@ else
             {
             for (mc = maf->components->next; mc != NULL; mc = nextMc)
 		{
-		char buf[64];
+		char *buf = cloneString(mc->src);
                 char *organism;
-		mafSrcDb(mc->src, buf, sizeof buf);
+		mafSplitSrcGetChrom(buf, NULL);
                 organism = hOrganism(buf);
                 if (!organism)
                     organism = buf;
@@ -712,6 +712,7 @@ else
 		    slRemoveEl(&maf->components, mc);
 		else
 		    mcCount++;
+                freeMem(buf);
 		}
 	    }
         if (mcCount == 0)
@@ -729,7 +730,7 @@ else
 
 	    for (i = 0; i < speciesCt; i++)
 		{
-		if ((mcThis = mafMayFindCompSpecies(maf, species[i], '.')) == NULL)
+		if ((mcThis = mafMayFindCompSpecies(maf, species[i], "|.")) == NULL)
 		    continue;
                 if (mcThis == maf->components)
                     errAbort("Reference species (%s) shouldn't be in speciesOrder in trackDb", species[i]);

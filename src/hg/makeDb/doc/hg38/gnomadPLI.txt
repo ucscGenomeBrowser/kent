@@ -175,3 +175,8 @@ sort -k1,1 -k2,2n missenseByGene.tab > missenseByGene.bed
 sizes=/hive/data/genomes/hg38/chrom.sizes
 bedToBigBed -type=bed12+6 -as=pliMetrics.as -tab -extraIndex=name,geneName pliByGene.bed $sizes pliByGene.bb
 bedToBigBed -type=bed12+5 -as=missenseMetrics.as -tab -extraIndex=name,geneName missenseByGene.bed $sizes missenseByGene.bb
+
+##############################################################################
+# 2026-12-11 Claude (lrnassar), refs #37797: these v2.1.1 bigBeds were recolored to
+# the gnomAD browser colors with recolorConstraint.py. See "gnomAD constraint
+# tracks recolored to the gnomAD browser colors" in doc/hg38/gnomad.txt.

@@ -153,7 +153,7 @@ return bigMaf;
 static void moveMeToFirst(struct mafAli *maf, char *myName)
 /* Find component matching myName, and move it to first. */
 {
-struct mafComp *comp = mafMayFindCompPrefix(maf, myName, ".");
+struct mafComp *comp = mafMayFindCompSpecies(maf, myName, "|.");
 if (NULL == comp)
     comp = mafFindCompPrefix(maf, myName, NULL);
 slRemoveEl(&maf->components, comp);

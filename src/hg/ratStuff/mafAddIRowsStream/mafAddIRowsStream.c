@@ -140,30 +140,24 @@ struct strandHead
 
 static char *chromFromSrc(char *src)
 /* get chrom name from <db>.<chrom>
-   returned pointer should be on the . separator */
+   returned pointer is at the start of the chrom name
+   and should be freed after use. */
 {
-char *p;
-if ((p = strchr(src, '.')) == NULL)
-    errAbort("Can't find chrom in MAF component src: %s\n", src);
-char *skipDot = p;
-++skipDot;	/* skip the dot to the word following */
-if (startsWith("GC", src))
-    {
-    char *nextDot = strchr(skipDot,'.');
-    if (nextDot)
-        {
-        p = nextDot;	/* new answer */
-        }
-    }   /* else: no next dot, leave p it where it is */
-return p;
+char buf[1024];
+safecpy(buf, sizeof(buf), src);
+char *p = mafSplitSrcGetChrom(buf, NULL);
+if (p == buf)
+    errAbort("Can't find chrom in MAF component src: %s.  Expected a [|.] separator.\n", src);
+return cloneString(p);
 }
 
 static void parseSpeciesFromSrc(char *src, char *buf, int bufSize)
 /* Extract species name from "species.chrom" src string into buf. */
 {
 safef(buf, bufSize, "%s", src);
-char *dot = chromFromSrc(buf);
-*dot = 0;
+char *p = mafSplitSrcGetChrom(buf, NULL);
+if (p == buf)
+    errAbort("Can't find chrom in MAF component src: %s.  Expected a [|.] separator.\n", src);
 }
 
 static void updateBlockStatus(struct blockStatus *bs, struct mafComp *mc)
@@ -251,12 +245,10 @@ while((maf = mafNext(mf)) != NULL)
 		"Use mafSplit -byTarget -useFullSequenceName to split maf");
 	}
 
-    strcpy(species, masterMc->src);
-    chrom = chromFromSrc(species);
-    if (chrom)
-	*chrom++ = 0;
-    else
-	errAbort("reference species has no chrom name\n");
+    safecpy(species, sizeof(species), masterMc->src);
+    chrom = mafSplitSrcGetChrom(species, NULL);
+    if (chrom == species)
+	errAbort("reference species has no chrom name.  Expected a [|.] separator in %s\n", species);
 
     if (masterSpecies == NULL)
 	{
@@ -300,9 +292,8 @@ while((maf = mafNext(mf)) != NULL)
 	struct linkBlock *linkBlock;
 	struct subSpecies *subSpecies = NULL;
 
-	strcpy(species, mc->src);
-        chrom = chromFromSrc(species);
-	*chrom++ = 0;
+	safecpy(species, sizeof(species), mc->src);
+        chrom = mafSplitSrcGetChrom(species, NULL);
 
 	if ((subSpecies = hashFindVal(speciesHash, species)) == NULL)
 	    {
@@ -629,12 +620,11 @@ while ((maf = mafNext(mf2)) != NULL)
 			    miniMasterMc->start = lastEnd;
 			    miniMasterMc->size =  masterMc->start - lastEnd;
 
-			    if ((seqName = chromFromSrc(miniMasterMc->src)) != NULL)
-				seqName++;
-			    else
-			    	seqName = miniMasterMc->src;
-
+			    seqName = chromFromSrc(miniMasterMc->src);
 			    seq = twoBitReadSeqFrag(twoBit, seqName, lastEnd, masterMc->start);
+                            if (seq == NULL)
+                                errAbort("Unable to locate sequence for %s\n", miniMasterMc->src);
+                            freez(&seqName);
 			    miniMasterMc->text = seq->dna;
 
 			    AllocVar(gapMaf);

@@ -110,10 +110,24 @@ struct trackDb *showTrackField(struct grp *selGroup, char *trackVar, char *event
 char *showTableField(struct trackDb *track, char *varName, boolean useJoiner);
 /* Show table control and label. */
 
+boolean searchableDropdowns();
+/* Return TRUE if hg.conf turns on the searchable group/track/table dropdowns. */
+
+void doTableListJson();
+/* Answer a searchable table dropdown: print a JSON list of the tables that
+ * match the words in hgtaDoTableListQuery, for the table var named by hgtaDoTableList. */
+
 struct slName *getDbListForGenome();
 /* Get list of selectable databases. */
 
 char *findSelDb();
+
+char *unsplitTableName(char *table);
+/* Convert chr*_name to name */
+
+boolean tableIsDenied(char *db, char *table);
+/* Return TRUE if table in db, or in the database named by a "db." prefix of table,
+ * may not be used in the Table Browser. */
 /* Find user selected database (as opposed to genome database). */
 
 struct slName *tablesForDb(char *db);
@@ -404,6 +418,9 @@ void doSubtrackMergeSubmit(struct sqlConnection *conn);
 	 		  * from cart. */
 #define hgtaDoMainPage "hgta_doMainPage"
 #define hgtaDoTopSubmit "hgta_doTopSubmit"
+#define hgtaDoCurl "hgta_doCurl"          /* "Download with curl" button on the main page */
+#define hgtaDoCurlPrefix "hgta_doCurl."   /* same on an options page, followed by the
+                                           * do-variable of that page's submit button */
 #define hgtaDoSummaryStats "hgta_doSummaryStats"
 #define hgtaDoSchema "hgta_doSchema"
 #define hgtaDoPasteIdentifiers "hgta_doPasteIdentifiers"
@@ -429,6 +446,8 @@ void doSubtrackMergeSubmit(struct sqlConnection *conn);
 #define hgtaDoClearSubtrackMerge "hgta_doClearSubtrackMerge"
 #define hgtaDoSubtrackMergeSubmit "hgta_doSubtrackMergeSubmit"
 #define hgtaDoTest "hgta_doTest"
+#define hgtaDoTableList "hgta_doTableList"  /* JSON list of tables, value is the table var */
+#define hgtaDoTableListQuery "hgta_doTableListQuery" /* search words for hgtaDoTableList */
 #define hgtaDoSchemaTable "hgta_doSchemaTable"
 #define hgtaDoSchemaDb "hgta_doSchemaDb"
 #define hgtaDoValueHistogram "hgta_doValueHistogram"
@@ -1190,6 +1209,27 @@ struct region *getUserRegions(char *fileName);
 /* Get user defined regions from fileName. */
 void doClearSetUserRegionsText(struct sqlConnection *conn);
 /* Respond to clear within user regions enter page. */
+
+/* --------------- curl command functions --------------- */
+
+boolean curlButtonEnabled();
+/* Return TRUE if the "Download with curl" buttons are shown. */
+
+void makeCurlButton(char *nextStep);
+/* Print a "Download with curl" button.  nextStep is the do-variable that the curl request
+ * will send, e.g. hgtaDoGetBed; NULL on the main page. */
+
+void doCurlCommand(struct sqlConnection *conn, char *nextStep);
+/* Show a curl command line that downloads the data that the button nextStep would send.
+ * nextStep is hgtaDoTopSubmit on the main page.  If the output type has an options page,
+ * the main page's button shows that page first, which then has its own curl button. */
+
+void doTopSubmit(struct sqlConnection *conn);
+/* Respond to submit button on top level page. */
+
+boolean primaryOrLinked(char *dbTableField);
+/* Return TRUE if this is the primary table for field selection, or if the field's checkbox
+ * is checked, and table is not disabled due to range==genome and 'tableBrowser noGenome'. */
 
 /* --------------- Galaxy functions --------------- */
 boolean doGalaxy ();

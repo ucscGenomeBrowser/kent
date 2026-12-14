@@ -20,6 +20,7 @@
 #include "bbiAlias.h"
 #include "twoBit.h"
 #include "portable.h"
+#include "errAbort.h"
 #include "errCatch.h"
 #include "pipeline.h"
 #include <signal.h>
@@ -532,7 +533,7 @@ for (usage = usageList; usage != NULL; usage = usage->next)
 bbiSumOutStreamClose(&stream);
 
 /* Write out 1st zoom index. */
-int indexOffset = *retIndexStart = ftell(f);
+bits64 indexOffset = *retIndexStart = ftell(f);
 assert(boundsPt == boundsEnd);
 cirTreeFileBulkIndexToOpenFile(boundsArray, sizeof(boundsArray[0]), initialReductionCount,
     blockSize, itemsPerSlot, NULL, bbiBoundsArrayFetchKey, bbiBoundsArrayFetchOffset, 
@@ -608,6 +609,19 @@ if (eim != NULL)
     }
 }
 
+static char *partialOutName = NULL;	/* Output file to remove if we abort. */
+
+static void removePartialOutputHandler()
+/* On an error after the output is opened, remove the partial file, so a failed run
+ * does not leave a bigBed that looks finished.  Then go on to the abort handler before. */
+{
+/* Pop first, so an error here does not come back to this handler. */
+popAbortHandler();
+if (partialOutName != NULL)
+    unlink(partialOutName);
+noWarnAbort();
+}
+
 void bbFileCreate(
 	char *inName, 	  /* Input file in a tabular bed format <chrom><start><end> + whatever. */
 	char *chromSizes, /* Two column tab-separated file: <chromosome> <size>. */
@@ -655,6 +669,13 @@ verbose(2, "%d chroms in %s. Average span of beds %f\n", slCount(usageList), inN
 
 /* Open output file and write dummy header. */
 FILE *f = mustOpen(outName, "wb");
+/* Remove the output on error, unless it is not a regular file (/dev/stdout, a pipe). */
+boolean removeOnError = isRegularFile(outName);
+if (removeOnError)
+    {
+    partialOutName = outName;
+    pushAbortHandler(removePartialOutputHandler);
+    }
 bbiWriteDummyHeader(f);
 bbiWriteDummyZooms(f);
 
@@ -850,6 +871,11 @@ writeOne(f, sig);
 /* Clean up. */
 lineFileClose(&lf);
 carefulClose(&f);
+if (removeOnError)
+    {
+    popAbortHandler();
+    partialOutName = NULL;
+    }
 bbiChromUsageFreeList(&usageList);
 asObjectFreeList(&as);
 }
@@ -1008,6 +1034,8 @@ if (errCatchStart(errCatch))
 if (errCatch->gotError || errCatch->gotWarning)
     {
     fprintf(stderr, "%s",errCatch->message->string);
+    if (sortFile)
+        unlink(sortFile);
     exit(1);
     }
 errCatchEnd(errCatch);

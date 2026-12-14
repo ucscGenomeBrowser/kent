@@ -29,6 +29,11 @@
 #define DEFAULT_MAX_DRAW_BASECOUNT 0  // no limit
 #define MAX_DRAW_BASECOUNT_VAR "maxDrawBases"
 
+#define BLOCK_HEIGHT_VAR "blockHeight"
+#define DEFAULT_BLOCK_HEIGHT 0.5
+
+#define DECORATOR_TABLE_SUFFIX "_decorations"
+
 
 struct trackDb *getTdbForDecorator(struct trackDb *tdb, char *prefix)
 /* Gin up a fake tdb structure to pretend decorator settings are for
@@ -65,6 +70,48 @@ trackDbHashSettings(new);
 // Should I be calling trackDbPolish() here?
 
 return new;
+}
+
+char *decoratorTableName(struct trackDb *tdb)
+/* Return the name under which the Table Browser lists the decorations of tdb's default
+ * decorator, e.g. sscv_decorations, or NULL if tdb has no decorator.  Free after use. */
+{
+if (tdb == NULL || tdb->table == NULL || trackDbSetting(tdb, "decorator.default.bigDataUrl") == NULL)
+    return NULL;
+struct dyString *name = dyStringCreate("%s%s", tdb->table, DECORATOR_TABLE_SUFFIX);
+return dyStringCannibalize(&name);
+}
+
+char *decoratorTableParent(char *table)
+/* If table is a name made by decoratorTableName, return the table of the decorated track,
+ * otherwise NULL.  Free after use. */
+{
+if (table == NULL || !endsWith(table, DECORATOR_TABLE_SUFFIX))
+    return NULL;
+int len = strlen(table) - strlen(DECORATOR_TABLE_SUFFIX);
+if (len <= 0)
+    return NULL;
+return cloneStringZ(table, len);
+}
+
+struct trackDb *decoratorTableTdb(struct trackDb *tdb)
+/* Return a trackDb for the decorations of tdb's default decorator, as a bigBed track of
+ * its own named by decoratorTableName, for the Table Browser.  NULL if tdb has none. */
+{
+char *table = decoratorTableName(tdb);
+if (table == NULL)
+    return NULL;
+struct trackDb *decTdb = getTdbForDecorator(tdb, "default");
+decTdb->track = table;
+decTdb->table = table;
+decTdb->type = cloneString("bigBed");
+struct dyString *label = dyStringCreate("%s decorations", tdb->shortLabel);
+decTdb->shortLabel = dyStringCannibalize(&label);
+label = dyStringCreate("%s: decorations", tdb->longLabel);
+decTdb->longLabel = dyStringCannibalize(&label);
+decTdb->grp = tdb->grp;
+decTdb->html = tdb->html;
+return decTdb;
 }
 
 struct trackDb *getTdbsForDecorators(struct trackDb *tdb)
@@ -228,6 +275,23 @@ long maxLabelBases = (long)cartOrTdbInt(cart, tdb, MAX_LABEL_BASECOUNT_VAR, DEFA
 if (maxLabelBases < 0)
     maxLabelBases = 0;
 return maxLabelBases; 
+}
+
+double decoratorAdjacentBlockHeight(struct trackDb *tdb)
+/* Return the height of adjacent block decorations, as a fraction of the height of a
+ * track row: the trackDb setting decorator.<name>.blockHeight, default 0.5.  1 draws them
+ * as high as the decorated items.  Must be provided with the mock tdb for the decorator
+ * itself. */
+{
+char *setting = trackDbSettingClosestToHome(tdb, BLOCK_HEIGHT_VAR);
+if (setting == NULL)
+    return DEFAULT_BLOCK_HEIGHT;
+char *end = NULL;
+double height = strtod(setting, &end);
+if (end == setting || *end != 0 || height <= 0 || height > 1)
+    errAbort("%s: decorator setting %s must be a number greater than 0 and at most 1, not '%s'",
+        tdb->track, BLOCK_HEIGHT_VAR, setting);
+return height;
 }
 
 long decoratorUiMaxDrawnBaseCount(struct trackDb *tdb, struct cart *cart)

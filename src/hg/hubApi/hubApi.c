@@ -1246,7 +1246,6 @@ hWrites("Select public hub:");
 hWrites("</th><td>");
 
 #define JBUFSIZE 2048
-#define SMALLBUF 256
 char javascript[JBUFSIZE];
 struct slPair *events = NULL;
 safef(javascript, sizeof(javascript), "this.lastIndex=this.selectedIndex;");

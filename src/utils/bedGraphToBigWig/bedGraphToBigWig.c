@@ -19,6 +19,7 @@
 #include "bwgInternal.h"
 #include "bigWig.h"
 #include "portable.h"
+#include "errAbort.h"
 
 
 char *version = "2.10";   // when changing, change in bedToBigBed, bedGraphToBigWig, and wigToBigWig
@@ -364,7 +365,7 @@ for (;;)
 bbiSumOutStreamClose(&stream);
 
 /* Write out 1st zoom index. */
-int indexOffset = *retIndexStart = ftell(f);
+bits64 indexOffset = *retIndexStart = ftell(f);
 assert(boundsPt == boundsEnd);
 cirTreeFileBulkIndexToOpenFile(boundsArray, sizeof(boundsArray[0]), initialReductionCount,
     blockSize, itemsPerSlot, NULL, bbiBoundsArrayFetchKey, bbiBoundsArrayFetchOffset, 
@@ -373,6 +374,19 @@ cirTreeFileBulkIndexToOpenFile(boundsArray, sizeof(boundsArray[0]), initialReduc
 freez(&boundsArray);
 slReverse(&twiceReducedList);
 return twiceReducedList;
+}
+
+static char *partialOutName = NULL;	/* Output file to remove if we abort. */
+
+static void removePartialOutputHandler()
+/* On an error after the output is opened, remove the partial file, so a failed run
+ * does not leave a bigWig that looks finished.  Then go on to the abort handler before. */
+{
+/* Pop first, so an error here does not come back to this handler. */
+popAbortHandler();
+if (partialOutName != NULL)
+    unlink(partialOutName);
+noWarnAbort();
 }
 
 void bedGraphToBigWig(char *inName, char *chromSizes, char *outName)
@@ -403,6 +417,13 @@ verbose(2, "%d chroms in %s, minDiff=%d, aveSize=%g, bedCount=%lld\n",
 
 /* Write out dummy header, zoom offsets. */
 FILE *f = mustOpen(outName, "wb");
+/* Remove the output on error, unless it is not a regular file (/dev/stdout, a pipe). */
+boolean removeOnError = isRegularFile(outName);
+if (removeOnError)
+    {
+    partialOutName = outName;
+    pushAbortHandler(removePartialOutputHandler);
+    }
 bbiWriteDummyHeader(f);
 bbiWriteDummyZooms(f);
 
@@ -513,6 +534,11 @@ writeOne(f, sig);
 
 lineFileClose(&lf);
 carefulClose(&f);
+if (removeOnError)
+    {
+    popAbortHandler();
+    partialOutName = NULL;
+    }
 }
 
 int main(int argc, char *argv[])

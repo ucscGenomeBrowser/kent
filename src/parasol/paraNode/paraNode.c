@@ -95,6 +95,7 @@ struct job
     char *startMessage;	/* Full message that started this job. */
     char *doneMessage;  /* Full message that ended this job if any. */
     struct dlNode *node; /* Node for list this is on. */
+    boolean exitSeen;	/* Child process exited but no jobDone received yet. */
     };
 struct dlList *jobsRunning;		/* List of currently running jobs. */
 struct dlList *jobsFinished;	/* List of recent finished jobs. */
@@ -548,6 +549,42 @@ if (jobIdString != NULL && line != NULL && line[0] != 0)
     }
 }
 
+/* wait() format status reported for a job whose jobDone was lost: exit 255.
+ * The job's real status was only in the lost message, so report a crash and
+ * let para rerun it rather than trust output that may be incomplete. */
+#define LOSTJOBSTATUS (255 << 8)
+
+boolean jobDoneWasLost(struct job *job, char *managingHost)
+/* Return TRUE, after finishing the job as crashed, if the job's child process
+ * exited but its jobDone message never arrived, which otherwise leaves the
+ * job reported as running forever.  The first check that finds the child
+ * gone only notes it, in case the real jobDone is still queued on our socket;
+ * WNOWAIT leaves the zombie in place so its pid can not be reused.  If the job
+ * is still on the running list at the next check, the message was lost. */
+{
+if (!job->exitSeen)
+    {
+    siginfo_t info;
+    info.si_pid = 0;
+    if (waitid(P_PID, job->pid, &info, WEXITED|WNOHANG|WNOWAIT) == 0)
+	{
+	if (info.si_pid == 0)
+	    return FALSE;	/* Still running. */
+	}
+    else if (errno != ECHILD)
+	return FALSE;
+    job->exitSeen = TRUE;
+    logWarn("job %d child pid %d exited with no jobDone received yet",
+	job->jobId, job->pid);
+    return FALSE;
+    }
+logWarn("job %d jobDone was lost, reporting it to hub as crashed", job->jobId);
+char line[512];
+safef(line, sizeof line, "%s %d %d 0 0", managingHost, job->jobId, LOSTJOBSTATUS);
+jobDone(line);	/* Reaps the child, moves job to finished list, tells hub. */
+return TRUE;
+}
+
 void doCheck(char *line, struct sockaddr_storage *ipAddress)
 /* Send back check result - either a check in message or
  * jobDone. */
@@ -561,6 +598,8 @@ if (jobIdString != NULL)
 
     char     ipStr[NI_MAXHOST];
     getAddrAsString6n4(ipAddress, ipStr, sizeof ipStr);
+    if (job != NULL && jobDoneWasLost(job, ipStr))
+	return;
     pmInit(&pm, ipStr, paraHubPortStr);
     if (job != NULL)
 	pmPrintf(&pm, "checkIn %s %s running", hostName, jobIdString);

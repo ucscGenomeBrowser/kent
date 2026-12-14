@@ -261,7 +261,7 @@ int onOff = 0;
 
 makeTitle("Gene Sorter Filter", "hgNearHelp.html#Filter");
 hPrintf("<FORM ACTION=\"../cgi-bin/hgNear\" METHOD=%s>\n",
-	cartUsualString(cart, "formMethod", "POST"));
+	cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 
 controlPanelStart();

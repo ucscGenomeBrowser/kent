@@ -97,9 +97,11 @@ return isDna(seq->dna, seq->size);
 }
 
 
-aaSeq *translateSeqN(struct dnaSeq *inSeq, unsigned offset, unsigned inSize, boolean stop)
-/* Return a translated sequence.  Offset is position of first base to
- * translate. If size is 0 then use length of inSeq. */
+aaSeq *translateSeqNInCode(struct geneticCode *code, struct dnaSeq *inSeq, unsigned offset,
+                           unsigned inSize, boolean stop)
+/* Return a sequence translated with the given genetic code, or with the default code
+ * (as lookupCodon) if code is NULL.  Offset is position of first base to translate.
+ * If size is 0 then use length of inSeq. */
 {
 aaSeq *seq;
 DNA *dna = inSeq->dna;
@@ -116,7 +118,7 @@ AllocVar(seq);
 seq->dna = pep = needLargeMem(inSize/3+1);
 for (i=offset; i <= lastCodon; i += 3)
     {
-    aa = lookupCodon(dna+i);
+    aa = (code != NULL) ? lookupCodonInCode(code, dna+i) : lookupCodon(dna+i);
     if (aa == 0)
 	{
         if (stop)
@@ -132,6 +134,13 @@ assert(actualSize <= inSize/3+1);
 seq->size = actualSize;
 seq->name = cloneString(inSeq->name);
 return seq;
+}
+
+aaSeq *translateSeqN(struct dnaSeq *inSeq, unsigned offset, unsigned inSize, boolean stop)
+/* Return a translated sequence.  Offset is position of first base to
+ * translate. If size is 0 then use length of inSeq. */
+{
+return translateSeqNInCode(NULL, inSeq, offset, inSize, stop);
 }
 
 aaSeq *translateSeq(struct dnaSeq *inSeq, unsigned offset, boolean stop)

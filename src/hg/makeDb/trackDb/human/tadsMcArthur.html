@@ -1,54 +1,66 @@
 <h2>Description</h2>
 <p>
-This track shows <b>TAD boundary stability</b>: for each 100 kb genomic window, how many of
-37 cell-type contact maps place a TAD boundary there (McArthur &amp; Capra, 2021).
-Boundaries shared by many cell types are evolutionarily constrained and enriched for
-complex-trait heritability.
+This track shows <b>TAD boundary stability</b> (McArthur &amp; Capra, 2021). For each 100 kb
+window of the genome, the track shows how many of 37 cell-type contact maps have a TAD boundary
+there. Boundaries shared by many cell types tend to have more CTCF binding and stronger evolutionary
+constraint, and are enriched for complex-trait heritability.
 </p>
 <p>
-<b>This is a derived, cross-study summary, not a primary set of TAD calls.</b> The 37 maps
-were uniformly re-processed (via the 3D Genome Browser, using the Dixon directionality
-pipeline) from five earlier studies (Rao 2014, Dixon 2015, Leung 2015, Schmitt 2016, and
-ENCODE cancer cell lines); 9 of those contexts overlap the Schmitt boundaries track in
-this set, so the two are not independent. The input maps were called at heterogeneous
-resolution (25 kb for the Rao-lab set, 40 kb for the others).
+The 37 maps come from five sources:
 </p>
+<ul>
+  <li>ENCODE cancer cell lines (12): A549, Caki2, G401, LNCaP clone FGC, NCI-H460, Panc1,
+      RPMI7951, SJCRH30, SK-MEL-5, SK-N-DZ, SK-N-MC, and T47D</li>
+  <li>Schmitt 2016 tissues (9): adrenal gland, bladder, dorsolateral prefrontal cortex, lung,
+      pancreas, psoas muscle, right ventricle, small bowel, and spleen</li>
+  <li>Rao 2014 (7): GM12878, HMEC, HUVEC, IMR90, K562, KBM7, and NHEK</li>
+  <li>Dixon 2015 (5): H1 embryonic stem cells and four H1-derived cell types (mesendoderm,
+      mesenchymal stem cells, neural progenitor cells, and trophoblast-like cells)</li>
+  <li>Leung 2015 tissues (4): aorta, left ventricle, liver, and thymus</li>
+</ul>
+<p>
+The TADs in all 37 maps were called by the original 3D Genome Browser with the directionality
+index method of Dixon <em>et al.</em>, 2012. All Schmitt 2016 and Dixon 2015 maps, and all
+Leung 2015 maps except thymus, come from Hi-C data that is also used in the
+<a href="hgTrackUi?db=$db&amp;g=tadsSchmitt" target="_blank">Schmitt 2016 boundaries</a> track.
+</p>
+<p>
+McArthur &amp; Capra divided boundaries into four groups (quartiles) by the number of maps
+sharing them:
+</p>
+<ul>
+  <li>1 map (cell-type unique)</li>
+  <li>2&ndash;4 maps</li>
+  <li>5&ndash;13 maps</li>
+  <li>14 or more maps</li>
+</ul>
+
 <h2>Display Conventions and Configuration</h2>
 <p>
-Each boundary (about 100 kb) is shaded by the number of cell-type maps sharing it
-(1&ndash;37): darker indicates a boundary shared by more cell types. Use the <b>filter</b>
-to show only boundaries shared by at least a chosen number of maps.
-</p>
-<p>
-<b>Interpreting the score:</b> the score counts how many independent cell-type maps agree on
-a boundary, which serves as a confidence measure. High values mark <b>stable</b> boundaries
-shared across cell types: the most reliable, and enriched for CTCF binding and evolutionary
-constraint. Boundaries seen in only one or a few maps are largely cell-type-specific.
-Raising the filter yields a smaller, higher-confidence set of boundaries.
-</p>
-<p>
-<b>Stability groups:</b> McArthur &amp; Capra divided boundaries into quartiles of stability
-by the number of maps sharing them: 1 map (cell-type unique), 2&ndash;4, 5&ndash;13, and 14 or
-more of the 37 maps. These groups can serve as a guide when setting the <b>filter</b>. By
-default all boundaries are shown.
+Each boundary is about 100 kb and is shaded from light (shared by 1 map) to dark (shared by all
+37 maps). Use the <b>filter</b>
+to show only boundaries shared by at least a chosen number of maps. By default all boundaries
+are shown.
 </p>
 <h2>Methods</h2>
 <p>
-TAD boundaries from 37 re-processed cell-type maps were each represented as the 100 kb
-windows at both ends of every TAD. The genome was divided into 100 kb windows and, for each
-window, the number of maps with a boundary in it was counted (McArthur &amp; Capra, 2021).
-Data were obtained from the authors' repository on assembly hg19 and lifted to this assembly
-with the UCSC <b>liftOver</b> tool where needed. Lifted boundaries that came out more than
-twice their original size were also removed, because this happens when a boundary spans a gap
-or a rearranged region between the two assemblies.
-One boundary bin that runs past the end of chromosome 17 on hg19 was shortened to end at the
-chromosome end. Each item is named by its source position on hg19.
+Each TAD's boundaries were represented as the 100 kb windows at both ends of the TAD. The genome
+was divided into 100 kb windows, and the number of maps with a boundary in each window was
+counted (McArthur &amp; Capra, 2021). On hg19, the boundaries are shown at the positions listed
+in the authors'
+<a href="https://github.com/emcarthur/TAD-stability-heritability" target="_blank">GitHub
+repository</a>. The last boundary on hg19 chromosome 17 (chr17:81,100,001-81,200,000) runs
+4,790 bp past the end of the chromosome. This boundary is shown ending at chr17:81,195,210, the
+last base of chromosome 17 on hg19. On hg38, the boundaries were lifted with the UCSC
+<b>liftOver</b> tool, and a small fraction that could not be lifted were dropped. Lifted
+boundaries that came out more than twice their original size were also removed. Item names give
+the hg19 position, for example &quot;hg19 chr1:600001-700000&quot;.
 </p>
 
 <h2>Data Access</h2>
 <p>
 The raw data can be explored interactively with the
-<a href="hgTables" target="_blank">Table Browser</a> or the
+<a href="hgTables?hgta_track=$track" target="_blank">Table Browser</a> or the
 <a href="hgIntegrator" target="_blank">Data Integrator</a>. For programmatic access, the
 track can be accessed using the Genome Browser's
 <a href="https://genome.ucsc.edu/goldenPath/help/api.html" target="_blank">REST API</a>.

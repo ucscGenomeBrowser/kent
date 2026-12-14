@@ -4,153 +4,142 @@ parent dnaMethylation
 metaDataUrl /gbdb/felCat9/methBase2/mb2_felCat9_metadata.tsv
 colorSettingsUrl /gbdb/felCat9/methBase2/mb2_felCat9_colors.json
 primaryKey accession
-dataTypes hmr pmd levels reads
+dataTypes hmr|"Hypomethylated regions" amr|"Allele-specific methylated regions" levels|"Methylation levels" reads|"Read coverage"
 maxCheckboxes 20
 shortLabel Methbase
 longLabel Methbase
 type bigBed
 visibility hide
-subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/$$ sample=https://www.ncbi.nlm.nih.gov/sra/$$
+subtrackUrls accession=https://www.ncbi.nlm.nih.gov/sra/$$ study=https://www.ncbi.nlm.nih.gov/sra/?term=$$ sample=https://www.ncbi.nlm.nih.gov/biosample/$$
+html methbase.html
 
 track Methbase_DRX558042_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426315/DRX558042/DRX558042.hmr.bb
 type bigBed
-shortLabel Skin
-longLabel Skin DRX558042
+shortLabel skin (hmr)
+longLabel skin DRX558042 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00001
 onlyVisibility dense
 visibility dense
 
+track Methbase_DRX558042_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426315/DRX558042/DRX558042.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558042 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00002
+onlyVisibility dense
+visibility dense
+
 track Methbase_DRX558042_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426315/DRX558042/DRX558042.sym_counts.bw
 type bigWig
-shortLabel Skin
-longLabel Skin DRX558042
+shortLabel skin (levels)
+longLabel skin DRX558042 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00002
+priority 0.00003
 onlyVisibility full
 visibility full
 
 track Methbase_DRX558042_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426315/DRX558042/DRX558042.sym_coverage.bw
 type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558042
-color 0,0,0
+shortLabel skin (reads)
+longLabel skin DRX558042 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00003
+priority 0.00004
 onlyVisibility full
-visibility hide
 
 track Methbase_DRX558043_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426316/DRX558043/DRX558043.hmr.bb
 type bigBed
-shortLabel Skin
-longLabel Skin DRX558043
+shortLabel skin (hmr)
+longLabel skin DRX558043 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00004
+priority 0.00005
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558043_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426316/DRX558043/DRX558043.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558043 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00006
 onlyVisibility dense
 visibility dense
 
 track Methbase_DRX558043_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426316/DRX558043/DRX558043.sym_counts.bw
 type bigWig
-shortLabel Skin
-longLabel Skin DRX558043
+shortLabel skin (levels)
+longLabel skin DRX558043 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00005
+priority 0.00007
 onlyVisibility full
 visibility full
 
 track Methbase_DRX558043_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426316/DRX558043/DRX558043.sym_coverage.bw
 type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558043
-color 0,0,0
+shortLabel skin (reads)
+longLabel skin DRX558043 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00006
+priority 0.00008
 onlyVisibility full
-visibility hide
 
 track Methbase_DRX558044_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426317/DRX558044/DRX558044.hmr.bb
 type bigBed
-shortLabel Skin
-longLabel Skin DRX558044
+shortLabel skin (hmr)
+longLabel skin DRX558044 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00007
+priority 0.00009
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558044_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426317/DRX558044/DRX558044.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558044 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00010
 onlyVisibility dense
 visibility dense
 
 track Methbase_DRX558044_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426317/DRX558044/DRX558044.sym_counts.bw
 type bigWig
-shortLabel Skin
-longLabel Skin DRX558044
-color 240,192,0
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:1
-yLineOnOff on
-priority 0.00008
-onlyVisibility full
-visibility full
-
-track Methbase_DRX558044_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426317/DRX558044/DRX558044.sym_coverage.bw
-type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558044
-color 0,0,0
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:10
-yLineOnOff on
-priority 0.00009
-onlyVisibility full
-visibility hide
-
-track Methbase_DRX558045_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.hmr.bb
-type bigBed
-shortLabel Skin
-longLabel Skin DRX558045
-color 56,113,193
-parent Methbase off
-priority 0.00010
-onlyVisibility dense
-visibility dense
-
-track Methbase_DRX558045_levels
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.sym_counts.bw
-type bigWig
-shortLabel Skin
-longLabel Skin DRX558045
+shortLabel skin (levels)
+longLabel skin DRX558044 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
@@ -161,12 +150,11 @@ priority 0.00011
 onlyVisibility full
 visibility full
 
-track Methbase_DRX558045_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.sym_coverage.bw
+track Methbase_DRX558044_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426317/DRX558044/DRX558044.sym_coverage.bw
 type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558045
-color 0,0,0
+shortLabel skin (reads)
+longLabel skin DRX558044 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -174,148 +162,135 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00012
 onlyVisibility full
-visibility hide
 
-track Methbase_DRX558046_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.hmr.bb
+track Methbase_DRX558045_hmr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.hmr.bb
 type bigBed
-shortLabel Skin
-longLabel Skin DRX558046
+shortLabel skin (hmr)
+longLabel skin DRX558045 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00013
 onlyVisibility dense
 visibility dense
 
-track Methbase_DRX558046_levels
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.sym_counts.bw
+track Methbase_DRX558045_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558045 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00014
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558045_levels
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.sym_counts.bw
 type bigWig
-shortLabel Skin
-longLabel Skin DRX558046
+shortLabel skin (levels)
+longLabel skin DRX558045 (levels)
 color 240,192,0
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00014
+priority 0.00015
+onlyVisibility full
+visibility full
+
+track Methbase_DRX558045_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426318/DRX558045/DRX558045.sym_coverage.bw
+type bigWig
+shortLabel skin (reads)
+longLabel skin DRX558045 (reads)
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:10
+yLineOnOff on
+priority 0.00016
+onlyVisibility full
+
+track Methbase_DRX558046_hmr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.hmr.bb
+type bigBed
+shortLabel skin (hmr)
+longLabel skin DRX558046 (hmr)
+color 56,113,193
+parent Methbase off
+priority 0.00017
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558046_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558046 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00018
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558046_levels
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.sym_counts.bw
+type bigWig
+shortLabel skin (levels)
+longLabel skin DRX558046 (levels)
+color 240,192,0
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:1
+yLineOnOff on
+priority 0.00019
 onlyVisibility full
 visibility full
 
 track Methbase_DRX558046_reads
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426319/DRX558046/DRX558046.sym_coverage.bw
 type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558046
-color 0,0,0
+shortLabel skin (reads)
+longLabel skin DRX558046 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00015
+priority 0.00020
 onlyVisibility full
-visibility hide
 
 track Methbase_DRX558047_hmr
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426320/DRX558047/DRX558047.hmr.bb
 type bigBed
-shortLabel Skin
-longLabel Skin DRX558047
+shortLabel skin (hmr)
+longLabel skin DRX558047 (hmr)
 color 56,113,193
 parent Methbase off
-priority 0.00016
+priority 0.00021
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558047_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426320/DRX558047/DRX558047.amr.bb
+type bigBed
+shortLabel skin (amr)
+longLabel skin DRX558047 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00022
 onlyVisibility dense
 visibility dense
 
 track Methbase_DRX558047_levels
 bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426320/DRX558047/DRX558047.sym_counts.bw
 type bigWig
-shortLabel Skin
-longLabel Skin DRX558047
+shortLabel skin (levels)
+longLabel skin DRX558047 (levels)
 color 240,192,0
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:1
-yLineOnOff on
-priority 0.00017
-onlyVisibility full
-visibility full
-
-track Methbase_DRX558047_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426320/DRX558047/DRX558047.sym_coverage.bw
-type bigWig
-shortLabel Skin Reads
-longLabel Skin Reads DRX558047
-color 0,0,0
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:10
-yLineOnOff on
-priority 0.00018
-onlyVisibility full
-visibility hide
-
-track Methbase_DRX558048_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.hmr.bb
-type bigBed
-shortLabel Blood
-longLabel Blood DRX558048
-color 56,113,193
-parent Methbase off
-priority 0.00019
-onlyVisibility dense
-visibility dense
-
-track Methbase_DRX558048_levels
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.sym_counts.bw
-type bigWig
-shortLabel Blood
-longLabel Blood DRX558048
-color 255,136,56
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:1
-yLineOnOff on
-priority 0.00020
-onlyVisibility full
-visibility full
-
-track Methbase_DRX558048_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.sym_coverage.bw
-type bigWig
-shortLabel Blood Reads
-longLabel Blood Reads DRX558048
-color 0,0,0
-parent Methbase off
-windowingFunction mean
-maxHeightPixels 24:24:24
-viewLimits 0:10
-yLineOnOff on
-priority 0.00021
-onlyVisibility full
-visibility hide
-
-track Methbase_DRX558049_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.hmr.bb
-type bigBed
-shortLabel Blood
-longLabel Blood DRX558049
-color 56,113,193
-parent Methbase off
-priority 0.00022
-onlyVisibility dense
-visibility dense
-
-track Methbase_DRX558049_levels
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.sym_counts.bw
-type bigWig
-shortLabel Blood
-longLabel Blood DRX558049
-color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -325,12 +300,11 @@ priority 0.00023
 onlyVisibility full
 visibility full
 
-track Methbase_DRX558049_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.sym_coverage.bw
+track Methbase_DRX558047_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426320/DRX558047/DRX558047.sym_coverage.bw
 type bigWig
-shortLabel Blood Reads
-longLabel Blood Reads DRX558049
-color 0,0,0
+shortLabel skin (reads)
+longLabel skin DRX558047 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
@@ -338,45 +312,150 @@ viewLimits 0:10
 yLineOnOff on
 priority 0.00024
 onlyVisibility full
-visibility hide
 
-track Methbase_SRX548709_hmr
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.hmr.bb
+track Methbase_DRX558048_hmr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.hmr.bb
 type bigBed
-shortLabel Blood
-longLabel Blood SRX548709
+shortLabel blood (hmr)
+longLabel blood DRX558048 (hmr)
 color 56,113,193
 parent Methbase off
 priority 0.00025
 onlyVisibility dense
-visibility hide
+visibility dense
 
-track Methbase_SRX548709_levels
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.sym_counts.bw
+track Methbase_DRX558048_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.amr.bb
+type bigBed
+shortLabel blood (amr)
+longLabel blood DRX558048 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00026
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558048_levels
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.sym_counts.bw
 type bigWig
-shortLabel Blood
-longLabel Blood SRX548709
+shortLabel blood (levels)
+longLabel blood DRX558048 (levels)
 color 255,136,56
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:1
 yLineOnOff on
-priority 0.00026
+priority 0.00027
 onlyVisibility full
-visibility hide
+visibility full
 
-track Methbase_SRX548709_reads
-bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.sym_coverage.bw
+track Methbase_DRX558048_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426321/DRX558048/DRX558048.sym_coverage.bw
 type bigWig
-shortLabel Blood Reads
-longLabel Blood Reads SRX548709
-color 0,0,0
+shortLabel blood (reads)
+longLabel blood DRX558048 (reads)
 parent Methbase off
 windowingFunction mean
 maxHeightPixels 24:24:24
 viewLimits 0:10
 yLineOnOff on
-priority 0.00027
+priority 0.00028
 onlyVisibility full
-visibility hide
+
+track Methbase_DRX558049_hmr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.hmr.bb
+type bigBed
+shortLabel blood (hmr)
+longLabel blood DRX558049 (hmr)
+color 56,113,193
+parent Methbase off
+priority 0.00029
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558049_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.amr.bb
+type bigBed
+shortLabel blood (amr)
+longLabel blood DRX558049 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00030
+onlyVisibility dense
+visibility dense
+
+track Methbase_DRX558049_levels
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.sym_counts.bw
+type bigWig
+shortLabel blood (levels)
+longLabel blood DRX558049 (levels)
+color 255,136,56
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:1
+yLineOnOff on
+priority 0.00031
+onlyVisibility full
+visibility full
+
+track Methbase_DRX558049_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/DRP012248/DRS426322/DRX558049/DRX558049.sym_coverage.bw
+type bigWig
+shortLabel blood (reads)
+longLabel blood DRX558049 (reads)
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:10
+yLineOnOff on
+priority 0.00032
+onlyVisibility full
+
+track Methbase_SRX548709_hmr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.hmr.bb
+type bigBed
+shortLabel blood (hmr)
+longLabel blood SRX548709 (hmr)
+color 56,113,193
+parent Methbase off
+priority 0.00033
+onlyVisibility dense
+
+track Methbase_SRX548709_amr
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.amr.bb
+type bigBed
+shortLabel blood (amr)
+longLabel blood SRX548709 (amr)
+color 255,127,127
+parent Methbase off
+priority 0.00034
+onlyVisibility dense
+
+track Methbase_SRX548709_levels
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.sym_counts.bw
+type bigWig
+shortLabel blood (levels)
+longLabel blood SRX548709 (levels)
+color 255,136,56
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:1
+yLineOnOff on
+priority 0.00035
+onlyVisibility full
+
+track Methbase_SRX548709_reads
+bigDataUrl https://hgdownload.soe.ucsc.edu/hubs/methbase/v3/data/SRP039031/SRS616530/SRX548709/SRX548709.sym_coverage.bw
+type bigWig
+shortLabel blood (reads)
+longLabel blood SRX548709 (reads)
+parent Methbase off
+windowingFunction mean
+maxHeightPixels 24:24:24
+viewLimits 0:10
+yLineOnOff on
+priority 0.00036
+onlyVisibility full

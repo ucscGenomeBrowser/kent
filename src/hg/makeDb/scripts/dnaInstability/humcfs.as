@@ -1,0 +1,20 @@
+table humcfsFragileSites
+"HumCFS chromosomal fragile sites"
+    (
+    string chrom;       "Chromosome"
+    uint   chromStart;  "Start position"
+    uint   chromEnd;    "End position"
+    string name;        "Fragile site"
+    uint   score;       "Not used, always 0"
+    char[1] strand;     "Not used, always ."
+    uint thickStart;    "Same as chromStart"
+    uint thickEnd;      "Same as chromEnd"
+    uint reserved;      "Color: red for rare, blue for common fragile sites"
+    string band;        "Cytoband|Used for the position on this genome"
+    string frequency;   "Frequency|Common or rare fragile site"
+    string inducer;     "Inducer|Chemical that induces breakage"
+    string posSource;   "Position from|Cytoband or literature coordinates"
+    string humcfsBand;  "HumCFS cytoband|As given by HumCFS"
+    string humcfsCoords; "HumCFS coordinates|As given by HumCFS, mostly hg19"
+    lstring note;       "Note|Corrections made by UCSC"
+    )

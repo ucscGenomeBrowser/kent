@@ -533,6 +533,7 @@ rm -f $buildDir/bbi/${asmId}.ncbiRefSeqOther.bb
 rm -f $buildDir/ixIxx/${asmId}.ncbiRefSeqOther.ix
 rm -f $buildDir/ixIxx/${asmId}.ncbiRefSeqOther.ixx
 rm -f $buildDir/bbi/${asmId}.bigPsl.bb
+rm -f $buildDir/bbi/${asmId}.ncbiRefSeqPsl.bb
 rm -f $buildDir/bbi/${asmId}.ncbiRefSeqSelectCurated.bb
 rm -f $buildDir/ixIxx/${asmId}.ncbiRefSeqSelectCurated.ix
 rm -f $buildDir/ixIxx/${asmId}.ncbiRefSeqSelectCurated.ixx
@@ -658,9 +659,16 @@ rm -f $buildDir/ixIxx/${asmId}.xenoRefGene.ix
 
   fi
 
-  if [ -s ${buildDir}/trackData/ncbiRefSeq/$asmId.bigPsl.bb ]; then
-    rm -f $buildDir/bbi/${asmId}.bigPsl.bb
-    ln -s ../trackData/ncbiRefSeq/$asmId.bigPsl.bb $buildDir/bbi/${asmId}.bigPsl.bb
+  # current builds name it ncbiRefSeqPsl.bb, older builds bigPsl.bb
+  pslBb=""
+  if [ -s ${buildDir}/trackData/ncbiRefSeq/$asmId.ncbiRefSeqPsl.bb ]; then
+    pslBb="ncbiRefSeqPsl.bb"
+  elif [ -s ${buildDir}/trackData/ncbiRefSeq/$asmId.bigPsl.bb ]; then
+    pslBb="bigPsl.bb"
+  fi
+  if [ -n "${pslBb}" ]; then
+    rm -f $buildDir/bbi/${asmId}.bigPsl.bb $buildDir/bbi/${asmId}.ncbiRefSeqPsl.bb
+    ln -s ../trackData/ncbiRefSeq/$asmId.${pslBb} $buildDir/bbi/${asmId}.${pslBb}
 
     printf "        track ncbiRefSeqPsl
         priority 5
@@ -669,7 +677,7 @@ rm -f $buildDir/ixIxx/${asmId}.xenoRefGene.ix
         longLabel RefSeq Alignments of RNAs
         type bigPsl
         searchIndex name
-        bigDataUrl bbi/%s.bigPsl.bb
+        bigDataUrl bbi/%s.%s
         indelDoubleInsert on
         indelQueryInsert on
         showDiffBasesAllScales .
@@ -680,7 +688,7 @@ rm -f $buildDir/ixIxx/${asmId}.xenoRefGene.ix
         pslSequence no
         baseColorUseSequence lfExtra
         baseColorUseCds table given
-        color 0,0,0\n\n" "${asmId}"
+        color 0,0,0\n\n" "${asmId}" "${pslBb}"
   fi
 
   if [ -s ${buildDir}/trackData/ncbiRefSeq/$asmId.ncbiRefSeqSelectCurated.bb ]; then

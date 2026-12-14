@@ -1,0 +1,3 @@
+output/nul.maf line 5: line has a NUL byte at column 1
+output/nul.maf line 7: line has a NUL byte at column 24
+output/nul.maf line 6: block has no s line

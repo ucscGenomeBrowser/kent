@@ -1,5 +1,5 @@
 {
-    "label": {
-        "Blood": "#F0C000"
+    "tissue": {
+        "blood": "#F0C000"
     }
 }

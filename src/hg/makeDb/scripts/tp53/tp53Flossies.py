@@ -18,6 +18,7 @@ bigBed 9+8 with filterValues on bs2Applies and consequence.
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,13 +27,23 @@ import tp53FuncLib as lib
 DEFAULT_OUTDIR = "/hive/users/lrnassar/claude/RM37399/flossies"
 DEFAULT_SRC = "/hive/users/lrnassar/claude/RM37399/flossies_tp53.json"
 
+# Hub-wide palette (tp53FuncLib): BS2 tiers in benign blues, darker = stronger; Observed
+# (coding, 1 carrier) and Informational (non-coding) meet no code and share the light grey
+# lib.COLOR_NONE.
 COLORS = {
-    'BS2':            '23,124,106',  # dark teal   - BS2 (8+ carriers)
-    'BS2_Moderate':   '46,157,138',  # medium teal - BS2_Moderate (4-7)
-    'BS2_Supporting': '138,201,189', # light teal  - BS2_Supporting (2-3)
-    'Observed':       '201,201,201', # light gray  - coding, <2 carriers (below BS2)
-    'Informational':  '180,180,180', # gray        - non-coding observations
+    'BS2':            lib.code_color('BS2'),             # 8+ carriers
+    'BS2_Moderate':   lib.code_color('BS2_Moderate'),    # 4-7
+    'BS2_Supporting': lib.code_color('BS2_Supporting'),  # 2-3
+    'Observed':       lib.COLOR_NONE,
+    'Informational':  lib.COLOR_NONE,
 }
+
+# FLOSSIES numbers the 5'UTR positions in and upstream of exon 1 as if intron 1 (10,754
+# bp) were exonic: the item at hg38 chr17:7687419 is named c.-10825G>A, but that base is
+# c.-71 on NM_000546.6 (VCEP QC 2026-12, RM #37399). Positions and bases are right, so
+# fix_exon1_utr5_names() recomputes these names from the coordinates.
+UTR5_NAME_RE = re.compile(r'^c\.(-\d+)(?:_(-\d+))?([ACGT]>[ACGT]|del[ACGT]+)$')
+COMPLEMENT = {'A': 'T', 'C': 'G', 'G': 'C', 'T': 'A'}
 
 # Per CSpec GN009 v2.4.0 §BS2: variant observed in a cohort of healthy
 # adult women >70 weakens disease-causation evidence. The VCEP weights BS2
@@ -151,6 +162,55 @@ def load_flossies(src_json):
         return json.load(f)
 
 
+def fix_exon1_utr5_names(records):
+    """Recompute the HGVSc of the records that lie in or upstream of exon 1 of NM_000546.6
+    (FLOSSIES counts intron 1 as exonic there; see UTR5_NAME_RE). The source coordinates
+    are hg19. Returns [(old, new)]. Raises if a name is not a SNV or deletion, if its
+    bases disagree with the coordinates, or if it is off by anything other than the
+    length of intron 1, so a corrected FLOSSIES export passes through unchanged."""
+    ts = lib.get_transcript_sequence('hg19')
+    tx = ts['tx']
+    assert tx['strand'] == '-', "NM_000546.6 expected on the minus strand"
+    exon1_start = tx['exonStarts'][-1]
+    intron1 = exon1_start - tx['exonEnds'][-2]
+
+    def cpos(g):
+        # minus strand, exon 1 or upstream of it: c.-N counts back from the first mRNA base
+        return -(ts['cds0'] + g - ts['pos'][0])
+
+    changes = []
+    for v in records:
+        old = v.get('HGVSc') or ''
+        start = int(v['pos']) - 1
+        if not old.startswith('c.-') or start < exon1_start:
+            continue
+        m = UTR5_NAME_RE.match(old)
+        ref = v['ref']
+        alt = v['alt']
+        if m and len(ref) == 1 and len(alt) == 1:
+            new_pos = [cpos(start)]
+            bases = "{}>{}".format(COMPLEMENT[ref], COMPLEMENT[alt])
+        elif m and alt == '':
+            new_pos = [cpos(start + len(ref) - 1), cpos(start)]
+            bases = "del" + "".join(COMPLEMENT[b] for b in reversed(ref))
+        else:
+            raise ValueError("unexpected FLOSSIES exon-1 5'UTR name {} ({})".format(
+                old, v['variant_id']))
+        old_pos = [int(x) for x in m.groups()[:2] if x is not None]
+        if m.group(3) != bases:
+            raise ValueError("FLOSSIES name {} does not match the bases of {}".format(
+                old, v['variant_id']))
+        if sorted(old_pos) == sorted(new_pos):
+            continue
+        if sorted(old_pos) != sorted(p - intron1 for p in new_pos):
+            raise ValueError("FLOSSIES name {} is not off by intron 1 for {}".format(
+                old, v['variant_id']))
+        new = "c.{}{}".format("_".join(str(p) for p in new_pos), bases)
+        v['HGVSc'] = new
+        changes.append((old, new))
+    return changes
+
+
 def hg19_to_hg38_lift(records, outdir):
     """Lift FLOSSIES hg19 coords to hg38; return dict keyed on variant_id."""
     chain = "/gbdb/hg19/liftOver/hg19ToHg38.over.chain.gz"
@@ -211,6 +271,7 @@ def emit_rows(records, assembly, hg38_lookup):
                 "pop_hets/pop_homs schema may have changed".format(
                     carriers, ac, v.get('HGVSc') or v.get('variant_id')))
         applies, pts, _ = bs2_tier(conseq, carriers)
+        applies = lib.display_code(applies)
         color = COLORS[applies]
         hgvsc = v.get('HGVSc') or ''
         hgvsp = v.get('HGVSp') or ''
@@ -244,6 +305,10 @@ def build(db, outdir, src_json):
     os.makedirs(outdir, exist_ok=True)
     records = load_flossies(src_json)
     print("  {} FLOSSIES records loaded".format(len(records)))
+    changes = fix_exon1_utr5_names(records)
+    print("  exon-1 5'UTR names recomputed: {}".format(len(changes)))
+    for old, new in changes:
+        print("    {} -> {}".format(old, new))
     from collections import Counter
     consequences = Counter(r.get('major_consequence') for r in records)
     print("  Consequences: {}".format(dict(consequences)))

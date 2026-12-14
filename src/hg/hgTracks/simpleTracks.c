@@ -59,6 +59,7 @@
 #include "bactigPos.h"
 #include "genePred.h"
 #include "genePredReader.h"
+#include "myVariants.h"
 #include "gencodeTracks.h"
 #include "isochores.h"
 #include "spDb.h"
@@ -218,6 +219,8 @@ boolean virtChromChanged = FALSE;    /* Has the virtChrom changed? */
 boolean emAltHighlight = FALSE;     /* Highlight alternativing regions in virt view? */
 int emPadding = 6;                  /* # bases padding for exon-mostly regions */
 int gmPadding = 6;                  /* # bases padding for gene-mostly regions */
+int manePadding = 6;                /* # bases padding for MANE exon regions */
+int trackItemsPadding = 0;          /* # bases padding for the trackItems regions */
 char *emGeneTable = NULL;           /* Gene table to use for exon mostly */
 struct track *emGeneTrack = NULL;   /* Track for gene table for exon mostly */
 struct rgbColor vertWindowSeparatorColor = { 255, 220, 220, 255};  // light red
@@ -668,6 +671,13 @@ int expandPack = 0;  // deactivating item boundary extention for now - working o
                         }
                     }
 
+                int leftPad = 0;
+                if (tg->itemLeftPixels)
+                // check if the item has special padding on the left
+                    {
+                    leftPad = tg->itemLeftPixels(tg, item);
+                    }
+
 		if (!tg->drawLabelInBox && !tg->drawName && withLabels && (!noLabel))
                 // add item label
 		    {
@@ -675,8 +685,10 @@ int expandPack = 0;  // deactivating item boundary extention for now - working o
 					       tg->itemName(tg, item)) + extraWidth;
 		    if (start - leftLabelSize + winOffset < 0)
 			leftLabelSize = start + winOffset;
-		    start -= leftLabelSize;
+                    if (leftLabelSize > leftPad)
+                        leftPad = leftLabelSize;
 		    }
+                start -= leftPad;
 
                 if (hasDecorators(tg) && expandPack)
                 // expand item start for packing if other decorations push it past the left label edge, for packing
@@ -3457,6 +3469,24 @@ else
     exonText   = trackDbSettingClosestToHomeOrDefault(tg->tdb, "exonText"  , "Exon"  );
     intronText = trackDbSettingClosestToHomeOrDefault(tg->tdb, "intronText", "Intron");
     }
+// some genePreds are not transcripts so they can label themselves as such via itemTypeLabel
+// in trackDb, keep "Transcript" as the default for backwards compatibility of not needing
+// this on every gene track. NOTE: if you change this text, it specifically affects
+// non-hgc right-click titles, which primarily is knownGene/hgGene.
+// hgTracks.js:mouseOverToLabel() has a regex that tries to extract the item name from a label,
+// which will not work correctly if the track is trying to link to hgGene and itemTypeLabel is
+// not "Transcript"
+// A hub can set any label, and the mouseover buffers below are fixed size, so keep it short.
+char itemTypeLabelBuf[65];
+safef(itemTypeLabelBuf, sizeof itemTypeLabelBuf, "%.64s",
+    trackDbSettingClosestToHomeOrDefault(tg->tdb, "itemTypeLabel", "Transcript"));
+char *itemTypeLabel = htmlEncode(itemTypeLabelBuf);
+
+// form the lower-cased (unless acronym) label for the codon note
+char *lowerLabel = cloneString(itemTypeLabel);
+if (strlen(lowerLabel) > 1 && !isupper(lowerLabel[1]))
+    lowerLabel[0] = tolower(lowerLabel[0]);
+
 while (exon != NULL)
 /* Make a stupid list of exons separate from what's given. */
 /* It seems like lf->components isn't necessarily sorted. */
@@ -3597,9 +3627,8 @@ for (ref = exonList; TRUE; )
                                     char *oldMouseOver = lf->mouseOver;
                                     lf->mouseOver = NULL;
                                     dyStringClear(codonDy);
-                                    // if you change this text, make sure you also change hgTracks.js:mouseOverToLabel
                                     if (!isEmpty(existingText))
-                                        dyStringPrintf(codonDy, "<b>Transcript: </b> %s<br>", existingText);
+                                        dyStringPrintf(codonDy, "<b>%s: </b> %s<br>", itemTypeLabel, existingText);
                                     if (codon->codonIndex > 0)
                                         {
                                         /* The c. range is measured off the codon's own bases
@@ -3642,17 +3671,17 @@ for (ref = exonList; TRUE; )
                                             {
                                             int txCStart = (codon->txCodonIndex - 1) * 3 + 1;
                                             dyStringPrintf(codonDy,
-                                                "<b>Transcript codon number: </b> "
+                                                "<b>%s codon number: </b> "
                                                 "c.%d-%d (p.%d)<br>",
-                                                txCStart, txCStart+2, codon->txCodonIndex);
+                                                itemTypeLabel, txCStart, txCStart+2, codon->txCodonIndex);
                                             dyStringPrintf(codonDy,
-                                                "<b>Note: </b>This transcript's sequence has "
+                                                "<b>Note: </b>This %s's sequence has "
                                                 "extra or missing bases compared to the genome "
-                                                "before this codon, so the genomic and transcript "
+                                                "before this codon, so the genomic and %s "
                                                 "codon numbers differ. "
                                                 "<a target=_blank "
                                                 "href=\"../FAQ/FAQgenes.html#txIndel\">"
-                                                "Help</a><br>");
+                                                "Help</a><br>", lowerLabel, lowerLabel);
                                             }
                                         if (!isEmpty(aaAbbr))
                                             {
@@ -3729,9 +3758,9 @@ for (ref = exonList; TRUE; )
                         }
 
 
-                    safef(mouseOverText, sizeof(mouseOverText), "<b>Transcript:</b> %s<br>%s"
+                    safef(mouseOverText, sizeof(mouseOverText), "<b>%s:</b> %s<br>%s"
                             "<b>Strand:</b> %s<br><b>%s:</b> %s %d of %d&nbsp;&nbsp;<b>%s</b> %d bp<br>%s",
-                        existingText, posNote, strandStr, exonOrIntron, exonIntronText,
+                        itemTypeLabel, existingText, posNote, strandStr, exonOrIntron, exonIntronText,
                         exonIntronNumber, numExonIntrons, lengthLabel, e - s, phaseText);
 
                     // temporarily remove the mouseOver from the lf, since linkedFeatureMapItem will always 
@@ -5036,12 +5065,18 @@ if (vis == tvSquish)
     }
 
 struct genePred *gp = NULL;
-if (startsWith("genePred", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type))
+boolean isMyVariants = isMyVariantsType(tg->tdb->type);
+if (startsWith("genePred", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)
+    || isMyVariants)
     gp = (struct genePred *)(lf->original);
 
 boolean baseColorNeedsCodons = (drawOpt == baseColorDrawItemCodons ||
 				drawOpt == baseColorDrawDiffCodons ||
 				drawOpt == baseColorDrawGenomicCodons);
+/* Only a My Annotations transcript has codons; its other items are drawn as
+ * plain boxes. */
+if (isMyVariants && gp == NULL && baseColorNeedsCodons)
+    drawOpt = baseColorDrawOff;
 if (psl && baseColorNeedsCodons)
     {
     boolean isXeno = ((tg->subType == lfSubXeno) || (tg->subType == lfSubChain) ||
@@ -6737,6 +6772,14 @@ if (theImgBox && tg->limitedVis == tvDense && tdbIsCompositeChild(tg->tdb)
 struct linkedFeatures *lf = item;
 
 char *newItemName   = (isEmpty(lf->mouseOver)) ? itemName: lf->mouseOver;
+char pieceText[1024];
+if (lf->liftPieceCount > 1)
+    {
+    // a quickLifted item drawn in pieces says which piece this is, refs #38816
+    safef(pieceText, sizeof pieceText, "%s (lifted in pieces: part %d of %d)", newItemName,
+          lf->liftPiece, lf->liftPieceCount);
+    newItemName = pieceText;
+    }
 
 // copied from genericMapItem
 char *directUrl = trackDbSetting(tg->tdb, "directUrl");
@@ -7613,6 +7656,18 @@ if (liftDb != NULL)
     struct genePred *gpList = quickLiftGenePreds(conn, quickLiftFile, table, chromName, winStart, winEnd, NULL, chainHash);
     hFreeConn(&conn);
 
+    /* With multi-chain lifting a transcript is read once for every chain it overlaps, and
+     * each copy is drawn where its chain puts it.  Remember which transcript each copy is,
+     * so its mouseover can say which piece it is.  refs #38816 */
+    struct quickLiftPieces *pieces = NULL;
+    if (quickLiftPieceLabelEnabled(cart))
+        {
+        pieces = quickLiftPiecesNew();
+        struct genePred *gp;
+        for (gp = gpList; gp != NULL; gp = gp->next)
+            quickLiftPieceSource(pieces, gp, gp->name, gp->chrom, gp->txStart, gp->txEnd);
+        }
+
     struct genePred *sgp, *sNextGp;
     struct hash *codonBaseHash = NULL;
     struct hash *origSpanHash = NULL;
@@ -7695,12 +7750,18 @@ if (liftDb != NULL)
     struct genePred *gp = gpList;
 
     struct linkedFeatures *lfList = NULL;
+    struct slRef *lfGpList = NULL;      // the genePred of each lf, when pieces are counted
     for(;gp; gp = gp->next)
         {
         if (gp->chrom == NULL) // if the lift failed, ignore this one
             continue;
         if (positiveRangeIntersection(winStart, winEnd, gp->txStart, gp->txEnd) == 0)
             continue;
+        if (pieces != NULL)
+            {
+            quickLiftPieceLanded(pieces, gp, gp->chrom, gp->txStart);
+            refAdd(&lfGpList, gp);
+            }
         if (codonBaseHash != NULL)
             {
             struct linkedFeatures *lf = linkedFeaturesFromGenePred(tg, gp, TRUE);
@@ -7712,6 +7773,17 @@ if (liftDb != NULL)
             }
         else
         slAddHead(&lfList, linkedFeaturesFromGenePred(tg, gp, TRUE));
+        }
+    if (pieces != NULL)
+        {
+        /* lfList and lfGpList were built in step, both backwards */
+        struct linkedFeatures *lf;
+        struct slRef *ref;
+        for (lf = lfList, ref = lfGpList; (lf != NULL) && (ref != NULL);
+             lf = lf->next, ref = ref->next)
+            quickLiftPieceNumber(pieces, ref->val, &lf->liftPiece, &lf->liftPieceCount);
+        slFreeList(&lfGpList);
+        quickLiftPiecesFree(&pieces);
         }
     slReverse(&lfList);
     tg->items = lfList;
@@ -10074,7 +10146,7 @@ char *bdgpGeneName(struct track *tg, void *item)
 {
 struct linkedFeatures *lf = item;
 char *name = cloneString(lf->name);
-char infoTable[128];
+char infoTable[SMALLBUF];
 safef(infoTable, sizeof(infoTable), "%sInfo", tg->table);
 if (hTableExists(database,  infoTable))
     {
@@ -12243,7 +12315,7 @@ return ((Color)getChromColor(chromStr, hvg));
 
 void mouseOrthoMethods(struct track *tg)
 {
-char option[128];
+char option[SMALLBUF];
 char *optionStr ;
 tg->loadItems = loadMouseOrtho;
 tg->freeItems = freeMouseOrtho;
@@ -12290,7 +12362,7 @@ return ((Color)getChromColor(chromStr, hvg));
 
 void humanParalogMethods(struct track *tg)
 {
-char option[128];
+char option[SMALLBUF];
 char *optionStr ;
 tg->loadItems = loadHumanParalog;
 tg->freeItems = freeHumanParalog;
@@ -16725,7 +16797,7 @@ if (!subtrack->loadItems) // This could happen if track type has no handler (eg,
 if (isSubtrackVisible(subtrack) &&
     ( limitedVisFromComposite(subtrack) != tvHide))
     {
-    if (!subtrack->parallelLoading)
+    if (!subtrack->parallelLoading && !subtrack->pastHeightCap)   // refs #38918
 	{
 	lastTime = clock1000();
 	checkIfWiggling(cart, subtrack);
@@ -17272,7 +17344,10 @@ if (!multiRegionSpacesEnabled())
 struct track before = *track;
 handler(track);
 track->nameHandler = handler;
+/* The ideogram is drawn outside the image, from the source chromosome, and is never
+ * stamped:  its loader reads the source sequence it is told, not the window's. */
 track->nameHandlerLifts = (handler == (TrackHandler)bigWarnMethods) ||
+                          (handler == (TrackHandler)cytoBandIdeoMethods) ||
                           trackHubQuickLiftVetted(track->track) ||
                           (track->loadItems == before.loadItems) || loaderLifts(track->loadItems);
 if (!track->nameHandlerLifts && (before.loadItems != NULL) &&

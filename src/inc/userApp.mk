@@ -52,6 +52,13 @@ LINKLIBS = ${STATIC_PRE} ${DEPLIBS} ${MYSQLLIBS}
 default:: ${DESTBINDIR}/${A}${EXE}
 compile:: ${A}
 
+# a program that links mimalloc can be built from its own directory before the
+# object exists, so ask src/makefile for it.  refs #38953
+ifneq ($(strip ${MIMALLOC}),)
+${MIMALLOC}:
+	${MAKE} -C ${kentSrc} mimalloc
+endif
+
 objects = ${A}.o ${extraObjects} ${externObjects}
 
 ${extraObjects} ${A}.o: ${extraHeaders}

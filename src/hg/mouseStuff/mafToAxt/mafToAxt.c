@@ -35,18 +35,6 @@ static struct optionSpec options[] = {
    {NULL, 0},
 };
 
-char *stripDbFromName(char *name)
-/* Optionally strip out database part of name */
-{
-if (stripDb)
-    {
-    char *afterDb = strchr(name, '.');
-    if (afterDb == NULL)
-	errAbort("No db. found in %s", name);
-    name = afterDb+1;
-    }
-return name;
-}
 
 void doAllQueries(struct mafComp *components, char *qName, 
     struct axt *template, FILE *f)
@@ -64,7 +52,17 @@ for (comp = components; comp != NULL; comp = comp->next)
 	{
 	thisAxt = *template;
 
-	axt->qName = stripDbFromName(comp->src);
+        if (stripDb)
+            {
+            char buf[1024];
+            safecpy(buf, sizeof(buf), comp->src);
+            char *c = mafSplitSrcGetChrom(buf, NULL);
+            if (c == buf)
+                errAbort("No db[|.] found in %s", comp->src);
+            axt->qName = cloneString(buf);
+            }
+        else
+            axt->qName = comp->src;
 	axt->qStrand = comp->strand;
 	axt->qStart = comp->start;
 	axt->qEnd = comp->start + comp->size;
@@ -103,7 +101,17 @@ while ((ali = mafNext(mp)) != NULL)
 		continue;
 
 	    axt->score = ali->score;
-	    axt->tName = stripDbFromName(comp->src);
+            if (stripDb)
+                {
+                char buf[1024];
+                safecpy(buf, sizeof(buf), comp->src);
+                char *c = mafSplitSrcGetChrom(buf, NULL);
+                if (c == buf)
+                    errAbort("No db[|.] found in %s", comp->src);
+                axt->tName = cloneString(buf);
+                }
+            else
+                axt->tName = comp->src;
 	    axt->tStrand = comp->strand;
 	    axt->tStart = comp->start;
 	    axt->tEnd = comp->start + comp->size;

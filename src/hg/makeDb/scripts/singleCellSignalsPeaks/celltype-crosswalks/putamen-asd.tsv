@@ -1,0 +1,21 @@
+Astro AQP4	Astrocyte (AQP4+)	0,158,115	putamen	Multiple	Autism,Neurotypical
+Astro AQP4-GFAP	Astrocyte (AQP4+ GFAP+)	0,158,115	putamen	Multiple	Autism,Neurotypical
+COP	Committed oligodendrocyte precursor	240,228,66	putamen	Multiple	Autism,Neurotypical
+Excitatory neuron	Excitatory neuron	0,114,178	putamen	Multiple	Autism,Neurotypical
+IN CCK	Interneuron (CCK)	213,94,0	putamen	Multiple	Autism,Neurotypical
+IN PTHLH	Interneuron (PTHLH)	213,94,0	putamen	Multiple	Autism,Neurotypical
+IN SST	Interneuron (SST)	213,94,0	putamen	Multiple	Autism,Neurotypical
+IN TAC3	Interneuron (TAC3)	213,94,0	putamen	Multiple	Autism,Neurotypical
+MSN d1 matrix	D1 matrix medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+MSN d1 striosome	D1 striosome medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+MSN D1D2 hybrid	D1/D2 hybrid medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+MSN d2 matrix	D2 matrix medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+MSN d2 striosome	D2 striosome medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+MSN d2 SM hybrid	D2 striosome/matrix hybrid medium spiny neuron	230,159,0	putamen	Multiple	Autism,Neurotypical
+Microglia	Microglia	0,0,0	putamen	Multiple	Autism,Neurotypical
+Oligodendrocyte precursor	Oligodendrocyte precursor cell	240,228,66	putamen	Multiple	Autism,Neurotypical
+Oligo OPALIN	Oligodendrocyte (OPALIN+)	204,121,167	putamen	Multiple	Autism,Neurotypical
+Oligo PLEKHG1	Oligodendrocyte (PLEKHG1+)	204,121,167	putamen	Multiple	Autism,Neurotypical
+UN	Unassigned	187,187,187	putamen	Multiple	Autism,Neurotypical
+Vasculature	Vasculature	136,204,238	putamen	Multiple	Autism,Neurotypical
+In sst	Interneuron (SST)	213,94,0	putamen	Multiple	Autism,Neurotypical

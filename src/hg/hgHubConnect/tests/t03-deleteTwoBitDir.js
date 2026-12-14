@@ -8,7 +8,9 @@
 // deleteFileList in hg/js/hgMyData.js makes the call.
 //
 //   the 2bit alone, selected inside its folder   refused, with an alert
-//   the 2bit's folder, selected inside the hub   deleted, with its files
+//   the 2bit's folder, selected inside the hub   deleted, with its files, after
+//                                                a warning that genomes.txt may
+//                                                still list the assembly
 //   the other assembly and the hub's own files   left alone
 //
 // The hub this makes is deleted at the end unless a check failed, so a failure
@@ -88,7 +90,7 @@ module.exports.main = async function (p, t) {
     });
     if (!uploaded) {
         t.skipped('the 2bit alone is refused', 'the hub did not upload');
-        t.skipped('the 2bit folder is deleted', 'the hub did not upload');
+        t.skipped('the 2bit folder is deleted after a warning', 'the hub did not upload');
         return;
     }
 
@@ -108,13 +110,20 @@ module.exports.main = async function (p, t) {
     });
 
     t.heading('the 2bit folder, selected inside the hub');
-    await t.check('the 2bit folder is deleted', async () => {
+    await t.check('the 2bit folder is deleted after a warning', async () => {
         await hub.openUploadTab(p, env);
         await hub.openDir(p, asm);
         await hub.selectRow(p, dirA);
-        const alerts = await hub.deleteSelected(p, [dirA, twoBitA]);
+        const confirms = [];
+        const alerts = await hub.deleteSelected(p, [dirA, twoBitA], confirms);
         if (alerts.length) {
             return `the page refused: ${alerts.join(' | ')}`;
+        }
+        // genomes.txt here still lists the assembly, so it stops loading. The
+        // page has to say so before the delete.
+        if (!confirms.some(m => m.includes(twoBitA) && m.includes('genomes.txt'))) {
+            return `no warning that genomes.txt may still list ${twoBitA}. ` +
+                   `Questions: ${JSON.stringify(confirms)}`;
         }
         const left = hubPaths(env, asm).filter(x => x === dirA || x.startsWith(dirA + '/'));
         return left.length ? `rows left in ${dirA}: ${left.join(', ')}` : null;

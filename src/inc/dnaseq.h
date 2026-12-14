@@ -44,6 +44,12 @@ void freeDnaSeqList(struct dnaSeq **pSeqList);
 char *dnaSeqCannibalize(struct dnaSeq **pSeq);
 /* Return the already-allocated dna string and free the dnaSeq container. */
 
+aaSeq *translateSeqNInCode(struct geneticCode *code, struct dnaSeq *inSeq, unsigned offset,
+                           unsigned size, boolean stop);
+/* Return a sequence translated with the given genetic code, or with the default code
+ * (as lookupCodon) if code is NULL.  Offset is position of first base to translate.
+ * If size is 0 then use length of inSeq. */
+
 aaSeq *translateSeqN(struct dnaSeq *inSeq, unsigned offset, unsigned size, boolean stop);
 /* Return a translated sequence.  Offset is position of first base to
  * translate. If size is 0 then use length of inSeq. */

@@ -1372,6 +1372,7 @@ var hubCreate = (function() {
         maxQuota: 0,
         userQuota: 0,
         userFiles: {}, // same as uiData.userFiles on page load
+        genomeUrlArgs: {}, // hub_<id>_ genome -> URL arguments that open it in any cart
         // Object.create(null) because a hub may be named 'constructor' or 'toString'
         filesHash: Object.create(null), // for each file, userFiles.fullPath is the key, and then the userFiles.fileList data as the value, with an extra key for the child fullPaths if the file is a directory
     };
@@ -1914,12 +1915,17 @@ var hubCreate = (function() {
         let hubUrl = uiState.userUrl + cgiEncode(hubTxtPathForHub(hubName));
         let dbParam = isAssemblyHub(hubName) ? "genome" : "db";
         let genome = dirRow.genome || findHubGenome(hubName) || "";
-        // A hub_<id>_ name means nothing in another cart.  For the page's own assembly
-        // dbUrlArgs() knows what to send instead, also the URL of a user assembly hub; for
-        // a GenArk or curated assembly stored under its cart name the bare name does it.
+        // A hub_<id>_ name means nothing in another cart.  The server sends, for each such
+        // genome of the user's files, what to send instead (genomeUrlArgs): the bare name of
+        // a GenArk or curated assembly, or hubUrl=&genome= of a user assembly hub.  A genome
+        // uploaded since the page loaded is not in that list; dbUrlArgs() knows the page's own.
         let dbArgs = dbParam + "=" + encodeURIComponent(trackHubSkipHubName(genome));
-        if (dbParam === "db" && genome.startsWith("hub_") && !dbUrlArgs(genome).startsWith("db=hub_"))
-            dbArgs = dbUrlArgs(genome);
+        if (dbParam === "db" && genome.startsWith("hub_")) {
+            let portable = Object.prototype.hasOwnProperty.call(uiState.genomeUrlArgs, genome) ?
+                uiState.genomeUrlArgs[genome] : dbUrlArgs(genome);
+            if (!portable.startsWith("db=hub_"))
+                dbArgs = portable;
+        }
         return window.location.origin + "/cgi-bin/hgTracks?" + dbArgs +
             "&hubUrl=" + encodeURIComponent(hubUrl);
     }
@@ -2040,11 +2046,14 @@ var hubCreate = (function() {
         // twoBitPath pointing at a missing file and the surviving rows still
         // flagged hubType=assemblyHub. The user must delete the 2bit's folder
         // or the entire hub instead, or replace the 2bit by uploading a new one
-        // with the same name.
+        // with the same name.  A folder inside a multi-genome hub can hold one
+        // assembly's 2bit, and genomes.txt may still list that assembly, so
+        // deleting such a folder needs a confirm.
         let selectedValues = Object.values(data);
         let selectedDirs = selectedValues.filter(x => x.fileType === "dir").map(x => x.fullPath);
         let inSelectedDir = (path) => selectedDirs.some(dir => path.startsWith(dir + "/"));
         let blockedTwoBits = [];
+        let folderTwoBits = [];
         for (let d of selectedValues) {
             if (d.fileType !== "2bit") continue;
             // hubType lives on the hub's own row, which for a 2bit in a
@@ -2052,7 +2061,10 @@ var hubCreate = (function() {
             let hubRoot = hubRootFromPath(d.fullPath);
             let hub = uiState.filesHash[hubRoot];
             if (!hub || hub.hubType !== "assemblyHub") continue;
-            if (!inSelectedDir(d.fullPath)) blockedTwoBits.push(d);
+            if (!inSelectedDir(d.fullPath))
+                blockedTwoBits.push(d);
+            else if (!selectedDirs.includes(hubRoot))
+                folderTwoBits.push(d);
         }
         if (blockedTwoBits.length > 0) {
             let names = blockedTwoBits.map(d => d.fullPath).join("\n  ");
@@ -2061,6 +2073,13 @@ var hubCreate = (function() {
                   `or the whole hub instead, ` +
                   `or replace the 2bit by uploading a new one with the same name.`);
             return;
+        }
+        if (folderTwoBits.length > 0) {
+            let names = folderTwoBits.map(d => d.fullPath).join("\n  ");
+            if (!confirm(`These folders hold the 2bit file of an assembly:\n  ${names}\n\n` +
+                         `If your hub's genomes.txt still lists that assembly, it will ` +
+                         `stop loading. Delete them anyway?`))
+                return;
         }
         // Only warn about hub.txt deletion if the user directly selected the hub.txt file,
         // not if it's being deleted as part of selecting a whole hub/directory

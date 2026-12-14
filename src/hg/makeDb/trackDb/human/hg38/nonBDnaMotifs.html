@@ -1,0 +1,166 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=dnaStructure">DNA Structure</a>
+collection. It shows sequence motifs that can fold into non-B DNA, structures
+other than the usual right-handed double helix: G-quadruplexes, Z-DNA, bent
+DNA, triple helices, hairpins and slipped strands. Whether a motif actually
+folds depends on the cell, so these are predictions from the sequence alone.
+The annotation was made by the lab of Kateryna Makova (Penn State) for the
+assemblies of the Human Pangenome Reference Consortium (HPRC), with the same
+methods as their annotation of the telomere-to-telomere ape genomes
+(Smeds et al. 2025). This track shows their annotation of GRCh38.
+</p>
+<p>The track has one subtrack per motif type:</p>
+<ul>
+<li><b>G-quadruplexes</b> (G4, 720,000 motifs): four or more runs of
+guanines on one strand that can stack into a four-stranded structure.</li>
+<li><b>Z-DNA</b> (420,000): alternating purines and pyrimidines that can form a
+left-handed helix.</li>
+<li><b>A-phased repeats</b> (420,000): three or more short runs of A (or T)
+spaced about one helix turn apart, which bend the DNA.</li>
+<li><b>Triplex motifs</b> (330,000): mirror repeats with only purines on one
+strand and a short spacer, which can form a triple helix (H-DNA).</li>
+<li><b>Inverted repeats</b> (6.5 million): two copies of a sequence in
+opposite orientation, which can form hairpins and cruciforms.</li>
+<li><b>Mirror repeats</b> (1.9 million): a sequence followed by its mirror
+image on the same strand, which can form triple helices.</li>
+<li><b>Direct repeats</b> (1.6 million): two or more copies of a 10-300 bp
+sequence in the same orientation, which can form slipped strands.</li>
+<li><b>Short tandem repeats</b> (3.1 million): units of 1-9 bp repeated to a
+length of at least 10 bp, which can also form slipped strands.</li>
+</ul>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each motif type has its own color, the same colors as in Smeds et al. 2025:
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#DB5829;width:2em">&nbsp;</th><td>G-quadruplexes</td></tr>
+  <tr><th style="background-color:#894B45;width:2em">&nbsp;</th><td>Z-DNA</td></tr>
+  <tr><th style="background-color:#AE75A2;width:2em">&nbsp;</th><td>A-phased repeats</td></tr>
+  <tr><th style="background-color:#ED952C;width:2em">&nbsp;</th><td>Triplex motifs</td></tr>
+  <tr><th style="background-color:#E9E66D;width:2em">&nbsp;</th><td>Inverted repeats</td></tr>
+  <tr><th style="background-color:#F4A637;width:2em">&nbsp;</th><td>Mirror repeats</td></tr>
+  <tr><th style="background-color:#7BB0DF;width:2em">&nbsp;</th><td>Direct repeats</td></tr>
+  <tr><th style="background-color:#008A69;width:2em">&nbsp;</th><td>Short tandem repeats</td></tr>
+</table>
+<p>
+Clicking a motif shows its details: arm and spacer lengths for the repeats,
+the number of repeat copies or A-tracts, and scores for G4s and Z-DNA. The
+G4s are on the strand that carries the guanines; all other motifs are shown on
+the plus strand, since they are symmetric (for A-phased repeats, runs of T on
+the plus strand are A-tracts of the minus strand). The G4s can be filtered by
+their pqsfinder score and Z-DNA motifs by their score.
+</p>
+<p>
+Overlapping motifs of the same type are kept as separate items. An inverted,
+mirror or direct repeat can often be paired in more than one way; the number of
+these alternatives is shown as "Permutations", and the arm and spacer lengths
+are given for one of them.
+</p>
+
+<h2>Methods</h2>
+<p>
+The Makova lab annotated all haplotype assemblies of HPRC release 2 and the
+reference genomes GRCh38 and CHM13. G4s were predicted with
+<a href="https://github.com/saswat-km/g4Discovery.PanSN" target="_blank">G4Discovery</a>
+with default settings: candidate G4s found by pqsfinder are kept if they have
+at least three tetrads, a pqsfinder score of at least 40 and an absolute
+G4Hunter score of at least 1.5, and of overlapping candidates on one strand
+the highest-scoring, shortest one is kept (Mohanty et al. 2026). All other
+motif types were annotated with
+<a href="https://github.com/abcsFrederick/non-B_gfa" target="_blank">gfa</a>,
+the program behind Non-B DB (Cer et al. 2013), with the option
+<tt>-skipGQ</tt>. gfa looks for A-phased repeats with at least three A-tracts,
+direct repeats with units of 10-300 bp and spacers up to 100 bp, inverted
+repeats with arms of at least 6 bp and loops up to 100 bp, mirror repeats with
+arms of at least 10 bp and loops up to 100 bp, short tandem repeats with units
+of 1-9 bp and a total length of at least 10 bp, and Z-DNA motifs longer than
+10 bp (Smeds et al. 2025). Triplex motifs are the mirror repeats with 100%
+purines on one strand and a spacer of at most 10 bp. The annotation was run on
+the GRCh38 no-alt analysis set.
+</p>
+<p>
+The BED files were downloaded from the
+<a href="https://s3-us-west-2.amazonaws.com/human-pangenomics/index.html?prefix=submissions/34B4EB07-85BB-485E-8EF1-4F44D13E4E0BJ--PSU-nonBDNA/GRCh38/nonBmotifs/"
+target="_blank">HPRC submission of the Makova lab</a>. Their name column
+contains the motif details separated by colons; we split these into separate
+fields and converted each file to a bigBed. Motifs on chrEBV, which is part of
+the analysis set but not of hg38, were left out (between 2 and 1,948 per motif
+type). All other motifs are shown. For short tandem repeats, the second value
+of the name column is not shown, as its meaning is not clear from the
+documentation. All steps are documented in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/dnaStructure.txt"
+target="_blank">makeDoc file</a>, the script is in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/nonBDna"
+target="_blank">kent source tree</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there
+to spreadsheet or tab-separated tables. From scripts, the data can be accessed
+through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>. Each
+motif type is its own track, named <tt>nonBDna</tt> followed by the type, e.g.
+track=<i>nonBDnaG4</i>; the others are nonBDnaZ, nonBDnaApr, nonBDnaTri,
+nonBDnaIr, nonBDnaMr, nonBDnaDr and nonBDnaStr.
+</p>
+<p>
+For automated download and analysis, the bigBed files can be downloaded from
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/hg38/nonBDna/" target="_blank">our
+download server</a>. Individual regions or whole files can be converted to BED
+with our tool <tt>bigBedToBed</tt>, e.g.
+<tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/hg38/nonBDna/nonBDnaG4.bb
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>. The tool can be compiled
+from the source code or downloaded as a precompiled binary for your system, see
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">here</a>.
+</p>
+<p>
+The original files, also for the HPRC assemblies and CHM13, are available from
+the <a href="https://s3-us-west-2.amazonaws.com/human-pangenomics/index.html?prefix=submissions/34B4EB07-85BB-485E-8EF1-4F44D13E4E0BJ--PSU-nonBDNA/"
+target="_blank">HPRC data repository</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Linn&eacute;a Smeds, Saswat K. Mohanty and Kateryna D. Makova (Penn
+State) for the annotation.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Mohanty SK, Marin MG, Smeds L, Chiaromonte F, Huber CD, Makova KD.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/42395539/" target="_blank">
+Variation and selection at predicted G-quadruplexes across the human pangenome</a>.
+<em>bioRxiv</em>. 2026 Jun 23;.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/42395539" target="_blank">42395539</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC13321086/" target="_blank">PMC13321086</a>
+</p>
+
+
+
+<p>
+Smeds L, Kamali K, Kejnovská I, Kejnovský E, Chiaromonte F, Makova KD.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/40226919/" target="_blank">
+Non-canonical DNA in human and other ape telomere-to-telomere genomes</a>.
+<em>Nucleic Acids Res</em>. 2025 Apr 10;53(7).
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/40226919" target="_blank">40226919</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11995269/" target="_blank">PMC11995269</a>
+</p>
+
+
+
+<p>
+Cer RZ, Donohue DE, Mudunuri US, Temiz NA, Loss MA, Starner NJ, Halusa GN, Volfovsky N, Yi M, Luke
+BT <em>et al</em>.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/23125372/" target="_blank">
+Non-B DB v2.0: a database of predicted non-B DNA-forming motifs and its associated tools</a>.
+<em>Nucleic Acids Res</em>. 2013 Jan;41(Database issue):D94-D100.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/23125372" target="_blank">23125372</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3531222/" target="_blank">PMC3531222</a>
+</p>
+

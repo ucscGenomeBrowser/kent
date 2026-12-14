@@ -1,5 +1,6 @@
 include lrSv.ra
 include srSv.ra alpha
+include cancerMutations.ra alpha
 include mei.ra
 include mei.alpha.ra alpha
 
@@ -195,7 +196,7 @@ type bed 3
         noScoreFilter on
         exonNumbers off
         #itemRgb on
-        dataVersion release 1
+        dataVersion v1 2022-04-15
         parent varsInPubs pack
         urls pmid="https://www.ncbi.nlm.nih.gov/pubmed/$$" doi="https://doi.org/$$" ensId="http://grch37.ensembl.org/Homo_sapiens/Gene/Summary?g=$$" entrezs="https://www.ncbi.nlm.nih.gov/gene/$$" refSeq="https://www.ncbi.nlm.nih.gov/nuccore/$$"
         mouseOver <b>Variant</b>: $variant<br> <b>Ensembl ID</b>: $ensId<br> <b>Title of Publication</b>: $title<br> <b>Reference</b>: $ref<br> <b>Authors</b>: $authors<br> <b>Pubmed ID</b>: $pmid
@@ -345,6 +346,7 @@ linesAt 1,3
 track gwasCatalog
 shortLabel GWAS Catalog
 longLabel NHGRI-EBI Catalog of Published Genome-Wide Association Studies
+facet.evidence Curated
 url https://www.ncbi.nlm.nih.gov/SNP/snp_ref.cgi?type=rs&rs=$$
 urlLabel dbSNP:
 group phenDis
@@ -1796,6 +1798,9 @@ shortLabel dbSNP 155
 longLabel Short Genetic Variants from dbSNP release 155
 type bed 3
 group varRep
+tags population
+facet.consortia dbSNP
+facet.variantType SNV/indel
 visibility pack
 url https://www.ncbi.nlm.nih.gov/snp/$$
 urlLabel dbSNP: 
@@ -2181,6 +2186,8 @@ track dgvPlus
 compositeTrack on
 shortLabel DGV Struct Var
 longLabel Database of Genomic Variants: Structural Variation (CNV, Inversion, In/del)
+tags population
+facet.variantType Structural variant
 group varRep
 visibility hide
 itemRgb on
@@ -3740,37 +3747,12 @@ type bigBed 4 +
 url http://cancer.sanger.ac.uk/cosmic/mutation/overview?id=
 html cosmic
 
-track cancerMutations
-shortLabel Cancer mutations
-longLabel Cancer somatic mutations from The Cancer Genome Atlas
-group phenDis
-visibility hide
-color 0,0,0
-type bed
-release alpha
-compositeTrack on
-
-        track pancan33
-        shortLabel PanCan33
-        longLabel Cancer mutations: 33 TCGA Cancer Projects Summary (Pan-Can 33)
-        type bigBed 12 +
-        release alpha
-        bigDataUrl /gbdb/$D/bbi/cancerMutations/pancan33.bb
-        urls case_id=https://portal.gdc.cancer.gov/cases/$$
-        parent cancerMutations
-
-        track tcgaBrca
-        shortLabel Breast
-        longLabel Cancer mutations: TCGA Breast Cancer
-        type bigBed 12 +
-        release alpha
-        bigDataUrl /gbdb/$D/bbi/cancerMutations/BRCA.bb
-        urls case_id=https://portal.gdc.cancer.gov/cases/$$
-        parent cancerMutations
-
 track lovdComp
 shortLabel LOVD Variants
 longLabel LOVD: Leiden Open Variation Database Public Variants
+tags clinical
+facet.evidence Curated
+facet.variantType SNV/indel
 group phenDis
 visibility hide
 compositeTrack on
@@ -3804,6 +3786,9 @@ track hgmd
 shortLabel HGMD Public 2025
 longLabel Human Gene Mutation Database - Public Version 2025
 group phenDis
+tags clinical
+facet.evidence Curated
+facet.variantType SNV/indel
 visibility hide
 bigDataUrl /gbdb/$D/bbi/hgmd.bb
 itemRgb on
@@ -4750,6 +4735,9 @@ track iscaComposite
 compositeTrack on
 shortLabel ClinGen CNVs
 longLabel Clinical Genome Resource (ClinGen) CNVs
+tags clinical,rareDisease
+facet.evidence Curated
+facet.variantType Structural variant
 group phenDis
 visibility hide
 subGroup1 view Views cov=Coverage cnv=CNVs dose=Dose

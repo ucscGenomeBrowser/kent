@@ -1,0 +1,4 @@
+input/sizes.maf line 5: s line sequence size of rn6.chr1 is 60, input/rn6.bb says 55
+input/sizes.maf line 9: s line sequence hg38.chr9 is not in input/hg38.sizes
+input/sizes.maf line 10: s line sequence size of mm10.chr7 is 2999, input/mm10.2bit says 3000
+input/sizes.maf line 11: e line sequence rn6.chrUn is not in input/rn6.bb

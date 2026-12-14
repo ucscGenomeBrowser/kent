@@ -121,6 +121,57 @@ slFreeList(&elList);
 return found;
 }
 
+static struct slList *gtexGeneBedLoadLift(char **row, int numFields)
+/* quickLiftSql()'s loader signature around gtexGeneBedLoad(). */
+{
+return (struct slList *)gtexGeneBedLoad(row);
+}
+
+static boolean liftedGtexPiece(struct trackDb *tdb, char *table, char *geneId, int start,
+                               int end, int *retPiece, int *retPieceCount)
+/* With multi-chain lifting hgTracks reads a quickLifted gene once for every chain it
+ * overlaps and draws each copy that lands in the window.  Read and lift them the same way
+ * (gtexGeneBedsLoad() in hgTracks), and if the copy at start-end is one of two or more,
+ * return TRUE and which piece it is, numbered as its mouseover numbers it.  refs #38816 */
+{
+char *liftDb = trackDbSetting(tdb, "quickLiftDb");
+char *quickLiftFile = trackDbSetting(tdb, "quickLiftUrl");
+struct hash *chainHash = newHash(8);
+struct sqlConnection *conn = hAllocConn(liftDb);
+char where[512];
+sqlSafef(where, sizeof where, "geneId = '%s'", geneId);
+struct gtexGeneBed *gene, *geneList = (struct gtexGeneBed *)quickLiftSql(conn, quickLiftFile,
+        table, seqName, winStart, winEnd, NULL, where, gtexGeneBedLoadLift,
+        GTEXGENEBED_NUM_COLS, chainHash);
+hFreeConn(&conn);
+struct quickLiftPieces *pieces = quickLiftPiecesNew();
+for (gene = geneList; gene != NULL; gene = gene->next)
+    quickLiftPieceSource(pieces, gene, gene->geneId, gene->chrom, gene->chromStart,
+                         gene->chromEnd);
+struct gtexGeneBed *clicked = NULL;
+for (gene = geneList; gene != NULL; gene = gene->next)
+    {
+    char *liftChrom = NULL;
+    int liftStart, liftEnd;
+    char liftStrand = gene->strand[0];
+    char *error = quickLiftRemapRange(chainHash, gene, gene->chrom, gene->chromStart,
+                                      gene->chromEnd, gene->strand[0], &liftChrom, &liftStart,
+                                      &liftEnd, &liftStrand);
+    if ((error != NULL) || (positiveRangeIntersection(winStart, winEnd, liftStart, liftEnd) == 0))
+        continue;
+    quickLiftPieceLanded(pieces, gene, liftChrom, liftStart);
+    if ((clicked == NULL) && sameString(liftChrom, seqName) && (liftStart == start)
+        && (liftEnd == end))
+        clicked = gene;
+    freeMem(liftChrom);
+    }
+boolean found = (clicked != NULL)
+                && quickLiftPieceNumber(pieces, clicked, retPiece, retPieceCount);
+quickLiftPiecesFree(&pieces);
+gtexGeneBedFreeList(&geneList);
+return found;
+}
+
 static struct gtexGeneBed *getLiftedGtexGene(struct trackDb *tdb, char *item, char *table,
                                              int start, int end)
 /* Retrieve gene info for an item of a quickLifted GTEx track.  The row is in the assembly
@@ -236,6 +287,10 @@ printf("<b>Genomic position: "
                     database, hgTracksPathAndSettings(), database, 
                     gtexGene->chrom, gtexGene->chromStart+1, gtexGene->chromEnd,
                     gtexGene->chrom, gtexGene->chromStart+1, gtexGene->chromEnd);
+int piece, pieceCount;
+if (lifted && quickLiftPieceLabelEnabled(cart)
+    && liftedGtexPiece(tdb, table, gtexGene->geneId, start, end, &piece, &pieceCount))
+    printQuickLiftPiece(piece, pieceCount);
 puts("<p>");
 
 // set gtexDetails (e.g. to 'log') to show log transformed details page 

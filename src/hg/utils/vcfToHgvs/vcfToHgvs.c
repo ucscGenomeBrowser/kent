@@ -180,7 +180,8 @@ if (cds && cds->start != cds->end && cds->start >= 0)
     {
     hgvsC = hgvsCFromVpTx(vpTx, gSeqWin, psl, cds, txSeq, breakDelIns);
     struct dnaSeq *protSeq = hGetNpAccAndSeq(db, psl->qName);
-    struct vpPep *vpPep = vpTranscriptToProtein(vpTx, cds, txSeq, protSeq);
+    struct vpPep *vpPep = vpTranscriptToProtein(vpTx, cds, txSeq, protSeq,
+                                                hGeneticCodeForChrom(db, gBed3->chrom));
     boolean addParensToP = FALSE;  // could be option
     hgvsP = hgvsPFromVpPep(vpPep, protSeq, addParensToP);
     // do not free protSeq

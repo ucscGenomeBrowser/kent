@@ -286,6 +286,7 @@ itemDetailsHtmlTable genePred psl bed bigPsl
 itemFirstCharCase wigMafProt wigMaf bigMaf
 itemImagePath bed
 itemRgb bedDetail bedGraph bed bedLogR bigBed bigPsl interact bigInteract bigGenePred bigLolly
+itemTypeLabel *
 lfPslTable bed
 linesAt chromGraph
 linkDataUrl  bigChain
@@ -592,6 +593,17 @@ subGroup6 *
 subGroup7 *
 subGroup8 *
 subGroup9 *
+subGroup10 *
+subGroup11 *
+subGroup12 *
+subGroup13 *
+subGroup14 *
+subGroup15 *
+subGroup16 *
+subGroup17 *
+subGroup18 *
+subGroup19 *
+subGroup20 *
 subGroups *
 subGroupMetaTables *
 subTrack *
@@ -608,6 +620,8 @@ pubsPslTrack bed psl bigPsl
 thickDrawItem bed
 table *
 tableBrowser *
+tags *
+facet.* *
 tdbType customTracks
 track *
 trackHandler *

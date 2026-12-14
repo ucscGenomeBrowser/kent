@@ -150,8 +150,8 @@ function blatSummaryStrip(cfg, queryCount) {
     if (cfg.viewAllUrl) {
         actions += `<a class="gbPill" id="blatViewAllBtn" title="Open the Genome Browser with all these BLAT hits shown together as one custom track" href="${htmlEncode(cfg.viewAllUrl)}">View all in browser</a>`;
     }
-    // "Show Query Sequence" opens the query FASTA in a panel (with Download / Copy). Only on a fresh
-    // search, where the uploaded sequence is available (cfg.querySeqs emitted by hgBlat.c).
+    // "Show Query Sequence" opens the query FASTA in a panel (with Download / Copy). Only when
+    // hgBlat.c found the query sequence, in the search's files or in the results track (cfg.querySeqs).
     if (cfg.querySeqs && cfg.querySeqs.length) {
         // Font Awesome Free 7 "file-lines" (fontawesome.com, free icons), inlined like the icons below.
         var seqIcon = '<svg class="blatShareIcon" viewBox="0 0 640 640" width="16" height="16" ' +
@@ -179,7 +179,8 @@ function blatSummaryStrip(cfg, queryCount) {
         '24-24s24 10.7 24 24z"/></svg>';
     actions += '<button type="button" class="gbPill" id="blatTsvBtn" ' +
         'title="Download the hits in the table below, in their current order and filter, as a ' +
-        'tab-separated file that opens in Excel">' + downloadIcon + 'Download Table</button>';
+        'tab-separated file that opens in Excel. The file name and first column give the ' +
+        'assembly searched.">' + downloadIcon + 'Download Table</button>';
     // "Share a link" creates a durable, minimal snapshot session (db + results bigPsl only) and shows
     // its ?u=&s= reopen link (see blatShareLink).  Only offered when a durable bigPsl backs the
     // results (cfg.canShare = autoBigPsl); without it there is nothing for the shared link to reopen.
@@ -449,9 +450,10 @@ function blatShareLink() {
 // ---- Rename BLAT track (modal) -------------------------------------------
 // The results custom track is built (and renamed) by hgBlat.c's inline code, which exposes a small
 // window.blatRenameCt(name, description) helper (it POSTs to hgc's buildBigPsl and rebuilds the
-// track).  We reuse that helper (no new endpoint), just swapping its old inline toggle-form UI for a
-// proper modal dialog.  The current name/description come from cfg (hgBlat.c), not a global, so this
-// does not depend on any generic page-global.
+// track).  We reuse that helper, just swapping its old inline toggle-form UI for a proper modal
+// dialog.  A page reopened from the track has no such helper; there hgBlat renames the track in
+// place (blatRenameCtInPlace).  The current name/description come from cfg (hgBlat.c), not a global,
+// so this does not depend on any generic page-global.
 
 function blatRenameModalHtml(cfg) {
     // hgSession link is relative (same /cgi-bin/), carrying db + hgsid so the session page opens in
@@ -505,20 +507,63 @@ function blatWireRename() {
         var name = document.getElementById('blatRenameName').value.trim();
         var desc = document.getElementById('blatRenameDesc').value.trim();
         if (!name) { document.getElementById('blatRenameName').focus(); return; }
-        // Reuse hgBlat.c's window.blatRenameCt(name, description): rebuilds the custom track under the
-        // new name via the existing hgc buildBigPsl call.  Keep cfg in sync so a re-open of the modal
-        // shows the new values.
+        // On a page built from the search's files, reuse hgBlat.c's window.blatRenameCt(name,
+        // description): rebuilds the custom track under the new name via the existing hgc
+        // buildBigPsl call.  On a page reopened from the track (cfg.ctName) there are no such
+        // files, so hgBlat renames the track in place (doEditCt).  Keep cfg in sync so a re-open
+        // of the modal shows the new values.
+        var cfg = hgBlatData.config;
         if (typeof window.blatRenameCt === 'function') {
-            hgBlatData.config.trackName = name;
-            hgBlatData.config.trackDescription = desc;
+            cfg.trackName = name;
+            cfg.trackDescription = desc;
             window.blatRenameCt(name, desc);
+        } else if (cfg.ctName) {
+            blatRenameCtInPlace(cfg, name, desc);
         }
         blatCloseRename();
     });
 }
 
+function blatRenameCtInPlace(cfg, name, desc) {
+    // Rename the results track of a page reopened from it.  An error goes into the share box under
+    // the summary, like the errors of Delete track.
+    var box = document.getElementById('gbShareBox');
+    $.ajax({
+        type: 'POST',
+        url: 'hgBlat',
+        // blatCtDb: as for Delete track, the cart's assembly may have changed in another tab.
+        data: { hgsid: cfg.hgsid, blatCtDb: cfg.fullDb, blatRenameCt: cfg.ctName,
+                blatCtLabel: name, blatCtDescription: desc },
+        dataType: 'json',
+        cache: false,
+        success: function(data) {
+            if (!data || !data.renamed) {
+                blatShowShareBox(box, null, (data && data.error) || 'The track could not be renamed.');
+                return;
+            }
+            cfg.trackName = name;
+            cfg.trackDescription = desc;
+            // A custom track's id is made from its name, so the rename changed it.  Delete track
+            // and a reload of this page (blatCt= in the address bar) need the new one.
+            if (data.ctName && data.ctName !== cfg.ctName) {
+                cfg.ctName = data.ctName;
+                try {
+                    var url = new URL(window.location.href);
+                    if (url.searchParams.has('blatCt')) {
+                        url.searchParams.set('blatCt', data.ctName);
+                        history.replaceState(null, '', url.toString());
+                    }
+                } catch (e) { /* older browsers: ignore */ }
+            }
+        },
+        error: function() {
+            blatShowShareBox(box, null, topLinks.serverUnreachableMsg);
+        }
+    });
+}
+
 // ---- Delete BLAT track ----------------------------------------------------
-// The track is removed by an hgBlat request (doDeleteCt in hgBlat.c), which answers with JSON.  An
+// The track is removed by an hgBlat request (doEditCt in hgBlat.c), which answers with JSON.  An
 // error goes into the share box under the summary, where the Share a link messages also go.
 // The track name is cfg.ctName on a page reopened from the track (blatCt=), else the track this page
 // built (hgBlat.c's window.blatCtName).  On a page built from the trash files the table keeps
@@ -630,18 +675,19 @@ function blatDownloadText(text, fileName, mimeType) {
     setTimeout(function() { URL.revokeObjectURL(a.href); }, 0);
 }
 
-function blatHitsToTsv(hits, hasLocus) {
-    // One line per hit, with the columns of the classic results page (positions 1-based) plus the
+function blatHitsToTsv(hits, hasLocus, db) {
+    // One line per hit, with the assembly searched (so files from several assemblies can be told
+    // apart or concatenated), the columns of the classic results page (positions 1-based) plus the
     // locus and the match counts, then the PSL block lists, which are 0-based like in a .psl file and
     // are enough to rebuild the alignment.  Tabs and newlines in a query name would break the columns.
     var clean = s => String(s === undefined || s === null ? '' : s).replace(/[\t\r\n]/g, ' ');
-    var head = ['query', 'score', 'qStart', 'qEnd', 'qSize', 'identity', 'chrom', 'strand',
+    var head = ['assembly', 'query', 'score', 'qStart', 'qEnd', 'qSize', 'identity', 'chrom', 'strand',
                 'tStart', 'tEnd', 'span', 'matches', 'misMatches', 'gaps', 'blocks'];
     if (hasLocus) { head.push('locus'); }
     head.push('tSize', 'blockSizes', 'qStarts', 'tStarts');
     var lines = [head.join('\t')];
     hits.forEach(function(h) {
-        var row = [h.qName, h.score, h.qStart, h.qEnd, h.qSize, h.identity.toFixed(1), h.chrom,
+        var row = [db, h.qName, h.score, h.qStart, h.qEnd, h.qSize, h.identity.toFixed(1), h.chrom,
                    h.strand, h.tStart, h.tEnd, h.span, h.matches, h.misMatch, h.gaps, h.blocks];
         if (hasLocus) { row.push(h.locusText); }
         row.push(h.tSize, h.blockSizes, h.qStarts, h.tStarts);
@@ -697,6 +743,16 @@ function blatBuild() {
     // "Share a link" all use the trash-backed reopen link instead of the transient POST/search URL.
     if (cfg.shareUrl) {
         try { history.replaceState(null, '', cfg.shareUrl); } catch (e) { /* older browsers: ignore */ }
+    } else if (cfg.ctPslId) {
+        // Reopened from the results track (blatCt=): add the track's search id, which a rename
+        // keeps, so a reload or bookmark still finds the track after its id changed.
+        try {
+            var ctUrl = new URL(window.location.href);
+            if (ctUrl.searchParams.get('blatCtPsl') !== cfg.ctPslId) {
+                ctUrl.searchParams.set('blatCtPsl', cfg.ctPslId);
+                history.replaceState(null, '', ctUrl.toString());
+            }
+        } catch (e) { /* older browsers: ignore */ }
     }
 
     var back = cfg.backUrl ?
@@ -818,9 +874,11 @@ function blatBuild() {
 
     $('#blatTsvBtn').on('click', function() {
         var shown = dt.rows({ search: 'applied', order: 'applied' }).data().toArray();
-        var base = cfg.multiQuery ? 'blatResults' :
-            'blat_' + String(cfg.queryName).replace(/[^A-Za-z0-9._-]+/g, '_');
-        blatDownloadText(blatHitsToTsv(shown, cfg.hasLocus), base + '.tsv',
+        // The assembly is in the file name, so the same query BLATed against several assemblies
+        // does not give several files with the same name.
+        var safe = s => String(s).replace(/[^A-Za-z0-9._-]+/g, '_');
+        var base = 'blat_' + safe(cfg.db) + (cfg.multiQuery ? '' : '_' + safe(cfg.queryName));
+        blatDownloadText(blatHitsToTsv(shown, cfg.hasLocus, cfg.db), base + '.tsv',
             'text/tab-separated-values');
     });
 
@@ -1118,9 +1176,12 @@ function blatFormBuild() {
     // Checkbox plus the browser's standard info icon.  Same SVG and same title +
     // convertTitleTagsToMouseovers mechanism as printInfoIcon()/printInfoIconSvg() in hg/lib/hui.c,
     // so these read identically to the info icons on every other Genome Browser page.
+    // The hidden boolshad.<name> field is what cgiMakeCheckBox() adds on the other CGIs: an
+    // unticked box sends nothing, so without it the cart would keep the box's last "on" forever.
     var check = (name, on, label, tip) =>
         `<span class="blatCheck"><label><input type="checkbox" name="${name}" ` +
         `id="blat_${name}"${on ? ' checked' : ''}>${label}</label>` +
+        `<input type="hidden" name="boolshad.${name}" value="0">` +
         `<span class="blatInfo" title="${htmlEncode(tip)}">${BLAT_INFO_SVG}</span></span>`;
 
     // "Keep results" starting state.  The cart (cfg.keepResults) only remembers the choice within a

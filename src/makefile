@@ -20,7 +20,7 @@ TOP_LIBS = lib parasol/lib submodules/htslib
 ifneq ($(wildcard jkOwnLib/*),)
   TOP_LIBS += jkOwnLib
 endif
-topLibs: zlibNg ${TOP_LIBS:%=%.topLibs}
+topLibs: zlibNg mimalloc ${TOP_LIBS:%=%.topLibs}
 %.topLibs: topChecks
 	${MAKE} -C $*
 
@@ -30,6 +30,32 @@ topLibs: zlibNg ${TOP_LIBS:%=%.topLibs}
 .PHONY: zlibNg
 zlibNg: topChecks
 	${MAKE} -C submodules/zlib-ng libz.a
+
+# mimalloc is a submodule too.  A threaded command-line program can link it in
+# place of the glibc malloc, which can spend a large share of its time in its
+# arena locks.  It is built from mimalloc's single-file static.c, so no cmake
+# is needed, into one object file and not an archive: the linker takes every
+# symbol from an object it is given, so its malloc and free replace the libc
+# ones.  A program opts in by linking ${MIMALLOC} (see inc/common.mk).  Linux
+# only; on macOS a static override does not work.  refs #38953
+MIMALLOC_O = lib/${MACHTYPE}/mimalloc.o
+.PHONY: mimalloc
+ifeq ($(UNAME_S),Linux)
+mimalloc: topChecks
+	@${MKDIR} lib/${MACHTYPE}
+	${MAKE} ${MIMALLOC_O}
+else
+mimalloc:
+endif
+
+# Flags are mimalloc's own release flags from its CMakeLists.txt, not COPT.
+# -ftls-model=initial-exec is right because the object is only ever linked into
+# an executable.  -MMD records its headers so a moved submodule pin rebuilds it.
+${MIMALLOC_O}: submodules/mimalloc/src/static.c
+	${CC} -O3 -DNDEBUG -std=gnu11 -fvisibility=hidden -ftls-model=initial-exec \
+	    -fno-builtin-malloc -DMI_MALLOC_OVERRIDE -Isubmodules/mimalloc/include \
+	    -MMD -MP -c $< -o $@
+-include lib/${MACHTYPE}/mimalloc.d
 
 .PHONY: topChecks
 topChecks:
@@ -52,8 +78,12 @@ ifneq ($(wildcard hg/cgilib/makefile),)
    HGLIB_DIRS += hg/cgilib
 endif
 
+# topChecks is what runs submoduleSetup, and hg/lib compiles against the htslib
+# headers it checks out.  Without this, a parallel build of a tree whose submodules
+# are not in place yet starts hg/lib alongside topLibs and fails on htslib/sam.h.
+# refs #38792
 hgLib: ${HGLIB_CHECK} | ${HGLIB_DIRS:%=%.hgLib}
-%.hgLib:
+%.hgLib: topChecks
 	${MAKE} -C $*
 hgLibChecks:
 	@./hg/sqlEnvTest.sh
@@ -120,6 +150,7 @@ CLEAN_DIRS = ${STD_DIRS} lib hg jkOwnLib submodules/htslib utils webBat isPcr
 clean: ${CLEAN_DIRS:%=%.clean}
 	if [ -e submodules/zlib-ng/Makefile ] ; then ${MAKE} -C submodules/zlib-ng clean ; fi
 	find . -name \*.o -print | xargs --no-run-if-empty rm
+	rm -f lib/${MACHTYPE}/mimalloc.d
 	rm -f tags TAGS
 	rm -f cscope.out cscope.files cscope.po.out
 

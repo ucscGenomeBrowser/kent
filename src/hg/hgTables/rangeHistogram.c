@@ -24,6 +24,21 @@ char *dot = strrchr(table, '.');
 return myVariantsScopeWhere(database, (dot != NULL) ? dot + 1 : table);
 }
 
+static char *histoTable(char *table)
+/* The table a histogram or range link names.  A link to a My Annotations table
+ * carries its track name, so that maps to the table of the user's custom track
+ * of that name. */
+{
+if (isMyVariantsTrack(table))
+    {
+    struct customTrack *ct = ctLookupName(table);
+    if (ct != NULL && isNotEmpty(ct->dbTableName))
+        return ct->dbTableName;
+    errAbort("The track %s is no longer available.", table);
+    }
+return table;
+}
+
 static void printValueHistogram(char *db, char *table, char *field)
 /* Print very simple-minded text histogram. */
 {
@@ -87,8 +102,13 @@ char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaHistoTable);
 if (myVariantsIsHiddenField(table, field))
     errAbort("No histogram available for field %s", field);
-htmlOpen("Value histogram for %s.%s.%s", db, table, field);
-printValueHistogram(db, table, field);
+/* A My Annotations table is in the custom track database, which is not one the
+ * user knows, so the heading names the track only. */
+if (isMyVariantsTrack(table))
+    htmlOpen("Value histogram for %s.%s", table, field);
+else
+    htmlOpen("Value histogram for %s.%s.%s", db, table, field);
+printValueHistogram(db, histoTable(table), field);
 htmlClose();
 }
 
@@ -128,11 +148,13 @@ if (myVariantsIsHiddenField(table, field))
 showItemRgb=bedItemRgb(findTdbForTable(db, curTrack, table, ctLookupName));
 // should we expect itemRgb instead of "reserved"
 
-if (showItemRgb && sameWord(field, "reserved"))
+if (isMyVariantsTrack(table))
+    htmlOpen("Value range for %s.%s", table, field);
+else if (showItemRgb && sameWord(field, "reserved"))
     htmlOpen("Value range for %s.%s.itemRgb", db, table);
 else
     htmlOpen("Value range for %s.%s.%s", db, table, field);
-printValueRange(db, table, field);
+printValueRange(db, histoTable(table), field);
 htmlClose();
 }
 

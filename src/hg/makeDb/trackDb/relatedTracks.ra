@@ -18,6 +18,14 @@ hg38 knownGeneArchive knownGene View the latest GENCODE Genes version
 hg38 miRnaAtlas nonCodingRNAs View associated precursor miRnas
 hg38 nonCodingRNAs miRnaAtlas View expression of cleaved miRnas
 
+# MirGeneDB, miRBase, sno/miRNA
+hg38 mirGeneDbV3_0 mirBaseV22_1 All registered microRNA precursors, including those not in MirGeneDB
+hg38 mirBaseV22_1 mirGeneDbV3_0 Curated microRNA genes with their dominant and star arms
+hg38 mirGeneDbV3_0 wgRna MicroRNAs and snoRNAs from miRBase 22 and snoRNABase
+hg38 wgRna mirGeneDbV3_0 Curated microRNA genes with their dominant and star arms
+hg38 mirBaseV22_1 wgRna MicroRNAs and snoRNAs from miRBase 22 and snoRNABase
+hg38 wgRna mirBaseV22_1 MicroRNA precursors with mature miRNAs and predicted structures
+
 hg38 caddSuper gnomadVariants View associated variants
 hg38 gnomadVariants caddSuper View CADD scores for this variant and region
 
@@ -101,6 +109,13 @@ hg19 >avada varaico The latest variants mined from published papers. The AVADA t
 
 mm39 knownGene knownGeneArchive View previous versions of GENCODE Genes
 mm39 knownGeneArchive knownGene View the latest GENCODE Genes version
+
+mm39 mirGeneDbV3_0 mirBaseV22_1 All registered microRNA precursors, including those not in MirGeneDB
+mm39 mirBaseV22_1 mirGeneDbV3_0 Curated microRNA genes with their dominant and star arms
+
+# mm10 MirGeneDB, miRBase:
+mm10 mirGeneDbV3_0 mirBaseV22_1 All registered microRNA precursors, including those not in MirGeneDB
+mm10 mirBaseV22_1 mirGeneDbV3_0 Curated microRNA genes with their dominant and star arms
 
 # mm10 ENCODE4 Regulation:
 mm10 encode4Reg encode3Reg The previous version of this track
@@ -311,8 +326,8 @@ hg19 g2p omimContainer Gene and phenotype records from OMIM, the reference these
 hg19 omimContainer g2p Gene-disease pairs curated by the Gene2Phenotype project
 
 # Cancer somatic variant cross-links:
-hg38 cancerMutations gdcCancer The same TCGA somatic mutations, summarized across all 33 Pan-Cancer projects
-hg38 gdcCancer cancerMutations TCGA somatic mutations shown separately for each cancer study
+hg38 pancan33 gdcCancer The same TCGA somatic mutations, as one lollipop track per cancer project
+hg38 gdcCancer pancan33 The same TCGA somatic mutations of all 33 projects in one track, with clinical data per sample
 hg38 cosmicMuts civic Clinically interpreted cancer variants, with evidence for diagnosis, prognosis and drug response
 hg38 civic cosmicMuts A broad catalog of somatic mutations reported in cancer, without clinical interpretation
 hg38 gdcCancer cancerExpr Gene expression measured in the same 33 TCGA cancer projects

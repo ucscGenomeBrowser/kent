@@ -91,7 +91,8 @@ static boolean measureTiming = FALSE;
 /* Global variables */
 struct cart *cart;
 struct hash *oldVars = NULL;
-char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn", NULL};
+char *excludeVars[] = {"Submit", "submit", "SubmitFile", "ContinueWithWarn",
+    MYVARIANTS_TOKEN_VAR, NULL};
 char *database = NULL;
 char *organism = NULL;
 struct customTrack *ctList = NULL;
@@ -179,24 +180,21 @@ jsIncludeFile("jquery.js", NULL);
 jsIncludeFile("hgCustom.js", NULL);
 jsIncludeFile("utils.js", NULL);
 jsIncludeFile("ajax.js", NULL);
-if (cfgOptionBooleanDefault("showTutorial", TRUE))
+jsIncludeFile("shepherd.min.js", NULL);
+webIncludeResourceFile("shepherd.css");
+jsIncludeFile("jquery-ui.js", NULL);
+webIncludeResourceFile("jquery-ui.css");
+jsIncludeFile("tutorialPopup.js", NULL);
+jsIncludeFile("customTrackTutorial.js", NULL);
+if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
     {
-    jsIncludeFile("shepherd.min.js", NULL);
-    webIncludeResourceFile("shepherd.css");
-    jsIncludeFile("jquery-ui.js", NULL);
-    webIncludeResourceFile("jquery-ui.css");
-    jsIncludeFile("tutorialPopup.js", NULL);
-    jsIncludeFile("customTrackTutorial.js", NULL);
-    if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
-        {
-        jsInline("var startCustomTutorialOnLoad = true;");
-        }
+    jsInline("var startCustomTutorialOnLoad = true;");
     }
 
 /* main form */
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" "
     " ENCTYPE=\"multipart/form-data\" NAME=\"mainForm\" id='mainForm'>\n",
-    hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
+    hgCustomName(), cartFormMethod(cart, "POST"));
 jsOnEventById("submit", "mainForm", "$('input[name=Submit]').attr('disabled', 'disabled');");
 cartSaveSession(cart);
 
@@ -680,18 +678,18 @@ if (showAllButtons)
     cgiSimpleTableRowStart();
     printf("<TD COLSPAN=%d ALIGN='RIGHT'>check all / clear all&nbsp;</TD>", colSpan);
     cgiSimpleTableFieldStart();
-    cgiMakeButtonWithOnClick(hgCtDoDeleteSet, "+", "Select all for deletion", "$('.deleteCheckbox').attr('checked', true); return false;");
+    cgiMakeButtonWithOnClick(hgCtDoDeleteSet, "+", "Select all for deletion", "$('.deleteCheckbox').prop('checked', true); return false;");
     cgiTableFieldEnd();
     cgiSimpleTableFieldStart();
-    cgiMakeButtonWithOnClick(hgCtDoDeleteClr, "-", "Clear all for deletion", "$('.deleteCheckbox').attr('checked', false); return false;");
+    cgiMakeButtonWithOnClick(hgCtDoDeleteClr, "-", "Clear all for deletion", "$('.deleteCheckbox').prop('checked', false); return false;");
     cgiTableFieldEnd();
     if (updateCt)
         {
         cgiSimpleTableFieldStart();
-        cgiMakeButtonWithOnClick(hgCtDoRefreshSet, "+", "Select all for update", "$('.updateCheckbox').attr('checked', true); return false;");
+        cgiMakeButtonWithOnClick(hgCtDoRefreshSet, "+", "Select all for update", "$('.updateCheckbox').prop('checked', true); return false;");
         cgiTableFieldEnd();
         cgiSimpleTableFieldStart();
-        cgiMakeButtonWithOnClick(hgCtDoRefreshClr, "-", "Clear all for update", "$('.updateCheckbox').attr('checked', false); return false;");
+        cgiMakeButtonWithOnClick(hgCtDoRefreshClr, "-", "Clear all for update", "$('.updateCheckbox').prop('checked', false); return false;");
         cgiTableFieldEnd();
         }
     cgiTableRowEnd();
@@ -739,19 +737,17 @@ struct slPair *valsAndLabels = makeOtherCgiValsAndLabels();
 // Default to the first CGI in the menu.
 char *defaultCgi = valsAndLabels->name;
 char *selected = cartUsualString(cart, hgCtNavDest, defaultCgi);
-if (cfgOptionBooleanDefault("showTutorial", TRUE))
+jsIncludeFile("shepherd.min.js", NULL);
+webIncludeResourceFile("shepherd.css");
+jsIncludeFile("jquery-ui.js", NULL);
+webIncludeResourceFile("jquery-ui.css");
+jsIncludeFile("tutorialPopup.js", NULL);
+jsIncludeFile("customTrackTutorial.js", NULL);
+if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
     {
-    jsIncludeFile("shepherd.min.js", NULL);
-    webIncludeResourceFile("shepherd.css");
-    jsIncludeFile("jquery-ui.js", NULL);
-    webIncludeResourceFile("jquery-ui.css");
-    jsIncludeFile("tutorialPopup.js", NULL);
-    jsIncludeFile("customTrackTutorial.js", NULL);
-    if (sameOk(cgiOptionalString("startCustomTutorial"), "true"))
-        {
-        jsInline("var startCustomTutorialOnLoad = true;");
-        }
+    jsInline("var startCustomTutorialOnLoad = true;");
     }
+
 printf("<FORM STYLE=\"margin-bottom:0;\" METHOD=\"GET\" NAME=\"navForm\" ID=\"navForm\""
        " ACTION=\"%s\">\n", selected);
 cartSaveSession(cart);
@@ -798,8 +794,13 @@ if (assemblyMenu)
 
 /* the main form contains a table of all tracks, with checkboxes to delete */
 printf("<FORM ACTION=\"%s\" METHOD=\"%s\" NAME=\"mainForm\">\n",
-           hgCustomName(), cartUsualString(cart, "formMethod", "POST"));
+           hgCustomName(), cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
+/* Deleting a My Annotations track drops its table, which needs the write token. */
+char *writeToken = myVariantsWriteToken(getUserName());
+if (writeToken != NULL)
+    cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+freeMem(writeToken);
 
 if (assemblyMenu)
     {
@@ -1017,11 +1018,22 @@ char *ip = getenv("REMOTE_ADDR");
 botDelayMessage(ip, botDelayMillis);
 }
 
+static void showRemovalRefused()
+/* Show why a My Annotations track was not removed, if it was not.  Call after
+ * the page has started. */
+{
+char *message = myVariantsRemovalRefusedMessage();
+if (message != NULL)
+    warn("%s", message);
+freeMem(message);
+}
+
 void doAddCustom(char *err, boolean warnOnly)
 /* display form for adding custom tracks.
  * Include error message, if any */
 {
 cartWebStart(cart, database, "Add Custom Tracks");
+showRemovalRefused();
 addCustomForm(NULL, err, warnOnly);
 helpCustom();
 if (issueBotWarning)
@@ -1048,6 +1060,7 @@ static void doManageCustom(char *warnMsg)
  * Include warning message, if any */
 {
 cartWebStart(cart, database, "Manage Custom Tracks");
+showRemovalRefused();
 jsIncludeFile("jquery.js", NULL);
 manageCustomForm(warnMsg);
 webNewSection("Managing Custom Tracks");
@@ -1103,17 +1116,7 @@ for (ct = ctList; ct != NULL; ct = ct->next)
     /* myVariants tracks are backed by a per-user SQL table, not the CT
      * file, so dropping them from ctList alone isn't enough -- the next
      * page load regenerates the CT entry from the database.  Delegate
-     * the type-specific cleanup. */
-    if (isMyVariantsType(ct->tdb->type)
-        && !sameOk(cgiOptionalString("hgsid"), cartSessionId(cart)))
-        {
-        /* Dropping a project's table cannot be undone, so this one needs the
-         * session id in the request and not just the cookie. */
-        warn("Ignoring a request to remove %s that did not come from this "
-             "session.  Use the Remove button on the track's page.",
-             ct->tdb->shortLabel);
-        continue;
-        }
+     * the type-specific cleanup, which also checks the write token. */
     myVariantsHandleCtRemoval(ct, cart, database);
     slRemoveEl(&ctList, ct);
     }

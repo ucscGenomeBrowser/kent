@@ -43,6 +43,7 @@
 #include "pgSnp.h"
 #include "memgfx.h"
 #include "trackHub.h"
+#include "chromAlias.h"
 #include "genark.h"
 #include "gtexUi.h"
 #include "genbank.h"
@@ -65,8 +66,12 @@
 #include "trashDir.h"
 #include <openssl/sha.h>
 
-#define SMALLBUF 256
-#define MAX_SUBGROUP 9
+// maximum number of subGroupN settings of a composite. With a 'dimensions' setting, subGroups
+// are found by their tag, so only composites without one depend on this. The ABC dimension
+// arrays in membersForAll_t have room for 24, and tagTypes.tab must list subGroup1..MAX_SUBGROUP.
+// Must be <= 21: without 'dimensions', subGroups get the letters A, B, C..., and the 22nd would
+// be 'V', which is reserved for views ('X' and 'Y' for the matrix).
+#define MAX_SUBGROUP 20
 #define ADD_BUTTON_LABEL        "Show All"
 #define CLEAR_BUTTON_LABEL      "Hide All"
 #define JBUFSIZE 2048
@@ -577,6 +582,152 @@ while (tdbNames != NULL)
     }
 }
 
+#define IGV_DESKTOP_PORT 60151
+
+static boolean igvDesktopGbdbPrivate(char *path)
+/* Return TRUE if path is a /gbdb file with a directory or file name starting with '_'.
+ * These hold restricted data and are not copied to the download server. */
+{
+if (path == NULL || !startsWith("/gbdb/", path))
+    return FALSE;
+char *rest = path + strlen("/gbdb/");
+return rest[0] == '_' || strstr(rest, "/_") != NULL;
+}
+
+static char *igvDesktopFileUrl(char *db, char *path)
+/* Return a URL that IGV Desktop can open for a bigDataUrl or bigDataIndex value: a remote
+ * URL as it is, a /gbdb file on the download server (hg.conf igvDesktop.gbdbUrl). Return NULL
+ * for anything else, and for a /gbdb file with a directory or file name starting with '_',
+ * as these are not copied to the download server. Result must be freed. */
+{
+if (isEmpty(path))
+    return NULL;
+char *url = NULL;
+char *expanded = replaceChars(path, "$D", db);
+if (isRemoteUrl(expanded))
+    url = cloneString(expanded);
+else if (startsWith("/gbdb/", expanded))
+    {
+    if (!igvDesktopGbdbPrivate(expanded))
+        {
+        char *base = cfgOptionDefault("igvDesktop.gbdbUrl",
+                                      "https://hgdownload.soe.ucsc.edu/gbdb/");
+        url = catThreeStrings(base, endsWith(base, "/") ? "" : "/",
+                              expanded + strlen("/gbdb/"));
+        }
+    }
+freeMem(expanded);
+return url;
+}
+
+static void igvUrlAddParam(struct dyString *igvUrl, char *name, char *val)
+/* Append &name=<val, URL-encoded> to an IGV batch command URL. */
+{
+char *encoded = cgiEncodeFull(val);
+dyStringPrintf(igvUrl, "&%s=%s", name, encoded);
+freeMem(encoded);
+}
+
+static char *igvDesktopGenome(char *db)
+/* Return the genome= value for IGV Desktop's load command, or NULL to load into whatever
+ * genome IGV has open: the name for a UCSC assembly or a GenArk accession, which IGV knows,
+ * else the hub.txt URL of an assembly hub, which IGV loads as a genome (HubGenomeLoader).
+ * IGV only takes the URL if it ends in hub.txt, and always opens the hub's first genome. */
+{
+char *name = trackHubSkipHubName(db);
+if (!trackHubDatabase(db) || startsWith("GCA_", name) || startsWith("GCF_", name))
+    return name;
+struct trackHubGenome *genome = trackHubGetGenome(db);
+if (genome == NULL || genome->trackHub == NULL)
+    return NULL;
+struct trackHub *hub = genome->trackHub;
+if (hub->genomeList != genome || !isRemoteUrl(hub->url) || !endsWith(hub->url, "hub.txt"))
+    return NULL;
+return hub->url;
+}
+
+static void printIgvDesktopLink(char *db, struct trackDb *tdb, struct cart *cart)
+/* If hg.conf igvDesktopButton is on and the track is a single indexed file that IGV Desktop
+ * can read (bigBed and relatives, bigWig, BAM/CRAM, VCF), print a link that asks a
+ * running IGV Desktop to load the file, at the current position, through its batch port. */
+{
+if (!cfgOptionBooleanDefault("igvDesktopButton", FALSE))
+    return;
+if (!(tdbIsBigBed(tdb) || startsWithWord("bigWig", tdb->type) || tdbIsBam(tdb)
+      || tdbIsVcf(tdb)))
+    return;
+char *bigDataUrl = trackDbSetting(tdb, "bigDataUrl");
+if (startsWithWord("off", trackDbSettingOrDefault(tdb, "tableBrowser", ""))
+    || igvDesktopGbdbPrivate(bigDataUrl))
+    {
+    // restricted data: say why there is no link, but do not hand out the file
+    puts("<p><i>(Track restricted by license - cannot open in IGV Desktop)</i></p>");
+    return;
+    }
+char *fileUrl = igvDesktopFileUrl(db, bigDataUrl);
+if (fileUrl == NULL)
+    return;
+
+struct dyString *igvUrl = dyStringCreate("http://127.0.0.1:%d/load?merge=true",
+                                         IGV_DESKTOP_PORT);
+igvUrlAddParam(igvUrl, "file", fileUrl);
+char *indexUrl = igvDesktopFileUrl(db, trackDbSetting(tdb, "bigDataIndex"));
+if (indexUrl != NULL)
+    igvUrlAddParam(igvUrl, "index", indexUrl);
+char *genome = igvDesktopGenome(db);
+if (genome != NULL)
+    igvUrlAddParam(igvUrl, "genome", genome);
+igvUrlAddParam(igvUrl, "name", tdb->shortLabel);
+
+char *position = cartOptionalString(cart, "position");
+char *chrom = NULL;
+int start = 0, end = 0;
+// hgParseChromRange accepts an alias like chr1 on a GenArk assembly only if the alias table
+// is loaded; hgTrackUi and hgc do not load it themselves
+chromAliasSetup(db);
+if (position != NULL && hgParseChromRange(db, position, &chrom, &start, &end))
+    {
+    char locus[512];
+    safef(locus, sizeof locus, "%s:%d-%d", chrom, start + 1, end);
+    igvUrlAddParam(igvUrl, "locus", locus);
+    }
+
+// a link, not a button: it takes the data off our site, like the download links
+char *encUrl = attributeEncode(igvUrl->string);
+printf("<p><a href='%s' id='igvDesktopLink' data-igv-url='%s' "
+       "title='Load this file into the IGV Desktop application running on your computer. "
+       "In IGV, the port %d must be enabled under View &gt; Preferences &gt; Advanced.'>"
+       "Open in IGV Desktop</a> <span id='igvDesktopMsg'></span></p>\n",
+       encUrl, encUrl, IGV_DESKTOP_PORT);
+freeMem(encUrl);
+// fetch with no-cors: the reply cannot be read, but the promise fails if nothing listens.
+// It also fails when the browser refuses requests to the local machine (Chrome's local
+// network access), so offer the same URL as a link: a top-level navigation is not blocked.
+jsInlineF(
+    "document.getElementById('igvDesktopLink').addEventListener('click', function(ev) {\n"
+    "    ev.preventDefault();\n"
+    "    var url = this.dataset.igvUrl;\n"
+    "    var msg = document.getElementById('igvDesktopMsg');\n"
+    "    msg.textContent = 'Sending to IGV Desktop...';\n"
+    "    fetch(url, {mode: 'no-cors'}).then(function() {\n"
+    "        msg.textContent = 'Sent. Switch to the IGV Desktop window.';\n"
+    "    }).catch(function() {\n"
+    "        msg.textContent = 'Could not reach IGV Desktop. Start IGV, enable port %d "
+    "under View > Preferences > Advanced, and try again. If your browser blocked the "
+    "request, ';\n"
+    "        var link = document.createElement('a');\n"
+    "        link.href = url;\n"
+    "        link.target = '_blank';\n"
+    "        link.textContent = 'send it in a new tab';\n"
+    "        msg.appendChild(link);\n"
+    "        msg.appendChild(document.createTextNode('.'));\n"
+    "    });\n"
+    "});\n", IGV_DESKTOP_PORT);
+dyStringFree(&igvUrl);
+freeMem(indexUrl);
+freeMem(fileUrl);
+}
+
 void extraUiLinks(char *db, struct trackDb *tdb, struct cart *cart)
 // Show metadata, and downloads, schema links where appropriate
 {
@@ -631,6 +782,8 @@ if (downloadLink)
 
 if (links > 1)
     printf("</td></tr></table>");
+
+printIgvDesktopLink(db, tdb, cart);
 }
 
 
@@ -2927,14 +3080,12 @@ if (dimensions && *dimensions)
     }
 }
 
-#define SUBGROUP_MAX 9
-
 int subgroupCount(struct trackDb *parentTdb)
 // How many subGroup setting does this parent have?
 {
 int ix;
 int count = 0;
-for (ix=1;ix<=SUBGROUP_MAX;ix++)
+for (ix=1;ix<=MAX_SUBGROUP;ix++)
     {
     char subGrp[16];
     safef(subGrp, ArraySize(subGrp), "subGroup%d",ix);
@@ -3305,7 +3456,7 @@ else // No 'dimensions" setting: treat any subGroups as abc dimensions
     {
     char letter = 'A';
     // walk through numbered subgroups
-    for (ix=1;ix<SUBGROUP_MAX;ix++)  // how many do we support?
+    for (ix=1;ix<=MAX_SUBGROUP;ix++)
 	{
 	char group[32];
 	safef(group, sizeof group,"subGroup%d",ix);
@@ -4438,7 +4589,7 @@ jsInlineF("$(function () { "
     "$('#filterClearButton').click( "
        "     function(ev) { ev.preventDefault(); "
        "     $('.filterBy option[value=\"All\"]').removeAttr(\"selected\");"
-       "     $('.filterBy option[Value=\"All\"]').attr('selected', 'selected');"
+       "     $('.filterBy option[Value=\"All\"]').prop('selected', true);"
        "     $('.filterBy').dropdownchecklist('refresh'); "
        " }); "
 "});");
@@ -4689,7 +4840,7 @@ boolean tdbRefSortPrioritiesFromCart(struct cart *cart, struct slRef **tdbRefLis
 // Updates the tdb->priority from cart then sorts the list anew.
 // Returns TRUE if priorities obtained from cart
 {
-char htmlIdentifier[128];
+char htmlIdentifier[SMALLBUF];
 struct slRef *tdbRef;
 boolean cartPriorities = FALSE;
 for (tdbRef = *tdbRefList; tdbRef != NULL; tdbRef = tdbRef->next)
@@ -5226,7 +5377,8 @@ else
 // Add column headers which are sort button links
 if (sortOrder != NULL)
     {
-    printf("<TH>&nbsp;<INPUT TYPE=HIDDEN NAME='%s' class='sortOrder' VALUE='%s'></TH>\n",
+    htmlPrintf("<TH>&nbsp;<INPUT TYPE=HIDDEN NAME='%s|attr|' class='sortOrder' "
+               "VALUE='%s|attr|'></TH>\n",
 	   sortOrder->htmlId, sortOrder->sortOrder); // keeing track of sortOrder
     columnCount++;
     if (!tdbIsMultiTrack(parentTdb))  // An extra column for subVis/wrench so dragAndDrop works
@@ -5861,7 +6013,7 @@ boolean compositeHideEmptySubtracks(struct cart *cart, struct trackDb *tdb,
 boolean deflt = FALSE;
 if (!compositeHideEmptySubtracksSetting(tdb, &deflt, retMultiBedFile, retSubtrackIdFile))
     return FALSE;
-char buf[128];
+char buf[SMALLBUF];
 safef(buf, sizeof buf, "%s.%s", tdb->track, SUBTRACK_HIDE_EMPTY);
 return cartUsualBoolean(cart, buf, deflt);
 }
@@ -5890,7 +6042,7 @@ if (!compositeHideEmptySubtracksSetting(tdb, &hideSubtracksDefault, NULL, NULL))
 char *hideLabel = "Hide empty subtracks";
 hideLabel = trackDbSettingOrDefault(tdb, SUBTRACK_HIDE_EMPTY_LABEL, hideLabel);
 printf("<p><b>%s:</b> &nbsp;", hideLabel);
-char buf[128];
+char buf[SMALLBUF];
 safef(buf, sizeof buf, "%s.%s", tdb->track, SUBTRACK_HIDE_EMPTY);
 boolean doHideEmpties = compositeHideEmptySubtracks(cart, tdb, NULL, NULL);
 cgiMakeCheckBox(buf, doHideEmpties);
@@ -6763,7 +6915,7 @@ void getScoreIntRangeFromCart(struct cart *cart, struct trackDb *tdb, boolean pa
 // for any of the pointers provided, will return a value found, if found, else it's contents
 // are undisturbed (use NO_VALUE to recognize unavaliable values)
 {
-char scoreLimitName[128];
+char scoreLimitName[SMALLBUF];
 char *deMin=NULL,*deMax=NULL;
 if ((limitMin || limitMax) && getScoreLimitsFromTdb(tdb,scoreName,NULL,&deMin,&deMax))
     {
@@ -7288,7 +7440,7 @@ if (trackDbFilters)
         printf("<P><B>%s items in '%s' field:</B> ", isHighlight ? "Highlight": "Filter",
                htmlEncode(trackDbLabel));
 
-        char cgiVar[128];
+        char cgiVar[SMALLBUF];
         safef(cgiVar,sizeof(cgiVar),"%s.%s",tdb->track,filter->name);
         cgiMakeTextVar(cgiVar, value, 45);
 
@@ -8079,7 +8231,7 @@ char *labelsNames[][2] = {
 int i;
 for (i = 0; labelsNames[i][0] != NULL; i++)
     {
-    char varName[64], varSuffix[64];
+    char varName[SMALLBUF], varSuffix[64];
     safef(varSuffix, sizeof(varSuffix), "label.%s", labelsNames[i][1]);
     safef(varName, sizeof(varName), "%s.%s", name, varSuffix);
     char *value = cartUsualStringClosestToHome(cart, tdb, parentLevel, varSuffix, NULL);
@@ -8093,7 +8245,7 @@ for (i = 0; labelsNames[i][0] != NULL; i++)
 static void gencodeMaxTransControl(char *db, struct cart *cart, struct trackDb *tdb, char *name, boolean parentLevel)
 {
 static char *varSuffix = "maxTrans";
-char varName[64];
+char varName[SMALLBUF];
 safef(varName, sizeof(varName), "%s.%s", name, varSuffix);
 int maxTrans = cartUsualIntClosestToHome(cart, tdb, parentLevel, varSuffix, 0);
 printf("<br>Maximum number of transcripts to display: ");
@@ -8111,7 +8263,7 @@ if (trackDbSettingClosestToHome(tdb, "maxTransEnabled"))
 static void newGencodeShowOptions(struct cart *cart, struct trackDb *tdb)
 /* Put up line of controls that describe what parts to show. */
 {
-char varName[64];
+char varName[SMALLBUF];
 
 printf("<BR><B>Show:</B> ");
 
@@ -8160,7 +8312,7 @@ if(tdbIsBigBed(tdb))
 void genePredCfgUi(char *db, struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed)
 /* Put up genePred-specific controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 boolean parentLevel = isNameAtParentLevel(tdb,name);
 char *geneLabel = cartUsualStringClosestToHome(cart, tdb,parentLevel, "label", "gene");
 boxed = cfgBeginBoxAndTitle(tdb, boxed, title);
@@ -8562,7 +8714,7 @@ if (framesTable)
     {
     int nodeCount = slCount(wmSpeciesList) + 1;   /* +1 for reference db */
     char **nodeNames;
-    char buffer[128];
+    char buffer[SMALLBUF];
 
     AllocArray(nodeNames, nodeCount);
     printf("<BR><B>Codon Translation:</B><BR>");
@@ -9763,7 +9915,7 @@ char option[SMALLBUF];
 int wordCnt;
 char *name, *value;
 char buttonVar[1024];
-char setting[] = "subGroupN";
+char setting[32];
 char *button;
 struct trackDb *subtrack;
 bool hasSubgroups = (trackDbSetting(parentTdb, "subGroup1") != NULL);

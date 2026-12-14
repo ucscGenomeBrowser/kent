@@ -105,23 +105,26 @@ struct myVariantsShare *myVariantsGetShareByToken(struct sqlConnection *conn,
     char *token);
 /* Look up a single share by token. Returns NULL if not found or token is malformed. */
 
+struct myVariantsShare *myVariantsGetShareById(struct sqlConnection *conn, unsigned id);
+/* Look up a single share by id.  Returns NULL if not found.  The id grants
+ * nothing: callers must still check that the cart holds the share's token. */
+
 struct myVariantsShare *myVariantsGetSharesForOwner(struct sqlConnection *conn,
     char *ownerUser);
 /* Get every share this user has created, newest first.  A share covers its
  * project on every assembly the project has annotations on, so there is
- * nothing to filter by assembly.  A share the owner cannot see is a share the
- * owner cannot revoke, so this lists all of them. */
+ * nothing to filter by assembly. */
 
 boolean myVariantsRevokeShare(struct sqlConnection *conn,
     char *shareToken, char *ownerUser);
 /* Delete a share record. ownerUser must match the share's owner.
  * Returns TRUE if a row was deleted, FALSE if not found or not owner. */
 
-boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn,
-    unsigned projectId, char *ownerUser);
-/* Delete the share on a project, if it has one.  ownerUser must match.
- * Returns TRUE if a row was deleted.  Called when a project is deleted, so
- * the link stops working with the project it pointed at. */
+boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn, unsigned projectId);
+/* Delete the share on a project, if it has one, whoever the share row names as
+ * owner.  The caller checks that the project is the user's.  Returns TRUE if a
+ * row was deleted.  Called when a project is deleted, so the link stops working
+ * with the project it pointed at. */
 
 boolean myVariantsSetSharePermission(struct sqlConnection *conn,
     char *shareToken, char *ownerUser, int permission);

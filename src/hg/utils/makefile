@@ -30,7 +30,9 @@ UTILS_APPLIST = \
 	bigMafToMaf \
 	bigPslToPsl \
 	binFromRange \
+	chainJoin \
 	chainToBigChain \
+	chainValidate \
 	checkDotBracketBigBed \
 	chromGraphFromBin \
 	chromGraphToBin \
@@ -52,6 +54,7 @@ UTILS_APPLIST = \
 	hubPublicCheck \
 	mafToBigMaf \
 	mafToBigMafSummary \
+	mafValidate \
 	makeTableList \
 	netToBigNet \
 	oligoMatch \
@@ -109,6 +112,8 @@ DIRS = ${buildRefresh} \
 TEST_DIRS = \
 	bedMergeAdjacent \
 	bedPartition \
+	chainJoin \
+	chainValidate \
 	checkDotBracketBigBed \
 	genePredFilter \
 	genePredToProt \
@@ -118,6 +123,7 @@ TEST_DIRS = \
 	hgvsToVcf \
 	hubCheck \
 	mafToBigMafSummary \
+	mafValidate \
 	netToBigNet \
 	overlapSelect \
 	pslToBigPsl \

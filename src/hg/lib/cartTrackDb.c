@@ -4,6 +4,7 @@
 #include "cartTrackDb.h"
 #include "cheapcgi.h"
 #include "customTrack.h"
+#include "decoratorUi.h"
 #include "hash.h"
 #include "hCommon.h"
 #include "hdb.h"
@@ -17,6 +18,7 @@
 
 /* Static globals */
 static boolean useAC = FALSE;
+static boolean showDenied = FALSE;  // keep denied tracks and tables in the lists
 static struct slRef *accessControlTrackRefList = NULL;
 
 /* Caches used for searching */
@@ -59,7 +61,7 @@ for (tdb = list;  tdb != NULL;  tdb = nextTdb)
         (startsWithWord("off", tbOff) || startsWithWord("noGenome", tbOff) || startsWithWord("tbNoGenome", tbOff)))
         {
         slAddHead(&accessControlTrackRefList, slRefNew(tdb));
-        if (! startsWithWord("off", tbOff))
+        if (showDenied || ! startsWithWord("off", tbOff))
             slAddHead(&newList, tdb);
         }
     else
@@ -203,6 +205,15 @@ hashFree(&groupsInDatabase);
 return groupList;
 }
 
+void cartTrackDbShowDenied(boolean show)
+/* If show, cartTrackDbInit keeps tracks with 'tableBrowser off' in the track list and
+ * cartTrackDbTablesForTrack keeps related tables that are denied, so that a menu can list
+ * them.  cartTrackDbIsAccessDenied still says they are denied: the caller must check it
+ * before it reads any data. */
+{
+showDenied = show;
+}
+
 void cartTrackDbInit(struct cart *cart, struct trackDb **retFullTrackList,
                      struct grp **retFullGroupList, boolean useAccessControl)
 /* Get lists of all tracks and of groups that actually have tracks in them.
@@ -290,6 +301,26 @@ else
     }
 }
 
+static void acHashAddSubtracks(struct hash *acHash, struct trackDb *tdb)
+/* Add the tables of all tracks below tdb, views and the subtracks inside them included, each
+ * with the tableBrowser setting closest to it: its own, a view's, or the container's. */
+{
+struct trackDb *subTdb;
+for (subTdb = tdb->subtracks; subTdb != NULL; subTdb = subTdb->next)
+    {
+    char *subTdbOff = cloneString(trackDbSetting(subTdb, "tableBrowser"));
+    if (subTdbOff != NULL && subTdb->table != NULL)
+        {
+        char *subTdbType = nextWord(&subTdbOff);
+        boolean subTdbIsDenied = sameOk(subTdbType, "off");
+        boolean subTdbIsNoGenome = subTdbIsDenied || sameOk(subTdbType, "noGenome") ||
+                                   sameOk(subTdbType, "tbNoGenome");
+        acHashAddOneTable(acHash, subTdb->table, NULL, subTdbIsNoGenome, subTdbIsDenied);
+        }
+    acHashAddSubtracks(acHash, subTdb);
+    }
+}
+
 static struct hash *accessControlInit(char *db)
 /* Return a hash associating restricted table/track names in the given db/conn
  * with virtual hosts -- hash is empty if there is no tableAccessControl table and no
@@ -336,23 +367,7 @@ for (tdbRef = accessControlTrackRefList; tdbRef != NULL; tdbRef = tdbRef->next)
     char *tbl;
     while ((tbl = nextWord(&tbOff)) != NULL)
         acHashAddOneTable(acHash, tbl, NULL, isNoGenome, isFullDeny);
-    // add any subtracks that don't have their own setting overriding us
-    struct trackDb *subTdb;
-    for (subTdb = tdb->subtracks; subTdb != NULL; subTdb = subTdb->next)
-        {
-        char *subTdbOff = cloneString(trackDbSetting(tdb, "tableBrowser"));
-        if (!subTdbOff)
-            acHashAddOneTable(acHash, subTdb->table, NULL, isNoGenome, isFullDeny);
-        else
-            {
-            char *subTdbType = nextWord(&subTdbOff);
-            boolean subTdbIsNoGenome = sameString(subTdbType, "noGenome");
-            boolean subTdbIsDenied = sameString(subTdbType, "off");
-            if (!subTdbIsNoGenome)
-                subTdbIsNoGenome = sameString(subTdbType, "off") || sameString(subTdbType, "tbNoGenome");
-            acHashAddOneTable(acHash, subTdb->table, NULL, subTdbIsNoGenome, subTdbIsDenied);
-            }
-        }
+    acHashAddSubtracks(acHash, tdb);
     }
 return acHash;
 }
@@ -387,6 +402,17 @@ if (currentHost == NULL)
 return currentHost;
 }
 
+static struct accessControl *findAccessControl(char *db, char *table)
+/* Return the accessControl of table, or NULL.  The decorations of a track (see
+ * decoratorTableName) have the access control of the track. */
+{
+struct hash *acHash = getCachedAcHash(db);
+char *parent = decoratorTableParent(table);
+struct accessControl *ac = hashFindVal(acHash, parent ? parent : table);
+freeMem(parent);
+return ac;
+}
+
 boolean cartTrackDbIsAccessDenied(char *db, char *table)
 /* Return TRUE if useAccessControl=TRUE was passed to cartTrackDbInit and
  * if access to table is denied (at least on this host) by 'tableBrowser off'
@@ -395,8 +421,7 @@ boolean cartTrackDbIsAccessDenied(char *db, char *table)
 if (!useAC)
     return FALSE;
 
-struct hash *acHash = getCachedAcHash(db);
-struct accessControl *ac = hashFindVal(acHash, table);
+struct accessControl *ac = findAccessControl(db, table);
 if (ac == NULL)
     return FALSE;
 if (ac->isFullDeny)
@@ -412,8 +437,7 @@ return (! slNameInList(ac->hostList, currentHost));
 boolean cartTrackDbIsNoGenome(char *db, char *table)
 /* Return TRUE if range queries, but not genome-queries, are permitted for this table. */
 {
-struct hash *acHash = getCachedAcHash(db);
-struct accessControl *ac = hashFindVal(acHash, table);
+struct accessControl *ac = findAccessControl(db, table);
 return (ac != NULL && ac->isNoGenome);
 }
 
@@ -462,13 +486,37 @@ if (trackDupe != NULL && trackDupe[0] != 0)
             {
 	    struct trackDb *subTdb = tdbRef->val;
 	    name = slNameNew(subTdb->table);
-	    slAddTail(&subList, name);
+	    slAddHead(&subList, name);
 	    hashAdd(uniqHash, subTdb->table, NULL);
+            // the subtrack's decorations, right after it once subList is reversed
+            char *decoratorTable = decoratorTableName(subTdb);
+            if (decoratorTable != NULL && !hashLookup(uniqHash, decoratorTable))
+                {
+                slAddHead(&subList, slNameNew(decoratorTable));
+                hashAdd(uniqHash, decoratorTable, NULL);
+                }
+            freeMem(decoratorTable);
             }
+        slReverse(&subList);
         pList = slCat(pList, subList);
         }
     }
 freez(&trackDupe);
+}
+
+static struct hash *joinerTableHash(struct joiner *joiner)
+/* Return a hash of every table named in a field of joiner.  joinerRelate() finds nothing
+ * for a table that is not in it. */
+{
+struct hash *hash = hashNew(0);
+struct joinerSet *js;
+for (js = joiner->jsList; js != NULL; js = js->next)
+    {
+    struct joinerField *jf;
+    for (jf = js->fieldList; jf != NULL; jf = jf->next)
+        hashStore(hash, jf->table);
+    }
+return hash;
 }
 
 struct slName *cartTrackDbTablesForTrack(char *db, struct trackDb *track, boolean useJoiner)
@@ -476,6 +524,7 @@ struct slName *cartTrackDbTablesForTrack(char *db, struct trackDb *track, boolea
  * non-positional tables that are related to track by all.joiner. */
 {
 static struct joiner *allJoiner = NULL;
+static struct hash *allJoinerTables = NULL;
 struct hash *uniqHash = newHash(8);
 struct slName *name, *nameList = NULL;
 char *trackTable = track->table;
@@ -488,13 +537,27 @@ if (track->subtracks == NULL)
     hashAdd(uniqHash, trackTable, NULL);
     }
 addTablesAccordingToTrackType(db, &nameList, uniqHash, track);
+// the decorations of a decorated track: hgTables makes a bigBed trackDb for them
+char *decoratorTable = (track->subtracks == NULL) ? decoratorTableName(track) : NULL;
+if (decoratorTable != NULL && !hashLookup(uniqHash, decoratorTable))
+    {
+    nameList = slCat(nameList, slNameNew(decoratorTable));
+    hashAdd(uniqHash, decoratorTable, NULL);
+    }
+freeMem(decoratorTable);
 if (useJoiner)
     {
     if (allJoiner == NULL)
+        {
         allJoiner = joinerRead("all.joiner");
+        allJoinerTables = joinerTableHash(allJoiner);
+        }
     struct slName *joinedList = NULL, *t;
     for (t = nameList;  t != NULL;  t = t->next)
         {
+        // joinerRelate() reads every joiner set, too slow for a collection of thousands of tracks
+        if (!hashLookup(allJoinerTables, t->name))
+            continue;
         struct joinerPair *jpList, *jp;
         jpList = joinerRelate(allJoiner, db, t->name, db);
         for (jp = jpList; jp != NULL; jp = jp->next)
@@ -504,7 +567,8 @@ if (useJoiner)
             // we can't have a valid tableBrowser setting to deny the table
             // anyways (because we have no tracks for that database), so don't
             // bother checking unless the joined tables have the same database
-            if (sameString(dtf->database, db) && cartTrackDbIsAccessDenied(dtf->database, dtf->table))
+            if (!showDenied && sameString(dtf->database, db) &&
+                cartTrackDbIsAccessDenied(dtf->database, dtf->table))
                 continue;
             char buf[256];
             char *s;

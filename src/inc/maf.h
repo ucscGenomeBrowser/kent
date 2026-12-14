@@ -173,13 +173,13 @@ struct mafComp *mafMayFindComponentDb(struct mafAli *maf, char *db);
 struct mafComp *mafFindComponent(struct mafAli *maf, char *src);
 /* Find component of given source or die trying. */
 
-struct mafComp *mafMayFindCompSpecies(struct mafAli *maf, char *species, char sepChar);
-/* Find component of given source that starts with species followed by sepChar or '\0'
-   Return NULL if not found. */
+struct mafComp *mafMayFindCompSpecies(struct mafAli *maf, char *species, char *sepChars);
+/* Find component of given source that starts with species followed by a member of
+ * sepChars or '\0'. Return NULL if not found. */
 
-struct mafComp *mafFindCompSpecies(struct mafAli *maf, char *species, char sepChar);
-/* Find component of given source that starts with species followed by sepChar or '\0'
-   or die trying. */
+struct mafComp *mafFindCompSpecies(struct mafAli *maf, char *species, char *sepChars);
+/* Find component of given source that starts with species followed by a member of
+ * sepChars or '\0', or die trying. */
 
 struct mafComp *mafMayFindCompPrefix(struct mafAli *maf, char *pre, char *sep);
 /* Find component of given source that starts with pre followed by sep.
@@ -196,9 +196,10 @@ struct mafComp *mafMayFindComponentInHash(struct mafAli *maf, struct hash *cHash
 /* Find arbitrary component of given source that matches any string in the cHash.
    Return NULL if not found. */
 
-struct mafComp *mafMayFindSpeciesInHash(struct mafAli *maf, struct hash *cHash, char sepChar);
-/* Find arbitrary component of given who's source prefix (ended by sep)
-   matches matches any string in the cHash.  Return NULL if not found. */
+struct mafComp *mafMayFindSpeciesInHash(struct mafAli *maf, struct hash *cHash, char *sepChars);
+/* Find arbitrary component of given who's source prefix (ended by a member of sepChars)
+   matches matches any string in the cHash.  If sepChars is NULL/empty, look instead for
+   an exact match.  Return NULL if not found. */
 
 void mafMoveComponentToTop(struct mafAli *maf, char *componentSource);
 /* Move given component to head of component list. */
@@ -270,7 +271,8 @@ void mafFlipStrand(struct mafAli *maf);
 
 void mafSrcDb(char *name, char *retDb, int retDbSize);
 /* Parse out just database part of name (up to but not including
- * first dot). If dot found, return entire name */
+ * first dot). If dot found, return entire name.
+ * DEPRECATED - use mafSplitSrcGetChrom instead. */
 
 boolean mafColumnEmpty(struct mafAli *maf, int col);
 /* Return TRUE if the column is all '-' or '.' */

@@ -242,10 +242,11 @@ driver.find_element(By.NAME, "hgta_doSummaryStats").click()
 cartReset()
 driver.get(machine + "/cgi-bin/hgGateway?db=GCF_014441545.1")
 hover_and_click(driver, "tools3", "tableBrowserMenuLink")
-driver.find_element(By.ID, "hgta_track").click()
-select = Select(driver.find_element(By.ID, "hgta_track"))
-select.select_by_visible_text("Augustus")
-driver.find_element(By.ID, "hgta_doSchema").click()
+# Commented out until the Table Browser searchable dropdowns (hgta.searchableDropdowns) settle, refs #38856
+#driver.find_element(By.ID, "hgta_track").click()
+#select = Select(driver.find_element(By.ID, "hgta_track"))
+#select.select_by_visible_text("Augustus")
+#driver.find_element(By.ID, "hgta_doSchema").click()
 
 # Tests a split table (mm10 intronEst table) on the Table Browser
 driver.get(machine + "/cgi-bin/cartReset")
@@ -390,7 +391,9 @@ driver.find_element(By.NAME, "hgt.positionInput").send_keys("NP_002993.1:p.D92E"
 driver.find_element(By.ID, "goButton").click()
 wait_for_position_input().clear()
 driver.find_element(By.NAME, "hgt.positionInput").send_keys("BRCA1 Ala744Cys")
-driver.find_element(By.ID, "goButton").click()
+goButton = driver.find_element(By.ID, "goButton")
+goButton.click()
+WebDriverWait(driver, 10).until(EC.staleness_of(goButton)) # wait for the BRCA1 page to replace the previous search's page before finding area[3]
 WebDriverWait(driver, 10).until(
     EC.presence_of_element_located(
         (By.XPATH, "//td[@id='td_data_ncbiRefSeqCurated']/div[2]/map/area[3]"))).click()

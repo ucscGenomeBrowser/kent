@@ -93,22 +93,14 @@ struct strandHead
 
 static char *chromFromSrc(char *src)
 /* get chrom name from <db>.<chrom>
-   returned pointer should be on the . separator */
+   returned pointer should be a dynamically allocated copy
+   from the start of the chrom name */
 {
+char buf[1024];
 char *p;
-if ((p = strchr(src, '.')) == NULL)
-    errAbort("Can't find chrom in MAF component src: %s\n", src);
-char *skipDot = p;
-++skipDot;	/* skip the dot to the word following */
-if (startsWith("GC", src))
-    {
-    char *nextDot = strchr(skipDot,'.');
-    if (nextDot)
-        {
-        p = nextDot;	/* new answer */
-        }
-    }   /* else: no next dot, leave p it where it is */
-return p;
+safecpy(buf, sizeof(buf), src);
+p = mafSplitSrcGetChrom(buf, NULL);
+return cloneString(p);
 }
 
 struct mafAli *readMafs(struct mafFile *mf)
@@ -137,9 +129,7 @@ while((maf = mafNext(mf)) != NULL)
 
     strcpy(species, masterMc->src);
     chrom = chromFromSrc(species);
-    if (chrom)
-	*chrom++ = 0;
-    else
+    if (chrom == NULL)
 	errAbort("reference species has no chrom name\n");
 
     if (masterSpecies == NULL)
@@ -153,7 +143,7 @@ while((maf = mafNext(mf)) != NULL)
 	if (!sameString(masterSpecies, species))
 	    errAbort("first species (%s) not master species (%s)\n",species,masterSpecies);
 	}
-
+    freez(&chrom);
     for(mc= masterMc->next; mc; mc = mc->next)
 	{
 	struct linkBlock *linkBlock;
@@ -161,7 +151,6 @@ while((maf = mafNext(mf)) != NULL)
 
 	strcpy(species, mc->src);
         chrom = chromFromSrc(species);
-	*chrom++ = 0;
 
 	if ((subSpecies = hashFindVal(speciesHash, species)) == NULL)
 	    {
@@ -197,6 +186,7 @@ while((maf = mafNext(mf)) != NULL)
 
 
 	slAddHead(&strandHead->links, linkBlock);
+        freez(&chrom);
 	}
     slAddHead(&mafList, maf);
     }
@@ -419,10 +409,8 @@ for(maf = mafList; maf ; prevMaf = maf, maf = nextMaf)
 			    miniMasterMc->start = lastEnd;
 			    miniMasterMc->size =  masterMc->start - lastEnd;
 
-			    if ((seqName = chromFromSrc(miniMasterMc->src)) != NULL)
-				seqName++;
-			    else
-			    	seqName = miniMasterMc->src;
+			    if ((seqName = chromFromSrc(miniMasterMc->src)) == NULL)
+			    	seqName = cloneString(miniMasterMc->src); // pretty sure this never happens
 
 //			    printf("hole filled from %d to %d\n",lastEnd, masterMc->start);
 			    seq = twoBitReadSeqFrag(twoBit, seqName, lastEnd, masterMc->start);
@@ -437,6 +425,7 @@ for(maf = mafList; maf ; prevMaf = maf, maf = nextMaf)
 			    else
 				mafList = newMaf;
 			    //masterMc = miniMasterMc;
+			    freez(&seqName);
 			    }
 			else
 			    {

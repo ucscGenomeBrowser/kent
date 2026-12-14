@@ -1,0 +1,54 @@
+# 2026-11-30 Claude max: PCLAI local ancestry of CHM13 itself, hs1. refs #36394
+#
+# The GenArk HPRC collection (doc/contrib/hprc2annot/hprc2annot.txt) gives every
+# HPRC assembly one pclai.bb with that assembly's own ancestry, from the
+# assembly-coordinate (asm_coord) PCLAI files. CHM13 was left out there because
+# hs1 is not a GenArk hub, and the asm_coord index has no CHM13 row anyway. The
+# CHM13-coordinate (chm13_coord) index does have one: haplotype CHM13.0, which in
+# CHM13 coordinates is exactly the per-assembly file for hs1. This track is that
+# one file, with the same stanza and description as the GenArk track.
+# Alpha only.
+#
+# Not to be confused with hg38 hprcPclai (doc/hg38/hprcPclai.txt), a 463-subtrack
+# composite of all haplotypes projected onto GRCh38.
+
+mkdir -p /hive/data/genomes/hs1/bed/hprcPclai
+cd /hive/data/genomes/hs1/bed/hprcPclai
+
+curl -sL https://raw.githubusercontent.com/human-pangenomics/hprc_intermediate_assembly/refs/heads/main/data_tables/annotation/pclai/pclai_v1.1_chm13_coord_local_hprc_r2.index.csv \
+  -o pclai_v1.1_chm13_coord_local_hprc_r2.index.csv
+url=$(grep '^CHM13,0,' pclai_v1.1_chm13_coord_local_hprc_r2.index.csv | tr -d '\r' | cut -d, -f4 \
+  | sed 's#^s3://human-pangenomics/#https://s3-us-west-2.amazonaws.com/human-pangenomics/#')
+curl -sfL --retry 8 --retry-all-errors "$url" -o CHM13.0.chm13_coord.bed
+
+# 25533 windows, bed9+1, chr1..chr22, all inside the chrom bounds. 112 have
+# thickStart = chromStart-1 (the same off-by-one as the GRCh38 files, see
+# doc/hg38/hprcPclai.txt); the converter sets thick to the item bounds.
+wc -l CHM13.0.chm13_coord.bed                              # 25533
+~/kent/src/hg/makeDb/scripts/hprcPclai/hprcPclaiMakeBb.sh \
+  CHM13.0.chm13_coord.bed pclai.bb /hive/data/genomes/hs1/chrom.sizes
+# OK pclai.bb 25533
+
+# Ancestry profile: 99.2% one cluster. Largest exception chr4 ~44-58 Mb, through
+# two other clusters; short back-and-forth stretches e.g. chr2 175-178 Mb.
+cut -f10 CHM13.0.chm13_coord.bed | sort | uniq -c | sort -rn
+#  25332 (0.445,-1.314)
+#    142 (0.477,-0.507)
+#     59 (0.695,0.907)
+
+# Reference panel for the details-page scatterplot, same as hg38 and GenArk.
+curl -sL https://raw.githubusercontent.com/AI-sandbox/hprc-pclai/main/reference_pca_metadata.tsv \
+  -o reference_pca_metadata.tsv
+~/kent/src/hg/makeDb/scripts/hprc2annot/hprc2annotMakePclaiRefPanel.py \
+  reference_pca_metadata.tsv pclaiRefPanel.json            # 3122 points, 21 populations
+
+mkdir -p /gbdb/hs1/hprcPclai
+ln -s /hive/data/genomes/hs1/bed/hprcPclai/pclai.bb /gbdb/hs1/hprcPclai/
+ln -s /hive/data/genomes/hs1/bed/hprcPclai/pclaiRefPanel.json /gbdb/hs1/hprcPclai/
+
+# trackDb: human/hs1/hprcPclai.ra, hand-written, the GenArk stanza
+# (trackDb/contrib/hprc2annot/hprc2annot.trackDb.txt) with /gbdb paths, a
+# metaDataUrl so hgTrackUi serves the scatterplot panel, and visibility hide.
+# Description human/hs1/hprcPclai.html is the GenArk pclai.html with the
+# example region and the source paragraph changed for CHM13.
+# "include hprcPclai.ra alpha" in human/hs1/trackDb.ra.

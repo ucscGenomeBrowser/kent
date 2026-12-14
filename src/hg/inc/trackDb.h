@@ -40,6 +40,10 @@ struct minMax
  * don't use a cached structure that has different contents. */
 #define TRACKDB_VERSION 9
 
+/* Size of small string buffers, e.g. cart variable names "<track>.<setting>".
+ * Was 128 in hgTracks until Dec 2026, too small for long hub track names. */
+#define SMALLBUF 256
+
 struct trackDb
 /* This describes an annotation track.  */
 /* DO NOT CHANGE THE TRACKDB STRUCTURE WITHOUT INCREMENTING THE VERSION NUMBER */

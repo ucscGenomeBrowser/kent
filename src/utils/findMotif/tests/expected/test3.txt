@@ -1,0 +1,208 @@
+#	searching for motif: TACTAAACCC, length: 10
+#	allow mismatch 2 bases
+#	type output: bed format
+#	specified sequence: hg19.chrM.fa.gz
+#	sizeof(motifVal): 8
+#	motif: 'TACTAAACCC' length 10
+#	rever: 'GGGTTTAGTA' length 10
+#	processing: chrM
+# misMatch count: 2 position: 295
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: CACCAAACCC
+# misMatch count: 2 position: 347
+#	motif: TACTAAACCC
+#	       .*.*......
+#	match: TGCCAAACCC
+# misMatch count: 2 position: 475
+#	motif: TACTAAACCC
+#	       ......*.*.
+#	match: TACTAATCTC
+# misMatch count: 2 position: 529
+#	motif: TACTAAACCC
+#	       .*....*...
+#	match: TGCTAACCCC
+# misMatch count: 2 position: 551
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: AACCAAACCC
+# misMatch count: 1 position: 862
+#	motif: TACTAAACCC
+#	       ......*...
+#	match: TACTAACCCC
+# misMatch count: 2 position: 1422
+#	motif: GGGTTTAGTA
+#	       ..*.....*.
+#	match: GGATTTAGCA
+# misMatch count: 2 position: 1524
+#	motif: TACTAAACCC
+#	       *......*..
+#	match: AACTAAAACC
+# misMatch count: 2 position: 1832
+#	motif: TACTAAACCC
+#	       *.....*...
+#	match: GACTAACCCC
+# misMatch count: 2 position: 2764
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TAACAAACCC
+# misMatch count: 2 position: 2787
+#	motif: TACTAAACCC
+#	       ...*.....*
+#	match: TACCAAACCT
+# misMatch count: 2 position: 2883
+#	motif: TACTAAACCC
+#	       .....*..*.
+#	match: TACTATACTC
+# misMatch count: 2 position: 2976
+#	motif: GGGTTTAGTA
+#	       .......**.
+#	match: GGGTTTACGA
+# misMatch count: 2 position: 3197
+#	motif: TACTAAACCC
+#	       ..*..*....
+#	match: TATTATACCC
+# misMatch count: 2 position: 3224
+#	motif: GGGTTTAGTA
+#	       ......**..
+#	match: GGGTTTGTTA
+# misMatch count: 2 position: 3440
+#	motif: TACTAAACCC
+#	       .....*.*..
+#	match: TACTACAACC
+# misMatch count: 2 position: 3578
+#	motif: TACTAAACCC
+#	       ...**.....
+#	match: TACCCAACCC
+# misMatch count: 2 position: 3646
+#	motif: TACTAAACCC
+#	       ....*..*..
+#	match: TACTCAATCC
+# misMatch count: 2 position: 4004
+#	motif: TACTAAACCC
+#	       ..*.....*.
+#	match: TAATAAACAC
+# misMatch count: 2 position: 4609
+#	motif: TACTAAACCC
+#	       *.*.......
+#	match: AAATAAACCC
+# misMatch count: 2 position: 4980
+#	motif: TACTAAACCC
+#	       *..*......
+#	match: AACCAAACCC
+# misMatch count: 1 position: 5426
+#	motif: TACTAAACCC
+#	       ...*......
+#	match: TACAAAACCC
+# misMatch count: 2 position: 5594
+#	motif: TACTAAACCC
+#	       .*.*......
+#	match: TGCAAAACCC
+# misMatch count: 2 position: 5655
+#	motif: TACTAAACCC
+#	       .....*...*
+#	match: TACTAGACCA
+# misMatch count: 2 position: 6413
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TATAAAACCC
+# misMatch count: 2 position: 6438
+#	motif: TACTAAACCC
+#	       ...*....*.
+#	match: TACCAAACGC
+# misMatch count: 2 position: 7898
+#	motif: TACTAAACCC
+#	       ....*....*
+#	match: TACTGAACCT
+# misMatch count: 2 position: 8154
+#	motif: GGGTTTAGTA
+#	       ....*..*..
+#	match: GGGTATACTA
+# misMatch count: 2 position: 8448
+#	motif: TACTAAACCC
+#	       ..*.....*.
+#	match: TATTAAACAC
+# misMatch count: 2 position: 8506
+#	motif: TACTAAACCC
+#	       ..**......
+#	match: TAACAAACCC
+# misMatch count: 2 position: 9235
+#	motif: TACTAAACCC
+#	       ..*....*..
+#	match: TAGTAAAACC
+# misMatch count: 2 position: 9598
+#	motif: TACTAAACCC
+#	       .*......*.
+#	match: TCCTAAACAC
+# misMatch count: 2 position: 11052
+#	motif: TACTAAACCC
+#	       ......*.*.
+#	match: TACTAATCTC
+# misMatch count: 2 position: 11210
+#	motif: TACTAAACCC
+#	       .*...*....
+#	match: TTCTACACCC
+# misMatch count: 2 position: 11505
+#	motif: TACTAAACCC
+#	       .*..*.....
+#	match: TTCTCAACCC
+# misMatch count: 2 position: 12351
+#	motif: TACTAAACCC
+#	       .....*.*..
+#	match: TACTATAACC
+# misMatch count: 2 position: 12944
+#	motif: TACTAAACCC
+#	       .*......*.
+#	match: TTCTAAACGC
+# misMatch count: 2 position: 14237
+#	motif: TACTAAACCC
+#	       ...*..*...
+#	match: TACAAAGCCC
+# misMatch count: 1 position: 14512
+#	motif: TACTAAACCC
+#	       ..*.......
+#	match: TATTAAACCC
+#	found: 38 times + strand, 4 times - strand
+#	% of chromosome: 0.0229316 % + strand 0.00241386 % - strand
+chrM	295	305	1	998	+
+chrM	347	357	2	998	+
+chrM	475	485	3	998	+
+chrM	529	539	4	998	+
+chrM	551	561	5	998	+
+chrM	862	872	6	999	+
+chrM	1422	1432	7	998	-
+chrM	1524	1534	8	998	+
+chrM	1832	1842	9	998	+
+chrM	2764	2774	10	998	+
+chrM	2787	2797	11	998	+
+chrM	2883	2893	12	998	+
+chrM	2976	2986	13	998	-
+chrM	3197	3207	14	998	+
+chrM	3224	3234	15	998	-
+chrM	3440	3450	16	998	+
+chrM	3578	3588	17	998	+
+chrM	3646	3656	18	998	+
+chrM	4004	4014	19	998	+
+chrM	4609	4619	20	998	+
+chrM	4980	4990	21	998	+
+chrM	5426	5436	22	999	+
+chrM	5594	5604	23	998	+
+chrM	5655	5665	24	998	+
+chrM	6413	6423	25	998	+
+chrM	6438	6448	26	998	+
+chrM	7898	7908	27	998	+
+chrM	8154	8164	28	998	-
+chrM	8448	8458	29	998	+
+chrM	8506	8516	30	998	+
+chrM	9235	9245	31	998	+
+chrM	9598	9608	32	998	+
+chrM	11052	11062	33	998	+
+chrM	11210	11220	34	998	+
+chrM	11505	11515	35	998	+
+chrM	12351	12361	36	998	+
+chrM	12944	12954	37	998	+
+chrM	13685	13695	38	1000	+
+chrM	14237	14247	39	998	+
+chrM	14512	14522	40	999	+
+chrM	14581	14591	41	1000	+
+chrM	14635	14645	42	1000	+

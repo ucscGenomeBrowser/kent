@@ -217,7 +217,11 @@ export tryCount=0
 while true
 do
   tryCount=$((tryCount + 1))
-  if ! flock -w "${lockWait}" "${ottoBuildLock}" true; then
+  # opened read-only on a descriptor: 'flock <file>' opens with O_CREAT,
+  # which fs.protected_regular refuses in sticky /dev/shm when another
+  # user owns the file.  The subshell releases the lock before the build.
+  [ -e "${ottoBuildLock}" ] || : >> "${ottoBuildLock}"
+  if ! ( flock -w "${lockWait}" 8 ) 8<"${ottoBuildLock}"; then
     printf "ERROR: otto build lock %s still held after %d seconds, nothing has been pushed\n" "${ottoBuildLock}" "${lockWait}" 1>&2
     exit 255
   fi

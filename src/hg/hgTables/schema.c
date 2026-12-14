@@ -12,6 +12,7 @@
 #include "cheapcgi.h"
 #include "cart.h"
 #include "cartTrackDb.h"
+#include "decoratorUi.h"
 #include "jksql.h"
 #include "hdb.h"
 #include "web.h"
@@ -80,10 +81,11 @@ sqlFreeResult(&sr);
 return list;
 }
 
-void describeFields(char *db, char *table,
+static void describeFields(char *db, char *table, char *linkTable,
                     struct asObject *asObj, struct sqlConnection *conn, char *whereClause)
 /* Print out an HTML table showing table fields and types, and optionally
- * offering histograms for the text/enum fields.  whereClause, if given, is a
+ * offering histograms for the text/enum fields.  linkTable is the name the
+ * histogram and range links use for table.  whereClause, if given, is a
  * NOSQLINJ-safe fragment limiting the example row to the part of the table the
  * page is about. */
 {
@@ -156,7 +158,7 @@ while ((row = sqlNextRow(sr)) != NULL)
 	    hPrintf("<A HREF=\"%s", getScriptName());
 	    hPrintf("?%s", cartSidUrlString(cart));
 	    hPrintf("&amp;%s=%s", hgtaDatabase, db);
-	    hPrintf("&amp;%s=%s", hgtaHistoTable, table);
+	    hPrintf("&amp;%s=%s", hgtaHistoTable, linkTable);
 	    hPrintf("&amp;%s=%s", hgtaDoValueHistogram, row[0]);
 	    hPrintf("\">");
 	    hPrintf("values");
@@ -167,7 +169,7 @@ while ((row = sqlNextRow(sr)) != NULL)
 	    hPrintf("<A HREF=\"%s", getScriptName());
 	    hPrintf("?%s", cartSidUrlString(cart));
 	    hPrintf("&amp;%s=%s", hgtaDatabase, db);
-	    hPrintf("&amp;%s=%s", hgtaHistoTable, table);
+	    hPrintf("&amp;%s=%s", hgtaHistoTable, linkTable);
 	    hPrintf("&amp;%s=%s", hgtaDoValueRange, row[0]);
 	    hPrintf("\">");
 	    hPrintf("range");
@@ -451,7 +453,7 @@ else
         }
     }
 
-describeFields(db, splitTable, asObj, conn, NULL);
+describeFields(db, splitTable, splitTable, asObj, conn, NULL);
 
 if (tdbForConn && sameString(tdbForConn->track, table))
     {
@@ -634,7 +636,10 @@ char *table = ct->dbTableName;
 
 hPrintf("<B>Genome Database:</B> %s ", db);
 hPrintf("<B>Track ID:</B> %s ", trackId);
-hPrintf("<B>MySQL table:</B> %s", table);
+/* A shared My Annotations track is stored in its owner's table, whose name is
+ * the owner's business. */
+if (!isMyVariantsSharedTrack(trackId))
+    hPrintf("<B>MySQL table:</B> %s", table);
 hPrintf("&nbsp;&nbsp;&nbsp;&nbsp;<B>Row Count:</B> ");
 if (isNotEmpty(whereClause))
     {
@@ -648,7 +653,10 @@ else
 hPrintf("<BR>\n");
 if (asObj != NULL)
     hPrintf("<B>Format description:</B> %s<BR>", asObj->comment);
-describeFields(CUSTOM_TRASH, table, asObj, conn, whereClause);
+/* A My Annotations table name is its owner's business, so the links name the
+ * track, which the histogram and range pages map back to its table. */
+describeFields(CUSTOM_TRASH, table, isMyVariantsTrack(trackId) ? trackId : table,
+    asObj, conn, whereClause);
 
 webNewSection("Sample Rows");
 printSampleRows(10, conn, ct->dbTableName, whereClause);
@@ -664,6 +672,8 @@ static void showSchemaCt(char *db, char *table)
 char *dot = strchr(table, '.');
 char *trackName = (dot != NULL && isMyVariantsTrack(dot + 1)) ? dot + 1 : table;
 struct customTrack *ct = ctLookupName(trackName);
+if (ct == NULL)
+    errAbort("There is no custom track named %s.", trackName);
 char *type = ct->tdb->type;
 if (startsWithWord("wig", type) || startsWithWord("bigWig", type))
     showSchemaCtWiggle(table, ct);
@@ -795,7 +805,12 @@ char parseBuf[256];
 dbOverrideFromTable(parseBuf, &db, &table);
 htmlOpen("Schema for %s", table);
 printBackToTrackUi();
-tdb = hTrackDbForTrack(database, table);
+char *decoratedTable = decoratorTableParent(table);
+if (decoratedTable != NULL)
+    tdb = hashFindVal(fullTableToTdbHash, table);  // not in trackDb, see decoratorTableTdb
+freeMem(decoratedTable);
+if (tdb == NULL)
+    tdb = hTrackDbForTrack(database, table);
 showSchema(db, tdb, table);
 htmlClose();
 }

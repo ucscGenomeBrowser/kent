@@ -194,6 +194,12 @@ GLOBAL = {
           note="Start from browser defaults, ignoring the user's cookie cart. "
                "Changes made afterwards still stick to their session, so this "
                "gives a clean first view, not a sandbox."),
+        c("formMethod", "setting", "hg/lib/cart.c", value="GET|POST",
+          persists=True, public=True, verified=True,
+          note="Method of the main form on most CGI pages, read through "
+               "cartFormMethod(), which accepts only GET or POST and otherwise "
+               "uses that page's own default.  mirrorManual.html tells mirror "
+               "admins to set formMethod=GET.  Kept in the cart."),
         c("redirect", "action", "hg/lib/cart.c", value="<host>",
           verified=True, leaks=True,
           note="Geo-mirror override, written back out as a cookie. Only "
@@ -217,6 +223,15 @@ GLOBAL = {
           note="API authentication. Worth noting that it lands in the stored "
                "cart, unlike token below, which is explicitly cleaned out at "
                "cart.c:1805."),
+        c("noCookie", "action", "hg/lib/cart.c",
+          verified=True,
+          note="Sent by the Table Browser's 'Download with curl' commands.  With "
+               "hg.conf tableBrowserCurl on, an hgTables download request with "
+               "noCookie=1 and no hguid cookie skips the captcha "
+               "(tableBrowserCaptchaSkip()), gets no cookie back and creates no "
+               "userDb row, so it cannot be used to pass the captcha elsewhere.  "
+               "Without a valid hgsid it must not use a hub or custom track.  "
+               "hgTables excludes it from the cart.  refs #33415"),
         c("token", "action", "hg/lib/cart.c", value="<tok>",
           verified=True, note="Login token. Removed from the cart deliberately."),
         c("captcha", "action", "hg/lib/cart.c", value="<s>",
@@ -378,6 +393,19 @@ SESSIONS = {
                "before the cart exists as well, because the fan-out waits on "
                "other servers long enough that it should not hold a cart "
                "open."),
+        c("hgS_openCopy", "action", "hg/lib/cart.c", value="<hgsid>",
+          verified=True,
+          note="Open a copy from this web browser's list of recent browser "
+               "views in the request's own hgsid (cartOpenCopy()).  Sent by "
+               "the Open buttons of My Data > Restore Previous Session "
+               "(hgTracks.js).  Only a copy on the browser's own list is "
+               "opened.  cartRemove()d as soon as it is read.  refs #30031"),
+        c("hgS_recentViewsJson", "action", "hg/hgSession/hgSession.c",
+          verified=True,
+          note="Answer the list of recent browser views as JSON, so "
+               "hgTracks.js can open the Restore Previous Session dialog "
+               "without a reload.  An empty list unless recentSessions.enable "
+               "is on.  cartRemove()d before answering.  refs #30031"),
         c("hgS_*", "action", "hg/hgSession/hgSession.h", value="<varies>",
           note="hgSession's own command family. All transient.",
           members=["hgS_doNewSession", "hgS_doSaveLocal", "hgS_doLoadLocal",
@@ -482,6 +510,12 @@ HGTRACKS_TRACKSET = {
           note="Reset to this assembly's default track set."),
         c("hgt.hideAll", "action", "hg/hgTracks/hgTracks.c",
           public=True, verified=True, note="Hide every track."),
+        c("hgt.hideHub", "action", "hg/hgTracks/hgTracks.c", value="hub_<id>",
+          verified=True,
+          note="Hide every track of one connected track hub (the groups named "
+               "hub_<id> and hub_<id>_*).  The link at the end of the image "
+               "height limit and fetch timeout warnings, when "
+               "browser.heightCapBeforeFetch is on.  In excludeVars.  refs #38918"),
         c("hgt.defaultImgOrder", "action", "hg/hgTracks/hgTracks.c",
           verified=True, leaks=True, note="Restore the default vertical track order."),
         c("hgt.visAllFromCt", "action", "hg/hgTracks/hgTracks.c",
@@ -613,10 +647,119 @@ TRACK_SEARCH = {
           note="Add a metadata criterion row to the search form."),
         c("hgt_tsDelRow", "action", "hg/inc/search.h", verified=True,
           note="Remove a criterion row."),
+        c("hgt_tsEmbed", "action", "hg/hgTracks/searchTracks.c", verified=True,
+          note="Draw the track search page for the Advanced Search tab of "
+               "the Find Tracks dialog (hg.conf trackFinder), which loads it "
+               "in an iframe from trackSearchFacets.js.  The page hides the "
+               "menu bar and leaves out its two Cancel buttons, and result "
+               "links open in the top window.  The search form carries it on as a hidden "
+               "variable.  In hgTracks' excludeVars.  refs #33217"),
         c("hgt.suggest", "action", "hg/hgTracks/hgTracks.c", value="<term>",
           note="Gene-name autocomplete hand-off."),
         c("hgt.suggestTrack", "action", "hg/hgTracks/hgTracks.c",
           value="<track>", note="Track the suggestion came from."),
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
+# hgTracks: My Annotations
+# ---------------------------------------------------------------------------
+
+MY_ANNOTATIONS = {
+    "what": "My Annotations (hg.conf doMyVariants): requests from its dialog, "
+            "its track manager and its download links.  Most are JSON "
+            "endpoints answered in mainMain.c before the cart shell runs.  "
+            "Those handlers write the cart back only after a project is "
+            "created or deleted, and they remove the request's own "
+            "variables first.  The write token myVarToken is in the "
+            "baseline: only a POST is accepted with it, and only the "
+            "user's own pages have it.  myVarShare and myVarShareCmd are "
+            "in hgTracks: everything else.",
+    "cmds": [
+        c("myVarAddAnnotation", "action", "hg/hgTracks/hgTracks.c",
+          verified=True,
+          note="Open the create-annotation dialog when the page loads.  The "
+               "hgTrackUi page of a user with no annotations links here.  "
+               "In hgTracks' excludeVars.  refs #33808"),
+        c("myVarManageTracks", "action", "hg/hgTracks/hgTracks.c",
+          verified=True,
+          note="Open the track manager when the page loads.  The hgTrackUi "
+               "page of a track with nothing on this assembly links here.  "
+               "In hgTracks' excludeVars.  refs #33808"),
+        c("myVarSearchTerm", "action", "hg/hgTracks/hgTracks.c",
+          value="<term>", verified=True,
+          note="The term the position box searched for, sent by its Search "
+               "button so hgTracks can offer to save it as an annotation.  "
+               "Coordinates alone are ignored.  In hgTracks' excludeVars.  "
+               "refs #33808"),
+        c("myVarProjectCmd", "action", "hg/hgTracks/mainMain.c",
+          value="getProjects|createProject|renameProject|deleteProject|getItem",
+          verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:2988 and 3044 covers "
+                      "createProject and deleteProject, the two commands that "
+                      "write the cart.  With doMyVariants off the request "
+                      "reaches an ordinary hgTracks page, and nothing removes "
+                      "it there.",
+          note="JSON track manager command, answered by "
+               "myVariantsProjectApiHandler() (myVariantsTrack.c).  All but "
+               "getProjects and getItem need a POST with myVarToken.  getItem "
+               "takes track and itemId and returns one annotation, for a "
+               "right-click copy.  refs #33808"),
+        c("itemId", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", verified=True, leaks=True,
+          partialDrop="Nothing removes it.  getItem answers without saving "
+                      "the cart, so it is stored only when it reaches an "
+                      "ordinary hgTracks page, as with doMyVariants off.",
+          note="Annotation id for myVarProjectCmd=getItem.  refs #33808"),
+        c("myVarLabel", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<text>", verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:2989 covers "
+                      "createProject only.  A URL that carries it without "
+                      "myVarProjectCmd, or with doMyVariants off, reaches an "
+                      "ordinary hgTracks page, and nothing removes it there.",
+          note="Name for myVarProjectCmd=createProject or renameProject.  "
+               "refs #33808"),
+        c("projectId", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", verified=True, leaks=True,
+          partialDrop="cartRemove at myVariantsTrack.c:3045 covers "
+                      "deleteProject only.  A URL that carries it without "
+                      "myVarProjectCmd, or with doMyVariants off, reaches an "
+                      "ordinary hgTracks page, and nothing removes it there.",
+          note="Project for myVarProjectCmd=renameProject or deleteProject, "
+               "and for myVarShareCmd when no track is named.  refs #33808"),
+        c("myVarLastProject", "setting", "hg/hgTracks/myVariantsTrack.c",
+          value="<n>", persists=True, verified=True,
+          note="Id of the project the user last saved into or created.  The "
+               "dialog opens on it, and the quick-add paths, which show no "
+               "dialog, save into it.  Set by the server; removed when that "
+               "project is deleted.  refs #33808"),
+        c("myVarResolveInput", "action", "hg/hgTracks/mainMain.c",
+          value="<term>", verified=True, leaks=True,
+          note="JSON lookup for the dialog: resolve an HGVS term, position or "
+               "gene symbol and return the fields to fill in.  Read-only, "
+               "needs a login and db.  Leaks as myVarDownload does.  "
+               "refs #33808"),
+        c("myVarDownload", "action", "hg/hgTracks/mainMain.c",
+          value="assembly|all", verified=True, leaks=True,
+          note="Download the signed-in user's annotations, for the db in the "
+               "request or for every assembly.  The links are built by the "
+               "track settings page (hgTrackUi.c) and the right-click menu "
+               "(hgTracks.js).  The endpoint exits without saving the cart.  "
+               "But nothing excludes the name, so it is stored when it "
+               "reaches an ordinary hgTracks page, which happens when "
+               "doMyVariants is off.  Adding it to hgTracks' excludeVars "
+               "would end that.  refs #33808"),
+        c("myVarSep", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="tab|csv", verified=True, leaks=True,
+          note="Field separator for myVarDownload.  Default tab.  Leaks as "
+               "myVarDownload does, and also on a URL without myVarDownload.  "
+               "refs #33808"),
+        c("myVarDownloadTrack", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<track>", verified=True, leaks=True,
+          note="Limit myVarDownload to this one track.  Leaks as "
+               "myVarDownload does, and also on a URL without myVarDownload.  "
+               "refs #33808"),
     ],
 }
 
@@ -790,6 +933,41 @@ SETTINGS_ON_URL = {
         c("virtModeType", "setting", "hg/hgTracks/hgTracks.c",
           value="<mode>", persists=True, verified=True,
           note="Multi-region display mode."),
+        c("mrBigGeneTrack", "setting", "hg/hgTracks/hgTracks.c",
+          value="<track>", persists=True, verified=True,
+          note="bigGenePred track whose transcripts the multi-region modes maneExons and "
+               "maneGenes lay out, set by the new multi-region dialog (hg.conf "
+               "multiRegionNewUi).  Default and fallback: mane.  refs #38830"),
+        c("mrTrack", "setting", "hg/hgTracks/hgTracks.c",
+          value="<track>", persists=True, verified=True,
+          note="Track whose items the multi-region mode trackItems lays out: a bigBed "
+               "family track (native, hub or custom) or a table of items (native, or a "
+               "custom track in customTrash).  hg.conf multiRegionNewUi.  refs #38830"),
+        c("mrExonNumbers", "setting", "hg/hgTracks/hgTracks.c",
+          value="0|1", persists=True, verified=True,
+          note="Number the exons in a row above the ruler in the multi-region exon views "
+               "(maneExons, exonMostly, singleTrans), default on.  hg.conf "
+               "multiRegionNewUi.  refs #38830"),
+        c("mrTrackPadding", "setting", "hg/hgTracks/hgTracks.c",
+          value="<bases>", persists=True, verified=True,
+          note="Bases kept on each side of every item in trackItems.  refs #38830"),
+        c("hgt.mrTrackSearch", "action", "hg/hgTracks/mainMain.c",
+          value="<words>", verified=True,
+          note="JSON track search of the multi-region dialog's track menu: the tracks "
+               "trackItems can use whose labels contain all words, at most 200.  The "
+               "cart is read, not saved.  refs #38830"),
+        c("hgt.mrGeneTracks", "action", "hg/hgTracks/mainMain.c",
+          value="1", verified=True,
+          note="JSON gene track menu of the multi-region dialog: the genePred and "
+               "bigGenePred tracks (bigGenePred also from hubs, e.g. hs1) and the quick "
+               "picks.  The cart is read, not saved.  refs #38830"),
+        c("hgt.mrTranscripts", "action", "hg/hgTracks/mainMain.c",
+          value="<track>", verified=True,
+          note="JSON transcript menu of the multi-region dialog: the transcripts of the "
+               "gene track that overlap hgt.mrPos, at most 500.  refs #38830"),
+        c("hgt.mrPos", "action", "hg/hgTracks/config.c",
+          value="<chrom:start-end>", verified=True,
+          note="Position for hgt.mrTranscripts.  refs #38830"),
         c("multiRegionsBedUrl", "setting", "hg/hgTracks/hgTracks.c",
           value="<url>", persists=True, public=True, verified=True,
           note="Multi-region definition fetched from a URL."),
@@ -859,7 +1037,23 @@ OTHER_CGIS = {
                        "hgta_doMetaData", "hgta_doSetUserRegions",
                        "hgta_doSubmitUserRegions", "hgta_doClearUserRegions",
                        "hgta_doClearSetUserRegionsText", "hgta_doPal",
-                       "hgta_palOut", "hgta_doTest"]),
+                       "hgta_palOut", "hgta_doTest", "hgta_doTableList",
+                       "hgta_doTableListQuery", "hgta_doCurl",
+                       "hgta_doCurl.*"]),
+            c("hgta_table", "setting", "hg/hgTables/hgTables.c", value="<table>",
+              persists=True, verified=True,
+              note="Selected table on the Table Browser main page.  Also read by "
+                   "tableBrowserCaptchaSkip() in hg/lib/cart.c, for its log line "
+                   "and to refuse custom tracks (ct_) without an hgsid."),
+            c("hgta_track", "setting", "hg/hgTables/hgTables.c",
+              value="<track>", persists=True, public=True, verified=True,
+              note="Selected track on the Table Browser main page.  A link "
+                   "that names a track and no group (e.g. hgta_track=$track on "
+                   "a track description page) opens that track's own group."),
+            c("hgta_group", "setting", "hg/hgTables/mainPage.c", value="<group>",
+              verified=True,
+              note="Selected group on the Table Browser main page.  allTracks and "
+                   "allTables are special values."),
             c("hgta_metaStatus", "action", "hg/hgTables/hgTables.c",
               verified=True, note="Metadata page state, removed after use."),
             c("hgta_metaVersion", "action", "hg/hgTables/hgTables.c",
@@ -921,6 +1115,19 @@ OTHER_CGIS = {
                    "so QA could compare. Retirement candidate."),
             c("hgSeq.maskRepeats", "action", "hg/hgc/hgc.c", verified=False, leaks=True,
               note="Mask repeats in retrieved sequence."),
+            c("hgSeq.revComp", "setting", "hg/hgc/hgc.c", value="on",
+              persists=True, verified=True,
+              note="Get DNA shows the reverse complement. A checkbox: any value, "
+                   "\"off\" included, reads as on, and boolshad.hgSeq.revComp "
+                   "without it reads as off. With mrSpaceDna it turns each "
+                   "region's record over instead."),
+            c("mrSpaceDna", "action", "hg/hgc/hgc.c",
+              value="<chain name>:<seq>:<start>-<end>", verified=True,
+              note="Sent by hgTracks.js View DNA in a multi-region space: the "
+                   "space's chain and the window on its synthetic sequence, "
+                   "start 0-based. Get DNA then gives one record per region on "
+                   "screen, in the strand it is drawn in, rather than the span "
+                   "from the first region to the last. In hgc's excludeVars."),
         ],
     },
     "hgTrackUi": {
@@ -1028,6 +1235,16 @@ OTHER_CGIS = {
                    "hgTracks right-click menu send it.  Only a track tagged "
                    "blatResult=on whose bigDataUrl is a trash or session-data "
                    "file is used.  In hgBlat's excludeVars."),
+            c("blatCtPsl", "action", "hg/hgBlat/hgBlat.c", value="<file>",
+              verified=True,
+              note="Like blatCt, but finds the BLAT results track by the "
+                   "base name of its search's .pslx (the track's blatPsl "
+                   "setting, without the suffix), which a rename keeps, "
+                   "while the track id in blatCt changes with the name.  "
+                   "Wins over blatCt.  hgc's 'Back to BLAT results' link "
+                   "sends both, and hgBlat.js adds it to the address bar of "
+                   "a page reopened from the track.  Letters, digits and '_' "
+                   "only.  In hgBlat's excludeVars."),
             c("blatPslId", "action", "hg/hgBlat/hgBlat.c", value="<file>",
               verified=True, leaks=True,
               note="Half of the stable shareable link: with blatFaId, rebuild "
@@ -1041,6 +1258,40 @@ OTHER_CGIS = {
               verified=True, leaks=True,
               note="The .fa half of the blatPslId share link.  Leaks for the "
                    "same reason."),
+            c("blatMin", "action", "hg/hgBlat/hgBlat.c", value="<n>",
+              verified=True,
+              note="The search's minimum score in the blatPslId share link, "
+                   "copied to blatMinMatch, since the reader's cart has none.  "
+                   "In hgBlat's excludeVars."),
+            c("blatDeleteCt", "action", "hg/hgBlat/hgBlat.c",
+              value="<track>", verified=True,
+              note="Delete this BLAT results track (hgBlat.js 'Delete track').  "
+                   "Needs blatCtDb.  In excludeVars."),
+            c("blatRenameCt", "action", "hg/hgBlat/hgBlat.c",
+              value="<track>", verified=True,
+              note="Rename this BLAT results track to blatCtLabel / "
+                   "blatCtDescription ('Rename BLAT Track').  Needs blatCtDb.  "
+                   "In excludeVars."),
+            c("blatCtLabel", "action", "hg/hgBlat/hgBlat.c", value="<text>",
+              verified=True, note="New name for blatRenameCt."),
+            c("blatCtDescription", "action", "hg/hgBlat/hgBlat.c",
+              value="<text>", verified=True,
+              note="New description for blatRenameCt."),
+            c("blatCtDb", "action", "hg/hgBlat/hgBlat.c", value="<db>",
+              verified=True,
+              note="Assembly of the track for blatDeleteCt and blatRenameCt, "
+                   "since the cart's assembly may have changed in another "
+                   "tab.  Read before getDbAndGenome, so it is not stored."),
+            c("blatBuildDb", "action", "hg/hgc/hgc.c", value="<db>",
+              verified=True,
+              note="Sent by hgBlat to hgc's buildBigPsl: build the results "
+                   "track for the assembly of the search, and put the cart's "
+                   "db back afterwards.  In hgc's excludeVars."),
+            c("blatTrackMin", "action", "hg/hgc/hgc.c", value="<n>",
+              verified=True,
+              note="Sent by hgBlat to hgc's buildBigPsl: the search's minimum "
+                   "score, set as the track's filter.match, so the track hides "
+                   "the hits the results table hides.  In hgc's excludeVars."),
             c("wp_f", "action", "hg/hgPcr/hgPcr.c", value="<primer>",
               public=True, verified=True, note="Forward primer."),
             c("wp_r", "action", "hg/hgPcr/hgPcr.c", value="<primer>",
@@ -1384,6 +1635,7 @@ SECTIONS = [
     ("hgTracks: image and output", HGTRACKS_IMAGE),
     ("hgTracks: consumed then dropped", HGTRACKS_TRANSIENT),
     ("hgTracks: track search", TRACK_SEARCH),
+    ("hgTracks: My Annotations", MY_ANNOTATIONS),
     ("hgTracks: everything else", HGTRACKS_MISC),
     ("Loading custom tracks and hubs", DATA_LOADING),
     ("Settings the help page calls URL parameters", SETTINGS_ON_URL),

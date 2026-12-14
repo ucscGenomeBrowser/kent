@@ -89,7 +89,8 @@ int preLen = strlen(prefix);
 struct mafComp *mc;
 for (mc = maf->components; mc != NULL; mc = mc->next)
     {
-    if (memcmp(mc->src, prefix, preLen) == 0 && mc->src[preLen] == '.')
+    if (memcmp(mc->src, prefix, preLen) == 0 &&
+            (mc->src[preLen] == '.' || mc->src[preLen] == '|') )
         return mc;
     }
 return NULL;

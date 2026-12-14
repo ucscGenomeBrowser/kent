@@ -12,6 +12,7 @@
 #include "cheapcgi.h"
 #include "cart.h"
 #include "cartTrackDb.h"
+#include "decoratorUi.h"
 #include "textOut.h"
 #include "jksql.h"
 #include "hdb.h"
@@ -40,7 +41,7 @@
 #include "knetUdc.h"
 #include "trashDir.h"
 #include "genbank.h"
-#include "windowsToAscii.h"
+#include "cleanPastedPosition.h"
 #include "chromAlias.h"
 #include "myVariants.h"
 
@@ -491,7 +492,7 @@ struct hgPositions *lookupPosition(struct dyString *dyWarn)
 /* Look up position (aka range) if need be.  Return a container of matching tables and positions.
  * Warnings/errors are appended to dyWarn. */
 {
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgtaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgtaRange, "")));
 range = trimSpaces(range);
 /* "default" comes from position=default URLs, it is not a search term, as in cartGetPosition() */
 if (isEmpty(range) || sameString(range, "default"))
@@ -504,10 +505,7 @@ return hgp;
 boolean isRegionWholeGenome()
 /* Return TRUE if the current region is the whole genome. */
 {
-char *regionType = cartString(cart, hgtaRegionType);
-
-if (regionType == NULL)
-    return TRUE;
+char *regionType = cartUsualString(cart, hgtaRegionType, hgtaRegionTypeGenome);
 
 if (sameString(regionType, hgtaRegionTypeGenome))
     return TRUE;
@@ -566,6 +564,34 @@ if (sameString(region, "range"))
 return region;
 }
 
+static char *qualifyFields(char *fields, char *table)
+/* Return a copy of the comma-separated field list with each plain column name
+ * written as table.column.  A column named after a reserved word (offset, in
+ * every maf and wiggle table since MariaDB 10.6) is a syntax error on its own,
+ * but is accepted after a dot.  Leaves alone a field that already has a dot or
+ * is not a name, such as *, or the '.' and 0 placeholders bedList.c asks for.
+ * Returns NULL for a NULL list. */
+{
+if (fields == NULL)
+    return NULL;
+struct dyString *dy = dyStringNew(0);
+struct slName *el, *list = slNameListFromComma(fields);
+for (el = list; el != NULL; el = el->next)
+    {
+    char *f = trimSpaces(el->name);
+    if (isEmpty(f))
+        continue;
+    if (dy->stringSize > 0)
+        dyStringAppendC(dy, ',');
+    if ((isalpha(f[0]) || f[0] == '_') && strchr(f, '.') == NULL)
+        dyStringPrintf(dy, "%s.%s", table, f);
+    else
+        dyStringAppend(dy, f);
+    }
+slFreeList(&list);
+return dyStringCannibalize(&dy);
+}
+
 struct sqlResult *regionQuery(struct sqlConnection *conn, char *table,
 	char *fields, struct region *region, boolean isPositional,
 	char *extraWhere)
@@ -578,31 +604,38 @@ if (isPositional)
     /* Check for missing split tables before querying: */
     char *db = sqlGetDatabase(conn);
     struct hTableInfo *hti = hFindTableInfo(db, region->chrom, table);
+    char fullTableName[256];
     if (hti == NULL)
 	return NULL;
     else if (hti->isSplit)
 	{
-	char fullTableName[256];
 	safef(fullTableName, sizeof(fullTableName),
 	      "%s_%s", region->chrom, table);
 	if (!sqlTableExists(conn, fullTableName))
 	    return NULL;
 	}
+    else
+        safecpy(fullTableName, sizeof(fullTableName), hti->rootName);
+    // name the table exactly as hExtendedRangeQuery() puts it in the FROM clause
+    char *qualified = qualifyFields(fields, fullTableName);
     if (region->fullChrom) /* Full chromosome. */
 	{
 	sr = hExtendedChromQuery(conn, table, region->chrom,
-		extraWhere, FALSE, fields, NULL);
+		extraWhere, FALSE, qualified, NULL);
 	}
     else
 	{
 	sr = hExtendedRangeQuery(conn, table, region->chrom, region->start, region->end,
-		extraWhere, TRUE, fields, NULL);
+		extraWhere, TRUE, qualified, NULL);
 	}
+    freeMem(qualified);
     }
 else
     {
     struct dyString *query = dyStringNew(0);
-    sqlCkIl(fieldsSafe,fields)
+    char *qualified = qualifyFields(fields, table);
+    sqlCkIl(fieldsSafe,qualified)
+    freeMem(qualified);
     sqlDyStringPrintf(query, "select %-s from %s", fieldsSafe, table);
     if (extraWhere)
          {
@@ -1683,10 +1716,175 @@ else
     errAbort("Don't know how to handle %s output yet", output);
 }
 
+static boolean myVariantsTableIsMine(char *table)
+/* TRUE if table, a My Annotations track or table name, bare or as db.table, is
+ * one of the custom tracks this user has: their own project, or a project
+ * shared with them. */
+{
+char *bare = strrchr(table, '.');
+bare = (bare != NULL) ? bare + 1 : table;
+struct customTrack *ct;
+for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
+    {
+    if (ct->tdb == NULL || !isMyVariantsType(ct->tdb->type))
+        continue;
+    char *ctBare = (ct->dbTableName != NULL) ? strrchr(ct->dbTableName, '.') : NULL;
+    ctBare = (ctBare != NULL) ? ctBare + 1 : ct->dbTableName;
+    if (sameOk(ct->tdb->track, table) || sameOk(ct->tdb->track, bare)
+        || sameOk(ct->dbTableName, table) || sameOk(ctBare, bare))
+        return TRUE;
+    }
+return FALSE;
+}
+
+boolean tableIsDenied(char *db, char *table)
+/* Return TRUE if table in db, or in the database named by a "db." prefix of table,
+ * may not be used in the Table Browser. */
+{
+if (isEmpty(table) || isEmpty(db) || isCustomTrack(table))
+    return FALSE;
+/* A My Annotations table holds one user's own data, and its name can reach other
+ * people, so it is readable only through the custom tracks the user has. */
+char *bareTable = strrchr(table, '.');
+if (isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
+    return !myVariantsTableIsMine(table);
+char *dot = strchr(table, '.');
+if (dot != NULL && !trackHubDatabase(db) && !isHubTrack(table))
+    {
+    char *prefix = cloneStringZ(table, dot - table);
+    if (hDbExists(prefix))
+        {
+        db = prefix;
+        table = dot + 1;
+        }
+    }
+return cartTrackDbIsAccessDenied(db, table) ||
+       cartTrackDbIsAccessDenied(db, unsplitTableName(table));
+}
+
+static boolean prefixedTableIsDenied(char *varName, int prefixSize)
+/* Return TRUE if a variable named <prefix><db>.<table>.<rest> names a table that may not be
+ * used in the Table Browser. */
+{
+char *dbTable = cloneString(varName + prefixSize);
+char *table = strchr(dbTable, '.');
+if (table == NULL)
+    return FALSE;
+*table++ = 0;
+char *end = strchr(table, '.');
+if (end != NULL)
+    *end = 0;
+return hDbExists(dbTable) && tableIsDenied(dbTable, table);
+}
+
+static char *selectedDb()
+/* Return the database of the table picked on the filter and other pages, hgta_database,
+ * or the current database if hgta_database is not set or names a database that does not
+ * exist here, e.g. one left in the cart from a hub assembly. */
+{
+char *selDb = cartUsualString(cart, hgtaDatabase, database);
+if (differentString(selDb, database) && !trackHubDatabase(selDb) && !hDbExists(selDb))
+    return database;
+return selDb;
+}
+
+static boolean tableVarIsDenied(char *var)
+/* Return TRUE if the table named by cart variable var may not be used in the Table Browser. */
+{
+char *table = cartOptionalString(cart, var);
+return tableIsDenied(database, table) || tableIsDenied(selectedDb(), table);
+}
+
+static void dropDeniedMenuChoices()
+/* A table that may not be used can be left in the cart by an older session, as the choice
+ * in the intersection or correlation menu, or as a ticked box on the selected fields page.
+ * Those only remember what the menu or box showed, so remove them rather than refuse every
+ * page.  The intersection and correlation pages that read the menu choice still refuse it. */
+{
+char *menuVars[] = {hgtaNextIntersectTable, hgtaNextInvertTable, hgtaNextInvertTable2,
+                    hgtaNextCorrelateTable};
+boolean readsMenu = cartVarExists(cart, hgtaDoIntersectSubmit) ||
+                    cartVarExists(cart, hgtaDoIntersectMore) ||
+                    cartVarExists(cart, hgtaDoCorrelateSubmit) ||
+                    cartVarExists(cart, hgtaDoCorrelateMore);
+int i;
+for (i = 0; i < ArraySize(menuVars); i++)
+    {
+    if (!tableVarIsDenied(menuVars[i]))
+        continue;
+    if (readsMenu)
+        errAbort("Sorry, the table %s is not available in the Table Browser.",
+                 cartString(cart, menuVars[i]));
+    cartRemove(cart, menuVars[i]);
+    }
+// selected fields name their tables in the variable name: <prefix><db>.<table>.<field>
+char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked."};
+for (i = 0; i < ArraySize(prefixes); i++)
+    {
+    struct hashEl *var, *varList = cartFindPrefix(cart, prefixes[i]);
+    for (var = varList; var != NULL; var = var->next)
+        if (prefixedTableIsDenied(var->name, strlen(prefixes[i])))
+            cartRemove(cart, var->name);
+    hashElFreeList(&varList);
+    }
+}
+
+static void checkTableAccess()
+/* errAbort if any table that this request reads may not be used in the Table Browser. */
+{
+char *tableVars[] = {hgtaTable, hgtaHistoTable, hgtaIdentifierTable, hgtaFieldSelectTable,
+                     hgtaMafTable};
+// set up on the intersection, correlation and filter pages, removed by their clear buttons
+char *setupVars[] = {hgtaFilterTable, hgtaIntersectTable, hgtaInvertTable, hgtaInvertTable2,
+                     hgtaCorrelateTable};
+int i;
+for (i = 0; i < ArraySize(tableVars); i++)
+    if (tableVarIsDenied(tableVars[i]))
+        errAbort("Sorry, the table %s is not available in the Table Browser.",
+                 cartString(cart, tableVars[i]));
+for (i = 0; i < ArraySize(setupVars); i++)
+    if (tableVarIsDenied(setupVars[i]))
+        errAbort("Sorry, the table %s is not available in the Table Browser. To remove it from "
+                 "your intersection, correlation or filter, use the clear button on the main "
+                 "Table Browser page.", cartString(cart, setupVars[i]));
+if (curTable != NULL && tableIsDenied(database, curTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", curTable);
+char *schemaTable = cartOptionalString(cart, hgtaDoSchemaTable);
+if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", schemaTable);
+// filters name their tables in the variable name: <prefix><db>.<table>.<field>
+struct hashEl *var, *varList = cartFindPrefix(cart, hgtaFilterVarPrefix);
+for (var = varList; var != NULL; var = var->next)
+    if (prefixedTableIsDenied(var->name, strlen(hgtaFilterVarPrefix)))
+        errAbort("Sorry, a table in %s is not available in the Table Browser. To remove it "
+                 "from your filter, use the clear button on the main Table Browser page.",
+                 var->name);
+hashElFreeList(&varList);
+}
+
+static boolean isTableAccessFree()
+/* Return TRUE if this request only shows the main page, which may name a restricted table
+ * but does not read from it, or only clears an intersection, correlation or filter and then
+ * shows the main page. */
+{
+char *freeDoVars[] = {hgtaDoMainPage, hgtaDoClearIntersect, hgtaDoClearCorrelate,
+                      hgtaDoClearFilter};
+struct hashEl *var, *varList = cartFindPrefix(cart, "hgta_do");
+boolean isFree = TRUE;
+for (var = varList; var != NULL; var = var->next)
+    if (stringArrayIx(var->name, freeDoVars, ArraySize(freeDoVars)) < 0)
+        isFree = FALSE;
+hashElFreeList(&varList);
+return isFree;
+}
+
 void dispatch()
 /* Scan for 'do' variables and dispatch to appropriate page-generator.
  * By default head to the main page. */
 {
+dropDeniedMenuChoices();
+if (!isTableAccessFree())
+    checkTableAccess();
 struct hashEl *varList;
 struct sqlConnection *conn = NULL;
 if (!trackHubDatabase(database))
@@ -1698,6 +1896,10 @@ else if (cartVarExists(cart, hgtaDoMainPage))
     doMainPage(conn);
 else if (cartVarExists(cart, hgtaDoSchema))
     doSchema(conn);
+else if (cartVarExists(cart, hgtaDoCurl))
+    doCurlCommand(conn, hgtaDoTopSubmit);
+else if ((varList = cartFindPrefix(cart, hgtaDoCurlPrefix)) != NULL)
+    doCurlCommand(conn, varList->name + strlen(hgtaDoCurlPrefix));
 else if (cartVarExists(cart, hgtaDoTopSubmit))
     doTopSubmit(conn);
 else if (cartVarExists(cart, hgtaDoSummaryStats))
@@ -1811,10 +2013,12 @@ cartRemovePrefix(cart, hgtaDo);
 hFreeConn(&conn);
 }
 
-char *excludeVars[] = {"Submit", "submit", NULL};
+// noCookie: the curl commands send it, see tableBrowserCaptchaSkip() in hg/lib/cart.c
+char *excludeVars[] = {"Submit", "submit", "noCookie", NULL};
 
 static void rAddTablesToHash(struct trackDb *tdbList, struct hash *hash)
-/* Add tracks in list to hash, keyed by tdb->table*/
+/* Add tracks in list to hash, keyed by tdb->table.  The decorations of a decorated track
+ * are added as a bigBed track of their own, see decoratorTableTdb. */
 {
 struct trackDb *tdb;
 for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
@@ -1822,7 +2026,35 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
     hashAdd(hash, tdb->table, tdb);
     if (tdb->subtracks)
         rAddTablesToHash(tdb->subtracks, hash);
+    else
+        {
+        struct trackDb *decTdb = decoratorTableTdb(tdb);
+        if (decTdb != NULL && !hashLookup(hash, decTdb->table))
+            hashAdd(hash, decTdb->table, decTdb);
+        }
     }
+}
+
+static boolean isTrackNamed(struct trackDb *tdb, char *name)
+/* Is tdb the track called name?  On a curated hub assembly such as hs1 the description pages
+ * name the track without the hub_<id>_ prefix the CGIs use, so accept that too. */
+{
+return sameString(tdb->track, name) || sameString(trackHubSkipHubName(tdb->track), name);
+}
+
+static struct trackDb *findLinkedTrack(char *name)
+/* Find the Table Browser track a link's hgta_track names, or NULL.  A container that is not
+ * listed itself (a superTrack) gives its first listed child. */
+{
+struct trackDb *tdb, *anc;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    if (isTrackNamed(tdb, name))
+        return tdb;
+for (tdb = fullTrackList; tdb != NULL; tdb = tdb->next)
+    for (anc = tdb->parent; anc != NULL; anc = anc->parent)
+        if (isTrackNamed(anc, name))
+            return tdb;
+return NULL;
 }
 
 void initGroupsTracksTables()
@@ -1830,10 +2062,31 @@ void initGroupsTracksTables()
  * containing all tracks and all tables. Set global variables that correspond
  * to the group, track, and table specified in the cart. */
 {
+// with searchable dropdowns, restricted tracks are listed and get a note when selected
+cartTrackDbShowDenied(searchableDropdowns());
 cartTrackDbInit(cart, &fullTrackList, &fullGroupList, TRUE);
 fullTableToTdbHash = hashNew(0);
 rAddTablesToHash(fullTrackList, fullTableToTdbHash);
 curTrack = findSelectedTrack(fullTrackList, NULL, hgtaTrack);
+
+// A link that names a track but no group (e.g. hgta_track=$track on a track description page)
+// opens the track's own group, so the link does not need to know which group that is.
+if (cgiVarExists(hgtaTrack) && !cgiVarExists(hgtaGroup))
+    {
+    char *linkName = undupedTrackName(cart, hgtaTrack);
+    struct trackDb *linkTrack = findTrack(linkName, fullTrackList);
+    if (linkTrack == NULL)
+        {
+        linkTrack = findLinkedTrack(linkName);
+        if (linkTrack != NULL)
+            {
+            cartSetString(cart, hgtaTrack, linkTrack->track);
+            curTrack = linkTrack;
+            }
+        }
+    if (linkTrack != NULL && linkTrack->grp != NULL && findGroup(fullGroupList, linkTrack->grp))
+        cartSetString(cart, hgtaGroup, linkTrack->grp);
+    }
 
 // if there isn't a current track, then use the default group
 if (curTrack != NULL)
@@ -1913,9 +2166,18 @@ if (sameOk(backgroundExec,"gsSendToDM"))
 
 /* Init track and group lists and figure out what page to put up. */
 initGroupsTracksTables();
+
+/* A searchable table dropdown asks for the tables matching what the user typed.
+ * Answer with JSON and do not save the cart: nothing in it changed. */
+if (searchableDropdowns() && cartVarExists(cart, hgtaDoTableList))
+    {
+    doTableListJson();
+    return;
+    }
+
 struct dyString *dyWarn = dyStringNew(0);
 boolean noShort = (cartOptionalString(cart, "noShort") != NULL); // is this the second page of results
-char *range = windowsToAscii(cloneString(cartUsualString(cart, hgtaRange, "")));
+char *range = cleanPastedPosition(cloneString(cartUsualString(cart, hgtaRange, "")));
 /* Schema pages do not use the position, so do not let a position search, e.g. for
  * "default" left in the cart by a position=default URL, turn them into a search results page. */
 boolean isSchemaPage = cartVarExists(cart, hgtaDoSchema) || cartVarExists(cart, hgtaDoSchemaTable);

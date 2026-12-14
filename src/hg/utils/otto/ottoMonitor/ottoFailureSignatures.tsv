@@ -31,6 +31,7 @@ gwas	weekly Wed 04:41	none	-	dated dir YYMMDD	exit 1 if the column list does not
 dbVar	monthly 2nd 08:13	dateDir	<today>/giab, made before any check	release/<db>/version.txt	ERR trap cleanUpOnError; prints "lastUpdate was NOT bumped" and exits 1
 orphanet	monthly 10th 07:10	dateDir	<today>, made in the wrapper before any check	release/<db>/version.txt	ERR trap; a count change over 10 percent prints and exits 1
 insight	weekly Tue 03:08	log	log/insight.<date>.log	dated build dir, but it is DELETED on a no-change run	set -o errexit -o pipefail; a count change over 10 percent fails
+tp53	weekly Thu 06:08	log	log/tp53.<date>.log	dated build dir, but it is DELETED on a no-change run	set -o errexit -o pipefail; an ERR trap prints the failing line and the build log tail; a count change over 10 percent fails
 omim	daily 04:17	dateDir	<today>/wget.log, made before the md5 compare	release.diff, prev.md5sum.txt	prints "Potential error in OMIM release fetch" and cats wget.log
 lovd	weekly Mon 13:14	dateDir	<today>, made at the top of download.sh	release/<db>	exit 255 if the work dir is missing; a bed under 10000 lines is rejected
 mitoMap	weekly Wed 08:55	dirMtime	.latest.tsv files written then removed on no-change	version.txt, dated bb files	downloadFile() exits 1 on a failed or empty fetch; a count change over 20 exits 1

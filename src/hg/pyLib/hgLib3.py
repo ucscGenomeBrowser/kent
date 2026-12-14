@@ -386,7 +386,7 @@ def getGbHeader():
 <html>
 <head>
     %s
-    <meta http-equiv="Content-Type" CONTENT="text/html;CHARSET=iso-8859-1">
+    <meta http-equiv="Content-Type" CONTENT="text/html;CHARSET=UTF-8">
     <meta name="description" content="UCSC Genome Browser">
     <meta name="keywords" content="genome, genome browser, human genome, genome assembly, Blat, UCSC, bioinformatics, gene prediction, SNP, SNPs, EST, mRNA, mouse genome, rat genome, chicken genome, chimp genome, dog genome, fruitfly genome, zebrafish genome, xenopus, frog genome, rhesus, opossum, danio rerio genome, drosophila, fugu, yeast, ciona,  comparative genomics, human variation, hapMap">
     <title>UCSC %s</title>

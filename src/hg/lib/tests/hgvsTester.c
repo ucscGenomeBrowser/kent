@@ -171,7 +171,8 @@ if (getTxCds(db, psl->qName, &cds))
     {
     hgvsC = hgvsCFromVpTx(vpTx, gSeqWin, psl, &cds, txSeq, TRUE);
     struct dnaSeq *protSeq = getProtSeq(db, psl->qName);
-    struct vpPep *vpPep = vpTranscriptToProtein(vpTx, &cds, txSeq, protSeq);
+    struct vpPep *vpPep = vpTranscriptToProtein(vpTx, &cds, txSeq, protSeq,
+                                                hGeneticCodeForChrom(db, variantBed->chrom));
     hgvsP = hgvsPFromVpPep(vpPep, protSeq, FALSE);
     vpPepFree(&vpPep);
     dnaSeqFree(&protSeq);

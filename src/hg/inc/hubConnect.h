@@ -128,7 +128,8 @@ unsigned hubIdFromTrackName(char *trackName);
 /* Given something like "hub_123_myWig" return 123 */
 
 char *hubNameFromGroupName(char *groupName);
-/* Given something like "hub_123_myWig" return hub_123 */
+/* Given something like "hub_123_myWig" return hub_123.  A name that is not a hub's, like
+ * "map", comes back unchanged. */
 
 void hubConnectAddDescription(char *database, struct trackDb *tdb);
 /* Fetch tdb->track's html description (or nearest ancestor's non-empty description)
@@ -252,6 +253,10 @@ boolean hubConnectIsCuratedHubUrl(char *db, char *hubUrl);
 boolean hubConnectIdIsCuratedHub(char *db, unsigned hubId);
 /* Return TRUE if the hub with this hubStatus id is a curated copy of the assembly
  * hub for db.  Only reads the hub's URL, never fetches the hub. */
+
+boolean hubConnectIsCuratedDb(char *database);
+/* Return TRUE if database is a curated hub assembly.  For an attached hub assembly,
+ * hub_<id>_<genome>, the attached hub must be the curated hub itself. */
 
 void quickLiftAssignChainOne(struct trackDb *tdb, char *quickLiftChain, char *db);
 /* Give ONE track the quickLiftUrl/quickLiftDb pair that makes it lift through this

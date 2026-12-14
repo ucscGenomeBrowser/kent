@@ -1,6 +1,6 @@
 {
-    "label": {
-        "Skin": "#F0C000",
-        "Blood": "#FF8838"
+    "tissue": {
+        "skin": "#F0C000",
+        "blood": "#FF8838"
     }
 }

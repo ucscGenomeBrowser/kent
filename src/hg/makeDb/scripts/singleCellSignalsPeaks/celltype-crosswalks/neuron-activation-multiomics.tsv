@@ -1,0 +1,36 @@
+GABA 0hr KCl	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+GABA 0hr ASoC	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+GABA 0hr caQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+GABA 0hr eQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+GABA 1hr KCl	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 1 hr
+GABA 1hr ASoC	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 1 hr
+GABA 1hr caQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 1 hr
+GABA 1hr eQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 1 hr
+GABA 6hr KCl	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 6 hr
+GABA 6hr ASoC	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 6 hr
+GABA 6hr caQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 6 hr
+GABA 6hr eQTL	GABAergic neuron	213,94,0	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM+ glut 0hr KCl	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM+ glut 0hr ASoC	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM+ glut 0hr caQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM+ glut 0hr eQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM+ glut 1hr KCl	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM+ glut 1hr ASoC	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM+ glut 1hr caQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM+ glut 1hr eQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM+ glut 6hr KCl	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM+ glut 6hr ASoC	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM+ glut 6hr caQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM+ glut 6hr eQTL	NEFM+ glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM- glut 0hr KCl	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM- glut 0hr ASoC	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM- glut 0hr caQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM- glut 0hr eQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 0 hr (unstimulated)
+NEFM- glut 1hr KCl	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM- glut 1hr ASoC	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM- glut 1hr caQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM- glut 1hr eQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 1 hr
+NEFM- glut 6hr KCl	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM- glut 6hr ASoC	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM- glut 6hr caQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr
+NEFM- glut 6hr eQTL	NEFM- glutamatergic neuron	0,114,178	iPSC-derived neurons	In vitro	KCl 6 hr

@@ -25,7 +25,7 @@
 # all, so the ruler alone would already fail on it -- but a page that draws the ruler and
 # nothing else is also what an assembly whose tracks did not resolve looks like, and that
 # is the half of this bug that was about hub loading rather than about the CGI staying up.
-# gc5Base is in every GenArk hub, and myTrack is the daph hub's only track. Row names are
+# simpleRepeat is in every GenArk hub, and myTrack is the daph hub's only track. Row names are
 # matched by suffix, so the per-run hub_<n>_ prefix on both does not have to be known.
 proof:
   - "assertion-only 2026-09-06 -- written from the ticket after the fix had shipped"
@@ -36,7 +36,7 @@ fast: true
 steps:
   # The GenArk assembly, by accession, with no hub URL of its own.
   - goto: "/cgi-bin/hgTracks?db=GCF_000003625.3&pix=1100"
-  - expect: {rows: [ruler, gc5Base], noText: "Warning/Error"}
+  - expect: {rows: [ruler, simpleRepeat], noText: "Warning/Error"}
 
   # The assembly hub, by genome= plus hubUrl=, at the position the ticket gave.
   - goto: "/cgi-bin/hgTracks?genome=daph&hubUrl=https://raw.githubusercontent.com/ucsc-browser/assemblyHubEx/master/Daphnia/hubExamples/hubAssembly/daph/hub.txt&position=scaffold_1%3A35591-35626&pix=1100"

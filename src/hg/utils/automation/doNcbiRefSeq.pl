@@ -635,8 +635,15 @@ sub doLoad {
   my $verString = `cat $buildDir/process/ncbiRefSeqVersion.txt`;
   chomp $verString;
   $verString =~ s/.*elease //;
-  $verString =~ s/^[^0-9]*//;
-  $verString =~ s/ .*//;
+  # newer 'NCBI RefSeq GCF_009914755.1-RS_2025_08 (2025-08-06)' versions
+  #   keep the whole GCF_ accession-release word;
+  # older 'Annotation Release 110 (2022-04-12)' versions reduce to the number
+  if ($verString =~ m/(GC[AF]_\S+)/) {
+    $verString = $1;
+  } else {
+    $verString =~ s/^[^0-9]*//;
+    $verString =~ s/ .*//;
+  }
 
   $bossScript->add(<<_EOF_
 # establish all variables to use here
@@ -833,7 +840,7 @@ if [ -s process/\$asmId.rna.cds ]; then
   if [ -s ncbiRefSeqGenomicDiff.bed ]; then
     wget -O txAliDiff.as 'https://raw.githubusercontent.com/ucscGenomeBrowser/kent/refs/heads/master/src/hg/lib/txAliDiff.as'
     bedToBigBed -type=bed9+ -tab -as=txAliDiff.as \\
-      ncbiRefSeqGenomicDiff.bed \$db.chrom.sizes ncbiRefSeqGenomicDiff.bb
+      ncbiRefSeqGenomicDiff.bed \$db.chrom.sizes \$db.ncbiRefSeqGenomicDiff.bb
   else
     rm -f ncbiRefSeqGenomicDiff.bed
   fi
@@ -851,7 +858,7 @@ rm -f \$db.ncbiRefSeq.bigGp \$asmId.exons.bed
 pslToBigPsl -fa=download/\$asmId.rna.fa.gz -cds=process/\$asmId.rna.cds \\
   process/\$asmId.\$db.psl.gz stdout | sort -k1,1 -k2,2n > \$db.bigPsl
 bedToBigBed -type=bed12+13 -tab -as=bigPsl.as -extraIndex=name \\
-  \$db.bigPsl \$db.chrom.sizes \$db.bigPsl.bb
+  \$db.bigPsl \$db.chrom.sizes \$db.ncbiRefSeqPsl.bb
 rm -f \$db.bigPsl
 _EOF_
     );
@@ -949,42 +956,88 @@ if [ -s process/\$asmId.rna.cds ]; then
   rm -f $gbdbDir/ncbiRefSeqGenomicDiff.bb
   if [ -s ncbiRefSeqGenomicDiff.bed ]; then
     bedToBigBed -type=bed9+ -tab -as=\${HOME}/kent/src/hg/lib/txAliDiff.as \\
-      ncbiRefSeqGenomicDiff.bed process/\$db.chrom.sizes ncbiRefSeqGenomicDiff.bb
-    ln -s `pwd`/ncbiRefSeqGenomicDiff.bb $gbdbDir/ncbiRefSeqGenomicDiff.bb
+      ncbiRefSeqGenomicDiff.bed process/\$db.chrom.sizes \$db.ncbiRefSeqGenomicDiff.bb
+    ln -s `pwd`/\$db.ncbiRefSeqGenomicDiff.bb $gbdbDir/ncbiRefSeqGenomicDiff.bb
   else
     rm -f ncbiRefSeqGenomicDiff.bed
   fi
 fi
 
-if [ -d "/usr/local/apache/htdocs-hgdownload/goldenPath/archive" ]; then
- mkdir -p /usr/local/apache/htdocs-hgdownload/goldenPath/archive/\$db/ncbiRefSeq/\$verString
- rm -f /usr/local/apache/htdocs-hgdownload/goldenPath/archive/\$db/ncbiRefSeq/\$verString/\$db.\$verString.ncbiRefSeq.gtf.gz
- ln -s `pwd`/\$db.*.ncbiRefSeq.gtf.gz \\
-   /usr/local/apache/htdocs-hgdownload/goldenPath/archive/\$db/ncbiRefSeq/\$verString/\$db.\$verString.ncbiRefSeq.gtf.gz
-fi
-
-export DS=`date "+%%F"`
-export gpDir="/usr/local/apache/htdocs-hgdownload/goldenPath/\$db/bigZips/genes"
-rm -f \$gpDir/\$db.ncbiRefSeq.gtf.gz
-mkdir -p \$gpDir
-ln -s `pwd`/\$db.*.ncbiRefSeq.gtf.gz \$gpDir/\$db.ncbiRefSeq.gtf.gz
-export md5Sum="\$gpDir/md5sum.txt"
-export here=`pwd`
-if [ -s "\$md5Sum" ]; then
-  origSum=`realpath \$md5Sum`
-  bakFile="\${origSum}.\$DS"
-  if [! -s "\$bakFile" ]; then
-    mv \$origSum \$bakFile
-    cd \$gpDir
-    md5sum *gz > \$origSum
-  fi
-fi
-cd \$here
 featureBits \$db ncbiRefSeq > fb.ncbiRefSeq.\$db.txt 2>&1
 cat fb.ncbiRefSeq.\$db.txt 2>&1
 _EOF_
     );
   }	#	if ($dbExists)
+
+  # hgdownload goldenPath GTF and archive: every database genome, plus
+  # any assembly hub that has the standard goldenPath/\$db/bigZips layout
+  # (the curated hub hs1).  GenArk hubs have no goldenPath/\$db directory
+  # and skip this.
+  $bossScript->add(<<_EOF_
+
+export dbExists="$dbExists"
+export gpTop="/usr/local/apache/htdocs-hgdownload/goldenPath"
+if [ "\$dbExists" = "1" -o -d "\$gpTop/\$db/bigZips" ]; then
+  if [ "\$dbExists" != "1" ]; then
+    # curated hub (hs1): every track is a bigBed file served from
+    # /gbdb/\$db/ncbiRefSeq/ under its name without the \$db. prefix.
+    # Remove every name first so a subset this build lacks leaves no
+    # stale link to the previous build.
+    mkdir -p $gbdbDir
+    for T in ncbiRefSeq ncbiRefSeqCurated ncbiRefSeqSelectCurated \\
+        ncbiRefSeqHgmd ncbiRefSeqPredicted ncbiRefSeqOther; do
+      for E in bb ix ixx; do
+        rm -f $gbdbDir/\$T.\$E
+        if [ -s "\$db.\$T.\$E" ]; then
+          ln -s `pwd`/\$db.\$T.\$E $gbdbDir/\$T.\$E
+        fi
+      done
+    done
+    for T in ncbiRefSeqPsl ncbiRefSeqGenomicDiff; do
+      rm -f $gbdbDir/\$T.bb
+      if [ -s "\$db.\$T.bb" ]; then
+        ln -s `pwd`/\$db.\$T.bb $gbdbDir/\$T.bb
+      fi
+    done
+  fi
+
+  if [ -d "\$gpTop/archive" ]; then
+    if [ "\$dbExists" = "1" ]; then
+      # database genome: the GTF only
+      mkdir -p \$gpTop/archive/\$db/ncbiRefSeq/\$verString
+      rm -f \$gpTop/archive/\$db/ncbiRefSeq/\$verString/\$db.\$verString.ncbiRefSeq.gtf.gz
+      ln -s `pwd`/\$db.*.ncbiRefSeq.gtf.gz \\
+        \$gpTop/archive/\$db/ncbiRefSeq/\$verString/\$db.\$verString.ncbiRefSeq.gtf.gz
+    else
+      # curated hub (hs1): the whole track as symlinks into this build,
+      # plus md5sum.txt and a hub.txt to display it
+      \$HOME/kent/src/hg/utils/automation/ncbiRefSeqArchive.pl -mode=link \\
+        -db=\$db -release="\$verString" -buildDir=`pwd` \\
+        -archiveDir=\$gpTop/archive/\$db/ncbiRefSeq \\
+        -metaDir=$HgAutomate::clusterData/\$db/goldenPath/archive/ncbiRefSeq
+    fi
+  fi
+
+  export DS=`date "+%F"`
+  export gpDir="\$gpTop/\$db/bigZips/genes"
+  rm -f \$gpDir/\$db.ncbiRefSeq.gtf.gz
+  mkdir -p \$gpDir
+  ln -s `pwd`/\$db.*.ncbiRefSeq.gtf.gz \$gpDir/\$db.ncbiRefSeq.gtf.gz
+  export md5Sum="\$gpDir/md5sum.txt"
+  export here=`pwd`
+  if [ -s "\$md5Sum" ]; then
+    origSum=`realpath \$md5Sum`
+    bakFile="\${origSum}.\$DS"
+    if [ ! -s "\$bakFile" ]; then
+      mv \$origSum \$bakFile
+      cd \$gpDir
+      md5sum *gz > \$origSum
+    fi
+  fi
+  cd \$here
+fi
+_EOF_
+  );
   $bossScript->execute();
 } # doLoad
 

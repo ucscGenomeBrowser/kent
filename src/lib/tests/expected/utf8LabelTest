@@ -1,0 +1,26 @@
+ft empty                     0 bytes ->  0 units:
+ft ASCII                     7 bytes ->  7 units: 0048 0069 0073 0032 0041 003a 0037
+ft Greek psi                 9 bytes ->  8 units: 0048 0069 0073 0032 0041 03a8 003a 0037
+ft CJK                       6 bytes ->  2 units: 4e2d 6587
+ft Latin-1 bytes             4 bytes ->  4 units: 003f 003f 003f 0078
+ft Latin-1 at the end        4 bytes ->  4 units: 0043 0061 0066 003f
+ft Latin-1 only              8 bytes ->  8 units: 003f 003f 003f 003f 003f 003f 003f 003f
+ft cut-off character         3 bytes ->  3 units: 0061 0062 003f
+ft cut-off 3-byte character  4 bytes ->  4 units: 0061 0062 003f 003f
+ft lone continuation         3 bytes ->  3 units: 0061 003f 0062
+ft emoji (beyond U+FFFF)     6 bytes ->  6 units: 0061 003f 003f 003f 003f 0062
+ft buffer of 3 units         7 bytes ->  3 units: 0048 0069 0073
+ft buffer of 3, Latin-1      5 bytes ->  3 units: 003f 003f 003f
+ft two threads at once: 0 and 0 wrong results
+ps empty                     0 bytes ->  0 bytes:
+ps ASCII                     7 bytes ->  7 bytes: 48 69 73 32 41 3a 37
+ps Latin-1 letter in UTF-8   5 bytes ->  4 bytes: 43 61 66 e9
+ps Greek psi                 9 bytes ->  9 bytes: 48 69 73 32 41 50 53 3a 37
+ps Latin-1 bytes             4 bytes ->  4 bytes: 3f 3f 3f 78
+ps Latin-1 at the end        4 bytes ->  4 bytes: 43 61 66 3f
+ps Latin-1 only              8 bytes ->  8 bytes: 3f 3f 3f 3f 3f 3f 3f 3f
+ps cut-off character         3 bytes ->  3 bytes: 61 62 3f
+ps lone continuation         3 bytes ->  3 bytes: 61 3f 62
+ps emoji (beyond U+FFFF)     6 bytes ->  3 bytes: 61 3f 62
+ps buffer of 4 bytes         7 bytes ->  3 bytes: 48 69 73
+ps buffer of 4, Latin-1      5 bytes ->  3 bytes: 3f 3f 3f

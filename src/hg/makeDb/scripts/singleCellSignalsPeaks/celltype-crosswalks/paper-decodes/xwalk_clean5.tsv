@@ -35,7 +35,7 @@ Fibroblast	Fibroblast	Stromal	clean5
 Lymphocytes	Lymphocyte	Immune	clean5
 Macropahges	Macrophage	Immune	clean5 (fix typo)
 Mesenchymal	Mesenchymal cell	Stromal	clean5
-Neuronal and glial	Neuronal and glial	Other neural	clean5 mixed group
+Neuronal and glial	Neuronal and glial	Aggregate	clean5 pooled neuron + glia peak track (not a cell type)
 Pericyte	Pericyte	Mural	clean5
 Proliferating mesenchymal	Proliferating mesenchymal cell	Stromal	clean5
 Vascular smooth muscle	Vascular smooth muscle cell	Mural	clean5

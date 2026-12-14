@@ -136,6 +136,12 @@ struct asObject *bigBedFileAsObjOrDefault(char *fileName);
 boolean bigBedFileCheckSigs(char *fileName);
 /* check file signatures at beginning and end of file */
 
+boolean bigBedIsFile(char *fileName);
+/* Return TRUE if fileName is a local regular file that begins with the bigBed signature.
+ * Unlike bigBedFileCheckSigs, a short or empty file is not an error, and only the first
+ * four bytes are read, so a pipe or a file of another format is left alone.  Unlike
+ * twoBitIsFile, a URL always gives FALSE. */
+
 struct bptFile *bigBedOpenExtraIndex(struct bbiFile *bbi, char *fieldName, int *retFieldIx);
 /* Return index associated with fieldName.  Aborts if no such index.  Optionally return
  * index in a row of this field. */

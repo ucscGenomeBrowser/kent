@@ -34,6 +34,7 @@
 #include "customTrack.h"
 #include "customFactory.h"
 #include "myVariants.h"
+#include "myVariantsShare.h"
 #include "wikiLink.h"
 #include "dupTrack.h"
 #include "dbRIP.h"
@@ -1291,7 +1292,7 @@ void affyUi(struct trackDb *tdb)
 {
 char *affyMap;
 char *col;
-char varName[128];
+char varName[SMALLBUF];
 
 safef(varName, sizeof(varName), "%s.%s", tdb->track, "type");
 affyMap = cartUsualString(cart, varName, affyEnumToString(affyTissue));
@@ -1441,7 +1442,7 @@ void affyAllExonUi(struct trackDb *tdb)
 {
 char *affyAllExonMap;
 char *col;
-char varName[128];
+char varName[SMALLBUF];
 
 safef(varName, sizeof(varName), "%s.%s", tdb->track, "type");
 affyAllExonMap = cartUsualString(cart, varName, affyAllExonEnumToString(affyAllExonTissue));
@@ -1500,11 +1501,11 @@ cartMakeCheckBox(cart, pseudo, FALSE);
 
 void blastSGUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[SMALLBUF];
+char accName[SMALLBUF];
+char sprotName[SMALLBUF];
+char posName[SMALLBUF];
+char cModeStr[SMALLBUF];
 boolean useGene, useAcc, useSprot, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1544,11 +1545,11 @@ baseColorDrawOptDropDown(cart, tdb);
 
 void blastFBUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[SMALLBUF];
+char accName[SMALLBUF];
+char sprotName[SMALLBUF];
+char posName[SMALLBUF];
+char cModeStr[SMALLBUF];
 boolean useGene, useAcc, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1584,11 +1585,11 @@ baseColorDrawOptDropDown(cart, tdb);
 
 void blastUi(struct trackDb *tdb)
 {
-char geneName[64];
-char accName[64];
-char sprotName[64];
-char posName[64];
-char cModeStr[64];
+char geneName[SMALLBUF];
+char accName[SMALLBUF];
+char sprotName[SMALLBUF];
+char posName[SMALLBUF];
+char cModeStr[SMALLBUF];
 boolean useGene, useAcc, useSprot, usePos;
 int cMode;
 char *cModes[3] = {"0", "1", "2"};
@@ -1629,7 +1630,7 @@ baseColorDrawOptDropDown(cart, tdb);
 void hg17KgIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "gene symbol");
@@ -1650,7 +1651,7 @@ baseColorDrawOptDropDown(cart, tdb);
 void omimLocationConfig(struct trackDb *tdb)
 /* Put up OMIM Location track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 printf("<BR><B>Include Entries of:</B> ");
 printf("<UL>\n");
@@ -1672,7 +1673,7 @@ printf("</UL>");
 void omimGene2Config(struct trackDb *tdb)
 /* Put up OMIM Genes track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 printf("<BR><B>Include Entries of:</B> ");
 printf("<UL>\n");
@@ -1692,7 +1693,7 @@ printf("</UL>");
 void omimGeneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "OMIM ID");
@@ -1732,7 +1733,7 @@ printf("<BR>\n");
 void knownGeneShowWhatUi(struct trackDb *tdb)
 /* Put up line of controls that describe what parts to show. */
 {
-char varName[64];
+char varName[SMALLBUF];
 printf("<B>Show:</B> ");
 safef(varName, sizeof(varName), "%s.show.noncoding", tdb->track);
 boolean option = cartUsualBoolean(cart, varName, TRUE);
@@ -1803,7 +1804,7 @@ omimGeneIdConfig(tdb);
 void ensGeneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "ENST* identifier");
@@ -1816,7 +1817,7 @@ radioButton(varName, geneLabel, "gene symbol");
 void geneIdConfig(struct trackDb *tdb)
 /* Put up gene ID track controls */
 {
-char varName[64];
+char varName[SMALLBUF];
 char *geneLabel;
 safef(varName, sizeof(varName), "%s.label", tdb->track);
 geneLabel = cartUsualString(cart, varName, "gene");
@@ -1832,7 +1833,7 @@ static void hideNoncodingOpt(struct trackDb *tdb)
 {
 /* Put up option to hide non-coding elements. */
 printf("<B>Hide non-coding genes:</B> ");
-char varName[64];
+char varName[SMALLBUF];
 safef(varName, sizeof(varName), "%s.%s", tdb->track, HIDE_NONCODING_SUFFIX);
 cartMakeCheckBox(cart, varName, HIDE_NONCODING_DEFAULT);
 }
@@ -2231,7 +2232,7 @@ char *pubFilter  = cartUsualStringClosestToHome(cart, tdb, FALSE, PUBS_PUBFILT_T
 
 // print keyword input box
 puts("<P><B>Filter articles by keywords in abstract, title or authors:</B>");
-char cgiVar[128];
+char cgiVar[SMALLBUF];
 safef(cgiVar,sizeof(cgiVar),"%s.%s",tdb->track,PUBS_KEYWORDS_TAG);
 cgiMakeTextVar(cgiVar, keywords, 45);
 
@@ -2773,7 +2774,7 @@ if (filters != NULL)
     filterBySetCfgUi(cart, tdb, filters, TRUE, tdb->track);
     filterBySetFree(&filters);
     }
-char varName[64];
+char varName[SMALLBUF];
 if (trackDbSetting(tdb, "motifTable") != NULL)
     {
     printf("<BR><B>Highlight motifs: </B> ");
@@ -3209,14 +3210,10 @@ if (hasDataTypes)
     for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
         {
         char toMatch[token_size];
-        boolean selected = FALSE;
         safef(toMatch, token_size, "%s_*_%s_sel", metaDataId, thisType->name);
         // Easy case - check if there's a defaultOn track still active with this track type
         if (hashItemExistsLike(defaultOn, toMatch))
-            {
             slNameAddHead(&selectedDataTypes, thisType->name);
-            selected = TRUE;
-            }
         else
             {
             // Now we have to check for any cart variables that turn on a track with this data type
@@ -3227,13 +3224,22 @@ if (hasDataTypes)
                 if (cartBoolean(cart, this_var->name))
                     {
                     slNameAddHead(&selectedDataTypes, thisType->name);
-                    selected = TRUE;
                     break;
                     }
                 this_var = this_var->next;
                 }
             slPairFreeList(&dt_vars);
             }
+        }
+    // With no track of any data type on, as on a first visit, no data type box
+    // would be ticked, and samples ticked then would show nothing.  So tick the
+    // first type of the 'dataTypes' setting: the trackDb picks the default by
+    // the order it lists the types in.
+    if (selectedDataTypes == NULL)
+        slNameAddHead(&selectedDataTypes, dataTypes->name);
+    for (struct slPair *thisType = dataTypes; thisType != NULL; thisType = thisType->next)
+        {
+        boolean selected = slNameInList(selectedDataTypes, thisType->name);
         char *label = htmlEncode(stripEnclosingDoubleQuotes(thisType->val));
         jsonWriteObjectStart(jw, thisType->name);
         jsonWriteNumber(jw, "active", selected ? 1 : 0);
@@ -3425,6 +3431,24 @@ slPairFreeValsAndList(&dataTypes);
 hashFree(&defaultOn);
 }
 
+static void myVariantsLoginPrompt(char *trackName, char *toDo)
+/* Ask a logged-out user to log in to do toDo, with a login link that comes
+ * back to the settings page of trackName. */
+{
+if (!loginSystemEnabled() && !wikiLinkEnabled())
+    {
+    printf("<p>Log in to %s.</p>\n", toDo);
+    return;
+    }
+char suffix[512];
+safef(suffix, sizeof suffix, "&g=%s", trackName);
+char *retUrl = wikiLinkEncodeReturnUrl(cartSessionId(cart), "hgTrackUi", suffix);
+char *loginUrl = wikiLinkUserLoginUrlReturning(cartSessionId(cart), retUrl);
+htmlPrintf("<p>Please <a href='%s|attr|'>log in</a> to %s.</p>\n", loginUrl, toDo);
+freez(&retUrl);
+freez(&loginUrl);
+}
+
 static void myVariantsDownloadLink(char *db, boolean allDbs, char *trackName,
     boolean forExcel, char *label)
 /* Print one download link for a myVariants track, limited to trackName unless
@@ -3520,7 +3544,7 @@ static void myVariantsShareUi(char *trackName, char *projectLabel)
 char *userName = getUserName();
 if (userName == NULL)
     {
-    printf("<p>Please <a href=\"./hgSession\">log in</a> to manage shares.</p>\n");
+    myVariantsLoginPrompt(trackName, "manage shares");
     return;
     }
 
@@ -3528,11 +3552,21 @@ if (isNotEmpty(projectLabel))
     htmlPrintf("<h3>Share the track \"%s\"</h3>\n", projectLabel);
 else
     printf("<h3>Share this track</h3>\n");
-printf("<div id=\"shareCreateSection\">\n");
 /* The track this page is for.  The API takes the track name and resolves the
  * project from it, so the owner cannot be talked into sharing another one. */
 if (isNotEmpty(trackName))
     htmlPrintf("<input type=\"hidden\" id=\"shareTrackName\" value=\"%s|attr|\">\n", trackName);
+/* Creating, changing or revoking a link needs the write token.  No name, so the
+ * settings form does not submit it. */
+char *writeToken = myVariantsWriteToken(userName);
+if (writeToken != NULL)
+    htmlPrintf("<input type=\"hidden\" id=\"shareWriteToken\" value=\"%s|attr|\">\n",
+        writeToken);
+freeMem(writeToken);
+/* The track's link, if it has one.  hui.js fills this in and shows either it
+ * or the create controls below. */
+printf("<div id=\"shareCurrent\">Loading...</div>\n");
+printf("<div id=\"shareCreateSection\" style=\"display:none\">\n");
 printf("<div>\n");
 printf("<label><input type=\"radio\" name=\"sharePerm\" value=\"0\" checked>"
     " Anyone with the link can view</label><br>\n");
@@ -3541,19 +3575,6 @@ printf("<label><input type=\"radio\" name=\"sharePerm\" value=\"1\">"
 printf("</div>\n");
 printf("<button type=\"button\" id=\"shareCreateBtn\" style=\"margin-top:6px\">"
     "Create share link</button>\n");
-printf("<div id=\"shareResult\" style=\"display:none; margin-top:8px; padding:8px;"
-    " background:#e8f5e9; border-radius:4px\">"
-    "<span>Share URL: </span>"
-    "<input type=\"text\" id=\"shareUrlField\" readonly style=\"width:350px\">"
-    " <button type=\"button\" id=\"shareCopyBtn\">Copy</button></div>\n");
-printf("</div>\n");
-
-printf("<hr>\n");
-printf("<div id=\"shareListSection\">\n");
-printf("<h4>Active shares</h4>\n");
-/* Every project's share, not just this page's: a share the owner cannot see is
- * a share the owner cannot revoke. */
-printf("<div id=\"shareListContent\">Loading...</div>\n");
 printf("</div>\n");
 
 jsInline("if (typeof myVariantsShareInit === 'function') myVariantsShareInit();\n");
@@ -3771,14 +3792,27 @@ dotBracketCfgUi(cart, tdb);
 if (tdbSupportsColorOverride(tdb))
     colorTrackOption(cart, tdb->track, tdb);
 
-/* myVariants own track: render inline share management. Skip shared tracks
- * (myVariants_shared_*) - you can't re-share someone else's data. */
-if (cfgOptionBooleanDefault("doMyVariants", FALSE)
-    && isMyVariantsTrack(tdb->track)
-    && !isMyVariantsSharedTrack(tdb->track))
+/* myVariants tracks: the type filter and codon coloring on every one, and
+ * download and share management only on the user's own.  You can't re-share
+ * someone else's data. */
+if (cfgOptionBooleanDefault("doMyVariants", FALSE) && isMyVariantsTrack(tdb->track))
     {
-    myVariantsDownloadUi(tdb->track);
-    myVariantsShareUi(tdb->track, NULL);
+    baseColorDrawOptDropDown(cart, tdb);
+    filterBy_t *filters = filterBySetGet(tdb, cart, tdb->track);
+    if (filters != NULL)
+        {
+        printf("<BR>\n");
+        filterBySetCfgUi(cart, tdb, filters, TRUE, tdb->track);
+        printf("<p>A subtype only applies to its own type, so picking a CNV type still "
+            "shows all of your other annotations.  The filter only affects the browser "
+            "image: details pages, the Table Browser and downloads include everything.</p>\n");
+        filterBySetFree(&filters);
+        }
+    if (!isMyVariantsSharedTrack(tdb->track))
+        {
+        myVariantsDownloadUi(tdb->track);
+        myVariantsShareUi(tdb->track, NULL);
+        }
     }
 
 if (!ajax) // ajax asks for a simple cfg dialog for right-click popup or hgTrackUi subtrack cfg
@@ -3848,8 +3882,7 @@ if (!tdb->parent)
 // show super-track info
 struct trackDb *tdbParent = tdb->parent;
 
-printf("<b>Configure track container: "
-           "<img height=12 src='../images/ab_up.gif'>"
+printf("<b class='smallText'>Part of track container: "
             "<a href='%s?%s=%s&db=%s&c=%s&g=%s'>%s </a></b>",
             hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
             database, chromosome, cgiEncode(tdbParent->track), tdbParent->longLabel);
@@ -3985,7 +4018,7 @@ if (!ajax)
     jsIncludeFile("hui.js",NULL);
     }
 #define RESET_TO_DEFAULTS "defaults"
-char setting[128];
+char setting[SMALLBUF];
 
 // NOTE: Currently only composite multi-view tracks because
 // reset relies upon all cart vars following naming convention:
@@ -4053,7 +4086,7 @@ if (tdbIsContainer(tdb) || tdbIsSuperTrack(tdb))
 /* track configuration form */
 
 printf("<FORM ACTION=\"%s?hgsid=%s&db=%s\" NAME=\""MAIN_FORM"\" METHOD=%s>\n\n",
-       hgTracksName(), cartSessionId(cart), database, cartUsualString(cart, "formMethod", "POST"));
+       hgTracksName(), cartSessionId(cart), database, cartFormMethod(cart, "POST"));
 cartSaveSession(cart);
 if (sameWord(tdb->track,"ensGene"))
     {
@@ -4105,12 +4138,7 @@ else
     // Add a description link if there is one.  Only for faceted composites for now.
     if (isNotEmpty(tdb->html) && tdbIsFacetedComposite(tdb))
         {
-        char *downArrow = "&dArr;";
-        enum browserType browser = cgiBrowser();
-        if (browser == btIE || browser == btFF)
-            downArrow = "&darr;";
-        printf("&nbsp;&nbsp;(<A HREF='#TRACK_HTML' TITLE='Jump to description section of page'>"
-               "Description%s</A>)", downArrow);
+        printf("&nbsp;&nbsp;(<A HREF='#TRACK_HTML'>Jump to track documentation</A>)");
         }
 
     }
@@ -4151,10 +4179,14 @@ if (!ajax)
 
     }
 
-puts("<BR><BR>");
-
 if (tdbIsSuperTrackChild(tdb))
+    {
+    // the small "Part of track container" line goes right under the title
+    puts("<BR>");
     showSupertrackInfo(tdb);
+    }
+else
+    puts("<BR><BR>");
 
 if (ct && sameString(tdb->type, "maf"))
     tdb->canPack = TRUE;
@@ -4179,10 +4211,8 @@ if (!tdbIsDownloadsOnly(tdb))
         {
         printf("<B>Maximum&nbsp;display&nbsp;mode:&nbsp;</B>");
         if (isFaceted)
-            printInfoIcon("This is the most detailed display mode any track in this "
-                          "container may use. Tracks that ask for a less detailed mode of "
-                          "their own will keep it, and changing this maximum does not "
-                          "discard those settings.");
+            printInfoIcon("No track shown below can use a more detailed display mode "
+                          "than this one.");
         }
     else if (tdbIsSuper(tdb))
         {
@@ -4252,13 +4282,25 @@ if (!tdbIsDownloadsOnly(tdb))
 
     if (!ajax)
         {
-        printf("&nbsp;");
-        cgiMakeButton("Submit", "Submit");
-        // Offer cancel button always?    // composites and multiTracks (not standAlones or supers)
-        if (tdbIsContainer(tdb))
+        if (tdbIsFacetedComposite(tdb))
+            {
+            // facetedComposite.js hangs the submit logic on #Submit, so this
+            // Submit saves the whole page, like the "Save and return to
+            // browser" button next to the table, which clicks it.  No Cancel:
+            // it only went back, same as the browser's own Back.
+            printf("&nbsp;");
+            cgiMakeButton("Submit", "Submit");
+            }
+        else
             {
             printf("&nbsp;");
-            cgiMakeOnClickButton("htui_cancel", "window.history.back();","Cancel");
+            cgiMakeButton("Submit", "Submit");
+            // Offer cancel button always?    // composites and multiTracks (not standAlones or supers)
+            if (tdbIsContainer(tdb))
+                {
+                printf("&nbsp;");
+                cgiMakeOnClickButton("htui_cancel", "window.history.back();","Cancel");
+                }
             }
 
         if (tdbIsComposite(tdb) || tdbIsSuperTrack(tdb))
@@ -4317,6 +4359,11 @@ if (!tdbIsDownloadsOnly(tdb))
                 count < 0 ? 0 : count);
             jsOnEventById("click", CT_DO_REMOVE_VAR,
                 "return myVariantsConfirmProjectDelete(this);");
+            /* Remove and rename both need the write token in hgTracks. */
+            char *writeToken = myVariantsWriteToken(getUserName());
+            if (writeToken != NULL)
+                cgiMakeHiddenVar(MYVARIANTS_TOKEN_VAR, writeToken);
+            freeMem(writeToken);
             }
         else
             cgiMakeButton(CT_DO_REMOVE_VAR, "Remove custom track");
@@ -4345,7 +4392,8 @@ if (!tdbIsDownloadsOnly(tdb))
             char renameVar[256];
             safef(renameVar, sizeof renameVar, "%s.projectLabel", tdb->track);
             puts("<div style='margin-top:0.5em'><b>Rename track:</b> ");
-            cgiMakeTextVar(renameVar, tdb->shortLabel, 30);
+            htmlPrintf("<input type='text' name='%s|attr|' value='%s|attr|' size='30' "
+                "maxlength='255'>", renameVar, tdb->shortLabel);
             puts(" <span style='color:#888'>This is the track's name on every"
                  " assembly.</span></div>");
             }
@@ -4747,7 +4795,7 @@ cartWebStart(cart, database, "My Annotations");
 char *userName = getUserName();
 if (userName == NULL)
     {
-    printf("<p>Please <a href=\"./hgSession\">log in</a> to use My Annotations.</p>\n");
+    myVariantsLoginPrompt(track, "use My Annotations");
     webEnd();
     return;
     }
@@ -4848,13 +4896,33 @@ freez(&mvTrack);
 webEnd();
 }
 
-static void myVariantsSharedGonePage()
-/* Stand in for the track settings page of a shared track that no longer
+static void myVariantsSharedGonePage(char *track)
+/* Stand in for the track settings page of a shared track that is not in the
+ * track list: one with no annotations on this assembly, or one that no longer
  * resolves, because its share was revoked or its link was never valid. */
 {
 cartWebStart(cart, database, "My Annotations");
-printf("<p>This shared track is no longer available.  The person who shared it may "
-    "have stopped sharing it or deleted it.</p>\n");
+struct myVariantsShare *share = myVariantsResolveSharedTrack(track, cart);
+char *dbTable = myVariantsShareDbTable(share);
+struct slPair *counts = myVariantsTableDbCounts(dbTable), *count;
+if (dbTable == NULL)
+    printf("<p>This shared track is no longer available.  The person who shared it may "
+        "have stopped sharing it or deleted it.</p>\n");
+else if (counts == NULL)
+    printf("<p>This shared track has no annotations yet.</p>\n");
+else
+    {
+    htmlPrintf("<p>This shared track has no annotations on %s.  It has annotations on:</p>\n"
+        "<ul>\n", database);
+    for (count = counts; count != NULL; count = count->next)
+        htmlPrintf("<li><a href='%s|attr|?db=%s|url|&amp;hgsid=%s|url|'>%s</a>: %d</li>\n",
+            hgTracksName(), count->name, cartSessionId(cart), count->name,
+            ptToInt(count->val));
+    printf("</ul>\n");
+    }
+slPairFreeList(&counts);
+freeMem(dbTable);
+myVariantsShareFree(&share);
 printf("<p><a href=\"%s?db=%s&amp;hgsid=%s\">Return to the Genome Browser</a></p>\n",
     hgTracksName(), cgiEncode(database), cartSessionId(cart));
 webEnd();
@@ -5019,7 +5087,7 @@ if (tdb == NULL)
        && cartOptionalString(cart, "ajax") == NULL)
        {
        if (isMyVariantsSharedTrack(track))
-           myVariantsSharedGonePage();
+           myVariantsSharedGonePage(track);
        else
            myVariantsNoAnnotationsPage(track);
        return;

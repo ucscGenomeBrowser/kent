@@ -46,6 +46,9 @@ use vars qw/
     $opt_minimapSecondaryRatio
     $opt_chainRam
     $opt_chainCpu
+    $opt_chainMinScore
+    $opt_chainMatrix
+    $opt_chainLinearGap
     $opt_regenerateMash
     $opt_swap
     $opt_swapDir
@@ -64,7 +67,7 @@ my $stepper = new HgStepManager(
 
 # Option defaults:
 my $dbHost = 'hgwdev';
-my $ramG = '24g';	# minimap2 index + 8 threads on a whole genome needs headroom
+my $ramG = '42g';	# minimap2 index + 8 threads on a whole genome needs headroom
 # minimapPreset is normally left undef and picked automatically by
 # estimateDivergence() (mash distance -> asm5/asm10/asm20); -minimapPreset
 # overrides that and skips the mash run entirely.
@@ -74,13 +77,16 @@ my $minimapCpu = 8;		# -t N threads given to each minimap2 job
 # see the same kind of overlapping candidate alignments a lastz/blastz run
 # would give them, and can use genome-scale synteny context to arbitrate
 # ambiguous/duplicated regions -- rather than trusting minimap2's own local,
-# per-query-region primary/secondary call alone.  Defaults match minimap2's
-# own -N/-p defaults; only override via -minimapSecondaryN/-Ratio if you
-# have a specific reason to.
-my $minimapSecondaryN = 5;		# -N INT to minimap2
+# per-query-region primary/secondary call alone.  -N is left undef by
+# default so the asm5/asm10/asm20 preset's own -N (50) applies -- passing
+# minimap2's global default of 5 after -x would override the preset.  -p
+# matches minimap2's default.  Only override via -minimapSecondaryN/-Ratio
+# if you have a specific reason to.
+my $minimapSecondaryN;			# -N INT to minimap2, undef: preset's own
 my $minimapSecondaryRatio = 0.8;	# -p FLOAT to minimap2
 my $chainRam = '16g';		# -chainRam=Ng argument
 my $chainCpu = 1;		# -chainCpu=N argument
+my $chainLinearGap = 'medium';	# -chainLinearGap=loose|medium|filename
 # mash distance thresholds ($mashAsm5Max/$mashAsm10Max/$mashLastzMin/
 # $mashWarnMax) used to pick a preset (or reject the pair outright) come
 # from AssemblyDivergence.pm, shared with mashDistance.pl and anything
@@ -96,6 +102,8 @@ sub usage {
   # Basic help (for incorrect usage):
   print STDERR "
 usage: $base fromDb toDb
+    (a GenArk fromDb/toDb may be the accession or the full asmId name,
+     only the accession GCx_123456789.1 is used for names and tables)
 options:
 ";
   print STDERR $stepper->getOptionHelp();
@@ -125,7 +133,8 @@ options:
                           default: $minimapCpu
     -ram Ng               Cluster ram size for minimap2, default: -ram=$ramG
     -minimapSecondaryN N  minimap2 -N: max secondary alignments retained per
-                          primary hit, default: $minimapSecondaryN.  Secondary
+                          primary hit, default: the -minimapPreset's own
+                          -N (50 for asm5/asm10/asm20).  Secondary
                           alignments are kept (not -secondary=no) so
                           axtChain/chainNet get the same kind of overlapping
                           candidate alignments a lastz run would give them,
@@ -137,6 +146,13 @@ options:
                           $minimapSecondaryRatio
     -chainRam  Ng  Cluster ram size for chain step, default: -chainRam=$chainRam
     -chainCpu  N   Cluster CPUs number for chain step, default: -chainCpu=$chainCpu
+    -chainMinScore n      Add -minScore=n to the axtChain command
+                          (default: axtChain's own, 1000)
+    -chainMatrix file     Add -scoreScheme=file to the axtChain command, as
+                          doBlastzChainNet.pl does with BLASTZ_Q
+                          (default: axtChain's own matrix)
+    -chainLinearGap type  Add -linearGap=<loose|medium|filename> to the
+                          axtChain command (default: $chainLinearGap)
     -regenerateMash       Force the mash divergence check to re-sketch and
                           overwrite even if a cached .msh (GenArk mashSketch/
                           cache or \$buildDir/mashDistance.txt) already
@@ -253,6 +269,9 @@ sub checkOptions {
 		      'minimapSecondaryRatio=f',
 		      'chainRam=s',
 		      'chainCpu=i',
+		      'chainMinScore=i',
+		      'chainMatrix=s',
+		      'chainLinearGap=s',
 		      'regenerateMash',
 		      'swap',
 		      'swapDir=s',
@@ -265,6 +284,20 @@ sub checkOptions {
   my $err = $stepper->processOptions();
   usage(1) if ($err);
   $dbHost = $opt_dbHost if ($opt_dbHost);
+  if ($opt_chainMatrix && ! -s $opt_chainMatrix) {
+    die "-chainMatrix file '$opt_chainMatrix' does not exist or is empty\n";
+  }
+  # The chain cluster jobs run in axtChain/run, not here, so file
+  # arguments must be absolute paths:
+  $opt_chainMatrix = abs_path($opt_chainMatrix) if ($opt_chainMatrix);
+  if ($opt_chainLinearGap) {
+    if ($opt_chainLinearGap !~ /^(loose|medium)$/ && ! -s $opt_chainLinearGap) {
+      die "-chainLinearGap must be loose, medium, or an existing file " .
+	  "(got '$opt_chainLinearGap')\n";
+    }
+    $chainLinearGap = ($opt_chainLinearGap =~ /^(loose|medium)$/) ?
+      $opt_chainLinearGap : abs_path($opt_chainLinearGap);
+  }
   if ($opt_minimapPreset) {
     $minimapPreset = $opt_minimapPreset;
     if ($minimapPreset !~ /^asm(5|10|20)$/) {
@@ -350,6 +383,9 @@ sub doAlign {
 
   my ($paraHub, $tSeqScratch, $qSeqScratch) = &getClusterSeqs();
 
+  # Only pass -N when explicitly requested, so the preset's own -N applies.
+  my $minimapNArg = defined($minimapSecondaryN) ? "-N $minimapSecondaryN " : "";
+
   # Unlike blat -fastMap, minimap2 does not need the query pre-split into
   # small chunks or an .ooc repeat mask -- it indexes and aligns whole
   # sequences directly.  We only partition on the target side, one job
@@ -410,7 +446,7 @@ else
   twoBitToFa \$targetSpec target.fa
 fi
 
-minimap2 -cx $minimapPreset -N $minimapSecondaryN -p $minimapSecondaryRatio -t $minimapCpu \\
+minimap2 -cx $minimapPreset ${minimapNArg}-p $minimapSecondaryRatio -t $minimapCpu \\
     target.fa $runDir/query.fa > tmpOut.paf
 
 pafToPsl -tSizes=$tSizes -qSizes=$qSizes tmpOut.paf tmpOut.psl
@@ -455,7 +491,7 @@ else
 fi
 printf "minimap2 " >> $buildDir/version.txt
 minimap2 --version >> $buildDir/version.txt
-printf "minimap2 -cx $minimapPreset -N $minimapSecondaryN -p $minimapSecondaryRatio -t $minimapCpu target.fa query.fa > out.paf\\n" >> $buildDir/version.txt
+printf "minimap2 -cx $minimapPreset ${minimapNArg}-p $minimapSecondaryRatio -t $minimapCpu target.fa query.fa > out.paf\\n" >> $buildDir/version.txt
 
 # Convert the whole query 2bit to fasta once; every target job aligns
 # against this same file.
@@ -500,6 +536,9 @@ sub doChain {
   # so the chain job list is simply the contents of $pafDir/*.psl.
   &HgAutomate::run("ls $pafDir/*.psl | xargs -n 1 basename > $runDir/pslParts.lst");
 
+  my $matrix = $opt_chainMatrix ? "-scoreScheme=$opt_chainMatrix" : "";
+  my $minScore = $opt_chainMinScore ? "-minScore=$opt_chainMinScore" : "";
+
   # script for a single job: chain one target-sequence's PSL.
   my $fh = &HgAutomate::mustOpen(">$runDir/job.sh");
   print $fh <<_EOF_
@@ -528,10 +567,10 @@ fi
 
 tmpOut=`mktemp -p \$TMPDIR doMm2.chain.XXXXXX`
 
-axtChain -verbose=0 -linearGap=medium -psl $pafDir/\$inPsl \\
+axtChain -verbose=0 $matrix $minScore -linearGap=$chainLinearGap -psl $pafDir/\$inPsl \\
     $tSeqScratch $qSeqScratch stdout \\
-| chainBridge -linearGap=medium stdin $tSeqScratch $qSeqScratch \\
-    \$tmpOut
+| chainAntiRepeat $tSeqScratch $qSeqScratch \\
+    stdin \$tmpOut
 mv \$tmpOut \$outChain
 chmod 664 \$outChain
 _EOF_
@@ -1001,8 +1040,10 @@ _EOF_
   &doLoad();
 
   # Stable, dateless pointer to this swap build, in $origQDb's own root
-  # (relative target, so it stays correct if this tree gets mirrored):
-  &refreshLink(basename($swapDir), &asmRoot($origQDb) . "/miniMap2.$origTDb");
+  # (relative target when possible, see linkTargetFor()):
+  my $swapRoot = &asmRoot($origQDb);
+  &refreshLink(&linkTargetFor($swapDir, $swapRoot),
+	       "$swapRoot/miniMap2.$origTDb");
 } # doSwap
 
 
@@ -1171,6 +1212,20 @@ sub refreshLink {
   &HgAutomate::run("ln -s $target $link");
 } # refreshLink
 
+# linkTargetFor($dir, $root) -> what a symlink in $root should point at to
+#   reach $dir: just basename($dir) when $dir sits directly in $root (so the
+#   link stays correct if the tree gets mirrored), otherwise the absolute
+#   path of $dir (a -buildDir or -swapDir somewhere else), since a relative
+#   basename there would leave a dangling link.
+sub linkTargetFor {
+  my ($dir, $root) = @_;
+  my $parent = dirname($dir);
+  if ((abs_path($parent) // $parent) eq (abs_path($root) // $root)) {
+    return basename($dir);
+  }
+  return abs_path($dir) // $dir;
+} # linkTargetFor
+
 #########################################################################
 # Rerunning without -continue: each of these says a step's results are
 # already in $buildDir, using a file that the step writes last and that
@@ -1222,6 +1277,15 @@ sub firstUndoneStep {
 
 &usage(1) if (scalar(@ARGV) != 2);
 ($tDb, $qDb) = @ARGV;
+# A GenArk assembly may be given as the bare accession (GCA_043882185.1)
+# or the full asmId (GCA_043882185.1_mEnhLut1.0.p); always use the bare
+# accession, so build directory names, chain file names and the
+# liftOverChain/quickLiftChain entries are the same either way.  The
+# sequence/sizes lookup (resolveAssemblySeq()) only needs the accession.
+foreach my $db ($tDb, $qDb) {
+  my $accession = &accessionFromPath($db);
+  $db = $accession if ($accession);
+}
 
 &getSeqAndSizes();
 $QDb = ucfirst($qDb);
@@ -1231,8 +1295,9 @@ $liftOverChainPath = "$liftOverChainDir/$liftOverChainFile";
 $chainRam = $opt_chainRam ? $opt_chainRam : $chainRam;
 $chainCpu = $opt_chainCpu ? $opt_chainCpu : $chainCpu;
 $minimapCpu = $opt_minimapCpu ? $opt_minimapCpu : $minimapCpu;
-$minimapSecondaryN = $opt_minimapSecondaryN ? $opt_minimapSecondaryN : $minimapSecondaryN;
-$minimapSecondaryRatio = $opt_minimapSecondaryRatio ? $opt_minimapSecondaryRatio : $minimapSecondaryRatio;
+# defined(), not truth: -N 0 (no secondaries) and -p 0 are legitimate values
+$minimapSecondaryN = defined($opt_minimapSecondaryN) ? $opt_minimapSecondaryN : $minimapSecondaryN;
+$minimapSecondaryRatio = defined($opt_minimapSecondaryRatio) ? $opt_minimapSecondaryRatio : $minimapSecondaryRatio;
 $ramG = $opt_ram ? $opt_ram : $ramG;
 
 my $date = `date +%Y-%m-%d`;
@@ -1279,12 +1344,12 @@ if (! -d $buildDir) {
   &HgAutomate::mustMkdir($buildDir);
 }
 
-# Stable, dateless pointer to this build (relative target, so it stays
-# correct if this tree gets mirrored).  Made before any step runs, so a
+# Stable, dateless pointer to this build (relative target when possible,
+# see linkTargetFor()).  Made before any step runs, so a
 # rerun after an interrupted build, even on a later day, finds the same
 # build directory.  pairMiniMap2.sh looks for the load step's fb.*.txt
 # files there, not just this link, to decide a build is finished.
-&refreshLink(basename($buildDir), $stableLink);
+&refreshLink(&linkTargetFor($buildDir, &asmRoot($tDb)), $stableLink);
 
 &estimateDivergence();
 

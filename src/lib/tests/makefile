@@ -7,12 +7,12 @@ BIN_DIR = bin/${MACHTYPE}
 
 pipelineTester = ${BIN_DIR}/pipelineTester
 
-test: errCatchTest htmlPageTest htmlExpandUrlTest htmlSanitizeTest pipelineTests dyStringTest \
+test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest pipelineTests dyStringTest \
     mimeTests base64Tests quotedPTests safeTest hashTest fetchUrlTest gff3Test \
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -31,12 +31,41 @@ colorSpecTest: colorSpecTest.o ${MYLIBS} mkdirs
 	${BIN_DIR}/colorSpecTest > output/colorSpecTest
 	diff expected/colorSpecTest output/colorSpecTest
 
+bbiZoomCapTest: bbiZoomCapTest.o ${MYLIBS} mkdirs
+	@${MKDIR} $(dir $@)
+	${CC} ${COPT} -o ${BIN_DIR}/bbiZoomCapTest bbiZoomCapTest.o ${MYLIBS} ${L}
+	${STRIP} ${BIN_DIR}/bbiZoomCapTest${EXE}
+	${BIN_DIR}/bbiZoomCapTest input/bbiZoomCap/zoomCap.bb input/bbiZoomCap/zoomCapHigh.bb \
+	    input/bbiZoomCap/zoomCapWrap.bb input/bbiZoomCap/zoomCap.bw \
+	    input/bbiZoomCap/zoomCapHigh.bw input/bbiZoomCap/zoomCapWrap.bw > output/bbiZoomCapTest
+	diff expected/bbiZoomCapTest output/bbiZoomCapTest
+
 hmacTest: hmacTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)
 	${CC} ${COPT} -o ${BIN_DIR}/hmacTest hmacTest.o ${MYLIBS} ${L}
 	${STRIP} ${BIN_DIR}/hmacTest${EXE}
 	${BIN_DIR}/hmacTest > output/hmacTest
 	diff expected/hmacTest output/hmacTest
+
+# Converting a label from UTF-8 for FreeType or PostScript text reads no byte past the
+# label and writes none past the buffer, also when it skips bytes that are not UTF-8.
+# refs #38872
+utf8LabelTest: utf8LabelTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/utf8LabelTest utf8LabelTest.o ${MYLIBS} ${L}
+	${BIN_DIR}/utf8LabelTest > output/utf8LabelTest
+	diff expected/utf8LabelTest output/utf8LabelTest
+
+# PostScript output draws a label character the PostScript fonts lack from a fallback
+# font's outline, and Ghostscript reads the result.  The fonts are not in git, so the test
+# runs only where hgTracks' font directory has them.  refs #38948
+PS_GLYPH_FONTS = /usr/local/apache/htdocs/urw-fonts
+psGlyphTest: psGlyphTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/psGlyphTest psGlyphTest.o ${MYLIBS} ${L}
+	@if [ -f ${PS_GLYPH_FONTS}/NotoSansSC-Regular.ttf ] ; then \
+	    ${BIN_DIR}/psGlyphTest ${PS_GLYPH_FONTS} output/psGlyphTest.eps > output/psGlyphTest && \
+	    diff expected/psGlyphTest output/psGlyphTest && \
+	    ps2pdf -dALLOWPSTRANSPARENCY output/psGlyphTest.eps output/psGlyphTest.pdf ; \
+	else echo "psGlyphTest skipped: no fallback fonts in ${PS_GLYPH_FONTS}" ; fi
 
 htmlEncodeTest: htmlEncodeTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)
@@ -138,6 +167,14 @@ htmlPageTest: htmlPageTest.o ${MYLIBS} mkdirs
 	diff expected/google.out output/google.out
 	${BIN_DIR}/htmlPageTest input/valuelessAttrs.html > output/valuelessAttrs.out
 	diff expected/valuelessAttrs.out output/valuelessAttrs.out
+
+hiddenVarTest: hiddenVarTest.o ${MYLIBS} mkdirs
+	@${MKDIR} $(dir $@)
+	${CC} ${COPT} -o ${BIN_DIR}/hiddenVarTest hiddenVarTest.o ${MYLIBS} ${L}
+	${STRIP} ${BIN_DIR}/hiddenVarTest${EXE}
+	${BIN_DIR}/hiddenVarTest write > output/hiddenVarTest.html
+	${BIN_DIR}/hiddenVarTest read output/hiddenVarTest.html > output/hiddenVarTest
+	diff expected/hiddenVarTest output/hiddenVarTest
 
 pipelineTests: 	pipelineWrite pipelineWriteMult pipelineWriteFd \
 		pipelineRead pipelineReadMult pipelineReadFd pipelineReadMem \

@@ -210,3 +210,30 @@ hubCheck https://<url>/split/hub.txt
 # subcommand, a GFF3 duplicate-ID fix, and a preference for a non-numeric attribute as the
 # feature name, which is what turns the satellite tracks from "1", "2", "4" into
 # Motif:Tgut716A and friends.
+
+##############################################################################
+# 2026-12-09 Lou Nassar: GenArk contrib install of both haplotypes, refs #38282
+##############################################################################
+# The contributed copy is made from the split hub with mkContribLinks.sh, one run per
+# assembly.  It derives each assembly's trackDb fragment from
+# trackDb/contrib/bTaeGut7/bTaeGut7.trackDb.txt and links the split hub's data files and
+# description pages into the assembly's GenArk build directory.
+#
+# The description pages in split/ are copies made when the hub was built, so pages
+# regenerated in the tree with makeHtml.py are copied over them first:
+
+for acc in GCF_048771995.1 GCA_048772025.1; do
+  for f in /hive/data/outside/genark/bTaeGut7/split/$acc/*.html; do
+    cp ~/kent/src/hg/makeDb/trackDb/contrib/bTaeGut7/$(basename $f) $f
+  done
+done
+
+$SCRIPTS/mkContribLinks.sh GCF_048771995.1 \
+  /hive/data/genomes/asmHubs/refseqBuild/GCF/048/771/995/GCF_048771995.1_bTaeGut7.mat
+$SCRIPTS/mkContribLinks.sh GCA_048772025.1 \
+  /hive/data/genomes/asmHubs/genbankBuild/GCA/048/772/025/GCA_048772025.1_bTaeGut7.pat
+
+# In the trackDb every priority is 100 above its original value, so the collection comes
+# after the assembly's own tracks in each group (a GenArk track with no priority gets 100),
+# and Centromeres and Telomeres is in varRep instead of map.  gcPercent and tandemRepeats
+# are commented out.
