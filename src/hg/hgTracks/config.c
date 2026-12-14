@@ -1097,7 +1097,7 @@ if (cfgOptionBooleanDefault("doMyVariants", FALSE))
             "<option value='stay'>Stay here</option>"
             "</select></TD></TR>\n");
 
-    hPrintf("<TR><TD>After a search:</TD>");
+    hPrintf("<TR><TD>After a variant search:</TD>");
     hPrintf("<TD><select id='myVariantsSearchSavePref'>"
             "<option value=''>Ask whether to save</option>"
             "<option value='save'>Save without asking</option>"
