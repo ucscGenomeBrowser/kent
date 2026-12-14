@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Export the public (RR) trackDb of UCSC native assemblies as one track hub.
+
+For every assembly, reads <db>.trackDb from the public MySQL server, keeps only
+tracks whose data is a single binary-indexed file (bigDataUrl, or a bbi table
+with a fileName column), drops everything with a tableBrowser restriction (own
+or inherited from a parent), rewrites /gbdb/ paths to hgdownload URLs, drops
+tracks whose /gbdb file is not on hgdownload, removes containers that end up
+empty, and writes:
+
+  outDir/hub.txt, outDir/genomes.txt
+  outDir/<db>/trackDb.txt, outDir/<db>/html/<md5>.html
+  outDir/problems.tsv    tracks dropped because something looks broken
+  outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
+  outDir/urls.tsv        every bigDataUrl written, for a link check
+
+usage: trackDbToHub.py [-d hg38,mm39 | --all] outDir
+"""
+
+import argparse, hashlib, os, re, subprocess, sys, collections, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+
+MYSQL = ["mysql", "--no-defaults", "-h", "genome-mysql.soe.ucsc.edu", "-u", "genome",
+         "-A", "-N", "--batch"]
+HGDOWNLOAD = "https://hgdownload.soe.ucsc.edu"
+RSYNC = "rsync://hgdownload.soe.ucsc.edu"
+
+COLS = ("tableName shortLabel type longLabel visibility priority colorR colorG colorB "
+        "altColorR altColorG altColorB useScore private restrictCount restrictList url "
+        "html grp canPack settings").split()
+VIS = {"0": "hide", "1": "dense", "2": "full", "3": "pack", "4": "squish"}
+RESTRICTED_TB = {"off", "noGenome", "tbNoGenome"}
+# types whose data can live in a table with a fileName column instead of bigDataUrl
+BBI_TABLE_TYPES = ("bigWig", "bigBed", "bigGenePred", "bigBarChart", "bigInteract", "bigLolly",
+                   "bigNarrowPeak", "bigPsl", "bigChain", "bigMaf", "bigDbSnp", "bigRmsk",
+                   "vcfTabix", "vcfPhasedTrio", "bam", "hic", "bigMethyl")
+# what hubCheck accepts as a hub track type (bigDbSnp is native-only)
+HUB_TYPES = {"bam", "bigBarChart", "bigBed", "bigChain", "bigGenePred", "bigInteract", "bigLolly",
+             "bigMaf", "bigMethyl", "bigNarrowPeak", "bigPsl", "bigRmsk", "bigWig", "halSnake",
+             "hic", "longTabix", "vcfPhasedTrio", "vcfTabix"}
+# settings that only make sense for native tracks
+DROP_SETTINGS = {"tableBrowser", "noGenomeReason", "trackHandler", "html", "table",
+                 "restrictList", "cartVersion"}
+
+def mysqlRows(db, query):
+    raw = subprocess.run(MYSQL + [db, "-e", query], check=True, capture_output=True).stdout
+    try:
+        out = raw.decode("utf-8")
+    except UnicodeDecodeError:  # a few old trackDb html pages are latin-1
+        out = raw.decode("latin-1")
+    # not splitlines(): that also splits on \r and \f, which some html columns contain
+    return [l.split("\t") for l in out.split("\n") if l]
+
+def unescape(s):
+    """Undo mysql --batch escaping of \\n, \\t, \\\\ ."""
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t", "0": "\0"}.get(m.group(1), m.group(1)), s)
+
+def parseSettings(blob):
+    """ra blob -> ordered list of [key, value]"""
+    kv = []
+    for line in blob.split("\n"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        k, _, v = line.partition(" ")
+        kv.append([k, v.strip()])
+    return kv
+
+class Track:
+    def __init__(self, row):
+        self.row = dict(zip(COLS, (unescape(x) for x in row)))
+        self.name = self.row["tableName"]
+        self.settings = parseSettings(self.row["settings"])
+        self.parent = None
+        self.children = []
+        self.keep = False
+
+    def get(self, key, default=None):
+        for k, v in self.settings:
+            if k == key:
+                return v
+        return default
+
+    def set(self, key, val):
+        for kv in self.settings:
+            if kv[0] == key:
+                kv[1] = val
+                return
+        self.settings.append([key, val])
+
+    def type(self):
+        return (self.get("type") or self.row["type"]).split()
+
+    def isContainer(self):
+        if self.get("compositeTrack", "off") != "off" or self.get("superTrack", "").startswith("on"):
+            return True
+        return self.get("view") is not None or self.get("container") is not None or bool(self.children)
+
+    def tbRestricted(self):
+        tb = self.get("tableBrowser")
+        return tb is not None and tb.split()[0] in RESTRICTED_TB
+
+def parentName(t):
+    p = t.get("parent")
+    if p:
+        return p.split()[0]
+    st = t.get("superTrack")
+    if st and not st.startswith("on"):
+        return st.split()[0]
+    return None
+
+def gbdbFiles(db):
+    """ set of file paths under hgdownload's gbdb/<db>/, from one rsync listing """
+    out = subprocess.run(["rsync", "-r", "--list-only", "%s/gbdb/%s/" % (RSYNC, db)],
+                         capture_output=True, text=True).stdout
+    files = set()
+    for l in out.splitlines():
+        parts = l.split(None, 4)
+        if len(parts) == 5 and not l.startswith("d"):
+            files.add(parts[4])
+    return files
+
+class GbdbChecker:
+    """Which /gbdb/<db>/... files exist on hgdownload. Not thread-safe across dbs
+    sharing a checker, so each assembly gets its own."""
+    def __init__(self):
+        self.lists = {}
+
+    def exists(self, path):
+        m = re.match(r"/gbdb/([^/]+)/(.*)$", path)
+        if not m:
+            return False
+        db, rel = m.groups()
+        if db not in self.lists:
+            self.lists[db] = gbdbFiles(db)
+        return rel in self.lists[db]
+
+def fixPath(val, db):
+    """ /gbdb/... -> hgdownload URL; leave anything else alone """
+    val = val.replace("$D", db)
+    if val.startswith("/gbdb/"):
+        # some file names contain a literal '%20' (fantom5), quote() turns that into %2520
+        return HGDOWNLOAD + urllib.parse.quote(val, safe="/")
+    return val
+
+def lookupBbiTables(db, tableFor):
+    """ track -> table for bbi-in-table tracks. Returns table -> (rowCount, fileName) """
+    existing = {r[0] for r in mysqlRows(db, "show tables")}
+    res = {}
+    tables = sorted(set(t for t in tableFor.values() if t in existing))
+    for table in tables:
+        try:
+            rows = mysqlRows(db, "select count(*), max(fileName) from %s" % table)
+            res[table] = (int(rows[0][0]), rows[0][1])
+        except subprocess.CalledProcessError:
+            res[table] = (-1, None)   # no fileName column
+    return res, existing
+
+def processDb(db, outDir):
+    """ export one assembly. Returns (db, nStanzas, stats, problems, restricted, urls) """
+    stats = collections.Counter()
+    problems, restrictedList, urls = [], [], []
+    tracks = collections.OrderedDict()
+    # old assemblies have older trackDb schemas: select what exists, default the rest to ""
+    have = {r[0] for r in mysqlRows(db, "describe trackDb")}
+    sel = ", ".join(c if c in have else "''" for c in COLS)
+    for row in mysqlRows(db, "select %s from trackDb" % sel):
+        t = Track(row)
+        tracks[t.name] = t
+    stats["trackDb rows"] = len(tracks)
+
+    for t in tracks.values():
+        p = parentName(t)
+        if p and p in tracks:
+            t.parent = tracks[p]
+            tracks[p].children.append(t)
+
+    # bbi tables: leaf tracks with a big* type but no bigDataUrl -> look up fileName
+    tableFor = {}
+    for t in tracks.values():
+        typ = t.type()
+        if not t.children and not t.get("bigDataUrl") and typ and typ[0] in BBI_TABLE_TYPES:
+            tableFor[t.name] = t.get("table", t.name).split()[0]
+    if tableFor:
+        info, existing = lookupBbiTables(db, tableFor)
+        for tName, table in tableFor.items():
+            t = tracks[tName]
+            if table not in existing:
+                t.problem = ("bbi table missing", table)
+            elif info[table][0] == 1:
+                t.set("bigDataUrl", info[table][1])
+                stats["bbi table -> bigDataUrl"] += 1
+            elif info[table][0] == -1:
+                t.problem = ("bbi table has no fileName column", table)
+            else:
+                t.problem = ("bbi table has %d rows (one file per chrom?)" % info[table][0], table)
+
+    gbdb = GbdbChecker()
+
+    def restricted(t):
+        while t:
+            if t.tbRestricted():
+                return True
+            t = t.parent
+        return False
+
+    for t in tracks.values():
+        if t.children or t.isContainer():
+            continue
+        typ = t.type()
+        typ0 = typ[0] if typ else ""
+        if restricted(t):
+            stats["drop: tableBrowser restricted"] += 1
+            restrictedList.append((db, t.name, typ0, t.row["shortLabel"]))
+            continue
+        if getattr(t, "problem", None):
+            stats["drop: " + t.problem[0].split(" (")[0]] += 1
+            problems.append((db, t.name, typ0, t.problem[0], t.problem[1]))
+            continue
+        url = t.get("bigDataUrl")
+        if not url:
+            stats["drop: no bigDataUrl"] += 1
+            continue
+        if typ0 not in HUB_TYPES:
+            stats["drop: type not allowed in hubs"] += 1
+            problems.append((db, t.name, typ0, "type not allowed in hubs", url))
+            continue
+        url = url.replace("$D", db)
+        if url.startswith("/gbdb/"):
+            if not gbdb.exists(url):
+                stats["drop: gbdb file not on hgdownload"] += 1
+                problems.append((db, t.name, typ0, "file not on hgdownload", url))
+                continue
+        elif not re.match(r"(https?|ftp)://", url):
+            stats["drop: bigDataUrl not /gbdb or URL"] += 1
+            problems.append((db, t.name, typ0, "bigDataUrl neither /gbdb nor URL", url))
+            continue
+        t.keep = True
+        stats["keep leaf"] += 1
+
+    # containers: keep if any kept descendant (and not restricted themselves)
+    def markUp(t):
+        if t.children:
+            k = any([markUp(c) for c in t.children])
+            t.keep = k and not restricted(t)
+            if t.keep:
+                stats["keep container"] += 1
+        return t.keep
+    for t in tracks.values():
+        if t.parent is None:
+            markUp(t)
+
+    if not stats["keep leaf"]:
+        return db, 0, stats, problems, restrictedList, urls
+
+    dbDir = os.path.join(outDir, db)
+    htmlDir = os.path.join(dbDir, "html")
+    os.makedirs(htmlDir, exist_ok=True)
+    htmlWritten = set()
+    nOut = 0
+    with open(os.path.join(dbDir, "trackDb.txt"), "w") as f:
+        # parents before children: hub trackDb wants that
+        def emit(t, indent):
+            nonlocal nOut
+            if not t.keep:
+                return
+            r = t.row
+            out = collections.OrderedDict()
+            out["track"] = t.name
+            for k, v in t.settings:
+                if k in DROP_SETTINGS or k == "track":
+                    continue
+                if v.startswith("/gbdb/"):
+                    v = fixPath(v, db)
+                out[k] = v
+            out.setdefault("type", r["type"])
+            out.setdefault("shortLabel", r["shortLabel"])
+            out.setdefault("longLabel", r["longLabel"])
+            if "visibility" not in out and r["visibility"] in VIS:
+                out["visibility"] = VIS[r["visibility"]]
+            out.setdefault("priority", r["priority"])
+            if r["grp"]:
+                out.setdefault("group", r["grp"])
+            if "color" not in out and (r["colorR"], r["colorG"], r["colorB"]) != ("0", "0", "0"):
+                out["color"] = "%s,%s,%s" % (r["colorR"], r["colorG"], r["colorB"])
+            if r["url"] and "url" not in out:
+                out["url"] = r["url"]
+            html = r["html"].strip()
+            if html:
+                h = hashlib.md5(html.encode()).hexdigest()[:16]
+                if h not in htmlWritten:
+                    with open(os.path.join(htmlDir, h + ".html"), "w") as hf:
+                        hf.write(html + "\n")
+                    htmlWritten.add(h)
+                out["html"] = "html/%s.html" % h
+            if "bigDataUrl" in out:
+                urls.append((db, t.name, out["bigDataUrl"]))
+            pad = "    " * indent
+            for k, v in out.items():
+                if v != "":  # superTracks have an empty type, hubCheck rejects that
+                    f.write("%s%s %s\n" % (pad, k, v))
+            f.write("\n")
+            nOut += 1
+            for c in sorted(t.children, key=lambda c: float(c.row["priority"] or 0)):
+                emit(c, indent + 1)
+        roots = [t for t in tracks.values() if t.parent is None]
+        for t in sorted(roots, key=lambda t: (t.row["grp"], float(t.row["priority"] or 0))):
+            emit(t, 0)
+    stats["html files"] = len(htmlWritten)
+    return db, nOut, stats, problems, restrictedList, urls
+
+def allDbs():
+    """ active assemblies in hgcentral.dbDb that have a trackDb table """
+    active = [r[0] for r in mysqlRows("hgcentral", "select name from dbDb where active=1 order by orderKey")]
+    have = {r[0] for r in mysqlRows("information_schema",
+            "select table_schema from tables where table_name='trackDb'")}
+    return [d for d in active if d in have]
+
+def writeTsv(path, header, rows):
+    with open(path, "w") as f:
+        f.write("#" + "\t".join(header) + "\n")
+        for r in rows:
+            f.write("\t".join(str(x) for x in r) + "\n")
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-d", "--db", default="hg38", help="comma-separated list of assemblies")
+    ap.add_argument("--all", action="store_true", help="all active assemblies with a trackDb table")
+    ap.add_argument("-j", "--threads", type=int, default=8)
+    ap.add_argument("outDir")
+    args = ap.parse_args()
+    dbs = allDbs() if args.all else args.db.split(",")
+    os.makedirs(args.outDir, exist_ok=True)
+
+    with ThreadPoolExecutor(args.threads) as ex:
+        results = list(ex.map(lambda db: processDb(db, args.outDir), dbs))
+
+    total = collections.Counter()
+    problems, restrictedList, urls, kept = [], [], [], []
+    for db, nOut, stats, p, r, u in results:
+        total.update(stats)
+        problems += p; restrictedList += r; urls += u
+        if nOut:
+            kept.append(db)
+        print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
+
+    with open(os.path.join(args.outDir, "hub.txt"), "w") as f:
+        f.write("hub ottoHubber\nshortLabel UCSC native big-file tracks\n"
+                "longLabel UCSC native assembly tracks stored in big files, exported as a track hub\n"
+                "genomesFile genomes.txt\nemail genome-www@soe.ucsc.edu\n"
+                "descriptionUrl hubDescription.html\n")
+    with open(os.path.join(args.outDir, "hubDescription.html"), "w") as f:
+        f.write("<p>Tracks of the UCSC native assemblies that are stored in binary-indexed files, "
+                "exported automatically from the UCSC Genome Browser trackDb tables.</p>\n")
+    with open(os.path.join(args.outDir, "genomes.txt"), "w") as f:
+        for db in kept:
+            f.write("genome %s\ntrackDb %s/trackDb.txt\n\n" % (db, db))
+    writeTsv(os.path.join(args.outDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
+    writeTsv(os.path.join(args.outDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
+    writeTsv(os.path.join(args.outDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)
+
+    for k, v in sorted(total.items()):
+        print("%-40s %d" % (k, v), file=sys.stderr)
+    print("%d of %d assemblies have tracks, written to %s" % (len(kept), len(dbs), args.outDir), file=sys.stderr)
+
+if __name__ == "__main__":
+    main()
