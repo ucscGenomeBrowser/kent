@@ -7330,6 +7330,13 @@ var multiRegionDialog = {
         var show = {geneMostly: "genes", maneGenes: "genes", customUrl: "regions",
                     singleAltHaplo: "altHaplo", trackItems: "track",
                     singleTrans: "transcript"}[lastMode] || "exons";
+        // the last mode can be from another assembly, or need a feature that is off here:
+        // then no card would be picked
+        if ((show === "altHaplo" && !st.altLoc && !st.fixLoc) ||
+            (show === "transcript" && !st.transcript)) {
+            show = "exons";
+            lastMode = "default";
+        }
         var pad = {geneMostly: st.gmPadding, maneExons: st.manePadding,
                    maneGenes: st.manePadding, trackItems: st.trackPadding}[lastMode];
         if (pad === undefined)

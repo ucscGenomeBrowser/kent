@@ -5254,7 +5254,7 @@ if (hi != lo)
 else
     safef(range, sizeof range, "%d", lo);
 if (isNotEmpty(gene))
-    safef(buf, bufSize, "%s %s", gene, range);
+    safef(buf, bufSize, "%.200s %s", gene, range);  // a hub gene name can be of any length
 else
     safef(buf, bufSize, "%s", range);
 }
@@ -5543,6 +5543,7 @@ return all;
 }
 
 #define REGION_NAMES_MAX_LINES 100000
+#define REGION_NAME_MAX_LEN 100     /* longer BED names are cut in the label row */
 
 static struct hash *regionNamesLoad()
 /* For own regions:  the BED lines that have a name, as a hash of binKeepers by sequence
@@ -5611,7 +5612,16 @@ for (el = list; el != NULL; el = el->next, count++)
         {
         if (count > 0)
             dyStringAppend(dy, ", ");
-        dyStringAppend(dy, el->val);
+        /* a BED name has no length limit;  a label is at most a line on screen */
+        char *name = el->val;
+        int len = strlen(name);
+        if (len > REGION_NAME_MAX_LEN)
+            {
+            dyStringAppendN(dy, name, REGION_NAME_MAX_LEN);
+            dyStringAppend(dy, "...");
+            }
+        else
+            dyStringAppend(dy, name);
         }
 if (count > 2)
     dyStringPrintf(dy, " +%d", count - 2);
@@ -5637,17 +5647,17 @@ for (r = regions; r != NULL; r = r->next)
     sprintLongWithCommas(startText, r->start + 1);
     sprintLongWithCommas(endText, r->end);
     char *name = regionName(names, r);
-    char pos[HDB_MAX_CHROM_STRING + 64], full[1024], shortPos[64];
-    safef(pos, sizeof pos, "%s:%s-%s", r->chrom, startText, endText);
+    char shortPos[64];
     safef(shortPos, sizeof shortPos, "%s-%s", startText, endText);
+    struct dyString *full = dyStringNew(0);
     if (name != NULL)
-        safef(full, sizeof full, "%s %s", name, pos);
-    else
-        safef(full, sizeof full, "%s", pos);
-    labelBoxAndMouseover(hvg, full, r->x, r->width, y, height);
-    if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full) &&
+        dyStringPrintf(full, "%s ", name);
+    dyStringPrintf(full, "%s:%s", r->chrom, shortPos);
+    labelBoxAndMouseover(hvg, full->string, r->x, r->width, y, height);
+    if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full->string) &&
         !drawLabelIfFits(hvg, r->x, r->width, y, height, font, name != NULL ? name : shortPos))
         drawLabelIfFits(hvg, r->x, r->width, y, height, font, startText);
+    dyStringFree(&full);
     freeMem(name);
     }
 }
@@ -12337,9 +12347,9 @@ char *superSetting = (parent != NULL) ? trackDbLocalSetting(parent, "superTrack"
 if (parent == NULL || isEmpty(parent->shortLabel) || tdbIsFolder(parent) ||
     (superSetting != NULL && startsWithWord("on", superSetting)))
     return tdb->shortLabel;
-char buf[1024];
-safef(buf, sizeof buf, "%s - %s", parent->shortLabel, tdb->shortLabel);
-return cloneString(buf);
+/* hub labels have no length limit, so no fixed buffer */
+struct dyString *dy = dyStringCreate("%s - %s", parent->shortLabel, tdb->shortLabel);
+return dyStringCannibalize(&dy);
 }
 
 static char *emGeneLabel()
