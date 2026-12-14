@@ -653,6 +653,13 @@ if (hubGenome == NULL)
     char *script = cgiScriptName();
     struct trackHubGenome *firstGenome = hub->trackHub->genomeList;
     if (cgiIsOnWeb() && (script == NULL || !endsWith(script, "hubApi")) && firstGenome != NULL)
+        {
+        /* hubUrl= with genome= connects any kind of hub: a track hub on hg19 needs it as much
+         * as an assembly hub, or its tracks are not there when the page opens. */
+        char *genomeName = trackHubSkipHubName(firstGenome->name);
+        struct dyString *openArgs = dyStringNew(0);
+        cgiEncodeIntoDy("hubUrl", hub->hubUrl, openArgs);
+        cgiEncodeIntoDy("genome", genomeName, openArgs);
         errAbort("Cannot find genome %s in hub %s"
             "<p>The track <b>%s</b> belongs to the track hub above, but this hub has no data "
             "for the assembly <b>%s</b> that the Genome Browser is showing now. This happens "
@@ -666,8 +673,8 @@ if (hubGenome == NULL)
             "<a href='../cgi-bin/cartReset'>reset all Genome Browser settings</a>. This removes "
             "your track settings and connected hubs, but not your saved sessions.</li></ul>",
             database, hub->hubUrl, trackHubSkipHubName(trackName), database,
-            hubConnectDbUrlArgs(firstGenome->name), trackHubSkipHubName(firstGenome->name),
-            database, database);
+            openArgs->string, genomeName, database, database);
+        }
     errAbort("Cannot find genome %s in hub %s", database, hub->hubUrl);
     }
 boolean foundFirstGenome = FALSE;

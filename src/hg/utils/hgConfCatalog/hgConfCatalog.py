@@ -288,6 +288,14 @@ RELEASE_GATES = {
                "a multi-region view with 'Change settings' and 'Exit multi-region view'.  "
                "New modes maneGenes and trackItems; also turns on maneExons without "
                "multiRegionMane.  Off: the old dialog and button, no banner."),
+        h("hubGenomeDbAutoConnect", "flag", "hg/lib/cart.c", default="FALSE",
+          role="gate", verified=True, ticket="38960",
+          note="A link with db=hub_<id>_<name> connects hub <id> when the cart has not, "
+               "instead of a silent switch to the default assembly (and 'Cannot find "
+               "genome' in hgTrackUi): GenArk and curated assemblies by their bare name, "
+               "other assembly hubs by genome= and hubUrl= from hubStatus, an id unknown "
+               "here by its GenArk accession.  Read in resolveUnconnectedHubDb(), called "
+               "from fixUpDb() and after a session load in cartNew()."),
         h("hubGenomeNotFoundError", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="30832",
           note="Error page instead of a silent switch to the default assembly "

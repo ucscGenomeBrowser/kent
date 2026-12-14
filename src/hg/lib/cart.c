@@ -2239,8 +2239,8 @@ for (el = list; el != NULL && !found; el = el->next)
     char *colon = strchr(el->name, ':');
     if (colon != NULL)
         *colon = 0;
-    found = (sqlUnsignedOrError(el->name, "hub id %s in the cart is not a number", el->name)
-             == hubId);
+    // anything else is not ours to complain about, the hub code reports it later
+    found = isNotEmpty(el->name) && isAllDigits(el->name) && (strlen(el->name) <= 9) && (sqlUnsigned(el->name) == hubId);
     }
 slFreeList(&list);
 return found;
@@ -2253,12 +2253,16 @@ static void resolveUnconnectedHubDb(struct cart *cart)
  * hub".  If the hub is not connected, turn db into what hubConnectPortableDb() gives for links:
  * the bare name for a GenArk or curated assembly, which fixUpDb() and the hub code then connect,
  * or genome and hubUrl for any other assembly hub.  An id that is not in hubStatus here, e.g.
- * from another server, still finds a GenArk assembly by its accession. */
+ * from another server, still finds a GenArk assembly by its accession.
+ * Off unless hg.conf has hubGenomeDbAutoConnect=on: fixes in this area have broken other hub
+ * cases before.  refs #38960 */
 {
+if (!cfgOptionBooleanDefault("hubGenomeDbAutoConnect", FALSE))
+    return;
 char *db = cartOptionalString(cart, "db");
 unsigned hubId;
-if (!hubIdFromTrackNameNoAbort(db, &hubId) || hubIdInCart(cart, hubId)
-        || cartVarExists(cart, "hubUrl"))
+if (!hubIdFromTrackNameNoAbort(db, &hubId) || isEmpty(trackHubSkipHubName(db))
+        || hubIdInCart(cart, hubId) || cartVarExists(cart, "hubUrl"))
     return;
 
 char *hubUrl = NULL;
