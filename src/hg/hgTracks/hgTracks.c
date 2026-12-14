@@ -32,6 +32,7 @@
 #include "hui.h"
 #include "hgFind.h"
 #include "hgTracks.h"
+#include "synteny.h"
 #include "multiRegionSpace.h"
 #include "trashDir.h"
 #include "grp.h"
@@ -7633,6 +7634,28 @@ for(; preFlatTracks; preFlatTracks = preFlatTracks->next)
 
 flatTracksSort(&flatTracks); // Now we should have a perfectly good flat track list!
 
+/* The two-genome view is always drawn last, at the bottom of the image. */
+{
+struct flatTracks *ft, *prevFt = NULL, *synFt = NULL;
+for (ft = flatTracks; ft != NULL; prevFt = ft, ft = ft->next)
+    {
+    if (sameString(ft->track->track, SYNTENY_TRACK_NAME))
+        {
+        synFt = ft;
+        if (prevFt == NULL)
+            flatTracks = ft->next;
+        else
+            prevFt->next = ft->next;
+        break;
+        }
+    }
+if (synFt != NULL)
+    {
+    synFt->next = NULL;
+    slAddTail(&flatTracks, synFt);
+    }
+}
+
 if (orderedWiggles)
     {
     // save order to cart
@@ -10348,6 +10371,11 @@ if (pcrResultParseCart(database, cart, NULL, NULL, NULL))
 if (userSeqString != NULL)
     slSafeAddHead(&trackList, userPslTg());
 slSafeAddHead(&trackList, oligoMatchTg());
+{
+struct track *synTg = syntenyTg();   /* two-genome view, hg.conf syntenyTrack=on */
+if (synTg != NULL)
+    slSafeAddHead(&trackList, synTg);
+}
 
 if (restrictionEnzymesOk())
     {

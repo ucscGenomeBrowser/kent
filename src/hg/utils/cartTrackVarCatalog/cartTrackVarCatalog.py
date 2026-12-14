@@ -1324,6 +1324,10 @@ GLOBAL_BUT_TRACK_SPECIFIC = [
       "hg/cgilib/snp125Ui.c:snp125OldColorVarToNew", sep="",
       note="Pre-<track>. spellings, still read for backward compatibility "
            "and rewritten to the track-scoped form."),
+    v("synteny.chain", "string", "hg/hgTracks/synteny.c:syntenyChainTable", sep="",
+      note="Two-genome view pseudo-track (hg.conf syntenyTrack=on): chain table "
+           "to the other assembly, e.g. chainMm10.  Unset or missing table "
+           "falls back to a built-in list."),
 ]
 
 # ---------------------------------------------------------------------------
