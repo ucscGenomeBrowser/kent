@@ -594,6 +594,23 @@ for (i=0; i < h->rows; i++)
 return (x1 - maxWidth - dotWidth >= fullInsideX);
 }
 
+static char *cropToLeftLabelArea(MgFont *font, char *name, int *pNameWidth, boolean *pCropped,
+                                 char *buf, int bufSize)
+/* A label in the left label area that is wider than that area is cut off and ends in "..",
+ * instead of losing its start to the clipping.  Return the text to draw and update
+ * *pNameWidth, or return NULL if not even ".." fits. */
+{
+*pCropped = FALSE;
+int maxWidth = leftLabelWidth - 1;
+if (*pNameWidth <= maxWidth)
+    return name;
+if (!cropTextToWidth(font, name, maxWidth, buf, bufSize))
+    return NULL;
+*pNameWidth = mgFontStringWidth(font, buf);
+*pCropped = TRUE;
+return buf;
+}
+
 void heatmapDrawItemLabel(struct track *tg, struct spaceNode *sn,
                           struct hvGfx *hvg, int xOff, int y, int width,
                           MgFont *font, Color color, Color labelColor, enum trackVisibility vis,
@@ -644,6 +661,16 @@ if (withLabels)
         int nameWidth = mgFontStringWidth(font, name);
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
+        char croppedName[CROPPED_LABEL_SIZE];
+        boolean cropped = FALSE;
+        if (snapLeft)
+            name = cropToLeftLabelArea(font, name, &nameWidth, &cropped,
+                                       croppedName, sizeof(croppedName));
+        if (name == NULL)
+            {
+            // the left label area is too narrow for even ".."
+            }
+        else
         #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
             if (theImgBox == NULL && snapLeft)
         #else///ifndef IMAGEv2_NO_LEFTLABEL_ON_FULL
@@ -689,9 +716,14 @@ if (withLabels)
                 hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
                 }
 
-        char *mouseOver = isNotEmpty(h->legend) ? h->legend : lf->name;
-        mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
-               tg->track, lf->name, mouseOver, NULL, TRUE, NULL);
+        if (name != NULL)
+            {
+            char *mouseOver = isNotEmpty(h->legend) ? h->legend : lf->name;
+            if (cropped)
+                mouseOver = h->label;
+            mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
+                   tg->track, lf->name, mouseOver, NULL, TRUE, NULL);
+            }
         }
 
     if (isNotEmpty(h->legend))
@@ -731,8 +763,19 @@ if (withLabels)
         int nameWidth = mgFontStringWidth(font, name);
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
-        // A row drawn with its short label shows the full label on mouseover
+        // A row drawn with its short label or a cut-off label shows the full label on mouseover
         boolean isShort = differentString(name, h->rowLabels[i]);
+        char croppedName[CROPPED_LABEL_SIZE];
+        boolean cropped = FALSE;
+        if (snapLeft)
+            name = cropToLeftLabelArea(font, name, &nameWidth, &cropped,
+                                       croppedName, sizeof(croppedName));
+        if (name == NULL)
+            {
+            // the left label area is too narrow for even ".."
+            y += h->rowHeight;
+            continue;
+            }
 
     #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
         if (theImgBox == NULL && snapLeft)
@@ -778,7 +821,7 @@ if (withLabels)
             hvGfxUnclip(hvg);
             hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
             }
-        if (isShort)
+        if (isShort || cropped)
             mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
                    tg->track, lf->name, h->rowLabels[i], NULL, TRUE, NULL);
         y += h->rowHeight;
