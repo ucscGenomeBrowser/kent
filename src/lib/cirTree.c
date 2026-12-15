@@ -504,17 +504,26 @@ childCount = udcReadBits16(udc, isSwapped);
 
 verbose(3, "rFindOverlappingBlocks %llu %u:%u-%u.  childCount %d. isLeaf %d\n", indexFileOffset, chromIx, start, end, (int)childCount, (int)isLeaf);
 
+/* Read all the entries of the node with one udc call and decode them from memory.
+ * A leaf entry also has a size, so it is larger than an inner entry. */
+int slotSize = (isLeaf ? leafSlotSize : indexSlotSize);
+size_t bufSize = (size_t)childCount * slotSize;
+char *buf = needLargeMem(bufSize > 0 ? bufSize : 1);
+if (bufSize > 0)
+    udcMustRead(udc, buf, bufSize);
+char *p = buf;
+
 if (isLeaf)
     {
     /* Loop through node adding overlapping leaves to block list. */
     for (i=0; i<childCount; ++i)
         {
-	bits32 startChromIx = udcReadBits32(udc, isSwapped);
-	bits32 startBase = udcReadBits32(udc, isSwapped);
-	bits32 endChromIx = udcReadBits32(udc, isSwapped);
-	bits32 endBase = udcReadBits32(udc, isSwapped);
-	bits64 offset = udcReadBits64(udc, isSwapped);
-	bits64 size = udcReadBits64(udc, isSwapped);
+	bits32 startChromIx = memReadBits32(&p, isSwapped);
+	bits32 startBase = memReadBits32(&p, isSwapped);
+	bits32 endChromIx = memReadBits32(&p, isSwapped);
+	bits32 endBase = memReadBits32(&p, isSwapped);
+	bits64 offset = memReadBits64(&p, isSwapped);
+	bits64 size = memReadBits64(&p, isSwapped);
 	if (cirTreeOverlaps(chromIx, start, end, startChromIx, startBase, endChromIx, endBase))
 	    {
 	    struct fileOffsetSize *block;
@@ -524,6 +533,7 @@ if (isLeaf)
 	    slAddHead(retList, block);
 	    }
 	}
+    freeMem(buf);
     }
 else
     {
@@ -533,12 +543,13 @@ else
     bits64 offset[childCount];
     for (i=0; i<childCount; ++i)
         {
-	startChromIx[i] = udcReadBits32(udc, isSwapped);
-	startBase[i] = udcReadBits32(udc, isSwapped);
-	endChromIx[i] = udcReadBits32(udc, isSwapped);
-	endBase[i] = udcReadBits32(udc, isSwapped);
-	offset[i] = udcReadBits64(udc, isSwapped);
+	startChromIx[i] = memReadBits32(&p, isSwapped);
+	startBase[i] = memReadBits32(&p, isSwapped);
+	endChromIx[i] = memReadBits32(&p, isSwapped);
+	endBase[i] = memReadBits32(&p, isSwapped);
+	offset[i] = memReadBits64(&p, isSwapped);
 	}
+    freeMem(buf);
 
     /* Recurse into child nodes that we overlap. */
     for (i=0; i<childCount; ++i)

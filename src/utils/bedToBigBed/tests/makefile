@@ -4,7 +4,7 @@ include ../../../inc/common.mk
 
 test: testOddSorted testRgb testMultiInsAtEnd itemsRgb tabSep testBadChrom1 testBbSize1 testBbSize2 testDevStdin testStdin \
 	testCompress testNotSorted testFixScores testSortNotSorted testSortCompress testShortBlockList testNoPartialOutput \
-	testNoSortTempFile
+	testNoSortTempFile testCirTreeLevels
 
 # use ! cmd 2> output/$@.err || (${shouldHaveFailed})
 shouldHaveFailed = echo "Error: command should have failed" >&2 && false
@@ -136,6 +136,22 @@ testFixScores: outputDir
 	bigBedToBed output/fixScores.bb output/fixScores.bed
 	diff expected/fixScores.bed output/fixScores.bed
 
+
+# Range queries on a bigBed whose index is several levels deep.  -blockSize=2 and
+# -itemsPerSlot=1 make 31 data blocks, 16 leaf nodes and 4 levels of inner nodes from 31
+# items, so cirTreeFindOverlappingBlocks (lib/cirTree.c) walks inner nodes as well as leaves.
+# The windows are inside one item, across many nodes (with an item that spans them), a whole
+# chrom, between two items, and past the last item of a chrom.  refs #38945
+cirTreeWindows = chr1:3100:3400 chr1:4400:9600 chr1:0:247249719 chr1:500:999 chr2:2500:6500 chr2:20000:30000
+testCirTreeLevels: outputDir
+	${BINDIR}/${A} -type=bed4 -blockSize=2 -itemsPerSlot=1 input/cirTreeLevels.bed input/chrom.sizes output/cirTreeLevels.bb
+	rm -f output/$@.bed
+	for w in ${cirTreeWindows}; do \
+	    set -- $$(echo $$w | tr : ' '); \
+	    echo "# $$1:$$2-$$3" >> output/$@.bed; \
+	    ${BINDIR}/bigBedToBed -chrom=$$1 -start=$$2 -end=$$3 output/cirTreeLevels.bb stdout >> output/$@.bed || exit 1; \
+	done
+	diff expected/$@.bed output/$@.bed
 
 ${fakeGenomeTwoBit}: outputDir input/fakeGenome.fa
 	faToTwoBit input/fakeGenome.fa $@ 
