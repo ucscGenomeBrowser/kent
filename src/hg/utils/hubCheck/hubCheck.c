@@ -13,6 +13,7 @@
 #include "hui.h"
 #include "net.h"
 #include "options.h"
+#include "pipeline.h"
 #include "trackDb.h"
 #include "trackHub.h"
 #include "udc.h"
@@ -492,9 +493,18 @@ if (!hasProtocol(path) && udcExists(path))
     return TRUE;
 else
     {
-    // netLineFileSilentOpen will handle 301 redirects and the like
-    if (netLineFileSilentOpen(path) != NULL)
+    // netLineFileSilentOpen will handle 301 redirects and the like.  Close the file
+    // right away: left open, its connection keeps downloading the whole file, and a hub
+    // with many genomes runs out of connections the server will answer.
+    struct lineFile *lf = netLineFileSilentOpen(path);
+    if (lf != NULL)
+        {
+        // a compressed file is read through a decompressor; closing it early must not abort
+        if (lf->pl != NULL)
+            pipelineSetNoAbort(lf->pl);
+        lineFileClose(&lf);
         return TRUE;
+        }
     }
 return FALSE;
 }
@@ -1460,6 +1470,10 @@ if (options->htmlOut)
 dyStringPrintf(errors, "%s", tdbDyString->string);
 dyStringClear(tdbDyString);
 
+// Checking the defaultPos opened this genome's 2bit file and left it open in the genome.
+// Close it, so a hub with many genomes does not hold one connection open per genome.
+twoBitClose(&genome->tbf);
+
 return genomeErrorCount;
 }
 
@@ -1629,6 +1643,8 @@ int main(int argc, char *argv[])
 /* Process command line. */
 {
 optionInit(&argc, argv, options);
+// Closing an ftp file before reading all of it must not kill hubCheck with SIGPIPE.
+netBlockBrokenPipes();
 
 if (argc != 2 && !optionExists("settings"))
     usage();
