@@ -36,11 +36,13 @@ zlibNg: topChecks
 # arena locks.  It is built from mimalloc's single-file static.c, so no cmake
 # is needed, into one object file and not an archive: the linker takes every
 # symbol from an object it is given, so its malloc and free replace the libc
-# ones.  A program opts in by linking ${MIMALLOC} (see inc/common.mk).  Linux
-# only; on macOS a static override does not work.  refs #38953
+# ones.  A program opts in by linking ${MIMALLOC} (see inc/common.mk).  Not
+# built when MIMALLOC is empty: on macOS, where a static override does not
+# work, with a compiler that lacks <stdatomic.h>, or with MIMALLOC= on the
+# make line.  refs #38953
 MIMALLOC_O = lib/${MACHTYPE}/mimalloc.o
 .PHONY: mimalloc
-ifeq ($(UNAME_S),Linux)
+ifneq ($(strip ${MIMALLOC}),)
 mimalloc: topChecks
 	@${MKDIR} lib/${MACHTYPE}
 	${MAKE} ${MIMALLOC_O}
