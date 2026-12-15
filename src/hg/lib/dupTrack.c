@@ -20,36 +20,63 @@ if (dupFileName != NULL && !isServerUserFilePath(dupFileName))
 return dupFileName;
 }
 
-boolean isDupTrack(char *track)
-/* determine if track name refers to a copy of a track (dup_N_track) */
+/* A copy of a track is named dup_N_<track>, N a small number.  A copy of a hub track keeps the
+ * hub's prefix in front, hub_<id>_dup_N_<track>, so that it is still a hub track to every test
+ * of a name (isHubTrack()), and so that it is escaped, renamed and removed like the hub's own
+ * tracks: the text of a hub is not ours. */
+
+static char *afterNumberedPrefix(char *name, char *prefix)
+/* If name starts with prefix, then a number, then '_', return the rest, else NULL. */
 {
-return (startsWith(DUP_TRACK_PREFIX, track));
+if (name == NULL || !startsWith(prefix, name))
+    return NULL;
+char *s = name + strlen(prefix);
+if (!isdigit(s[0]))
+    return NULL;
+s = skipNumeric(s);
+if (s[0] != '_')
+    return NULL;
+return s + 1;
+}
+
+boolean isDupTrack(char *track)
+/* determine if track name refers to a copy of a track (dup_N_track or hub_ID_dup_N_track) */
+{
+char *afterHub = afterNumberedPrefix(track, "hub_");
+return afterNumberedPrefix(afterHub != NULL ? afterHub : track, DUP_TRACK_PREFIX) != NULL;
 }
 
 char *dupTrackSkipToSourceName(char *dupeTrackName)
-/* If it looks like it's a dupe track then skip over duppy part 
- * in particular skip over dup_N_ form prefix for numerical N. */
+/* If it looks like it's a dupe track return the name of the track it copies:
+ * dup_N_track gives track, hub_ID_dup_N_track gives hub_ID_track.  Otherwise return the name. */
 {
-char *name = dupeTrackName;
-
-if ((name != NULL ) && startsWith(DUP_TRACK_PREFIX, name))
+char *afterHub = afterNumberedPrefix(dupeTrackName, "hub_");
+if (afterHub != NULL)
     {
-    char *s = name + strlen(DUP_TRACK_PREFIX);
-    if (isdigit(s[0]))
-        {
-	s = skipNumeric(s);
-	if (s[0] == '_')
-	    return s+1;
-	}
+    char *rest = afterNumberedPrefix(afterHub, DUP_TRACK_PREFIX);
+    if (rest == NULL)
+        return dupeTrackName;
+    struct dyString *dy = dyStringNew(0);
+    dyStringAppendN(dy, dupeTrackName, afterHub - dupeTrackName);
+    dyStringAppend(dy, rest);
+    return dyStringCannibalize(&dy);
     }
-return name;
+char *rest = afterNumberedPrefix(dupeTrackName, DUP_TRACK_PREFIX);
+return (rest != NULL) ? rest : dupeTrackName;
 }
 
-static void makeDupName(char *sourceName, int n, char *buf, int bufSize)
-/* Create name for dupe */
+static char *makeDupName(char *sourceName, int n)
+/* Return the name of copy n of sourceName */
 {
 char *source = dupTrackSkipToSourceName(sourceName);
-safef(buf, bufSize, "%s%d_%s", DUP_TRACK_PREFIX, n, source);
+char *afterHub = afterNumberedPrefix(source, "hub_");
+struct dyString *dy = dyStringNew(0);
+if (afterHub != NULL)
+    dyStringPrintf(dy, "%.*s%s%d_%s", (int)(afterHub - source), source, DUP_TRACK_PREFIX, n,
+                   afterHub);
+else
+    dyStringPrintf(dy, "%s%d_%s", DUP_TRACK_PREFIX, n, source);
+return dyStringCannibalize(&dy);
 }
 
 static void dupTrackWriteList(struct cart *cart, struct dupTrack *list)
@@ -73,59 +100,85 @@ carefulClose(&f);
 cartSetString(cart, DUP_TRACKS_VAR, dupTn.forCgi);
 }
 
+/* The cart vars of a track are the track's own (its visibility), track.<setting>, and a few
+ * with an underscore.  Any other track_* var may well belong to another track, e.g. to the copy
+ * dup_0_foo_bar of the track foo_bar when the track is dup_0_foo. */
+static char *trackUnderscoreVars[] = {"_sel", "_imgOrd", "_hideKids"};
+
 static void cartCloneConfigVarsForTrack(struct cart *cart, char *track, char *newTrack)
-/* Copy the cart vars track, track.* and track_* to newTrack, newTrack.* and newTrack_*.
- * A plain prefix would also copy the settings of other tracks whose names start with track. */
+/* Copy the cart vars of track (see above) to the same vars of newTrack. */
 {
-struct dyString *prefix = dyStringNew(0);
-struct dyString *newPrefix = dyStringNew(0);
+struct dyString *var = dyStringNew(0);
+struct dyString *newVar = dyStringNew(0);
 char *val = cartOptionalString(cart, track);
 if (val != NULL)
     cartSetString(cart, newTrack, val);
-char *seps = "._";
-for (; *seps != 0; seps++)
+int i;
+for (i = 0; i < ArraySize(trackUnderscoreVars); i++)
     {
-    dyStringClear(prefix);
-    dyStringPrintf(prefix, "%s%c", track, *seps);
-    dyStringClear(newPrefix);
-    dyStringPrintf(newPrefix, "%s%c", newTrack, *seps);
-    cartCloneVarsWithPrefix(cart, prefix->string, newPrefix->string);
+    dyStringClear(var);
+    dyStringPrintf(var, "%s%s", track, trackUnderscoreVars[i]);
+    val = cartOptionalString(cart, var->string);
+    if (val != NULL)
+        {
+        dyStringClear(newVar);
+        dyStringPrintf(newVar, "%s%s", newTrack, trackUnderscoreVars[i]);
+        cartSetString(cart, newVar->string, val);
+        }
     }
-dyStringFree(&prefix);
-dyStringFree(&newPrefix);
+dyStringClear(var);
+dyStringPrintf(var, "%s.", track);
+dyStringClear(newVar);
+dyStringPrintf(newVar, "%s.", newTrack);
+cartCloneVarsWithPrefix(cart, var->string, newVar->string);
+dyStringFree(&var);
+dyStringFree(&newVar);
 }
 
 static void cartRemoveConfigVarsForTrack(struct cart *cart, char *track)
-/* Remove track, track.* and track_*.  Perhaps this is more cautious than
- * track*? */
+/* Remove the cart vars of track (see above). */
 {
 cartRemove(cart, track);
-int nameSize = strlen(track);
-char namePlusBuf[nameSize+2];
-strcpy(namePlusBuf, track);
-namePlusBuf[nameSize] = '.';
-namePlusBuf[nameSize+1] = 0; 
-cartRemovePrefix(cart, namePlusBuf);
-namePlusBuf[nameSize] = '_';
-cartRemovePrefix(cart, namePlusBuf);
+struct dyString *var = dyStringNew(0);
+int i;
+for (i = 0; i < ArraySize(trackUnderscoreVars); i++)
+    {
+    dyStringClear(var);
+    dyStringPrintf(var, "%s%s", track, trackUnderscoreVars[i]);
+    cartRemove(cart, var->string);
+    }
+dyStringClear(var);
+dyStringPrintf(var, "%s.", track);
+cartRemovePrefix(cart, var->string);
+dyStringFree(&var);
 }
 
 char *dupTrackInCartAndTrash(char *sourceTrack, struct cart *cart, struct trackDb *sourceTdb)
-/* Update cart vars to reflect existance of duplicate of sourceTrack.
- * Also write out a new dupe track trash file */
+/* Update cart vars to reflect existance of duplicate of sourceTrack, whose trackDb is
+ * sourceTdb.  sourceTrack may also be a copy of sourceTdb, whose settings the new copy then
+ * starts with.  Also write out a new dupe track trash file */
 {
+if (sourceTdb == NULL)
+    errAbort("dupTrackInCartAndTrash: no trackDb for %s", sourceTrack);
+/* The names come from the trackDb, never from sourceTrack, which is what the page was asked for:
+ * that can hold any text, while the names and labels here are written to a ra file. */
+char *source = sourceTdb->track;
+char *varsFrom = source;
+if (isDupTrack(sourceTrack) && sameString(dupTrackSkipToSourceName(sourceTrack), source))
+    varsFrom = sourceTrack;
+
 /* Read the copies made so far, if the trash cleaner has not removed them. */
 struct dupTrack *dupList = dupTrackListFromCart(cart);
 
-/* Make up a name of format dup_N_sourceTrack where N is a small unique number */
-int bufSize = strlen(sourceTrack) + 32;
-char dupeTrackName[bufSize];
+/* Find the smallest unused N for the name */
+char *dupeTrackName = NULL;
 int i;
 for (i = 0; ; ++i)
     {
-    makeDupName(sourceTrack, i, dupeTrackName, sizeof(dupeTrackName));
+    dupeTrackName = makeDupName(source, i);
     if (dupTrackFindInList(dupList, dupeTrackName) == NULL)
 	break;
+    freeMem(dupeTrackName);
     }
 
 /* Label the copies like a file manager does: "Name (copy)", "Name (copy 2)", ... */
@@ -135,31 +188,41 @@ if (dupNo == 1)
     safef(copyTag, sizeof(copyTag), "(copy)");
 else
     safef(copyTag, sizeof(copyTag), "(copy %d)", dupNo);
-char *source = dupTrackSkipToSourceName(sourceTrack);
-char *shortLabel = (sourceTdb != NULL) ? sourceTdb->shortLabel : source;
-char *longLabel = (sourceTdb != NULL) ? sourceTdb->longLabel : source;
+char *shortLabel = catThreeStrings(sourceTdb->shortLabel, " ", copyTag);
+char *longLabel = catThreeStrings(sourceTdb->longLabel, " ", copyTag);
+/* One line each in the ra file */
+subChar(shortLabel, '\n', ' ');
+subChar(shortLabel, '\r', ' ');
+subChar(longLabel, '\n', ' ');
+subChar(longLabel, '\r', ' ');
 
 struct dupTrack *dup;
 AllocVar(dup);
-dup->name = cloneString(dupeTrackName);
+dup->name = dupeTrackName;
 dup->source = cloneString(source);
 slAddHead(&dup->tagList, slPairNew("track", cloneString(dup->name)));
 slAddHead(&dup->tagList, slPairNew("source", cloneString(dup->source)));
-slAddHead(&dup->tagList, slPairNew("shortLabel", catThreeStrings(shortLabel, " ", copyTag)));
-slAddHead(&dup->tagList, slPairNew("longLabel", catThreeStrings(longLabel, " ", copyTag)));
+slAddHead(&dup->tagList, slPairNew("shortLabel", shortLabel));
+slAddHead(&dup->tagList, slPairNew("longLabel", longLabel));
 slReverse(&dup->tagList);
 dupList = slCat(dupList, dup);
 
 dupTrackWriteList(cart, dupList);
 cartRemoveConfigVarsForTrack(cart, dupeTrackName);  // left over from an earlier copy, if any
-cartCloneConfigVarsForTrack(cart, sourceTrack, dupeTrackName);
+cartCloneConfigVarsForTrack(cart, varsFrom, dupeTrackName);
 return cloneString(dupeTrackName);
 }
 
 static void dupTracksRemoveAllFromCart(struct cart *cart)
-/* Remove all trace of dupe tracks from cart */
+/* Remove all trace of dupe tracks from cart: dup_* (the native copies, and the cart var naming
+ * the list) and hub_ID_dup_N_* (the copies of hub tracks). */
 {
 cartRemovePrefix(cart, DUP_TRACK_PREFIX);
+struct slPair *var, *varList = cartVarsWithPrefix(cart, "hub_");
+for (var = varList; var != NULL; var = var->next)
+    if (isDupTrack(var->name))
+        cartRemove(cart, var->name);
+slFreeList(&varList);
 }
 
 void undupTrackInCartAndTrash(char *dupName, struct cart *cart)
@@ -192,52 +255,27 @@ else
     }
 }
 
-static char *renameHubInTrack(char *name, char *oldHubPrefix, unsigned newHubId)
-/* If name, or the source part of a copy's name, starts with oldHubPrefix (hub_<id>_),
- * return a new string with that hub id replaced by newHubId, else return NULL. */
-{
-char *source = dupTrackSkipToSourceName(name);
-if (!startsWith(oldHubPrefix, source))
-    return NULL;
-struct dyString *dy = dyStringNew(0);
-dyStringAppendN(dy, name, source - name);
-dyStringPrintf(dy, "hub_%u_%s", newHubId, source + strlen(oldHubPrefix));
-return dyStringCannibalize(&dy);
-}
-
 void dupTrackRenameHub(struct cart *cart, unsigned oldHubId, unsigned newHubId)
 /* A session saved on another server has given a hub a different id here.  Rename the copies of
- * that hub's tracks and their cart vars from hub id oldHubId to newHubId. */
+ * that hub's tracks in the list of copies from hub id oldHubId to newHubId.  Their cart vars,
+ * hub_ID_dup_N_*, are renamed with the rest of the hub's. */
 {
+if (cartOptionalString(cart, DUP_TRACKS_VAR) == NULL)
+    return;  // No copies, which is nearly always
 char oldHubPrefix[64];
 safef(oldHubPrefix, sizeof(oldHubPrefix), "hub_%u_", oldHubId);
+char newHubPrefix[64];
+safef(newHubPrefix, sizeof(newHubPrefix), "hub_%u_", newHubId);
+int oldLen = strlen(oldHubPrefix);
 
-/* The cart vars: dup_N_hub_<old>_track, dup_N_hub_<old>_track.setting, ... */
-struct slPair *var, *varList = cartVarsWithPrefix(cart, DUP_TRACK_PREFIX);
-for (var = varList; var != NULL; var = var->next)
-    {
-    char *newName = renameHubInTrack(var->name, oldHubPrefix, newHubId);
-    if (newName != NULL)
-	{
-	char *val = cloneString(var->val);
-	cartRemove(cart, var->name);
-	cartSetString(cart, newName, val);
-	freeMem(val);
-	freeMem(newName);
-	}
-    }
-slFreeList(&varList);
-
-/* The list of copies */
 struct dupTrack *dup, *dupList = dupTrackListFromCart(cart);
 boolean changed = FALSE;
 for (dup = dupList; dup != NULL; dup = dup->next)
     {
-    char *newName = renameHubInTrack(dup->name, oldHubPrefix, newHubId);
-    if (newName == NULL)
+    if (!startsWith(oldHubPrefix, dup->name) || !startsWith(oldHubPrefix, dup->source))
 	continue;
-    dup->name = newName;
-    dup->source = dupTrackSkipToSourceName(newName);
+    dup->name = catTwoStrings(newHubPrefix, dup->name + oldLen);
+    dup->source = catTwoStrings(newHubPrefix, dup->source + oldLen);
     struct slPair *tag;
     for (tag = dup->tagList; tag != NULL; tag = tag->next)
 	{

@@ -1624,7 +1624,8 @@ for(; pairs; pairs = pairs->next)
             cartRemove(cart, cartVars->name);
             }
 
-        // the copies of this hub's tracks (dup_N_hub_<id>_track) and their settings
+        // the list of copies of this hub's tracks; their cart vars, hub_<id>_dup_N_*, were
+        // renamed above with the hub's own
         dupTrackRenameHub(cart, sessionHubId, localHubId);
 
         // if the current db is an assembly hub on this remapped hub,
