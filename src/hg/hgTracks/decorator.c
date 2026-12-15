@@ -10,6 +10,7 @@
 #include "spaceSaver.h"
 #include "mouseOver.h"
 #include "chromAlias.h"
+#include "multiRegionSpace.h"
 
 // Probably move this to a trackDb variable eventually
 #define MAX_DECORATION_ROWS 3
@@ -1391,18 +1392,31 @@ if (theImgBox && curImgTrack)
         endX = insideWidth - 1;
     #endif//def IMAGEv2_SHORT_MAPITEMS
 
-    int linkStart = tg->itemStart(tg,item), linkEnd = tg->itemEnd(tg,item);
     // An adjacent decoration is a feature of its own, so the right-click menu's zoom and highlight
-    // should use its position.  They take it from the link's o= and t=.  hgc finds a bigBed or
-    // bigGenePred item by name among the items overlapping o..t, so the details link still works;
-    // for other track types, it needs the item's own start.
-    if (!isOverlay && (startsWith("bigBed", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)))
+    // should use its position.  o= and t= must stay the item's exact start and end, since hgc
+    // needs them to find a bigBed item.  The menu reads hgg_chrom/hgg_start/hgg_end before o= and
+    // t=, so the decoration's position goes there; hgc does not keep them in the cart.
+    // In a multi-region space the link carries the source position of o/t, so leave it out.
+    char extra[512];
+    char *extraArg = NULL;
+    if (!isOverlay && (!multiRegionSpacesEnabled() || multiRegionSpaceForDb(database) == NULL)
+        && (startsWith("bigBed", tg->tdb->type) || startsWith("bigGenePred", tg->tdb->type)))
         {
-        linkStart = d->chromStart;
-        linkEnd = d->chromEnd;
+        char *encChrom = cgiEncode(chromName);
+        safef(extra, sizeof(extra), "hgg_chrom=%s&hgg_start=%u&hgg_end=%u",
+              encChrom, d->chromStart, d->chromEnd);
+        freeMem(encChrom);
+        extraArg = extra;
         }
-    genericMapItem(tg, hvg, item, d->mouseOver, tg->mapItemName(tg, item), linkStart, linkEnd,
-            startX, y, endX-startX, heightPer);
+    // Same as genericMapItem(), which has no way to add arguments to the link.
+    if (tg->limitedVis == tvDense && tdbIsCompositeChild(tg->tdb) && !denseClickEnabled(tg))
+        return;
+    char *directUrl = trackDbSetting(tg->tdb, "directUrl");
+    boolean withHgsid = (trackDbSetting(tg->tdb, "hgsid") != NULL);
+    char *trackName = tg->originalTrack != NULL ? tg->originalTrack : tg->track;
+    mapBoxHgcOrHgGene(hvg, tg->itemStart(tg,item), tg->itemEnd(tg,item), startX, y,
+                      endX-startX, heightPer, trackName, tg->mapItemName(tg, item),
+                      d->mouseOver, directUrl, withHgsid, extraArg);
     }
 else
     {

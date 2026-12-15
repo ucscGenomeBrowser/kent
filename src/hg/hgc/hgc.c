@@ -30452,6 +30452,7 @@ doMiddle();
 // they are not left in the reader's cart and written into any session they later save.
 char *excludeVars[] = {"Submit", "submit", "g", "i", "aliTable", "aliTrack", "addp", "pred",
                        "quickLiftCcds", "u", "s", "blatBuildDb", "blatTrackMin", "mrSpaceDna",
+                       "hgg_chrom", "hgg_start", "hgg_end",
                        NULL};
 
 int main(int argc, char *argv[])
