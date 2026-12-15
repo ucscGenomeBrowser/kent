@@ -2124,6 +2124,15 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("syntenyTrack", "flag", "hg/hgTracks/synteny.c", default="FALSE",
+          ticket="38962",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOptionBooleanDefault in "
+               "hg/hgTracks/synteny.c.  Came in at fd4b0891858, Two-genome "
+               "view prototype: hgTracks pseudo-track that draws chain blocks "
+               "as bands down to a second assembly with its ruler and genes, "
+               "hg.conf syntenyTrack=on, default off, refs #38962.  Needs a "
+               "description and a gate or knob call."),
         h("browser.quickLiftPieceLabel", "flag", "hg/lib/quickLift.c",
           default="FALSE", ticket="38816",
           note="Written down by --auto-register, not yet reviewed by a "
