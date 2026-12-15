@@ -12,6 +12,7 @@
 #include "obscure.h"
 #include "jksql.h"
 #include "hdb.h"
+#include "trackHub.h"
 #include "hgConfig.h"
 #include "hgTracks.h"
 #include "genePred.h"
@@ -455,6 +456,13 @@ static void syntenyLoad(struct track *tg)
 struct synData *sd;
 AllocVar(sd);
 tg->customPt = sd;
+if (windows != NULL && windows->next != NULL)
+    return;     // syntenyDraw says it is not available in multi-region mode
+if (trackHubDatabase(database))
+    {
+    sd->message = "No chain table to another assembly found for this assembly.";
+    return;
+    }
 struct sqlConnection *conn = hAllocConn(database);
 sd->chainTable = syntenyChainTable(conn);
 if (sd->chainTable == NULL)

@@ -7970,6 +7970,11 @@ for (ft = flatTracks; ft != NULL; prevFt = ft, ft = ft->next)
     }
 if (synFt != NULL)
     {
+    /* the image box sorts its rows by order, so that has to put it last too */
+    int maxOrder = 0;
+    for (ft = flatTracks; ft != NULL; ft = ft->next)
+        maxOrder = max(maxOrder, ft->order);
+    synFt->order = maxOrder + 1;
     synFt->next = NULL;
     slAddTail(&flatTracks, synFt);
     }
@@ -12454,6 +12459,10 @@ if (timeout <= 0)
     safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. This "
           "switches off the track hub cache. This is useful when developing hubs, but it "
           "reduces performance.", timeout);
+else if (timeout == 300)
+    safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. Hub "
+          "files are checked for changes every %d seconds, which is the default.",
+          timeout, timeout);
 else
     safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. Hub "
           "files are checked for changes every %d second%s. This is not the default, which is "
