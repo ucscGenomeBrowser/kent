@@ -86,6 +86,20 @@ The final field is <code>legend</code>, which is much simpler.  The text in this
 create a legend for the heatmap that will be displayed at the top after the "name" from the
 BED file.
 </p>
+<p>
+Row labels can be long. If you want shorter labels on the image, add one more, optional field
+after <code>legend</code>, with one short label for each row. Add this line to the end of your
+.as file and build the bigBed with <code>-type=bed12+8</code> instead of <code>-type=bed12+7</code>:
+</p>
+<pre>
+    string[_rowCount] _shortLabels; "Comma separated list of short row labels, drawn instead of _labels"
+</pre>
+<p>
+The browser then draws the short labels next to the rows, and shows the full label from
+<code>_labels</code> when the mouse is over a short label. If a short label is left empty
+(nothing between two commas), the full label is drawn for that row. The field must be named
+<code>_shortLabels</code> and come right after <code>legend</code>.
+</p>
 
 <a id="gettingStarted"></a>
 <h2>Getting started with heatmaps</h2>
@@ -256,6 +270,11 @@ bigDataUrl myHeatmap.bb
 style heatmap
 visibility pack
 </pre>
+<p>
+In pack mode, the name of the item and the row labels are drawn to the left of the heatmap. When
+the heatmap is close to the left edge of the image and one of these labels does not fit there,
+all of them move into the label area on the left side of the image, so the labels of one heatmap
+always stay together. In full mode they are always in the label area on the left.</p>
 <p>
 A background color for the heatmap (shown when no data are present) can be set by adding the
 <a href="trackDb/trackDbHub.v3.html#heatmap_background">heatmap.background</a> setting.</p>
