@@ -77,6 +77,11 @@ struct customTrack
 #define CT_DO_REMOVE_VAR        "hgct_doRemoveCustomTrack"
 #define CT_SELECTED_TABLE_VAR   "hgct_table"
 #define CT_UPDATED_TABLE_VAR    "hgct_updatedTable"
+/* token of one hgCustom add form; a resubmit of the same form replaces the tracks it
+ * added before instead of adding them again, see CT_LAST_ADD_VAR_PREFIX */
+#define CT_ADD_TOKEN_VAR        "hgct_addToken"
+/* + db: token of the last add-form submit and the ids of the tracks it added */
+#define CT_LAST_ADD_VAR_PREFIX  "ctLastAdd_"
 
 struct customTrack *customTracksParseCart(char *genomeDb, struct cart *cart,
 					  struct slName **retBrowserLines,
@@ -184,7 +189,9 @@ struct customTrack *customTrackAddToList(struct customTrack *ctList,
                                          struct customTrack **retReplacedCts,
                                          boolean makeDefaultUnique);
 /* add new tracks to the custom track list, removing older versions,
- * and saving the replaced tracks in a list for the caller */
+ * and saving the replaced tracks in a list for the caller.
+ * If makeDefaultUnique, a new track without a name ("User Track") and a new track
+ * named after its URL's file name get a number instead of replacing an older track. */
 
 void customTrackHandleLift(char *db, struct customTrack *ctList);
 /* lift any tracks with contig coords */

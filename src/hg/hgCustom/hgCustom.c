@@ -489,6 +489,17 @@ if (isUpdateForm)
     freeMem(shortLabel);
     freeMem(longLabel);
     }
+else
+    {
+    /* identifies this paste: submitting it again ("Continue with Warning", a reload)
+     * replaces the tracks it already added instead of adding them a second time */
+    char *token = (err ? cartOptionalString(cart, CT_ADD_TOKEN_VAR) : NULL);
+    char *newToken = NULL;
+    if (isEmpty(token))
+        token = newToken = makeRandomKey(80);
+    cgiMakeHiddenVar(CT_ADD_TOKEN_VAR, token);
+    freeMem(newToken);
+    }
 puts("</FORM>");
 cgiDown(0.9);
 }
