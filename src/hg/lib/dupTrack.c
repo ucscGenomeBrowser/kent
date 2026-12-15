@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "hash.h"
+#include "dystring.h"
 #include "cart.h"
 #include "dupTrack.h"
 #include "ra.h"
@@ -20,7 +21,7 @@ return dupFileName;
 }
 
 boolean isDupTrack(char *track)
-/* determine if track name refers to a custom track */
+/* determine if track name refers to a copy of a track (dup_N_track) */
 {
 return (startsWith(DUP_TRACK_PREFIX, track));
 }
@@ -51,65 +52,47 @@ char *source = dupTrackSkipToSourceName(sourceName);
 safef(buf, bufSize, "%s%d_%s", DUP_TRACK_PREFIX, n, source);
 }
 
-static void findUniqDupName(char *sourceName, struct hash *dupHash, char nameBuf[], int nameBufSize)
-/* Make up a name of format dup_N_sourceTrack where N is a small unique number */
+static void dupTrackWriteList(struct cart *cart, struct dupTrack *list)
+/* Write the copies in list to a new trash file and point the cart at it.  An existing file is
+ * never changed: once a session is saved it is a link to that session's own file, and other
+ * people may load the same session. */
 {
-int i;
-for (i=0; ;++i)
+struct tempName dupTn;
+trashDirDateFile(&dupTn, "dup", "dup", ".ra");
+FILE *f = mustOpen(dupTn.forCgi, "w");
+struct dupTrack *dup;
+for (dup = list; dup != NULL; dup = dup->next)
     {
-    makeDupName(sourceName, i, nameBuf, nameBufSize);
-    if (!hashLookup(dupHash, nameBuf))
-	return;
+    if (dup != list)
+	fputc('\n', f);
+    struct slPair *tag;
+    for (tag = dup->tagList; tag != NULL; tag = tag->next)
+	fprintf(f, "%s %s\n", tag->name, (char *)(tag->val));
     }
+carefulClose(&f);
+cartSetString(cart, DUP_TRACKS_VAR, dupTn.forCgi);
 }
 
-char *dupTrackInCartAndTrash(char *sourceTrack, struct cart *cart, struct trackDb *sourceTdb)
-/* Update cart vars to reflect existance of duplicate of sourceTrack.
- * Also write out or append to dupe track trash file */
+static void cartCloneConfigVarsForTrack(struct cart *cart, char *track, char *newTrack)
+/* Copy the cart vars track, track.* and track_* to newTrack, newTrack.* and newTrack_*.
+ * A plain prefix would also copy the settings of other tracks whose names start with track. */
 {
-char *dupFileName = dupFileNameFromCart(cart);
-FILE *f = NULL;	    // This will be our output
-
-/* We keep duplicate's name here. */
-int bufSize = strlen(sourceTrack) + 32;
-char dupeTrackName[bufSize];
-makeDupName(sourceTrack, 0, dupeTrackName, sizeof(dupeTrackName));
-
-if (dupFileName != NULL && fileExists(dupFileName))   // Try and read in from old file
+struct dyString *prefix = dyStringNew(0);
+struct dyString *newPrefix = dyStringNew(0);
+char *val = cartOptionalString(cart, track);
+if (val != NULL)
+    cartSetString(cart, newTrack, val);
+char *seps = "._";
+for (; *seps != 0; seps++)
     {
-    /* If there are already duplicates and trash cleaner hasn't nuked file read it in
-     * and make sre we come up with a unique name before we append to existing file */
-    struct hash *dupHash = raReadAll(dupFileName, "track");
-    findUniqDupName(sourceTrack, dupHash, dupeTrackName, sizeof(dupeTrackName));
-    f = mustOpen(dupFileName, "a");	// Append to old file but use new name
-    fputc('\n', f);
+    dyStringClear(prefix);
+    dyStringPrintf(prefix, "%s%c", track, *seps);
+    dyStringClear(newPrefix);
+    dyStringPrintf(newPrefix, "%s%c", newTrack, *seps);
+    cartCloneVarsWithPrefix(cart, prefix->string, newPrefix->string);
     }
-else
-    {
-    /* Otherwise we need to make up a new temp file and recored it in the cart */
-    struct tempName dupTn;
-    trashDirDateFile(&dupTn, "dup", "dup", ".ra");
-    f = mustOpen(dupTn.forCgi, "w");
-    cartSetString(cart, DUP_TRACKS_VAR, dupTn.forCgi);
-    }
-/* Write out new stanza */
-fprintf(f, "track %s\n", dupeTrackName);
-fprintf(f, "source %s\n", dupTrackSkipToSourceName(sourceTrack));
-/* Label the copies like a file manager does: "Name (copy)", "Name (copy 2)", ... */
-int dupNo = atoi(dupeTrackName + strlen(DUP_TRACK_PREFIX)) + 1;
-char copyTag[32];
-if (dupNo == 1)
-    safef(copyTag, sizeof(copyTag), "(copy)");
-else
-    safef(copyTag, sizeof(copyTag), "(copy %d)", dupNo);
-char *shortLabel = (sourceTdb != NULL) ? sourceTdb->shortLabel : sourceTrack;
-char *longLabel = (sourceTdb != NULL) ? sourceTdb->longLabel : sourceTrack;
-fprintf(f, "shortLabel %s %s\n", shortLabel, copyTag);
-fprintf(f, "longLabel %s %s\n", longLabel, copyTag);
-carefulClose(&f);
-
-cartCloneVarsWithPrefix(cart, sourceTrack, dupeTrackName);
-return cloneString(dupeTrackName);
+dyStringFree(&prefix);
+dyStringFree(&newPrefix);
 }
 
 static void cartRemoveConfigVarsForTrack(struct cart *cart, char *track)
@@ -127,6 +110,52 @@ namePlusBuf[nameSize] = '_';
 cartRemovePrefix(cart, namePlusBuf);
 }
 
+char *dupTrackInCartAndTrash(char *sourceTrack, struct cart *cart, struct trackDb *sourceTdb)
+/* Update cart vars to reflect existance of duplicate of sourceTrack.
+ * Also write out a new dupe track trash file */
+{
+/* Read the copies made so far, if the trash cleaner has not removed them. */
+struct dupTrack *dupList = dupTrackListFromCart(cart);
+
+/* Make up a name of format dup_N_sourceTrack where N is a small unique number */
+int bufSize = strlen(sourceTrack) + 32;
+char dupeTrackName[bufSize];
+int i;
+for (i = 0; ; ++i)
+    {
+    makeDupName(sourceTrack, i, dupeTrackName, sizeof(dupeTrackName));
+    if (dupTrackFindInList(dupList, dupeTrackName) == NULL)
+	break;
+    }
+
+/* Label the copies like a file manager does: "Name (copy)", "Name (copy 2)", ... */
+int dupNo = i + 1;
+char copyTag[32];
+if (dupNo == 1)
+    safef(copyTag, sizeof(copyTag), "(copy)");
+else
+    safef(copyTag, sizeof(copyTag), "(copy %d)", dupNo);
+char *source = dupTrackSkipToSourceName(sourceTrack);
+char *shortLabel = (sourceTdb != NULL) ? sourceTdb->shortLabel : source;
+char *longLabel = (sourceTdb != NULL) ? sourceTdb->longLabel : source;
+
+struct dupTrack *dup;
+AllocVar(dup);
+dup->name = cloneString(dupeTrackName);
+dup->source = cloneString(source);
+slAddHead(&dup->tagList, slPairNew("track", cloneString(dup->name)));
+slAddHead(&dup->tagList, slPairNew("source", cloneString(dup->source)));
+slAddHead(&dup->tagList, slPairNew("shortLabel", catThreeStrings(shortLabel, " ", copyTag)));
+slAddHead(&dup->tagList, slPairNew("longLabel", catThreeStrings(longLabel, " ", copyTag)));
+slReverse(&dup->tagList);
+dupList = slCat(dupList, dup);
+
+dupTrackWriteList(cart, dupList);
+cartRemoveConfigVarsForTrack(cart, dupeTrackName);  // left over from an earlier copy, if any
+cartCloneConfigVarsForTrack(cart, sourceTrack, dupeTrackName);
+return cloneString(dupeTrackName);
+}
+
 static void dupTracksRemoveAllFromCart(struct cart *cart)
 /* Remove all trace of dupe tracks from cart */
 {
@@ -134,50 +163,93 @@ cartRemovePrefix(cart, DUP_TRACK_PREFIX);
 }
 
 void undupTrackInCartAndTrash(char *dupName, struct cart *cart)
-/* Update cart vars to reflect removal of dupTrack.  Also reduce or 
- * remove trash file */
+/* Update cart vars to reflect removal of dupTrack.  Also write a new, smaller
+ * trash file, or none at all */
 {
 char *dupFileName = dupFileNameFromCart(cart);
 if (dupFileName == NULL)
     return;  // Nothing to do here
 
-/* We'll try and create our new list from info in old file */
+/* Make newList a copy of the old list with our own stanza removed */
+struct dupTrack *dupList = dupTrackReadAll(dupFileName);
 struct dupTrack *newList = NULL;
-if (fileExists(dupFileName))
+struct dupTrack *dup, *next;
+for (dup = dupList; dup != NULL; dup = next)
     {
-    struct dupTrack *dupList = dupTrackReadAll(dupFileName);
-
-    /* Turn newList into a copy of dupList with our own stanza removed */
-    struct dupTrack *dup, *next;
-    for (dup = dupList; dup != NULL; dup = next)
-        {
-	next = dup->next;
-	if (!sameString(dupName, dup->name))
-	    slAddHead(&newList, dup);
-	}
-    slReverse(&newList);
+    next = dup->next;
+    if (!sameString(dupName, dup->name))
+	slAddHead(&newList, dup);
     }
+slReverse(&newList);
 
 /* If we have any dupes left, write them to file, otherwise remove dup variable from cart */
 if (newList == NULL)
-    {
     dupTracksRemoveAllFromCart(cart);
-    }
 else
     {
-    FILE *f = mustOpen(dupFileName, "w");
-    struct dupTrack *dup;
-    for (dup = newList; dup != NULL; dup = dup->next)
-        {
-	if (dup != newList)
-	    fputc('\n', f);
-	struct slPair *tag;
-	for (tag = dup->tagList; tag != NULL; tag = tag->next)
-	    fprintf(f, "%s\t%s\n", tag->name, (char *)(tag->val));
-	}
-    carefulClose(&f);
+    dupTrackWriteList(cart, newList);
     cartRemoveConfigVarsForTrack(cart, dupName);
     }
+}
+
+static char *renameHubInTrack(char *name, char *oldHubPrefix, unsigned newHubId)
+/* If name, or the source part of a copy's name, starts with oldHubPrefix (hub_<id>_),
+ * return a new string with that hub id replaced by newHubId, else return NULL. */
+{
+char *source = dupTrackSkipToSourceName(name);
+if (!startsWith(oldHubPrefix, source))
+    return NULL;
+struct dyString *dy = dyStringNew(0);
+dyStringAppendN(dy, name, source - name);
+dyStringPrintf(dy, "hub_%u_%s", newHubId, source + strlen(oldHubPrefix));
+return dyStringCannibalize(&dy);
+}
+
+void dupTrackRenameHub(struct cart *cart, unsigned oldHubId, unsigned newHubId)
+/* A session saved on another server has given a hub a different id here.  Rename the copies of
+ * that hub's tracks and their cart vars from hub id oldHubId to newHubId. */
+{
+char oldHubPrefix[64];
+safef(oldHubPrefix, sizeof(oldHubPrefix), "hub_%u_", oldHubId);
+
+/* The cart vars: dup_N_hub_<old>_track, dup_N_hub_<old>_track.setting, ... */
+struct slPair *var, *varList = cartVarsWithPrefix(cart, DUP_TRACK_PREFIX);
+for (var = varList; var != NULL; var = var->next)
+    {
+    char *newName = renameHubInTrack(var->name, oldHubPrefix, newHubId);
+    if (newName != NULL)
+	{
+	char *val = cloneString(var->val);
+	cartRemove(cart, var->name);
+	cartSetString(cart, newName, val);
+	freeMem(val);
+	freeMem(newName);
+	}
+    }
+slFreeList(&varList);
+
+/* The list of copies */
+struct dupTrack *dup, *dupList = dupTrackListFromCart(cart);
+boolean changed = FALSE;
+for (dup = dupList; dup != NULL; dup = dup->next)
+    {
+    char *newName = renameHubInTrack(dup->name, oldHubPrefix, newHubId);
+    if (newName == NULL)
+	continue;
+    dup->name = newName;
+    dup->source = dupTrackSkipToSourceName(newName);
+    struct slPair *tag;
+    for (tag = dup->tagList; tag != NULL; tag = tag->next)
+	{
+	if (sameString(tag->name, "track"))
+	    tag->val = dup->name;
+	else if (sameString(tag->name, "source"))
+	    tag->val = dup->source;
+	}
+    changed = TRUE;
+    }
+if (changed)
+    dupTrackWriteList(cart, dupList);
 }
 
 struct dupTrack *dupTrackReadAll(char *fileName)
