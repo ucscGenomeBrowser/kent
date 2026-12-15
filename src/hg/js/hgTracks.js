@@ -7293,6 +7293,19 @@ var multiRegionDialog = {
               "chr17 7579699 7579721 TP53_exon3\nchr17 7579838 7579940 TP53_exon2\n" +
               "chr17 7590694 7590808 TP53_exon1\n"
     },
+    // "Load structural variant example":  the two derivative chromosomes of the Philadelphia
+    // translocation t(9;22), der(22) with the BCR-ABL1 fusion gene and der(9) with ABL1-BCR.
+    // Breakpoints in BCR intron 14 (e14a2, NM_004327.4) and ABL1 intron 1 (NM_007313.3).
+    svExamples: {
+        hg38: "chr22:23,180,509-23,290,413 der22_BCR_exon1-14\n" +
+              "chr9:130,854,064-130,887,675 der22_ABL1_exon2-11\n" +
+              "chr9:130,713,043-130,854,063 der9_ABL1_exon1\n" +
+              "chr22:23,290,414-23,318,037 der9_BCR_exon15-23\n",
+        hg19: "chr22:23,522,696-23,632,600 der22_BCR_exon1-14\n" +
+              "chr9:133,729,451-133,763,062 der22_ABL1_exon2-11\n" +
+              "chr9:133,588,430-133,729,450 der9_ABL1_exon1\n" +
+              "chr22:23,632,601-23,660,224 der9_BCR_exon15-23\n"
+    },
     geneList: null,     // the answer of hgt.mrGeneTracks, kept for the next opening
 
     st: function ()
@@ -7415,6 +7428,13 @@ var multiRegionDialog = {
              "placeholder='chr17:7,661,780-7,687,538'>" + esc(st.bedText) + "</textarea>" +
              "<div class='mrHint'>A position line can have a name after it, e.g. " +
              "<code>chr17:7,661,780-7,687,538 TP53</code>.</div>" +
+             "<div class='mrHint'>The regions are shown in the order of your list, so you " +
+             "can also show a fusion gene or a structural variant, e.g. the parts of a " +
+             "translocation side by side." +
+             (multiRegionDialog.svExamples[getDb()] ?
+                 " <a href='#' id='mrSvExample' title='Fill in the two derivative " +
+                 "chromosomes of the Philadelphia translocation t(9;22), with the BCR-ABL1 " +
+                 "fusion gene'>Load structural variant example</a>" : "") + "</div>" +
              (st.showAll ? "<div><input type='checkbox' id='mrShowAll'" +
                            (st.showAllRegions ? " checked" : "") + "> <label for='mrShowAll'>" +
                            "Zoom out to show all regions at once</label></div>" : ""));
@@ -7508,6 +7528,15 @@ var multiRegionDialog = {
             return v;
         }
         var show = multiRegionDialog.show();
+        if (v.mrRegionLabels && (show === "regions" || show === "track")) {
+            // the labels are drawn by the base position track:  switch it on, and without
+            // a choice of the user, leave its three-frame translation off
+            var st = multiRegionDialog.st();
+            if (st.rulerHidden)
+                v.ruler = "dense";
+            if (!st.codonsInCart)
+                v["hgt.baseShowCodons"] = 0;
+        }
         var pad = multiRegionDialog.padding();
         var gene = multiRegionDialog.geneValue();
         var isBig = gene.startsWith("B|");
@@ -7841,6 +7870,10 @@ var multiRegionDialog = {
         $('#mrBedExample').on('click', function (ev) {
             ev.preventDefault();
             $('#mrBedInput').val(multiRegionDialog.bedExamples[getDb()]);
+        });
+        $('#mrSvExample').on('click', function (ev) {
+            ev.preventDefault();
+            $('#mrBedInput').val(multiRegionDialog.svExamples[getDb()]);
         });
         multiRegionDialog.makeSelectize($('#mrTrackSel'), {
             placeholder: 'Type to search all tracks',

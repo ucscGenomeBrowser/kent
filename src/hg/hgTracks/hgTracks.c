@@ -5340,6 +5340,35 @@ if (dy->stringSize == 0)
 return dyStringCannibalize(&dy);
 }
 
+boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
+/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
+ * This can be just "..".  The cut never splits a UTF-8 character.
+ * Return FALSE if not even ".." fits. */
+{
+safef(buf, bufSize, "..");
+if (mgFontStringWidth(font, buf) > maxWidth)
+    return FALSE;
+int len = strlen(text);
+if (len > bufSize-3)
+    len = bufSize-3;
+int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
+while (lo < hi)
+    {
+    int mid = (lo + hi + 1)/2;
+    safef(buf, bufSize, "%.*s..", mid, text);
+    if (mgFontStringWidth(font, buf) <= maxWidth)
+        lo = mid;
+    else
+        hi = mid-1;
+    }
+while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
+    lo--;
+while (lo > 0 && text[lo-1] == ' ')
+    lo--;
+safef(buf, bufSize, "%.*s..", lo, text);
+return TRUE;
+}
+
 static void labelBoxAndMouseover(struct hvGfx *hvg, char *title, int x, int width, int y,
                                  int height)
 /* Draw the light grey box of a region in the label row, and put title as its mouseover on
@@ -5631,9 +5660,10 @@ return dyStringCannibalize(&dy);
 
 static void drawRegionLabels(struct hvGfx *hvg, struct labelRegion *regions, int y, int height,
                              MgFont *font)
-/* Label each region with its name, for own regions with names, and its position.  The
- * label is made shorter until it fits:  the name and position, then the name or the
- * position without the sequence name, then the start.  The mouseover has both. */
+/* Label each region with its name, for own regions with names, or else its position.  The
+ * position of a named region is only in the mouseover, which has both.  A name that does
+ * not fit is cut and ends in "..";  a position is made shorter until it fits:  without the
+ * sequence name, then only the start. */
 {
 static struct hash *names = NULL;
 static boolean loaded = FALSE;
@@ -5654,8 +5684,15 @@ for (r = regions; r != NULL; r = r->next)
         dyStringPrintf(full, "%s ", name);
     dyStringPrintf(full, "%s:%s", r->chrom, shortPos);
     labelBoxAndMouseover(hvg, full->string, r->x, r->width, y, height);
-    if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full->string) &&
-        !drawLabelIfFits(hvg, r->x, r->width, y, height, font, name != NULL ? name : shortPos))
+    if (name != NULL)
+        {
+        char cropped[CROPPED_LABEL_SIZE];
+        if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, name) &&
+            cropTextToWidth(font, name, r->width - 2, cropped, sizeof cropped))
+            drawLabelIfFits(hvg, r->x, r->width, y, height, font, cropped);
+        }
+    else if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full->string) &&
+             !drawLabelIfFits(hvg, r->x, r->width, y, height, font, shortPos))
         drawLabelIfFits(hvg, r->x, r->width, y, height, font, startText);
     dyStringFree(&full);
     freeMem(name);
@@ -12491,6 +12528,12 @@ jsonObjectAdd(st, "exonNumbers", newJsonBoolean(cartUsualBoolean(cart, MULTI_REG
                                                                  TRUE)));
 jsonObjectAdd(st, "regionLabels", newJsonBoolean(cartUsualBoolean(cart, MULTI_REGION_LABELS,
                                                                   TRUE)));
+/* the region labels are drawn by the base position track, which the dialog switches on */
+char *rulerVis = cartUsualString(cart, RULER_TRACK_NAME, "dense");  // as in setRulerMode()
+jsonObjectAdd(st, "rulerHidden", newJsonBoolean(!sameWord(rulerVis, "full") &&
+                                                !sameWord(rulerVis, "on") &&
+                                                !sameWord(rulerVis, "dense")));
+jsonObjectAdd(st, "codonsInCart", newJsonBoolean(cartVarExists(cart, BASE_SHOWCODONS)));
 jsonObjectAdd(st, "maxRegions", newJsonNumber(multiRegionSpaceMaxRegions()));
 
 if (sameString(mode, "trackItems") && multiRegionTrackTdb() != NULL)

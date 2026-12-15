@@ -536,37 +536,6 @@ int colorTotal = rgbColor.r + 2*rgbColor.g + rgbColor.b;
 return colorTotal >= 512;
 }
 
-#define CROPPED_LABEL_SIZE 1024  // a cropped label is never wider than the image
-
-static boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
-/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
- * This can be just "..".  The cut never splits a UTF-8 character.
- * Return FALSE if not even ".." fits. */
-{
-safef(buf, bufSize, "..");
-if (mgFontStringWidth(font, buf) > maxWidth)
-    return FALSE;
-int len = strlen(text);
-if (len > bufSize-3)
-    len = bufSize-3;
-int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
-while (lo < hi)
-    {
-    int mid = (lo + hi + 1)/2;
-    safef(buf, bufSize, "%.*s..", mid, text);
-    if (mgFontStringWidth(font, buf) <= maxWidth)
-        lo = mid;
-    else
-        hi = mid-1;
-    }
-while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
-    lo--;
-while (lo > 0 && text[lo-1] == ' ')
-    lo--;
-safef(buf, bufSize, "%.*s..", lo, text);
-return TRUE;
-}
-
 static boolean fitLabelNextToItem(MgFont *font, int x1, int dotWidth, boolean forceLeft,
                                   char **pName, int *pNameWidth, int *pTextX,
                                   char *buf, int bufSize, boolean *pCropped)

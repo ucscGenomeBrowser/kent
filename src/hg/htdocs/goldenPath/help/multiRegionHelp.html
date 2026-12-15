@@ -193,6 +193,21 @@ same region twice, to change the order of the exons of a gene, or to show region
 chromosomes next to each other. <a href="#Example3">Example 3</a> shows why the order of the
 lines matters.</p>
 <p>
+Because the order is kept, you can also show a fusion gene or a structural variant: list its
+parts in the order they have on the rearranged chromosome, and give each part a name. Every
+region is shown on the forward strand, so name the parts that are inverted. On hg19 and hg38,
+the link <strong>Load structural variant example</strong> fills in the Philadelphia
+translocation t(9;22), the cause of chronic myeloid leukemia. Its two derivative chromosomes are
+shown side by side: der(22), which carries the BCR-ABL1 fusion gene, and der(9), which carries
+the reciprocal ABL1-BCR fusion. On hg38:</p>
+<pre><code>chr22:23,180,509-23,290,413 der22_BCR_exon1-14
+chr9:130,854,064-130,887,675 der22_ABL1_exon2-11
+chr9:130,713,043-130,854,063 der9_ABL1_exon1
+chr22:23,290,414-23,318,037 der9_BCR_exon15-23</code></pre>
+<p>
+The breakpoints are placed in BCR intron 14 and in ABL1 intron 1, which gives the most common
+fusion transcript, e14a2. In a patient they lie somewhere in these introns.</p>
+<p>
 All BED formats can be used, but only the first three columns, and for BED12 the blocks, change
 what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
 comments at the top of the list have a meaning:</p>
@@ -273,11 +288,15 @@ dialog.</p>
 <h2>Region labels</h2>
 <p>
 In the My regions and Track items views, a grey row above the ruler, labelled
-&quot;Regions&quot;, shows the position of every region, for example
-&quot;chr17:7,668,421-7,669,690&quot;. If a line of your list has a name, the name is shown in
-front of the position. When a region is too small for the whole label, a shorter one is shown:
-the name, or the position without the chromosome, or only the start. The mouse-over always shows
-the whole label.</p>
+&quot;Regions&quot;, shows the name of every region. If a line of your list has no name, its
+position is shown instead, for example &quot;chr17:7,668,421-7,669,690&quot;. When a region is
+too small for its name, the name is cut and ends in &quot;..&quot;. A position is made shorter:
+without the chromosome, or only the start. The mouse-over always shows the name and the
+position.</p>
+<p>
+The labels are drawn by the Base Position track. When you click <strong>Show regions</strong>
+with the labels switched on, this track is switched on if it was hidden. Its three-frame translation is
+switched off, unless you have chosen it on the track's settings page.</p>
 <p>
 <img src="../../images/multiRegionRegionLabels.png" alt="Three regions from a list, two of TP53
 and one of MTHFR, with their names and positions above the ruler" width="1213"
