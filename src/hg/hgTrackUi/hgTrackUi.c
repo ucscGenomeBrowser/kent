@@ -3826,8 +3826,9 @@ if (!ajax) // ajax asks for a simple cfg dialog for right-click popup or hgTrack
         if (!tdbIsFacetedComposite(tdb)) // but not faceted containers ...
             hCompositeUi(db, cart, tdb, NULL, NULL, MAIN_FORM);
 
-    // Additional special case navigation links may be added
-    extraUiLinks(db, tdb, cart);
+    // Additional special case navigation links may be added.  The IGV Desktop link is
+    // printed next to the Submit button instead.
+    extraUiLinks(db, tdb, cart, FALSE);
     }
 }
 
@@ -4326,7 +4327,7 @@ if (!tdbIsDownloadsOnly(tdb))
 		hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
 		cgiEncode(database), cgiEncode(chromosome), cgiEncode(tdb->track),
 		isCopy ? "undupe" : "dupe");
-	    printf("&nbsp;");
+	    printf("&emsp;");
 	    if (isCopy)
 		cgiMakeOnClickButtonWithMsg("htui_dupe", cmd->string, "Remove this copy",
 		    "Remove this copy of the track and its settings. "
@@ -4345,6 +4346,7 @@ if (!tdbIsDownloadsOnly(tdb))
 		hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
 		database, chromosome, cgiEncode(tdb->track), cgiEncode(quickLiftSourceDb));
 	    }
+	printIgvDesktopLink(database, tdb, cart, TRUE);
 	}
 
     if (ct)

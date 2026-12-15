@@ -1514,8 +1514,13 @@ boolean makeSchemaLink(char *db,struct trackDb *tdb,char *label);
 void makeTopLink(struct trackDb *tdb);
 // Link to top of UI page
 
-void extraUiLinks(char *db, struct trackDb *tdb, struct cart *cart);
-// Show downloads, schema and metadata links where appropriate
+void extraUiLinks(char *db, struct trackDb *tdb, struct cart *cart, boolean withIgvLink);
+// Show downloads, schema and metadata links where appropriate, and the Open in IGV Desktop link
+// if withIgvLink
+
+void printIgvDesktopLink(char *db, struct trackDb *tdb, struct cart *cart, boolean inLine);
+/* If hg.conf igvDesktopButton is on and IGV Desktop can read the track's file, print a link that
+ * loads it into a running IGV Desktop.  inLine: on the line of the buttons, not a paragraph. */
 
 boolean chainDbNormScoreAvailable(struct trackDb *tdb);
 /*	check if normScore column is specified in trackDb as available */

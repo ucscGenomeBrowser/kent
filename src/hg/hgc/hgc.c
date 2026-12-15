@@ -3970,7 +3970,7 @@ printPendingIframe();
 if (!isCustomTrack(tdb->track) && !isMyVariantsType(tdb->type))
     {
     printRelatedTracks(database, trackHash, tdb, cart);
-    extraUiLinks(database, tdb, cart);
+    extraUiLinks(database, tdb, cart, TRUE);
     printTrackUiLink(tdb);
     printOrigAssembly(tdb);
     printDataVersion(database, tdb);
