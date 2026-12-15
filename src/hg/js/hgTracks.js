@@ -7296,25 +7296,27 @@ var multiRegionDialog = {
     // "Fusion gene BCR-ABL1" in the Load example menu:  the two derivative chromosomes of the Philadelphia
     // translocation t(9;22), der(22) with the BCR-ABL1 fusion gene and der(9) with ABL1-BCR.
     // Breakpoints in BCR intron 14 (e14a2, NM_004327.4) and ABL1 intron 1 (NM_007313.3).
+    // Both genes are on +; the strand is written out anyway, so the syntax is easy to see.
     svExamples: {
-        hg38: "chr22:23,180,509-23,290,413 der22_BCR_exon1-14\n" +
-              "chr9:130,854,064-130,887,675 der22_ABL1_exon2-11\n" +
-              "chr9:130,713,043-130,854,063 der9_ABL1_exon1\n" +
-              "chr22:23,290,414-23,318,037 der9_BCR_exon15-23\n",
-        hg19: "chr22:23,522,696-23,632,600 der22_BCR_exon1-14\n" +
-              "chr9:133,729,451-133,763,062 der22_ABL1_exon2-11\n" +
-              "chr9:133,588,430-133,729,450 der9_ABL1_exon1\n" +
-              "chr22:23,632,601-23,660,224 der9_BCR_exon15-23\n"
+        hg38: "chr22:23,180,509-23,290,413 der22_BCR_exon1-14 +\n" +
+              "chr9:130,854,064-130,887,675 der22_ABL1_exon2-11 +\n" +
+              "chr9:130,713,043-130,854,063 der9_ABL1_exon1 +\n" +
+              "chr22:23,290,414-23,318,037 der9_BCR_exon15-23 +\n",
+        hg19: "chr22:23,522,696-23,632,600 der22_BCR_exon1-14 +\n" +
+              "chr9:133,729,451-133,763,062 der22_ABL1_exon2-11 +\n" +
+              "chr9:133,588,430-133,729,450 der9_ABL1_exon1 +\n" +
+              "chr22:23,632,601-23,660,224 der9_BCR_exon15-23 +\n"
     },
     // "Fusion gene EML4-ALK" in the Load example menu:  variant 1, from inversion inv(2)(p21p23) in
     // lung cancer.  EML4 exons 1-13 (NM_019063.5, + strand) are joined to ALK exons 20-29
     // (NM_004304.5, - strand), so the ALK part is shown on the - strand.  Only shown when
     // the multi-region space is on, the only drawing that can reverse a region.
+    // Written as BED6 (0-based start, strand in column 6), to show that format too.
     invExamples: {
-        hg38: "chr2:42,169,353-42,295,516 EML4_exon1-13 +\n" +
-              "chr2:29,192,774-29,223,528 ALK_exon20-29 -\n",
-        hg19: "chr2:42,396,493-42,522,656 EML4_exon1-13 +\n" +
-              "chr2:29,415,640-29,446,394 ALK_exon20-29 -\n"
+        hg38: "chr2 42169352 42295516 EML4_exon1-13 0 +\n" +
+              "chr2 29192773 29223528 ALK_exon20-29 0 -\n",
+        hg19: "chr2 42396492 42522656 EML4_exon1-13 0 +\n" +
+              "chr2 29415639 29446394 ALK_exon20-29 0 -\n"
     },
     geneList: null,     // the answer of hgt.mrGeneTracks, kept for the next opening
 
@@ -7451,13 +7453,14 @@ var multiRegionDialog = {
              "<textarea id='mrBedInput' rows='6' class='mrTextarea' " +
              "placeholder='chr17:7,661,780-7,687,538'>" + esc(st.bedText) + "</textarea>" +
              "<div class='mrHint'>A position line can have a name after it, e.g. " +
-             "<code>chr17:7,661,780-7,687,538 TP53</code>.</div>" +
-             "<div class='mrHint'>The regions are shown in the order of your list, so you " +
+             "<code>chr17:7,661,780-7,687,538 TP53</code>. " +
+             "The regions are shown in the order of your list, so you " +
              "can also show a fusion gene or a structural variant, e.g. the parts of a " +
-             "translocation side by side.</div>" +
+             "translocation side by side." +
              (st.strands ?
-                 "<div class='mrHint'>Add <code>-</code> after the name to show a region on " +
-                 "the reverse strand, e.g. the inverted part of a fusion gene.</div>" : "") +
+                 " Add <code>-</code> after the name to show a region on " +
+                 "the reverse strand, e.g. the inverted part of a fusion gene." : "") +
+             "</div>" +
              (st.showAll ? "<div><input type='checkbox' id='mrShowAll'" +
                            (st.showAllRegions ? " checked" : "") + "> <label for='mrShowAll'>" +
                            "Zoom out to show all regions at once</label></div>" : ""));
@@ -7932,7 +7935,28 @@ var multiRegionDialog = {
                                  { baseUrl: 'hgSuggest?db=' + getDb() + '&type=altOrPatch&prefix=',
                                    enterSelectsIdentical: true, hideGenomeRequest: true });
         multiRegionDialog.update();
+        multiRegionDialog.fixHeight(box);
         multiRegionDialog.loadGeneTracks();
+    },
+
+    fixHeight: function (box)
+    {   // the sections differ in length; give the dialog the height of the longest card,
+        // so it does not grow and shrink while the user clicks through the cards
+        var radios = $('#mrDialog input[name="mrShow"]');
+        var picked = radios.filter(':checked');
+        var maxH = 0;
+        radios.each(function () {
+            $(this).prop('checked', true);
+            multiRegionDialog.update();
+            maxH = Math.max(maxH, box.height());
+        });
+        radios.prop('checked', false);
+        picked.prop('checked', true);
+        multiRegionDialog.update();
+        var room = Math.round($(window).height() * 0.95) -
+                   (box.parent().outerHeight() - box.outerHeight());    // title and buttons
+        box.css('min-height', Math.min(maxH, room) + 'px');
+        box.dialog('option', 'position', {my: 'center', at: 'center', of: window});
     }
 };
 

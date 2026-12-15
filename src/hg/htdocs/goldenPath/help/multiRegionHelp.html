@@ -199,11 +199,12 @@ parts in the order they have on the rearranged chromosome, and give each part a 
 example <strong>Fusion gene BCR-ABL1</strong> fills in the Philadelphia translocation t(9;22),
 the cause of chronic myeloid leukemia. Its two derivative chromosomes are
 shown side by side: der(22), which carries the BCR-ABL1 fusion gene, and der(9), which carries
-the reciprocal ABL1-BCR fusion. On hg38:</p>
-<pre><code>chr22:23,180,509-23,290,413 der22_BCR_exon1-14
-chr9:130,854,064-130,887,675 der22_ABL1_exon2-11
-chr9:130,713,043-130,854,063 der9_ABL1_exon1
-chr22:23,290,414-23,318,037 der9_BCR_exon15-23</code></pre>
+the reciprocal ABL1-BCR fusion. Both genes are on the forward strand, but the &quot;+&quot; is
+written out to show where the strand goes. On hg38:</p>
+<pre><code>chr22:23,180,509-23,290,413 der22_BCR_exon1-14 +
+chr9:130,854,064-130,887,675 der22_ABL1_exon2-11 +
+chr9:130,713,043-130,854,063 der9_ABL1_exon1 +
+chr22:23,290,414-23,318,037 der9_BCR_exon15-23 +</code></pre>
 <p>
 The breakpoints are placed in BCR intron 14 and in ABL1 intron 1, which gives the most common
 fusion transcript, e14a2. In a patient they lie somewhere in these introns.</p>
@@ -213,10 +214,10 @@ add <code>-</code> after its name, or use a BED line with &quot;-&quot; in the s
 The region is then shown reverse-complemented, as with the reverse button for the whole image,
 so the fusion gene reads from left to right. The example <strong>Fusion gene EML4-ALK</strong>
 fills in the most common form of the EML4-ALK fusion of lung cancer, made by an inversion on
-chromosome 2: EML4 exons 1 to 13, followed by ALK exons 20 to 29 on the reverse strand. On
-hg38:</p>
-<pre><code>chr2:42,169,353-42,295,516 EML4_exon1-13 +
-chr2:29,192,774-29,223,528 ALK_exon20-29 -</code></pre>
+chromosome 2: EML4 exons 1 to 13, followed by ALK exons 20 to 29 on the reverse strand. It is
+written in BED6 format, with the strand in the sixth column. On hg38:</p>
+<pre><code>chr2 42169352 42295516 EML4_exon1-13 0 +
+chr2 29192773 29223528 ALK_exon20-29 0 -</code></pre>
 <p>
 This option and this example are offered only where the browser can draw a region reversed. In
 the BED12 format, the blocks of a &quot;-&quot; line are shown last block first.</p>
