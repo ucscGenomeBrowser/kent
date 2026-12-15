@@ -6114,6 +6114,11 @@ while (lineFileNext(lf, &line, &lineSize))
 
     slAddHead(&bedList, bed);
 
+    /* BED6 and up has a strand.  A '-' region is shown reverse-complemented, e.g. the
+     * inverted part of a fusion gene.  Only the multi-region space can draw that (see
+     * spansFromVirtRegions);  the virtual-chromosome drawing ignores the strand.
+     * refs #38830 */
+    char strand = (numFields >= 6 && bed->strand[0] == '-') ? '-' : '+';
     struct virtRegion *v;
     if (numFields < 12)
 	{
@@ -6121,17 +6126,22 @@ while (lineFileNext(lf, &line, &lineSize))
 	v->chrom = cloneString(bed->chrom);
 	v->start = bed->chromStart;
 	v->end   = bed->chromEnd;
+	v->strand[0] = strand;
 	slAddHead(&virtRegionList, v);
 	}
     else
 	{
-	int e;
-	for (e = 0; e < bed->blockCount; ++e)
+	/* the blocks of a reversed item come last block first, so it reads 5' to 3' */
+	boolean reverseBlocks = (strand == '-' && multiRegionSpacesEnabled());
+	int i;
+	for (i = 0; i < bed->blockCount; ++i)
 	    {
+	    int e = reverseBlocks ? bed->blockCount - 1 - i : i;
 	    AllocVar(v);
 	    v->chrom = cloneString(bed->chrom);
 	    v->start = bed->chromStart + bed->chromStarts[e];
 	    v->end   = v->start + bed->blockSizes[e];
+	    v->strand[0] = strand;
 	    slAddHead(&virtRegionList, v);
 	    }
 	}
@@ -6193,16 +6203,17 @@ static struct multiRegionSpan *spansFromVirtRegions()
 {
 struct multiRegionSpan *list = NULL, *span;
 struct virtRegion *v;
-boolean singleAlt = sameOk(virtModeType, "singleAltHaplo");
+/* singleAltHaplo lays an alt down reversed, and My regions a BED line with strand '-'.
+ * The single-transcript mode also stores a strand, the gene's, and reversing that view
+ * is not what it asks. */
+boolean useStrand = sameOk(virtModeType, "singleAltHaplo") || sameOk(virtModeType, "customUrl");
 for (v = virtRegionList;  v != NULL;  v = v->next)
     {
     AllocVar(span);
     span->chrom = v->chrom;	/* borrowed, and the list does not outlive it */
     span->start = v->start;
     span->end = v->end;
-    /* Only singleAltHaplo lays a region down reversed.  The single-transcript mode
-     * also stores a strand, the gene's, and reversing that view is not what it asks. */
-    span->strand = (singleAlt && v->strand[0] == '-') ? '-' : '+';
+    span->strand = (useStrand && v->strand[0] == '-') ? '-' : '+';
     slAddHead(&list, span);
     }
 slReverse(&list);
@@ -12534,6 +12545,8 @@ jsonObjectAdd(st, "rulerHidden", newJsonBoolean(!sameWord(rulerVis, "full") &&
                                                 !sameWord(rulerVis, "on") &&
                                                 !sameWord(rulerVis, "dense")));
 jsonObjectAdd(st, "codonsInCart", newJsonBoolean(cartVarExists(cart, BASE_SHOWCODONS)));
+/* only the multi-region space can show a region on the '-' strand */
+jsonObjectAdd(st, "strands", newJsonBoolean(multiRegionSpacesEnabled()));
 jsonObjectAdd(st, "maxRegions", newJsonNumber(multiRegionSpaceMaxRegions()));
 
 if (sameString(mode, "trackItems") && multiRegionTrackTdb() != NULL)

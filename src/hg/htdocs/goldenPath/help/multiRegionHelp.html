@@ -179,7 +179,8 @@ applied. A track with more than 500,000 items on the chromosome cannot be used.<
 This view shows a list of regions that you enter. Paste them into the text box, one region per
 line, either as positions, as in the position box, or in
 <a href="../../FAQ/FAQformat.html#format1">BED</a> format. You can also enter a URL to a BED
-file. On hg19 and hg38, the link <strong>Load example</strong> fills in the exons of TP53.</p>
+file. On hg19 and hg38, the <strong>Load example</strong> menu fills in an example:
+<strong>TP53 exons</strong>, or one of the fusion genes described below.</p>
 <p>
 A position can have a name after it, separated by a space. The name is shown above the region,
 see <a href="#RegionLabels">Region labels</a>. Here is an example with two positions, one of them
@@ -194,10 +195,9 @@ chromosomes next to each other. <a href="#Example3">Example 3</a> shows why the 
 lines matters.</p>
 <p>
 Because the order is kept, you can also show a fusion gene or a structural variant: list its
-parts in the order they have on the rearranged chromosome, and give each part a name. Every
-region is shown on the forward strand, so name the parts that are inverted. On hg19 and hg38,
-the link <strong>Load structural variant example</strong> fills in the Philadelphia
-translocation t(9;22), the cause of chronic myeloid leukemia. Its two derivative chromosomes are
+parts in the order they have on the rearranged chromosome, and give each part a name. The
+example <strong>Fusion gene BCR-ABL1</strong> fills in the Philadelphia translocation t(9;22),
+the cause of chronic myeloid leukemia. Its two derivative chromosomes are
 shown side by side: der(22), which carries the BCR-ABL1 fusion gene, and der(9), which carries
 the reciprocal ABL1-BCR fusion. On hg38:</p>
 <pre><code>chr22:23,180,509-23,290,413 der22_BCR_exon1-14
@@ -208,8 +208,21 @@ chr22:23,290,414-23,318,037 der9_BCR_exon15-23</code></pre>
 The breakpoints are placed in BCR intron 14 and in ABL1 intron 1, which gives the most common
 fusion transcript, e14a2. In a patient they lie somewhere in these introns.</p>
 <p>
-All BED formats can be used, but only the first three columns, and for BED12 the blocks, change
-what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
+An inversion turns one part of a fusion gene around. To show such a part on the reverse strand,
+add <code>-</code> after its name, or use a BED line with &quot;-&quot; in the strand column.
+The region is then shown reverse-complemented, as with the reverse button for the whole image,
+so the fusion gene reads from left to right. The example <strong>Fusion gene EML4-ALK</strong>
+fills in the most common form of the EML4-ALK fusion of lung cancer, made by an inversion on
+chromosome 2: EML4 exons 1 to 13, followed by ALK exons 20 to 29 on the reverse strand. On
+hg38:</p>
+<pre><code>chr2:42,169,353-42,295,516 EML4_exon1-13 +
+chr2:29,192,774-29,223,528 ALK_exon20-29 -</code></pre>
+<p>
+This option and this example are offered only where the browser can draw a region reversed. In
+the BED12 format, the blocks of a &quot;-&quot; line are shown last block first.</p>
+<p>
+All BED formats can be used, but only the first three columns, the name, the strand (see above)
+and for BED12 the blocks change what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
 comments at the top of the list have a meaning:</p>
 <ul>
   <li>

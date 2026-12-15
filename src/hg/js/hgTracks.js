@@ -7278,7 +7278,7 @@ var multiRegionDialog = {
 
     selectizes: [],     // the Selectize objects of the open dialog
 
-    // "Load example" under My regions:  the 11 exons of TP53 (NM_000546), per assembly
+    // "TP53 exons" in the Load example menu:  the 11 exons of TP53 (NM_000546), per assembly
     bedExamples: {
         hg38: "chr17 7668420 7669690 TP53_exon11\nchr17 7670608 7670715 TP53_exon10\n" +
               "chr17 7673534 7673608 TP53_exon9\nchr17 7673700 7673837 TP53_exon8\n" +
@@ -7293,7 +7293,7 @@ var multiRegionDialog = {
               "chr17 7579699 7579721 TP53_exon3\nchr17 7579838 7579940 TP53_exon2\n" +
               "chr17 7590694 7590808 TP53_exon1\n"
     },
-    // "Load structural variant example":  the two derivative chromosomes of the Philadelphia
+    // "Fusion gene BCR-ABL1" in the Load example menu:  the two derivative chromosomes of the Philadelphia
     // translocation t(9;22), der(22) with the BCR-ABL1 fusion gene and der(9) with ABL1-BCR.
     // Breakpoints in BCR intron 14 (e14a2, NM_004327.4) and ABL1 intron 1 (NM_007313.3).
     svExamples: {
@@ -7305,6 +7305,16 @@ var multiRegionDialog = {
               "chr9:133,729,451-133,763,062 der22_ABL1_exon2-11\n" +
               "chr9:133,588,430-133,729,450 der9_ABL1_exon1\n" +
               "chr22:23,632,601-23,660,224 der9_BCR_exon15-23\n"
+    },
+    // "Fusion gene EML4-ALK" in the Load example menu:  variant 1, from inversion inv(2)(p21p23) in
+    // lung cancer.  EML4 exons 1-13 (NM_019063.5, + strand) are joined to ALK exons 20-29
+    // (NM_004304.5, - strand), so the ALK part is shown on the - strand.  Only shown when
+    // the multi-region space is on, the only drawing that can reverse a region.
+    invExamples: {
+        hg38: "chr2:42,169,353-42,295,516 EML4_exon1-13 +\n" +
+              "chr2:29,192,774-29,223,528 ALK_exon20-29 -\n",
+        hg19: "chr2:42,396,493-42,522,656 EML4_exon1-13 +\n" +
+              "chr2:29,415,640-29,446,394 ALK_exon20-29 -\n"
     },
     geneList: null,     // the answer of hgt.mrGeneTracks, kept for the next opening
 
@@ -7325,6 +7335,22 @@ var multiRegionDialog = {
                (checked ? " checked" : "") + ">" +
                "<span class='mrCardLabel'>" + label + "</span>" +
                "<span class='mrCardDescr'>" + descr + "</span></label>";
+    },
+
+    exampleMenu: function (st)
+    {   // the "Load example" menu above the regions box:  the examples this assembly has
+        var db = getDb();
+        var opts = [["bedExamples", "TP53 exons"], ["svExamples", "Fusion gene BCR-ABL1"]];
+        if (st.strands)     // only the multi-region space can show the - strand
+            opts.push(["invExamples", "Fusion gene EML4-ALK"]);
+        opts = opts.filter(function (o) { return multiRegionDialog[o[0]][db]; });
+        if (opts.length === 0)
+            return "";
+        return " <label for='mrExampleSel'>Load example:</label> " +
+               "<select id='mrExampleSel' class='mrExampleSel'><option value=''></option>" +
+               opts.map(function (o) {
+                   return "<option value='" + o[0] + "'>" + o[1] + "</option>";
+               }).join("") + "</select>";
     },
 
     section: function (cls, title, body)
@@ -7421,20 +7447,17 @@ var multiRegionDialog = {
         h += multiRegionDialog.section("mrRegionOpts", "Regions",
              "<label for='mrBedInput'>Paste regions, one per line, as positions " +
              "(chr17:7,661,780-7,687,538) or as BED, or a URL to a BED file:</label>" +
-             (multiRegionDialog.bedExamples[getDb()] ?
-                 " <a href='#' id='mrBedExample' title='Fill in the exons of TP53 as an " +
-                 "example'>Load example</a>" : "") + "<br>" +
+             multiRegionDialog.exampleMenu(st) + "<br>" +
              "<textarea id='mrBedInput' rows='6' class='mrTextarea' " +
              "placeholder='chr17:7,661,780-7,687,538'>" + esc(st.bedText) + "</textarea>" +
              "<div class='mrHint'>A position line can have a name after it, e.g. " +
              "<code>chr17:7,661,780-7,687,538 TP53</code>.</div>" +
              "<div class='mrHint'>The regions are shown in the order of your list, so you " +
              "can also show a fusion gene or a structural variant, e.g. the parts of a " +
-             "translocation side by side." +
-             (multiRegionDialog.svExamples[getDb()] ?
-                 " <a href='#' id='mrSvExample' title='Fill in the two derivative " +
-                 "chromosomes of the Philadelphia translocation t(9;22), with the BCR-ABL1 " +
-                 "fusion gene'>Load structural variant example</a>" : "") + "</div>" +
+             "translocation side by side.</div>" +
+             (st.strands ?
+                 "<div class='mrHint'>Add <code>-</code> after the name to show a region on " +
+                 "the reverse strand, e.g. the inverted part of a fusion gene.</div>" : "") +
              (st.showAll ? "<div><input type='checkbox' id='mrShowAll'" +
                            (st.showAllRegions ? " checked" : "") + "> <label for='mrShowAll'>" +
                            "Zoom out to show all regions at once</label></div>" : ""));
@@ -7591,27 +7614,39 @@ var multiRegionDialog = {
     {   // Lines like chr17:7,661,780-7,687,538, optionally with a name after them, become
         // BED lines (start minus one), refs #25750.  Other lines (BED, a URL) are kept.
         // hgTracks wants the same number of columns on every line, so when one position
-        // has a name, the others are named by their position.
-        var anyName = false;
+        // has a name, the others are named by their position.  A "+" or "-" after the
+        // name (or after the position) is the strand, and makes every line BED6.
+        var anyName = false, anyStrand = false;
         var lines = text.split(/\r?\n/).map(function (line) {
             // the name is one word, as in BED
-            var m = line.trim().match(/^([^\s:]+):([\d,]+)-([\d,]+)(?:\s+(\S+).*)?$/);
+            var m = line.trim().match(/^([^\s:]+):([\d,]+)-([\d,]+)(?:\s+(\S+))?(?:\s+(\S+))?.*$/);
             if (!m)
                 return line;
             var start = parseInt(m[2].replace(/,/g, ''), 10);
             var end = parseInt(m[3].replace(/,/g, ''), 10);
             if (isNaN(start) || isNaN(end) || start < 1 || end < start)
                 return line;    // hgTracks says what is wrong with it
-            if (m[4])
+            var name = m[4], strand = m[5];
+            if (name === "+" || name === "-") {
+                strand = name;
+                name = undefined;
+            }
+            if (strand !== "+" && strand !== "-")
+                strand = undefined;
+            if (name)
                 anyName = true;
-            return {chrom: m[1], start: start - 1, end: end, name: m[4]};
+            if (strand)
+                anyStrand = true;
+            return {chrom: m[1], start: start - 1, end: end, name: name, strand: strand};
         });
         return lines.map(function (b) {
             if (typeof b === "string")
                 return b;
             var bed = b.chrom + "\t" + b.start + "\t" + b.end;
-            if (anyName)
+            if (anyName || anyStrand)
                 bed += "\t" + (b.name || b.chrom + ":" + (b.start + 1) + "-" + b.end);
+            if (anyStrand)
+                bed += "\t0\t" + (b.strand || "+");
             return bed;
         }).join("\n");
     },
@@ -7867,13 +7902,11 @@ var multiRegionDialog = {
         $('#mrSubmit').on('click', function () { multiRegionDialog.submit(false); });
         $('#mrExit').on('click', function () { multiRegionDialog.submit(true); });
         $('#mrCancel').on('click', function () { box.dialog('close'); });
-        $('#mrBedExample').on('click', function (ev) {
-            ev.preventDefault();
-            $('#mrBedInput').val(multiRegionDialog.bedExamples[getDb()]);
-        });
-        $('#mrSvExample').on('click', function (ev) {
-            ev.preventDefault();
-            $('#mrBedInput').val(multiRegionDialog.svExamples[getDb()]);
+        $('#mrExampleSel').on('change', function () {
+            var examples = multiRegionDialog[$(this).val()];
+            if (examples)
+                $('#mrBedInput').val(examples[getDb()]);
+            $(this).val("");    // the menu is a row of buttons, not a setting
         });
         multiRegionDialog.makeSelectize($('#mrTrackSel'), {
             placeholder: 'Type to search all tracks',
