@@ -11,7 +11,9 @@ Rows are left alone and listed when the new name is longer than the column, or w
 key is already taken, e.g. when the user has the same session name in both forms.
 
 Usage: fixSessionNames.py hgcentral        - only show what would change
-       fixSessionNames.py hgcentral run    - change it
+       fixSessionNames.py hgcentral sql    - also print the UPDATE statements to stdout,
+                                             the report goes to stderr
+fixCentralCharset.sh runs these statements together with its own under one table lock.
 """
 
 import re
@@ -67,10 +69,11 @@ def toUtf8(s):
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "run"):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "sql"):
         sys.exit(__doc__)
     db = sys.argv[1]
-    run = len(sys.argv) == 3
+    sql = len(sys.argv) == 3
+    report = sys.stderr if sql else sys.stdout
 
     highEscape = "'%[89A-Fa-f][0-9A-Fa-f]'"
     rows = hgsql(db, "select userName, sessionName from namedSessionDb where userName regexp "
@@ -94,20 +97,20 @@ def main():
             changes.append((user, name, newUser, newName))
 
     print("namedSessionDb: %d rows to convert, %d too long, %d new name already taken"
-          % (len(changes), len(tooLong), len(taken)))
+          % (len(changes), len(tooLong), len(taken)), file=report)
     for label, lst in (("too long", tooLong), ("already taken", taken)):
         for user, name, newUser, newName in lst:
-            print("  %s, left alone: %s %s -> %s %s" % (label, user, name, newUser, newName))
-    if not run:
+            print("  %s, left alone: %s %s -> %s %s" % (label, user, name, newUser, newName),
+                  file=report)
+    if not sql:
         return
-    # every name is cgiEncodeFull text: letters, digits, '.', '_' and '%' only
+    # every name is cgiEncodeFull text: letters, digits, '.', '_' and '%' only.  IGNORE: a
+    # session saved under the new name after the scan above keeps the row as it is.
     for user, name, newUser, newName in changes:
         for s in (user, name, newUser, newName):
             assert re.fullmatch(r"[A-Za-z0-9._%]*", s), s
-        hgsql(db, "update namedSessionDb set userName='%s', sessionName='%s' "
-              "where userName='%s' and sessionName='%s'" % (newUser, newName, user, name))
-    print("namedSessionDb: %d rows converted" % len(changes))
-
+        print("update ignore namedSessionDb set userName='%s', sessionName='%s' "
+              "where userName='%s' and sessionName='%s';" % (newUser, newName, user, name))
 
 if __name__ == "__main__":
     main()
