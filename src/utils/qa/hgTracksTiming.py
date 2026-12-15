@@ -13,6 +13,24 @@ import matplotlib.dates as mdates
 from collections import defaultdict
 from collections import deque
 
+# Each server's name is also the prefix of its log file and graphs in save_dir, so do not rename.
+# To pause a server for maintenance or an expected outage, list the others by name instead of
+# using a group, e.g. "hgTracksTiming.py hgw1 hgw2 euro" is RR without asia.
+URL_PATH = "/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1"
+SERVERS = {
+    "hgwdev": "hgwdev.gi.ucsc.edu",
+    "hgwbeta": "hgwbeta.soe.ucsc.edu",
+    "hgw1": "hgw1.soe.ucsc.edu",
+    "hgw2": "hgw2.soe.ucsc.edu",
+    "euro": "genome-euro.ucsc.edu",
+    "asia": "genome-asia.ucsc.edu"
+}
+GROUPS = {
+    "all": list(SERVERS),
+    "rr": ["hgw1", "hgw2", "euro", "asia"],
+    "dev": ["hgwdev", "hgwbeta"]
+}
+
 def parseArgs():
     """
     Parse the command line arguments.
@@ -22,17 +40,21 @@ def parseArgs():
 
     required = parser.add_argument_group('required arguments')
 
-    required.add_argument ("servers",
-        help = "Which servers to query. Options are: 'all', 'RR' for hgw1/2/Euro/Asia, 'dev' for hgwbeta/dev")
+    required.add_argument ("servers", nargs="+", type=str.lower, metavar="server",
+        choices = list(GROUPS) + list(SERVERS),
+        help = "One or more groups or servers to query (case-insensitive). Groups: 'all', " + \
+               "'RR' for hgw1/hgw2/euro/asia, 'dev' for hgwdev/hgwbeta. Servers: " + ", ".join(SERVERS))
     if (len(sys.argv) == 1):
         parser.print_usage()
         print("\nQueries hgTracks on any of the given servers and notes down the response time. Also graphs the response\n" + \
-              "over time. Options are: 'all', 'RR' for hgw1/2/Euro/Asia, 'dev' for hgwbeta/dev\n\n" + \
+              "over time. Give one or more groups or servers. Groups are 'all', 'RR' for hgw1/hgw2/euro/asia,\n" + \
+              "'dev' for hgwdev/hgwbeta. Servers are " + ", ".join(SERVERS) + ".\n\n" + \
 
               "Example runs:\n" + \
               "    hgTracksTiming.py all\n" + \
               "    hgTracksTiming.py RR\n" + \
-              "    hgTracksTiming.py dev\n")
+              "    hgTracksTiming.py dev\n" + \
+              "    hgTracksTiming.py hgw1 hgw2 euro    # RR without asia\n")
         
         exit(0)
     options = parser.parse_args()
@@ -227,14 +249,15 @@ def createTableOfTimeChanges(filePath,save_dir,server,n,totalN):
             output_file.write("</div>\n")
 
 def checkFileExistsForMonthlyReport(save_dir,user):
-    month = datetime.datetime.today().strftime("%m")
-    fileToCheckAndReport = save_dir + "monthFile" + month
+    # The year is in the name so that last year's file for this month cannot block the reminder
+    yearMonth = datetime.datetime.today().strftime("%Y-%m")
+    fileToCheckAndReport = save_dir + "monthFile" + yearMonth
     if not os.path.isfile(fileToCheckAndReport):
         # The month check file does not exist, report the monthly output
-        # Delete all files matching "monthFile*" in the current directory
+        # Delete all files matching "monthFile*" in save_dir
         for filename in os.listdir(save_dir):
-            if filename.startswith("monthFile") and os.path.isfile(filename):
-                os.remove(filename)
+            if filename.startswith("monthFile") and os.path.isfile(os.path.join(save_dir, filename)):
+                os.remove(os.path.join(save_dir, filename))
 
         # Create a new blank file with the specified path
         with open(fileToCheckAndReport, 'w') as new_file:
@@ -249,7 +272,9 @@ def checkFileExistsForMonthlyReport(save_dir,user):
 def queryServersAndReport(server,url,filePath,today,n,user):
     try:
         start_time = time.time()
-        response = requests.get(url, verify=False)  # Disable SSL verification
+        # Disable SSL verification. Timeouts are 30s to connect and 120s between bytes, so that a
+        # dead server fails fast and one that never answers cannot hang this run and later ones.
+        response = requests.get(url, verify=False, timeout=(30, 120))
         end_time = time.time()
         load_time = end_time - start_time
         page_content = response.text  # Get the page content
@@ -264,7 +289,7 @@ def queryServersAndReport(server,url,filePath,today,n,user):
                 status = "FAIL - hgTracks page loaded, but load time over 15s"
         else:
             problem = True
-            status = "FAIL - Got status 200 return, but missing the 'END hgTracks' page string of a successful load"
+            status = "FAIL - Page is missing the 'END hgTracks' string of a successful load"
     
         if problem == True:
             print("Potential problem with Genome Browser server.")
@@ -281,9 +306,9 @@ def queryServersAndReport(server,url,filePath,today,n,user):
             with open(filePath, "a") as file:
                 file.write(f"{today}\t{load_time:.3f}s\t{response.status_code}\n")
         
-    except:
+    except requests.exceptions.RequestException as e:
         print("Potential problem with Genome Browser server.")
-        print("Failed to connect to server: " + url)
+        print("Failed to connect to server: " + url + " (" + type(e).__name__ + ")")
     
 def main():
     #Don't try to display the plot, this is for jupyter
@@ -291,41 +316,17 @@ def main():
     # Suppress SSL warnings - was due to an asia issue
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
     
+    #Parse which servers to query, expanding the groups. Servers are always queried in SERVERS
+    #order, whatever the command-line order, because the monthly table restarts at hgwdev.
+    options = parseArgs()
+    wanted = set()
+    for name in options.servers:
+        wanted.update(GROUPS.get(name, [name]))
+    urls = {server: "https://" + host + URL_PATH for server, host in SERVERS.items() if server in wanted}
+
     user = getpass.getuser()
     save_dir = create_save_dir(user)
     today = datetime.datetime.today().strftime("%Y-%m-%d-%H:%M")
-
-    #Parse which servers to query
-    options = parseArgs()
-    servers = options.servers
-
-    if servers == 'all':
-        # Dic with all the URLs to test. To temporarily pause testing of URLs for maintenance, expected outage, etc.
-        # Remove it from this dictionary
-        urls = {
-            "hgwdev": "https://hgwdev.gi.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "hgwbeta": "https://hgwbeta.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "hgw1": "https://hgw1.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "hgw2": "https://hgw2.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "euro": "https://genome-euro.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "asia": "https://genome-asia.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1"
-        }
-        
-    elif servers == 'RR':
-        urls = {
-            "hgw1": "https://hgw1.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "hgw2": "https://hgw2.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "euro": "https://genome-euro.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "asia": "https://genome-asia.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1"
-        }
-        
-    elif servers == 'dev':
-        urls = {
-            "hgwdev": "https://hgwdev.gi.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1",
-            "hgwbeta": "https://hgwbeta.soe.ucsc.edu/cgi-bin/hgTracks?hgt.trackImgOnly=1&hgt.reset=1"
-        }
-    else:
-        sys.exit("No server specified. Use either 'all', 'RR', or 'dev' to specify which servers to query")
 
     n=0
     for server, url in urls.items():
