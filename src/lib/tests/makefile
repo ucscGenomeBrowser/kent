@@ -12,7 +12,7 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest bamMolAnnotTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -74,6 +74,17 @@ psGlyphTest: psGlyphTest.o ${MYLIBS} mkdirs
 	    diff expected/psGlyphTest output/psGlyphTest && \
 	    ps2pdf -dALLOWPSTRANSPARENCY output/psGlyphTest.eps output/psGlyphTest.pdf ; \
 	else echo "psGlyphTest skipped: no fallback fonts in ${PS_GLYPH_FONTS}" ; fi
+
+bamMolAnnotTest: bamMolAnnotTest.o ${MYLIBS} mkdirs
+	@${MKDIR} $(dir $@)
+	${CC} ${COPT} -o ${BIN_DIR}/bamMolAnnotTest bamMolAnnotTest.o ${MYLIBS} ${L}
+	${STRIP} ${BIN_DIR}/bamMolAnnotTest${EXE}
+	${BIN_DIR}/bamMolAnnotTest > output/bamMolAnnotTest
+	diff expected/bamMolAnnotTest output/bamMolAnnotTest
+	# one Fiber-seq read from fibertools-rs tests/data, with Ma tags and with the legacy tags
+	${BIN_DIR}/bamMolAnnotTest input/bamMolAnnot/ma_spelled.bam input/bamMolAnnot/msp_nuc.bam \
+	    > output/bamMolAnnotBam
+	diff expected/bamMolAnnotBam output/bamMolAnnotBam
 
 htmlEncodeTest: htmlEncodeTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)

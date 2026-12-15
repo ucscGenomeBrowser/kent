@@ -264,6 +264,14 @@ RELEASE_GATES = {
             "Temporary by intent: each should be deleted once the feature it "
             "guards is public and mirrors have had a cycle to object.",
     "vars": [
+        h("bamMolecularAnnotations", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="38982",
+          note="BAM color mode 'Molecular annotations from the Ma tag' "
+               "(bamColorMode=molAnnot): nucleosomes, MSPs and FIREs of Fiber-seq reads, "
+               "ported from IGV (igvteam/igv#1851).  Adds the radio button on the BAM "
+               "settings page and the annotation table on the hgc read page.  Off: "
+               "molAnnot from a cart or trackDb reads as the default, strand.  Read in "
+               "bamMaEnabled() and bamColorModeGet()."),
         h("sessionLoad.keepUserPrefs", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="38616",
           note="A session load keeps the user's own display preferences and tool forms "

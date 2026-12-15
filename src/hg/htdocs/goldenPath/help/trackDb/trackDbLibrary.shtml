@@ -3745,7 +3745,7 @@ that identifies the reference sequence.
 
 <DIV class="bamColorMode"><span class="types bam"></span>
 <div class="format"><I>Related settings:</I><BR>
-    <code>bamColorMode &lt;strand/gray/tag/off&gt;</code></div>
+    <code>bamColorMode &lt;strand/gray/tag/molAnnot/off&gt;</code></div>
     <P>There are numerous ways to color bam tracks
     to highlight certain aspects of the data.  All of these are
     user-configurable.</P>
@@ -3774,6 +3774,12 @@ that identifies the reference sequence.
     also referred to as tags by bam documentation.  Honestly I do not know much about these 
     color tags in the data and tried to use wording that would be recognizable to a bam 
     file creator. -->
+    <LI><code>molAnnot</code>: Draws the molecular annotations of each read, such as the
+    nucleosomes, methylation sensitive patches (MSPs) and FIREs called on Fiber-seq reads, from
+    the <code>Ma</code>/<code>Aq</code> tags of the
+    <A HREF="https://github.com/fiberseq/Molecular-annotation-spec" TARGET=_blank>molecular
+    annotation spec</A> or the older fibertools tags. See the
+    <A HREF="../hgBamTrackHelp.html#molAnnot" TARGET=_blank>BAM configuration help</A>.</LI>
     <LI><code>off</code>: No additional coloring.</LI>
     </UL>
 </DIV>

@@ -687,7 +687,11 @@ enum wiggleAggregateFunctionEnum wiggleAggregateFunctionStringToEnum(char *strin
 #define BAM_COLOR_MODE_STRAND "strand"
 #define BAM_COLOR_MODE_TAG "tag"
 #define BAM_COLOR_MODE_OFF "off"
+#define BAM_COLOR_MODE_MA "molAnnot"    /* molecular annotations, Ma tag (Fiber-seq) */
 #define BAM_COLOR_MODE_DEFAULT BAM_COLOR_MODE_STRAND
+
+/* hg.conf gate for the molecular annotation color mode */
+#define BAM_MA_CFG "bamMolecularAnnotations"
 
 #define BAM_GRAY_MODE "bamGrayMode"
 #define BAM_GRAY_MODE_ALI_QUAL "aliQual"
@@ -1356,6 +1360,13 @@ void wigMafCfgUi(struct cart *cart, struct trackDb *tdb,char *name, char *title,
 /* UI for maf/wiggle track */
 
 void bamCfgUi(struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed);
+
+boolean bamMaEnabled();
+/* Return TRUE if the molecular annotation color mode is switched on in hg.conf. */
+
+char *bamColorModeGet(struct cart *cart, struct trackDb *tdb);
+/* Return the BAM color mode from the cart or trackDb.  The molecular annotation mode reads as
+ * the default while it is switched off in hg.conf. */
 /* BAM: short-read-oriented alignment file format. */
 
 

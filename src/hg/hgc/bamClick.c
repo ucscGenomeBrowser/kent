@@ -18,6 +18,7 @@
 
 #include "hgBam.h"
 #include "hgConfig.h"
+#include "bamMolAnnot.h"
 
 struct bamTrackData
     {
@@ -70,6 +71,49 @@ if ((iCigar >= 0) && (bam_cigar_op(cigar[iCigar]) == BAM_CSOFT_CLIP))
 static boolean useStrand = FALSE;
 static boolean skipQualityScore = FALSE;
 
+static int bamMaIntervalCmp(const void *va, const void *vb)
+/* Compare molecular annotations by reference start, then end. */
+{
+const struct bamMaInterval *a = *((struct bamMaInterval **)va);
+const struct bamMaInterval *b = *((struct bamMaInterval **)vb);
+if (a->start != b->start)
+    return a->start - b->start;
+return a->end - b->end;
+}
+
+static void printMolAnnots(const bam1_t *bam)
+/* If the molecular annotation mode is on and the read has Ma tags (or the older fibertools
+ * tags), print its annotations in reference coordinates. */
+{
+if (!bamMaEnabled() || !bamMaHasTags(bam))
+    return;
+struct bamMaInterval *list = bamMaFromBam(bam, 0, INT_MAX);
+printf("<B>Molecular annotations:</B> ");
+if (list == NULL)
+    {
+    printf("none could be placed on the genome. The Ma tag is malformed, or the read was "
+           "changed (e.g. trimmed) after it was annotated.<BR>\n");
+    return;
+    }
+slSort(&list, bamMaIntervalCmp);
+printf("<BR>\n<TABLE class='stdTbl'><TR><TH>Type</TH><TH>Position</TH><TH>Length</TH>"
+       "<TH>FIRE quality</TH></TR>\n");
+struct bamMaInterval *iv;
+for (iv = list; iv != NULL; iv = iv->next)
+    {
+    char *type = "Nucleosome";
+    if (iv->type == BAM_MA_MSP)
+        type = (iv->qual > 0) ? "FIRE" : "MSP";
+    printf("<TR><TD>%s</TD><TD>%s:%d-%d</TD><TD>%d</TD><TD>", type, seqName, iv->start + 1,
+           iv->end, iv->end - iv->start);
+    if (iv->qual > 0)
+        printf("%d", iv->qual);
+    printf("</TD></TR>\n");
+    }
+printf("</TABLE>\n");
+slFreeList(&list);
+}
+
 static void singleBamDetails(const bam1_t *bam)
 /* Print out the properties of this alignment. */
 {
@@ -116,6 +160,7 @@ else
 printf("<B>Tags:</B>");
 bamShowTags(bam);
 puts("<BR>");
+printMolAnnots(bam);
 printf("<B>Flags: </B><tt>0x%02x:</tt><BR>\n &nbsp;&nbsp;", core->flag);
 bamShowFlagsEnglish(bam);
 puts("<BR>");

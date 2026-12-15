@@ -28,7 +28,7 @@ target="_blank">here</a> for more information on BAM custom track creation.</p>
   <strong>Additional coloring modes</strong>: Other aspects of the alignments can be displayed in 
   color or grayscale. The default mode is &quot;Color by strand&quot; 
   (<code>bamColorMode=strand</code>), unless the <code>bamColorMode</code> track setting specifies 
-  <code>gray</code>, <code>tag</code> or <code>off</code>.  
+  <code>gray</code>, <code>tag</code>, <code>molAnnot</code> or <code>off</code>.
   <ul>
     <li>
     <strong>Color by strand</strong>: alignments on the reverse strand are colored dark red, 
@@ -49,6 +49,37 @@ target="_blank">here</a> for more information on BAM custom track creation.</p>
     from 0-255. For example, if a SAM/BAM record includes the tag <code>YC:Z:255,0,0</code>, then 
     the item is colored red;  <code>YC:Z:0,0,255</code> makes the item blue. By default, the tag is 
     &quot;YC&quot; unless changed using the track setting <code>bamColorTag</code>.</li>
+    <li>
+    <a name="molAnnot"></a>
+    <strong>Molecular annotations from the Ma tag</strong>: draws the intervals that a tool has
+    called along each sequenced molecule directly on its read, so you can see the chromatin
+    state of every single molecule. The intervals are read from the molecular annotation tags
+    <code>Ma</code> and <code>Aq</code> (also spelled <code>MA</code> and <code>AQ</code>),
+    described in the <a href="https://github.com/fiberseq/Molecular-annotation-spec"
+    target="_blank">molecular annotation spec</a>, or from the older
+    <a href="https://github.com/fiberseq/fibertools-rs" target="_blank">fibertools</a> tags
+    <code>ns</code>/<code>nl</code> and <code>as</code>/<code>al</code>/<code>aq</code>.
+    <a href="https://fiberseq.github.io/" target="_blank">Fiber-seq</a> is the first data type
+    that uses them. Each read is drawn in light gray, with its annotations on top:
+    <ul>
+      <li><span style="background-color:rgb(180,170,150)">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      Nucleosome (type <code>nuc</code>)</li>
+      <li><span style="background-color:rgb(147,112,219)">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      Methylation sensitive patch, MSP (type <code>msp</code>): a linker or accessible region
+      between nucleosomes</li>
+      <li><span style="background-color:rgb(139,0,0)">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      FIRE (type <code>fire</code>), a Fiber-seq Inferred Regulatory Element: an MSP called as a
+      regulatory element. A FIRE with a higher quality is drawn more opaque.</li>
+    </ul>
+    Where an annotation spans a deletion or a skipped region, it is drawn as a thin line, so the
+    gap stays visible. Small insertion markers are not drawn in this mode. Annotations are
+    positions on the read, so they follow the read across insertions and deletions, and
+    reverse-strand reads are flipped correctly. Click a read to see a table of all its
+    annotations, with their positions on the genome. Other annotation types in the
+    <code>Ma</code> tag are not shown. A read whose sequence was changed after it was annotated,
+    for example by trimming or hard clipping, is drawn without annotations: this is detected from
+    the read length stored in the <code>Ma</code> tag. To make this the default for a track, use
+    the track setting <code>bamColorMode molAnnot</code>.</li>
     <li>
     <strong>No additional coloring</strong></li>
   </ul>

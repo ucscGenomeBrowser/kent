@@ -8815,6 +8815,22 @@ static char *grayValues[] =
       } \
     }"
 
+boolean bamMaEnabled()
+/* Return TRUE if the molecular annotation color mode is switched on in hg.conf. */
+{
+return cfgOptionBooleanDefault(BAM_MA_CFG, FALSE);
+}
+
+char *bamColorModeGet(struct cart *cart, struct trackDb *tdb)
+/* Return the BAM color mode from the cart or trackDb.  The molecular annotation mode reads as
+ * the default while it is switched off in hg.conf. */
+{
+char *mode = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+if (sameString(mode, BAM_COLOR_MODE_MA) && !bamMaEnabled())
+    mode = BAM_COLOR_MODE_DEFAULT;
+return mode;
+}
+
 void bamCfgUi(struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed)
 /* BAM: short-read-oriented alignment file format. */
 {
@@ -8865,7 +8881,7 @@ indelShowOptionsWithName(cart, tdb, name);
 printf("<BR>\n");
 printf("<B>Additional coloring modes:</B><BR>\n");
 safef(cartVarName, sizeof(cartVarName), "%s." BAM_COLOR_MODE, name);
-char *selected = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+char *selected = bamColorModeGet(cart, tdb);
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_STRAND, sameString(selected, BAM_COLOR_MODE_STRAND));
 printf("Color by strand (blue for +, red for -)<BR>\n");
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_GRAY, sameString(selected, BAM_COLOR_MODE_GRAY));
@@ -8889,6 +8905,14 @@ if (trackDbSettingClosestToHome(tdb, "noColorTag") == NULL)
 	  cartVarName, BAM_COLOR_MODE_TAG);
     cgiMakeTextVarWithJs(cartVarName2, sel2, 30, "keypress", onChange);
     printf("<BR>\n");
+    }
+if (bamMaEnabled())
+    {
+    cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_MA, sameString(selected, BAM_COLOR_MODE_MA));
+    printf("Molecular annotations from the Ma tag: nucleosomes, methylation sensitive patches "
+           "(MSPs) and FIREs, as in Fiber-seq "
+           "(<A HREF=\"../goldenPath/help/hgBamTrackHelp.html#molAnnot\" "
+           "TARGET=_BLANK>help</A>)<BR>\n");
     }
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_OFF, sameString(selected, BAM_COLOR_MODE_OFF));
 printf("No additional coloring");
