@@ -4313,20 +4313,26 @@ if (!tdbIsDownloadsOnly(tdb))
             {
             printf("\n&nbsp;&nbsp;<a href='%s' >Go to Track Collection Builder</a>\n", hgCollectionName());
             }
-	/* Offer to dupe the non-containery tracks including composite and supertrack elements */
+	/* Offer to copy the non-containery tracks including composite and supertrack elements.
+	 * A copy's own page offers to remove it instead. */
 	if (tdbIsDupable(tdb))
 	    {
-	    printf("\n&nbsp;&nbsp;<a href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=dupe' >Duplicate track</a>\n", 
+	    boolean isCopy = isDupTrack(tdb->track);
+	    char cmd[4096];
+	    safef(cmd, sizeof(cmd),
+		"window.location.href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=%s'; return false;",
 		hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
-		database, chromosome, cgiEncode(tdb->track));
-	    if (isDupTrack(tdb->track))
-		{
-		/* Offer to undupe */
-		printf("\n&nbsp;&nbsp;<a href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=undupe' >Remove duplicate</a>\n", 
-		    hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
-		    database, chromosome, cgiEncode(tdb->track));
-		}
-
+		cgiEncode(database), cgiEncode(chromosome), cgiEncode(tdb->track),
+		isCopy ? "undupe" : "dupe");
+	    printf("&nbsp;");
+	    if (isCopy)
+		cgiMakeOnClickButtonWithMsg("htui_dupe", cmd, "Remove this copy",
+		    "Remove this copy of the track and its settings. "
+		    "The original track is not changed.");
+	    else
+		cgiMakeOnClickButtonWithMsg("htui_dupe", cmd, "Make a copy",
+		    "Add a second copy of this track that you can configure independently, "
+		    "e.g. with different filters or colors.");
 	    }
 	/* Offer to remove tracks coming from a quickLift hub. */
 	char *quickLiftSourceDb = trackDbSetting(tdb, "quickLiftDb");

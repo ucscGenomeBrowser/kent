@@ -95,17 +95,17 @@ else
 /* Write out new stanza */
 fprintf(f, "track %s\n", dupeTrackName);
 fprintf(f, "source %s\n", dupTrackSkipToSourceName(sourceTrack));
+/* Label the copies like a file manager does: "Name (copy)", "Name (copy 2)", ... */
 int dupNo = atoi(dupeTrackName + strlen(DUP_TRACK_PREFIX)) + 1;
-if (sourceTdb != NULL)
-    {
-    fprintf(f, "shortLabel %s #%d\n", sourceTdb->shortLabel, dupNo);
-    fprintf(f, "longLabel %s (duplicate #%d)\n", sourceTdb->longLabel, dupNo);
-    }
+char copyTag[32];
+if (dupNo == 1)
+    safef(copyTag, sizeof(copyTag), "(copy)");
 else
-    {
-    fprintf(f, "%s #%d\n", sourceTrack, dupNo);
-    fprintf(f, "longLabel %s (duplicate #%d)\n", sourceTrack, dupNo);
-    }
+    safef(copyTag, sizeof(copyTag), "(copy %d)", dupNo);
+char *shortLabel = (sourceTdb != NULL) ? sourceTdb->shortLabel : sourceTrack;
+char *longLabel = (sourceTdb != NULL) ? sourceTdb->longLabel : sourceTrack;
+fprintf(f, "shortLabel %s %s\n", shortLabel, copyTag);
+fprintf(f, "longLabel %s %s\n", longLabel, copyTag);
 carefulClose(&f);
 
 cartCloneVarsWithPrefix(cart, sourceTrack, dupeTrackName);
