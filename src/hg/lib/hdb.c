@@ -286,15 +286,14 @@ return ct;
 struct geneticCode *hGeneticCodeForChrom(char *db, char *chrom)
 /* Return the genetic code (translation table) to use for chrom in db.  An
  * assembly hub may assign codes per sequence with a genomes.txt line like
- * "codonTable default=1 chrM=2".  For backward compatibility, when no such
- * assignment applies, chrM/chrMT use the vertebrate mitochondrial code (or for a
- * native database, the species' mitochondrial code) and all other sequences use
- * the standard code.  Never returns NULL. */
+ * "codonTable default=1 chrM=2".  An explicit seqName=id entry always wins.
+ * Otherwise chrM/chrMT use the vertebrate mitochondrial code (or for a native
+ * database, the species' mitochondrial code), even when "default=N" is set,
+ * since a nuclear code is never right for them.  All other sequences use
+ * "default=N" if set, else the standard code.  Never returns NULL. */
 {
 struct dbCodonTable *ct = codonTableForDb(db);
 struct geneticCode *code = hashFindVal(ct->seqToCode, chrom);
-if (code == NULL)
-    code = ct->defaultCode;
 if (code == NULL && isMito(chrom))
     {
     // Look up the species only when needed, to spare other chroms a dbDb query.
@@ -305,6 +304,8 @@ if (code == NULL && isMito(chrom))
         }
     code = ct->mitoCode;
     }
+if (code == NULL)
+    code = ct->defaultCode;
 if (code == NULL)
     code = geneticCodeForId(1);
 return code;

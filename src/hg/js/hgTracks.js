@@ -2968,9 +2968,15 @@ var myVariants = {
         }
         content.appendChild(document.createTextNode("Save " + term + " to " +
             myVariants.searchSaveTrackLabel() + "? "));
+        let whereText = myVariants.currentProjectId() ?
+            "This variant goes into the My Annotations track you last saved to. " :
+            "This variant goes into a new track named My Annotations. ";
         content.appendChild(createInfoIcon(
-            "The annotation goes into the track you last saved to. To pick another " +
-            "track, use the <b>Add Annotation</b> button below the image display instead."));
+            "My Annotations lets you save variants and regions you are interested in, " +
+            "with your own notes, as a track in the browser. The track is kept in your " +
+            "account, and only you can see it unless you share it. " + whereText +
+            "To pick another track or add notes, use the <b>Add Annotation</b> button " +
+            "below the browser image instead."));
         let controls = document.createElement("div");
         controls.style.cssText = "text-align: center; margin-top: 4px;";
         let saveBtn = document.createElement("button");
@@ -2990,8 +2996,9 @@ var myVariants = {
         controls.appendChild(skipBtn);
         controls.appendChild(label);
         controls.appendChild(createInfoIcon(
-            "Use this choice for later searches without asking. The choice is " +
-            "remembered in this browser, not in your account. Change it on the " +
+            "Use this choice for later variant searches without asking. The choice is " +
+            "remembered only in this web browser on this computer, not in your account. " +
+            "Change it on the " +
             myVariants.configurePageLink() + "."));
         content.appendChild(controls);
         let feedback = document.createElement("div");
@@ -3017,8 +3024,8 @@ var myVariants = {
     },
 
     showSearchNote: function(term) {
-        // Offer to save term, the search that just resolved to a position, or
-        // save it right away if the user chose that before. hgTracks prints the
+        // Offer to save term, the variant search that just resolved to a
+        // position, or save it right away if the user chose that before. hgTracks prints the
         // holder only for a logged-in user. A null term leaves the last offer as
         // it is; any other term replaces it. A term the save could not resolve
         // gets no offer.
@@ -3051,6 +3058,14 @@ var myVariants = {
                 typed = sessionStorage.getItem(myVariants.typedSearchKey);
                 sessionStorage.removeItem(myVariants.typedSearchKey);
             } catch (e) { typed = null; }
+            // Only a variant search gets the offer: an HGVS or gnomAD-style term,
+            // which the lookup returns as "snv", or an rsID.
+            let isVariant = res.itemType === "snv" ||
+                            (res.matches && res.matches.length > 0 &&
+                             res.matches[0].itemType === "snv") ||
+                            /^rs[0-9]+$/i.test(term.trim());
+            if (!isVariant)
+                return;
             // Saved without asking only into the track the user last saved to,
             // only once, and only when the lookup had nothing to say about it.
             if (pref !== "save" || typed !== term || res.warning ||
@@ -3395,8 +3410,9 @@ var myVariants = {
                 checkboxSpan.innerHTML = "<label><input type='checkbox' id='myVariantsRememberNav'> Remember this choice </label>";
                 checkboxSpan.appendChild(createInfoIcon(
                     "Save your preference. Future annotations outside the current view will " +
-                    "automatically use this choice. The choice is remembered in this browser, " +
-                    "not in your account. Change it on the " + myVariants.configurePageLink() + "."
+                    "automatically use this choice. The choice is remembered only in this web " +
+                    "browser on this computer, not in your account. Change it on the " +
+                    myVariants.configurePageLink() + "."
                 ));
                 // Insert before the button set
                 buttonPane.find(".ui-dialog-buttonset").before(checkboxSpan);

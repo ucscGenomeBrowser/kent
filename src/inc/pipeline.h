@@ -159,6 +159,10 @@ int pipelineClose(struct pipeline **pPl);
 /* Wait for pipeline to finish and free it. Same as pipelineWait then pipelineClose.
  * Returns pipelineWait result (normally 0). */
 
+void pipelineSetNoAbort(struct pipeline *pl);
+/* Make it so pipeline won't abort on error - can be done after the fact.
+ * (This is needed to close a pipelined lineFile early.) */
+
 #endif
 /*
  * Local Variables:

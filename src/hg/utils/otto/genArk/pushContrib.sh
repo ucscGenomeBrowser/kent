@@ -112,7 +112,14 @@ export lockFile="/dev/shm/pushGenArk.lock"
 ### same lock.  Opened read-only so any user can open a lock file
 ### another user created.
 ##############################################################################
-[ -e "${lockFile}" ] || : >> "${lockFile}"
+if ! { [ -e "${lockFile}" ] || : >> "${lockFile}"; } 2>/dev/null; then
+  printf "ERROR: can not create push lock %s\n" "${lockFile}" 1>&2
+  exit 255
+fi
+if [ ! -r "${lockFile}" ]; then
+  printf "ERROR: can not read push lock %s (owner %s)\n" "${lockFile}" "$(stat -c %U "${lockFile}")" 1>&2
+  exit 255
+fi
 exec 9<"${lockFile}"
 if ! flock -n 9; then
   printf "ERROR: another pushContrib.sh or pushAccessions.sh is already running (%s is locked)\n" "${lockFile}" 1>&2
@@ -220,7 +227,14 @@ do
   # opened read-only on a descriptor: 'flock <file>' opens with O_CREAT,
   # which fs.protected_regular refuses in sticky /dev/shm when another
   # user owns the file.  The subshell releases the lock before the build.
-  [ -e "${ottoBuildLock}" ] || : >> "${ottoBuildLock}"
+  if ! { [ -e "${ottoBuildLock}" ] || : >> "${ottoBuildLock}"; } 2>/dev/null; then
+    printf "ERROR: can not create otto build lock %s, nothing has been pushed\n" "${ottoBuildLock}" 1>&2
+    exit 255
+  fi
+  if [ ! -r "${ottoBuildLock}" ]; then
+    printf "ERROR: can not read otto build lock %s (owner %s), nothing has been pushed\n" "${ottoBuildLock}" "$(stat -c %U "${ottoBuildLock}")" 1>&2
+    exit 255
+  fi
   if ! ( flock -w "${lockWait}" 8 ) 8<"${ottoBuildLock}"; then
     printf "ERROR: otto build lock %s still held after %d seconds, nothing has been pushed\n" "${ottoBuildLock}" "${lockWait}" 1>&2
     exit 255

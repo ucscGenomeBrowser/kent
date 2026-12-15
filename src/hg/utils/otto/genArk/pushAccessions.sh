@@ -108,7 +108,14 @@ export lockFile="/dev/shm/pushGenArk.lock"
 ### with the parent's lock.
 ##############################################################################
 if [ "$(readlink /proc/$$/fd/9 2>/dev/null || true)" != "$(readlink -f "${lockFile}")" ]; then
-  [ -e "${lockFile}" ] || : >> "${lockFile}"
+  if ! { [ -e "${lockFile}" ] || : >> "${lockFile}"; } 2>/dev/null; then
+    printf "ERROR: can not create push lock %s\n" "${lockFile}" 1>&2
+    exit 255
+  fi
+  if [ ! -r "${lockFile}" ]; then
+    printf "ERROR: can not read push lock %s (owner %s)\n" "${lockFile}" "$(stat -c %U "${lockFile}")" 1>&2
+    exit 255
+  fi
   exec 9<"${lockFile}"
 fi
 if ! flock -n 9; then
