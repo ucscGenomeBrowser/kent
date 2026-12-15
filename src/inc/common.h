@@ -1048,6 +1048,12 @@ int chopByCharRespectDoubleQuotesKeepEmpty(char *in, char sep, char *outArray[],
 int chopByChar(char *in, char chopper, char *outArray[], int outSize);
 /* Chop based on a single character. */
 
+int chopByCharN(char *in, int size, char chopper, char *outArray[], int outSize);
+/* Chop based on a single character, like chopByChar, with the same result.  The string still
+ * ends at its first NUL.  size is how many bytes at in may be read, for example the line size
+ * that lineFileNext returns.  It lets the splitter test 16 bytes at a time without reading past
+ * the end of the line. */
+
 #define chopTabs(string, words) chopByChar(string, '\t', words, ArraySize(words))
 /* Chop string by tabs. */
 
