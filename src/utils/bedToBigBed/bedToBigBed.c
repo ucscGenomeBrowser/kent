@@ -669,8 +669,9 @@ verbose(2, "%d chroms in %s. Average span of beds %f\n", slCount(usageList), inN
 
 /* Open output file and write dummy header. */
 FILE *f = mustOpen(outName, "wb");
-/* Remove the output on error, unless it is not a regular file (/dev/stdout, a pipe). */
-boolean removeOnError = isRegularFile(outName);
+/* Remove the output on error, only when it is the regular file we just opened
+ * (not stdout, /dev/stdout, a pipe or a symlink). */
+boolean removeOnError = isOpenRegularFile(f, outName);
 if (removeOnError)
     {
     partialOutName = outName;

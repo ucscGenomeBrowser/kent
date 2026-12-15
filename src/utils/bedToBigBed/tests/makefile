@@ -3,7 +3,7 @@ A = bedToBigBed
 include ../../../inc/common.mk
 
 test: testOddSorted testRgb testMultiInsAtEnd itemsRgb tabSep testBadChrom1 testBbSize1 testBbSize2 testDevStdin testStdin \
-	testCompress testNotSorted testFixScores testSortNotSorted testSortCompress testShortBlockList testNoPartialOutput \
+	testCompress testNotSorted testFixScores testSortNotSorted testSortCompress testShortBlockList testNoPartialOutput testKeepStdoutFile testKeepSymlink \
 	testNoSortTempFile testCirTreeLevels
 
 # use ! cmd 2> output/$@.err || (${shouldHaveFailed})
@@ -27,6 +27,22 @@ testNoPartialOutput: outputDir
 	! ${BINDIR}/${A} -type=bed6 input/badScore.bed input/chrom.sizes output/noFile.badScore.bb 2> output/$@.out || (${shouldHaveFailed})
 	grep -q 'score (5000) must be between 0 and 1000' output/$@.out
 	test ! -e output/noFile.badScore.bb
+
+# output to "stdout" that fails: a file named stdout in the current directory is kept
+testKeepStdoutFile: outputDir
+	echo keep > output/stdout
+	! (cd output && ${BINDIR}/${A} -type=bed6 ../input/badScore.bed ../input/chrom.sizes stdout > /dev/null 2>&1) || (${shouldHaveFailed})
+	grep -q keep output/stdout
+	rm -f output/stdout
+
+# output to a symlink that fails: the link and the file it points to are both kept
+testKeepSymlink: outputDir
+	echo keep > output/lnkTarget
+	ln -sf lnkTarget output/lnk
+	! ${BINDIR}/${A} -type=bed6 input/badScore.bed input/chrom.sizes output/lnk 2> /dev/null || (${shouldHaveFailed})
+	test -L output/lnk
+	test -e output/lnkTarget
+	rm -f output/lnk output/lnkTarget
 
 # with -sort, an error also leaves no sorted temporary file behind
 testNoSortTempFile: outputDir

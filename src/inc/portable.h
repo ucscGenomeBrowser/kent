@@ -184,6 +184,11 @@ void mustBeReadableAndRegularFile(char *fileName);
 boolean isRegularFile(char *fileName);
 /* Return TRUE if fileName is a regular file. */
 
+boolean isOpenRegularFile(FILE *f, char *fileName);
+/* Return TRUE if f, opened from fileName, is a regular file and fileName still names
+ * that same file and not a symlink to it.  FALSE for stdout, pipes and devices.  Use it
+ * before removing an output file, so only the file that was written can be removed. */
+
 char *mustReadSymlinkExt(char *path, struct stat *sb);
 /* Read symlink or abort. FreeMem the returned value. */
 
