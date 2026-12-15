@@ -10,11 +10,25 @@ mode=${2:-}
 # A user name is in several tables and must be converted in all of them, or the user
 # no longer finds their sessions, hubs or files.
 columns="gbMembers.userName gbMembers.realName gbMembers.email gbMembers.recovEmail
-    gbMemberIdentity.email namedSessionDb.userName namedSessionDb.sessionName
+    gbMemberIdentity.email
     hubSpace.userName hubSpace.fileName hubSpace.location hubSpace.parentDir
     hubSpaceQuotas.userName apiKeys.userName namedHub.name namedHub.ownerUser
     hubStatus.shortLabel hubStatus.longLabel
     myVariantsProjects.userName myVariantsProjects.label myVariantsShares.ownerUser"
+
+# Converting gbMembers.userName must not give two accounts the same name: the column has no
+# unique key, so nothing else would stop it.
+notUtf8="hex(a.userName) <> hex(convert(binary a.userName using utf8mb4))"
+dups=$(hgsql -N $db -e "select a.userName from gbMembers a join gbMembers b
+    on b.userName = convert(binary convert(a.userName using utf8mb4) using latin1)
+    where $notUtf8")
+if [ -n "$dups" ]; then
+    echo "gbMembers.userName: these names exist in both forms, merge the accounts first:"
+    echo "$dups"
+    if [ "$mode" = run ]; then
+        exit 1
+    fi
+fi
 
 for tc in $columns; do
     table=${tc%.*}
@@ -29,3 +43,6 @@ for tc in $columns; do
         hgsql $db -e "update $table set $col = convert(binary convert($col using utf8mb4) using latin1) where $notUtf8"
     fi
 done
+
+# namedSessionDb stores its names cgi-encoded, so they need decoding first
+$(dirname $0)/fixSessionNames.py $db $mode
