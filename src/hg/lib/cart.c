@@ -1342,24 +1342,38 @@ if (isEmpty(sessionName))
     errAbort("Please go back and enter a session name to load.");
 
 char *queryTempl = "SELECT shared, contents FROM %s WHERE userName = '%s' AND sessionName = '%s';";
-sqlSafef(query, sizeof(query), queryTempl, namedSessionTable, encSessionOwner, encSessionName);
-sr = sqlGetResult(conn, query);
-
-row = sqlNextRow(sr);
-
-// try alternative namedSessionDb tables if no result. Stop on first match.
 struct slName *namedSessionAlts = cfgValsWithPrefix("namedSessionAlt.");
-if (namedSessionAlts && row == NULL)
+int try;
+for (try = 0; try < 2 && row == NULL; try++)
     {
-    for (struct slName *sl = namedSessionAlts;  sl != NULL;  sl = sl->next)
+    if (try == 1)
+        {
+        // A link written before hgcentral was converted to UTF-8 can carry the owner or session
+        // name in windows-1252, e.g. %E6 for the letter ae, where the table now has %C3%A6.
+        char *utfOwner = windows1252ToUtf8(sessionOwner);
+        char *utfName = windows1252ToUtf8(sessionName);
+        if (utfOwner == NULL && utfName == NULL)
+            break;
+        if (utfOwner != NULL)
+            sessionOwner = utfOwner;
+        if (utfName != NULL)
+            sessionName = utfName;
+        encSessionOwner = cgiEncodeFull(sessionOwner);
+        encSessionName = cgiEncodeFull(sessionName);
+        sqlFreeResult(&sr);
+        }
+    sqlSafef(query, sizeof(query), queryTempl, namedSessionTable, encSessionOwner, encSessionName);
+    sr = sqlGetResult(conn, query);
+    row = sqlNextRow(sr);
+
+    // try alternative namedSessionDb tables if no result. Stop on first match.
+    for (struct slName *sl = namedSessionAlts;  sl != NULL && row == NULL;  sl = sl->next)
         {
         char *namedSessionAlt = sl->name;
         sqlFreeResult(&sr);
         sqlSafef(query, sizeof(query), queryTempl, namedSessionAlt, encSessionOwner, encSessionName);
         sr = sqlGetResult(conn, query);
         row = sqlNextRow(sr);
-        if (row!=NULL)
-            break;
         }
     }
 

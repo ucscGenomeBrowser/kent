@@ -132,13 +132,15 @@ CATALOG = [
            "hgVisiGene.c:536.  No flow is harvested because the open is in a "
            "different function from the cart read."),
 
-    e("dup_tracks", "screened", "hg/lib/dupTrack.c", "fileExists, mustOpen",
+    e("dup_tracks", "screened", "hg/lib/dupTrack.c", "lineFileMayOpen",
       screen="dup_tracks",
-      note="Duplicated track stanzas.  Both reads now go through "
-           "dupFileNameFromCart(), which puts the cart read and the open in "
-           "different functions, so the scan no longer sees the flow.  That is "
-           "the scan's main blind spot; the entry is what keeps the name "
-           "covered anyway."),
+      note="Copied track stanzas.  The file the cart names is only read, "
+           "through dupFileNameFromCart() and dupTrackReadAll(); every change "
+           "writes a new trashDirDateFile() and points the cart at it, so a "
+           "saved session's file is never written (#38981).  The cart read and "
+           "the open are in different functions, so the scan does not see the "
+           "flow.  That is the scan's main blind spot; the entry is what keeps "
+           "the name covered anyway."),
 
     e("blatLastBigBed", "screened", "hg/lib/blatShare.c", "bigBedFileOpen",
       screen="blatLastBigBed",

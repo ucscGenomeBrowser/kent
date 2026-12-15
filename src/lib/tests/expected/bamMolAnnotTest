@@ -1,0 +1,25 @@
+ok   forwardStrand
+ok   reverseStrandIsFlippedAcrossReadLength
+ok   reverseStrandWithLeadingSoftClip
+ok   intervalSpansDeletion
+ok   mspQuality
+ok   unusableIntervalsAreSkipped
+ok   noTagsReturnsNull
+ok   maTagMatchesLegacyTags+
+ok   maTagMatchesLegacyTags-
+ok   maReverse
+ok   maReadLengthIsTheFrameWithoutSequence
+ok   staleMaReadLengthIsIgnored
+ok   fireQualityOverlaysMatchingMsp
+ok   qualitiesAreConsumedAcrossAllSections
+ok   wellFormed
+ok   malformed ''
+ok   malformed 'x;msp.:11-5'
+ok   malformed '20;msp.:11-5;nuc:3-5'
+ok   malformed '20;msp.:11-5;.:3-5'
+ok   malformed '20;msp.:11-5;nuc.:3'
+ok   malformed '20;msp.:11-5;nuc.:0-5'
+ok   malformed '20;msp.:11-5;nuc.:3--5'
+ok   malformed '20;msp.:11-5;nuc.X:3-5'
+ok   malformed '20;msp.:11-5;fire.QQ:11-5'
+ok   fireWithoutAq

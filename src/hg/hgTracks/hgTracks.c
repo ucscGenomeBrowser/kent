@@ -5340,6 +5340,35 @@ if (dy->stringSize == 0)
 return dyStringCannibalize(&dy);
 }
 
+boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
+/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
+ * This can be just "..".  The cut never splits a UTF-8 character.
+ * Return FALSE if not even ".." fits. */
+{
+safef(buf, bufSize, "..");
+if (mgFontStringWidth(font, buf) > maxWidth)
+    return FALSE;
+int len = strlen(text);
+if (len > bufSize-3)
+    len = bufSize-3;
+int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
+while (lo < hi)
+    {
+    int mid = (lo + hi + 1)/2;
+    safef(buf, bufSize, "%.*s..", mid, text);
+    if (mgFontStringWidth(font, buf) <= maxWidth)
+        lo = mid;
+    else
+        hi = mid-1;
+    }
+while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
+    lo--;
+while (lo > 0 && text[lo-1] == ' ')
+    lo--;
+safef(buf, bufSize, "%.*s..", lo, text);
+return TRUE;
+}
+
 static void labelBoxAndMouseover(struct hvGfx *hvg, char *title, int x, int width, int y,
                                  int height)
 /* Draw the light grey box of a region in the label row, and put title as its mouseover on
@@ -5631,9 +5660,10 @@ return dyStringCannibalize(&dy);
 
 static void drawRegionLabels(struct hvGfx *hvg, struct labelRegion *regions, int y, int height,
                              MgFont *font)
-/* Label each region with its name, for own regions with names, and its position.  The
- * label is made shorter until it fits:  the name and position, then the name or the
- * position without the sequence name, then the start.  The mouseover has both. */
+/* Label each region with its name, for own regions with names, or else its position.  The
+ * position of a named region is only in the mouseover, which has both.  A name that does
+ * not fit is cut and ends in "..";  a position is made shorter until it fits:  without the
+ * sequence name, then only the start. */
 {
 static struct hash *names = NULL;
 static boolean loaded = FALSE;
@@ -5654,8 +5684,15 @@ for (r = regions; r != NULL; r = r->next)
         dyStringPrintf(full, "%s ", name);
     dyStringPrintf(full, "%s:%s", r->chrom, shortPos);
     labelBoxAndMouseover(hvg, full->string, r->x, r->width, y, height);
-    if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full->string) &&
-        !drawLabelIfFits(hvg, r->x, r->width, y, height, font, name != NULL ? name : shortPos))
+    if (name != NULL)
+        {
+        char cropped[CROPPED_LABEL_SIZE];
+        if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, name) &&
+            cropTextToWidth(font, name, r->width - 2, cropped, sizeof cropped))
+            drawLabelIfFits(hvg, r->x, r->width, y, height, font, cropped);
+        }
+    else if (!drawLabelIfFits(hvg, r->x, r->width, y, height, font, full->string) &&
+             !drawLabelIfFits(hvg, r->x, r->width, y, height, font, shortPos))
         drawLabelIfFits(hvg, r->x, r->width, y, height, font, startText);
     dyStringFree(&full);
     freeMem(name);
@@ -6077,6 +6114,11 @@ while (lineFileNext(lf, &line, &lineSize))
 
     slAddHead(&bedList, bed);
 
+    /* BED6 and up has a strand.  A '-' region is shown reverse-complemented, e.g. the
+     * inverted part of a fusion gene.  Only the multi-region space can draw that (see
+     * spansFromVirtRegions);  the virtual-chromosome drawing ignores the strand.
+     * refs #38830 */
+    char strand = (numFields >= 6 && bed->strand[0] == '-') ? '-' : '+';
     struct virtRegion *v;
     if (numFields < 12)
 	{
@@ -6084,17 +6126,22 @@ while (lineFileNext(lf, &line, &lineSize))
 	v->chrom = cloneString(bed->chrom);
 	v->start = bed->chromStart;
 	v->end   = bed->chromEnd;
+	v->strand[0] = strand;
 	slAddHead(&virtRegionList, v);
 	}
     else
 	{
-	int e;
-	for (e = 0; e < bed->blockCount; ++e)
+	/* the blocks of a reversed item come last block first, so it reads 5' to 3' */
+	boolean reverseBlocks = (strand == '-' && multiRegionSpacesEnabled());
+	int i;
+	for (i = 0; i < bed->blockCount; ++i)
 	    {
+	    int e = reverseBlocks ? bed->blockCount - 1 - i : i;
 	    AllocVar(v);
 	    v->chrom = cloneString(bed->chrom);
 	    v->start = bed->chromStart + bed->chromStarts[e];
 	    v->end   = v->start + bed->blockSizes[e];
+	    v->strand[0] = strand;
 	    slAddHead(&virtRegionList, v);
 	    }
 	}
@@ -6156,16 +6203,17 @@ static struct multiRegionSpan *spansFromVirtRegions()
 {
 struct multiRegionSpan *list = NULL, *span;
 struct virtRegion *v;
-boolean singleAlt = sameOk(virtModeType, "singleAltHaplo");
+/* singleAltHaplo lays an alt down reversed, and My regions a BED line with strand '-'.
+ * The single-transcript mode also stores a strand, the gene's, and reversing that view
+ * is not what it asks. */
+boolean useStrand = sameOk(virtModeType, "singleAltHaplo") || sameOk(virtModeType, "customUrl");
 for (v = virtRegionList;  v != NULL;  v = v->next)
     {
     AllocVar(span);
     span->chrom = v->chrom;	/* borrowed, and the list does not outlive it */
     span->start = v->start;
     span->end = v->end;
-    /* Only singleAltHaplo lays a region down reversed.  The single-transcript mode
-     * also stores a strand, the gene's, and reversing that view is not what it asks. */
-    span->strand = (singleAlt && v->strand[0] == '-') ? '-' : '+';
+    span->strand = (useStrand && v->strand[0] == '-') ? '-' : '+';
     slAddHead(&list, span);
     }
 slReverse(&list);
@@ -7922,6 +7970,11 @@ for (ft = flatTracks; ft != NULL; prevFt = ft, ft = ft->next)
     }
 if (synFt != NULL)
     {
+    /* the image box sorts its rows by order, so that has to put it last too */
+    int maxOrder = 0;
+    for (ft = flatTracks; ft != NULL; ft = ft->next)
+        maxOrder = max(maxOrder, ft->order);
+    synFt->order = maxOrder + 1;
     synFt->next = NULL;
     slAddTail(&flatTracks, synFt);
     }
@@ -12406,6 +12459,10 @@ if (timeout <= 0)
     safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. This "
           "switches off the track hub cache. This is useful when developing hubs, but it "
           "reduces performance.", timeout);
+else if (timeout == 300)
+    safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. Hub "
+          "files are checked for changes every %d seconds, which is the default.",
+          timeout, timeout);
 else
     safef(noteText, sizeof noteText, "A hub refresh setting (udcTimeout=%d) is active. Hub "
           "files are checked for changes every %d second%s. This is not the default, which is "
@@ -12491,6 +12548,14 @@ jsonObjectAdd(st, "exonNumbers", newJsonBoolean(cartUsualBoolean(cart, MULTI_REG
                                                                  TRUE)));
 jsonObjectAdd(st, "regionLabels", newJsonBoolean(cartUsualBoolean(cart, MULTI_REGION_LABELS,
                                                                   TRUE)));
+/* the region labels are drawn by the base position track, which the dialog switches on */
+char *rulerVis = cartUsualString(cart, RULER_TRACK_NAME, "dense");  // as in setRulerMode()
+jsonObjectAdd(st, "rulerHidden", newJsonBoolean(!sameWord(rulerVis, "full") &&
+                                                !sameWord(rulerVis, "on") &&
+                                                !sameWord(rulerVis, "dense")));
+jsonObjectAdd(st, "codonsInCart", newJsonBoolean(cartVarExists(cart, BASE_SHOWCODONS)));
+/* only the multi-region space can show a region on the '-' strand */
+jsonObjectAdd(st, "strands", newJsonBoolean(multiRegionSpacesEnabled()));
 jsonObjectAdd(st, "maxRegions", newJsonNumber(multiRegionSpaceMaxRegions()));
 
 if (sameString(mode, "trackItems") && multiRegionTrackTdb() != NULL)

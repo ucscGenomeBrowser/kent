@@ -103,7 +103,7 @@ with the note above the image and the exon numbers above the ruler" width="1213"
 <p>
 The dialog remembers your last choices: the type of view, the gene track, the other track, the
 transcript, the padding, your list of regions and the display options. When you open it again,
-also after you went back to the normal view, you can change one setting and keep the rest.</p>
+even after going back to the normal view, you can change one setting and keep the rest.</p>
 
 <a name="About"></a>
 <h2>What the multi-region view can show</h2>
@@ -179,7 +179,8 @@ applied. A track with more than 500,000 items on the chromosome cannot be used.<
 This view shows a list of regions that you enter. Paste them into the text box, one region per
 line, either as positions, as in the position box, or in
 <a href="../../FAQ/FAQformat.html#format1">BED</a> format. You can also enter a URL to a BED
-file. On hg19 and hg38, the link <strong>Load example</strong> fills in the exons of TP53.</p>
+file. On hg19 and hg38, the <strong>Load example</strong> menu fills in an example:
+<strong>TP53 exons</strong>, or one of the fusion genes described below.</p>
 <p>
 A position can have a name after it, separated by a space. The name is shown above the region,
 see <a href="#RegionLabels">Region labels</a>. Here is an example with two positions, one of them
@@ -193,8 +194,36 @@ same region twice, to change the order of the exons of a gene, or to show region
 chromosomes next to each other. <a href="#Example3">Example 3</a> shows why the order of the
 lines matters.</p>
 <p>
-All BED formats can be used, but only the first three columns, and for BED12 the blocks, change
-what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
+Because the order is kept, you can also show a fusion gene or a structural variant: list its
+parts in the order they have on the rearranged chromosome, and give each part a name. The
+example <strong>Fusion gene BCR-ABL1</strong> fills in the Philadelphia translocation t(9;22),
+the cause of chronic myeloid leukemia. Its two derivative chromosomes are
+shown side by side: der(22), which carries the BCR-ABL1 fusion gene, and der(9), which carries
+the reciprocal ABL1-BCR fusion. Both genes are on the forward strand, but the &quot;+&quot; is
+written out to show where the strand goes. On hg38:</p>
+<pre><code>chr22:23,180,509-23,290,413 der22_BCR_exon1-14 +
+chr9:130,854,064-130,887,675 der22_ABL1_exon2-11 +
+chr9:130,713,043-130,854,063 der9_ABL1_exon1 +
+chr22:23,290,414-23,318,037 der9_BCR_exon15-23 +</code></pre>
+<p>
+The breakpoints are placed in BCR intron 14 and in ABL1 intron 1, which gives the most common
+fusion transcript, e14a2. In a patient they lie somewhere in these introns.</p>
+<p>
+An inversion turns one part of a fusion gene around. To show such a part on the reverse strand,
+add <code>-</code> after its name, or use a BED line with &quot;-&quot; in the strand column.
+The region is then shown reverse-complemented, as with the reverse button for the whole image,
+so the fusion gene reads from left to right. The example <strong>Fusion gene EML4-ALK</strong>
+fills in the most common form of the EML4-ALK fusion of lung cancer, made by an inversion on
+chromosome 2: EML4 exons 1 to 13, followed by ALK exons 20 to 29 on the reverse strand. It is
+written in BED6 format, with the strand in the sixth column. On hg38:</p>
+<pre><code>chr2 42169352 42295516 EML4_exon1-13 0 +
+chr2 29192773 29223528 ALK_exon20-29 0 -</code></pre>
+<p>
+This option and this example are offered only where the browser can draw a region reversed. In
+the BED12 format, the blocks of a &quot;-&quot; line are shown last block first.</p>
+<p>
+All BED formats can be used, but only the first three columns, the name, the strand (see above)
+and for BED12 the blocks change what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
 comments at the top of the list have a meaning:</p>
 <ul>
   <li>
@@ -253,7 +282,7 @@ Sequencing group. Click a haplotype in that track. On its details page, click th
 <a name="ExonNumbers"></a>
 <h2>Exon numbers</h2>
 <p>
-In the Exons and Single transcript views, a grey row above the ruler, labelled
+In the Exons and Single transcript views, a grey row above the ruler, labeled
 &quot;Exons&quot;, shows the number of every exon: &quot;1&quot;, &quot;2&quot;, and so on. The
 gene name is shown in front of the first number of the gene, e.g. &quot;TP53 11&quot;. When the
 exons of a gene are too small for their numbers, for example when you zoom out, the gene gets
@@ -272,12 +301,16 @@ dialog.</p>
 <a name="RegionLabels"></a>
 <h2>Region labels</h2>
 <p>
-In the My regions and Track items views, a grey row above the ruler, labelled
-&quot;Regions&quot;, shows the position of every region, for example
-&quot;chr17:7,668,421-7,669,690&quot;. If a line of your list has a name, the name is shown in
-front of the position. When a region is too small for the whole label, a shorter one is shown:
-the name, or the position without the chromosome, or only the start. The mouse-over always shows
-the whole label.</p>
+In the My regions and Track items views, a grey row above the ruler, labeled
+&quot;Regions&quot;, shows the name of every region. If a line of your list has no name, its
+position is shown instead, for example &quot;chr17:7,668,421-7,669,690&quot;. When a region is
+too small for its name, the name is cut and ends in &quot;..&quot;. A position is made shorter:
+without the chromosome, or only the start. The mouse-over always shows the name and the
+position.</p>
+<p>
+The labels are drawn by the Base Position track. When you click <strong>Show regions</strong>
+with the labels switched on, this track is switched on if it was hidden. Its three-frame translation is
+switched off, unless you have chosen it on the track's settings page.</p>
 <p>
 <img src="../../images/multiRegionRegionLabels.png" alt="Three regions from a list, two of TP53
 and one of MTHFR, with their names and positions above the ruler" width="1213"

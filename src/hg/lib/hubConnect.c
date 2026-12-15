@@ -31,6 +31,7 @@
 #include "htmshell.h"
 #include "quickLift.h"
 #include "customTrack.h"
+#include "dupTrack.h"
 
 boolean isHubTrack(char *trackName)
 /* Return TRUE if it's a hub track. */
@@ -1622,6 +1623,10 @@ for(; pairs; pairs = pairs->next)
             // remove the old visibility/setting
             cartRemove(cart, cartVars->name);
             }
+
+        // the list of copies of this hub's tracks; their cart vars, hub_<id>_dup_N_*, were
+        // renamed above with the hub's own
+        dupTrackRenameHub(cart, sessionHubId, localHubId);
 
         // if the current db is an assembly hub on this remapped hub,
         // rewrite the db value and any db-keyed cart vars (e.g. "position.<db>")

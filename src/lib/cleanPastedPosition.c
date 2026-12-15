@@ -113,3 +113,26 @@ while (i < n)
     }
 return dyStringCannibalize(&dy);
 }
+
+char *windows1252ToUtf8(char *input)
+/* If input is not well-formed UTF-8, return a newly allocated copy converted from windows-1252
+ * to UTF-8, the way MySQL's latin1 reads it: a byte that windows-1252 leaves unassigned becomes
+ * the code point of the same value.  Return NULL if input is NULL or already UTF-8 (or ASCII). */
+{
+if (input == NULL)
+    return NULL;
+unsigned char *u = (unsigned char *)input;
+int n = strlen(input);
+if (isUtf8(u, n))
+    return NULL;
+struct dyString *dy = dyStringNew(n + n/2);
+int i;
+for (i = 0; i < n; i++)
+    {
+    unsigned long code = u[i];
+    if (code >= 0x80 && code < 0xa0 && cp1252High[code - 0x80] != 0)
+        code = cp1252High[code - 0x80];
+    appendUtf8(dy, code);
+    }
+return dyStringCannibalize(&dy);
+}

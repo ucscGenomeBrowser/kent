@@ -63,7 +63,8 @@ struct multiRegionSpan
     int start;		/* Source start, half open. */
     int end;		/* Source end. */
     char strand;	/* '-' to lay the region down reverse-complemented, else forward.
-			 * Only singleAltHaplo sets it, for an alt placed in reverse. */
+			 * singleAltHaplo sets it, for an alt placed in reverse, and My regions,
+			 * for a BED line on the '-' strand. */
     };
 
 boolean multiRegionSpacesEnabled();

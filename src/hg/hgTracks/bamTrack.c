@@ -22,6 +22,7 @@
 #include "bigWarn.h"
 #include "errCatch.h"
 #include "hgConfig.h"
+#include "bamMolAnnot.h"
 #include "chromAlias.h"
 
 #define TOOMANYITEMSERROR "Too many items in display (zoom in)"
@@ -304,6 +305,12 @@ else if (sameString(btd->colorMode, BAM_COLOR_MODE_TAG) && isNotEmpty(btd->userT
     else
 	lf->grayIx = maxShade;
     }
+else if (sameString(btd->colorMode, BAM_COLOR_MODE_MA))
+    {
+    if (btd->tg->visibility != tvDense)
+        lf->maList = bamMaFromBam(bam, winStart, winEnd);
+    lf->grayIx = maxShade;
+    }
 else
     lf->grayIx = maxShade;
 return lf;
@@ -511,7 +518,7 @@ if (errCatchStart(errCatch))
     {
     struct hash *pairHash = isPaired ? hashNew(18) : NULL;
     int minAliQual = atoi(cartOrTdbString(cart, tg->tdb, BAM_MIN_ALI_QUAL, BAM_MIN_ALI_QUAL_DEFAULT));
-    char *colorMode = cartOrTdbString(cart, tg->tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+    char *colorMode = bamColorModeGet(cart, tg->tdb);
     char *grayMode = cartOrTdbString(cart, tg->tdb, BAM_GRAY_MODE, BAM_GRAY_MODE_DEFAULT);
     char *userTag = cartOrTdbString(cart, tg->tdb, BAM_COLOR_TAG, BAM_COLOR_TAG_DEFAULT);
     int aliQualShadeMin = 0, aliQualShadeMax = 99, baseQualShadeMin = 0, baseQualShadeMax = 40;
@@ -626,6 +633,72 @@ void bamPairedLoadItems(struct track *tg)
 bamLoadItemsCore(tg, TRUE);
 }
 
+/* Molecular annotation colors, from IGV's preferences.tab.  The read itself is IGV's default
+ * alignment gray, and a FIRE gets more opaque as its quality goes up. */
+#define MA_READ_COLOR 185,185,185
+#define MA_NUC_COLOR 180,170,150
+#define MA_MSP_COLOR 147,112,219
+#define MA_FIRE_COLOR 139,0,0
+
+static void bamMaBox(struct hvGfx *hvg, int xOff, double scale, int start, int end, int y,
+                     int height, Color color)
+/* Draw a box over [start, end) clipped to the window. */
+{
+start = max(start, winStart);
+end = min(end, winEnd);
+if (start >= end)
+    return;
+int x1 = round((double)(start - winStart) * scale) + xOff;
+int x2 = round((double)(end - winStart) * scale) + xOff;
+hvGfxBox(hvg, x1, y, max(1, x2 - x1), height, color);
+}
+
+static void bamMaDraw(struct linkedFeatures *lf, struct hvGfx *hvg, int xOff, int y,
+                      double scale, int heightPer)
+/* Draw a read's molecular annotations over it: a box over each aligned block, and a line
+ * across a deletion or skipped region so the gap stays visible.  Ported from IGV's
+ * FiberseqRenderer. */
+{
+if (lf->maList == NULL)
+    return;
+static struct hvGfx *colorHvg = NULL;
+static Color nucColor, mspColor;
+static Color fireColors[256];
+if (hvg != colorHvg)
+    {
+    colorHvg = hvg;
+    nucColor = hvGfxFindColorIx(hvg, MA_NUC_COLOR);
+    mspColor = hvGfxFindColorIx(hvg, MA_MSP_COLOR);
+    int q;
+    for (q = 0; q < ArraySize(fireColors); q++)
+        fireColors[q] = hvGfxFindAlphaColorIx(hvg, MA_FIRE_COLOR, 100 + (155 * q) / 255);
+    }
+int midY = y + (heightPer >> 1);
+struct bamMaInterval *iv;
+for (iv = lf->maList; iv != NULL; iv = iv->next)
+    {
+    if (iv->end <= winStart || iv->start >= winEnd)
+        continue;
+    Color color = nucColor;
+    if (iv->type == BAM_MA_MSP)
+        color = (iv->qual > 0) ? fireColors[min(iv->qual, 255)] : mspColor;
+    int prevEnd = -1;
+    struct simpleFeature *sf;
+    for (sf = lf->components; sf != NULL; sf = sf->next)
+        {
+        if (sf->end <= iv->start)
+            continue;
+        if (sf->start >= iv->end)
+            break;
+        if (prevEnd >= 0 && sf->start > prevEnd)
+            bamMaBox(hvg, xOff, scale, prevEnd, sf->start, midY, 1, color);
+        bamMaBox(hvg, xOff, scale, max(sf->start, iv->start), min(sf->end, iv->end), y,
+                 heightPer, color);
+        prevEnd = sf->end;
+        }
+    }
+}
+
 void bamDrawAt(struct track *tg, void *item,
 	struct hvGfx *hvg, int xOff, int y, double scale,
 	MgFont *font, Color color, enum trackVisibility vis)
@@ -649,8 +722,9 @@ int qOffset = 0;
 enum baseColorDrawOpt drawOpt = baseColorDrawOff;
 boolean indelShowDoubleInsert, indelShowQueryInsert, indelShowPolyA;
 struct psl *psl = (struct psl *)(lf->original);
-char *colorMode = cartOrTdbString(cart, tg->tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+char *colorMode = bamColorModeGet(cart, tg->tdb);
 char *grayMode = cartOrTdbString(cart, tg->tdb, BAM_GRAY_MODE, BAM_GRAY_MODE_DEFAULT);
+boolean maMode = sameString(colorMode, BAM_COLOR_MODE_MA);
 bool baseQualMode = (sameString(colorMode, BAM_COLOR_MODE_GRAY) &&
 		     sameString(grayMode, BAM_GRAY_MODE_BASE_QUAL));
 char *qSeqName = lf->extra;
@@ -670,6 +744,8 @@ if (darkRedColor == 0)
     }
 if (sameString(colorMode, BAM_COLOR_MODE_STRAND))
     color = (lf->orientation < 0) ? darkRedColor : darkBlueColor;
+else if (maMode)
+    color = hvGfxFindColorIx(hvg, MA_READ_COLOR);
 else if (lf->filterColor != 0)
     {
     // In bamTrack, lf->filterColor is an RGBA value
@@ -718,10 +794,13 @@ if (vis != tvDense)
     /* If highlighting differences between aligned sequence and genome when
      * zoomed way out, this must be done in a separate pass after exons are
      * drawn so that exons sharing the pixel don't overdraw differences. */
-    if ((indelShowQueryInsert || indelShowPolyA) && psl)
+    // insertion markers distract from the molecular annotations, IGV hides them too
+    if ((indelShowQueryInsert || indelShowPolyA) && psl && !maMode)
 	baseColorOverdrawQInsert(tg, lf, hvg, xOff, y, scale, heightPer, qSeq, qOffset, psl, font, winStart,
 				 drawOpt, indelShowQueryInsert, indelShowPolyA);
     baseColorOverdrawDiff(tg, lf, hvg, xOff, y, scale, heightPer, qSeq, qOffset, psl, winStart, drawOpt);
+    if (maMode)
+        bamMaDraw(lf, hvg, xOff, y, scale, heightPer);
     }
 }
 

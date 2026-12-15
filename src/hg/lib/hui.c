@@ -646,10 +646,11 @@ if (hub->genomeList != genome || !isRemoteUrl(hub->url) || !endsWith(hub->url, "
 return hub->url;
 }
 
-static void printIgvDesktopLink(char *db, struct trackDb *tdb, struct cart *cart)
+void printIgvDesktopLink(char *db, struct trackDb *tdb, struct cart *cart, boolean inLine)
 /* If hg.conf igvDesktopButton is on and the track is a single indexed file that IGV Desktop
  * can read (bigBed and relatives, bigWig, BAM/CRAM, VCF), print a link that asks a
- * running IGV Desktop to load the file, at the current position, through its batch port. */
+ * running IGV Desktop to load the file, at the current position, through its batch port.
+ * inLine: print it after the buttons on the same line, instead of as a paragraph of its own. */
 {
 if (!cfgOptionBooleanDefault("igvDesktopButton", FALSE))
     return;
@@ -661,7 +662,8 @@ if (startsWithWord("off", trackDbSettingOrDefault(tdb, "tableBrowser", ""))
     || igvDesktopGbdbPrivate(bigDataUrl))
     {
     // restricted data: say why there is no link, but do not hand out the file
-    puts("<p><i>(Track restricted by license - cannot open in IGV Desktop)</i></p>");
+    printf("%s<i>(Track restricted by license - cannot open in IGV Desktop)</i>%s\n",
+           inLine ? "&emsp;" : "<p>", inLine ? "" : "</p>");
     return;
     }
 char *fileUrl = igvDesktopFileUrl(db, bigDataUrl);
@@ -694,11 +696,11 @@ if (position != NULL && hgParseChromRange(db, position, &chrom, &start, &end))
 
 // a link, not a button: it takes the data off our site, like the download links
 char *encUrl = attributeEncode(igvUrl->string);
-printf("<p><a href='%s' id='igvDesktopLink' data-igv-url='%s' "
+printf("%s<a href='%s' id='igvDesktopLink' data-igv-url='%s' "
        "title='Load this file into the IGV Desktop application running on your computer. "
        "In IGV, the port %d must be enabled under View &gt; Preferences &gt; Advanced.'>"
-       "Open in IGV Desktop</a> <span id='igvDesktopMsg'></span></p>\n",
-       encUrl, encUrl, IGV_DESKTOP_PORT);
+       "Open in IGV Desktop</a> <span id='igvDesktopMsg'></span>%s\n",
+       inLine ? "&emsp;" : "<p>", encUrl, encUrl, IGV_DESKTOP_PORT, inLine ? "" : "</p>");
 freeMem(encUrl);
 // fetch with no-cors: the reply cannot be read, but the promise fails if nothing listens.
 // It also fails when the browser refuses requests to the local machine (Chrome's local
@@ -728,7 +730,7 @@ freeMem(indexUrl);
 freeMem(fileUrl);
 }
 
-void extraUiLinks(char *db, struct trackDb *tdb, struct cart *cart)
+void extraUiLinks(char *db, struct trackDb *tdb, struct cart *cart, boolean withIgvLink)
 // Show metadata, and downloads, schema links where appropriate
 {
 makeMultiRegionLink(db, tdb, cart);
@@ -783,7 +785,8 @@ if (downloadLink)
 if (links > 1)
     printf("</td></tr></table>");
 
-printIgvDesktopLink(db, tdb, cart);
+if (withIgvLink)
+    printIgvDesktopLink(db, tdb, cart, FALSE);
 }
 
 
@@ -8815,6 +8818,22 @@ static char *grayValues[] =
       } \
     }"
 
+boolean bamMaEnabled()
+/* Return TRUE if the molecular annotation color mode is switched on in hg.conf. */
+{
+return cfgOptionBooleanDefault(BAM_MA_CFG, FALSE);
+}
+
+char *bamColorModeGet(struct cart *cart, struct trackDb *tdb)
+/* Return the BAM color mode from the cart or trackDb.  The molecular annotation mode reads as
+ * the default while it is switched off in hg.conf. */
+{
+char *mode = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+if (sameString(mode, BAM_COLOR_MODE_MA) && !bamMaEnabled())
+    mode = BAM_COLOR_MODE_DEFAULT;
+return mode;
+}
+
 void bamCfgUi(struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed)
 /* BAM: short-read-oriented alignment file format. */
 {
@@ -8865,7 +8884,7 @@ indelShowOptionsWithName(cart, tdb, name);
 printf("<BR>\n");
 printf("<B>Additional coloring modes:</B><BR>\n");
 safef(cartVarName, sizeof(cartVarName), "%s." BAM_COLOR_MODE, name);
-char *selected = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
+char *selected = bamColorModeGet(cart, tdb);
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_STRAND, sameString(selected, BAM_COLOR_MODE_STRAND));
 printf("Color by strand (blue for +, red for -)<BR>\n");
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_GRAY, sameString(selected, BAM_COLOR_MODE_GRAY));
@@ -8889,6 +8908,14 @@ if (trackDbSettingClosestToHome(tdb, "noColorTag") == NULL)
 	  cartVarName, BAM_COLOR_MODE_TAG);
     cgiMakeTextVarWithJs(cartVarName2, sel2, 30, "keypress", onChange);
     printf("<BR>\n");
+    }
+if (bamMaEnabled())
+    {
+    cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_MA, sameString(selected, BAM_COLOR_MODE_MA));
+    printf("Molecular annotations from the Ma tag: nucleosomes, methylation sensitive patches "
+           "(MSPs) and FIREs, as in Fiber-seq "
+           "(<A HREF=\"../goldenPath/help/hgBamTrackHelp.html#molAnnot\" "
+           "TARGET=_BLANK>help</A>)<BR>\n");
     }
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_OFF, sameString(selected, BAM_COLOR_MODE_OFF));
 printf("No additional coloring");

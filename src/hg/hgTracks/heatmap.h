@@ -13,6 +13,7 @@ struct heatmap
     int *rowStarts, *rowSizes;  // dimensions in pixels
     int *colStarts, *colSizes;  // dimensions in pixels
     char **rowLabels;
+    char **shortRowLabels; // optional; drawn instead of rowLabels where not empty
     char **colLabels; // not used at present, maybe later
     char **scores;
     char *special;
@@ -34,6 +35,9 @@ struct heatmap *heatmapNew(int rows, int cols);
 
 void heatmapSetDrawSizes(struct heatmap *h, double rowHeight, double colWidth);
 /* Update the expected cell height and width in pixels for the heatmap */
+
+char *heatmapRowLabel(struct heatmap *h, int row);
+/* Return the label drawn for a row: its short label if the file has one, else the full label */
 
 void heatmapAssignRowLabels(struct heatmap *h, char **rowLabels);
 /* Planned abstraction for assigning row labels in a heatmap */

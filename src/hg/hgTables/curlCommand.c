@@ -46,8 +46,7 @@ struct curlArg
     {
     struct curlArg *next;
     char *name;
-    char *val;          /* The value, or the name of a local file if fromFile is set. */
-    boolean fromFile;
+    char *val;
     };
 
 static void addArg(struct curlArg **pList, char *name, char *val)
@@ -109,6 +108,23 @@ for (; *s != 0; s++)
 dyStringAppendC(dy, '\'');
 }
 
+static char *localOutFileName(char *name)
+/* Return the output file name the way the command writes it in the user's current directory:
+ * only letters, digits, '.', '_' and '-', any other character turned into '_', and not starting
+ * with '.' or '-', so it is neither a hidden file like .bashrc, a path, nor a curl option. */
+{
+char *fileName = cloneString(trimSpaces(name));
+char *s;
+for (s = fileName; *s != 0; s++)
+    {
+    if (!(isalnum((unsigned char)*s) || *s == '.' || *s == '_' || *s == '-'))
+        *s = '_';
+    }
+while (*fileName == '.' || *fileName == '-')
+    fileName++;
+return fileName;
+}
+
 static void appendCurl(struct dyString *dy, char *url, char *options, struct curlArg *args)
 /* Append one curl command line that POSTs args to url. */
 {
@@ -117,11 +133,17 @@ appendShellQuoted(dy, url);
 struct curlArg *arg;
 for (arg = args; arg != NULL; arg = arg->next)
     {
-    dyStringAppend(dy, " \\\n  --data-urlencode ");
+    // Name and value are sent already encoded, so the quoted text holds only letters, digits
+    // and . _ + %, which no shell (bash, zsh, PowerShell) reads as anything but text.
+    char *encName = cgiEncode(arg->name);
+    char *encVal = cgiEncode(arg->val);
+    dyStringAppend(dy, " \\\n  --data ");
     struct dyString *nameVal = dyStringNew(0);
-    dyStringPrintf(nameVal, "%s%c%s", arg->name, arg->fromFile ? '@' : '=', arg->val);
+    dyStringPrintf(nameVal, "%s=%s", encName, encVal);
     appendShellQuoted(dy, nameVal->string);
     dyStringFree(&nameVal);
+    freeMem(encName);
+    freeMem(encVal);
     }
 dyStringAppend(dy, "\n");
 }
@@ -353,11 +375,7 @@ if (sameString(regionType, hgtaRegionTypeRange))
     addCartArg(&args, "position");
 addArg(&args, hgtaOutputType, output);
 addCartArg(&args, hgtaOutSep);
-char *fileName = textOutSanitizeHttpFileName(cartUsualString(cart, hgtaOutFileName, ""));
-// the command writes this file in the user's current directory, where a link must not be
-// able to name a hidden file like .bashrc or a name that curl reads as an option
-while (*fileName == '.' || *fileName == '-')
-    fileName++;
+char *fileName = localOutFileName(cartUsualString(cart, hgtaOutFileName, ""));
 char *localFileName = fileName;  // name of the file that curl -o writes
 if (isNotEmpty(fileName))
     {

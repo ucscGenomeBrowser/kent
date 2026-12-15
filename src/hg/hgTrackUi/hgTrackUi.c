@@ -3826,8 +3826,9 @@ if (!ajax) // ajax asks for a simple cfg dialog for right-click popup or hgTrack
         if (!tdbIsFacetedComposite(tdb)) // but not faceted containers ...
             hCompositeUi(db, cart, tdb, NULL, NULL, MAIN_FORM);
 
-    // Additional special case navigation links may be added
-    extraUiLinks(db, tdb, cart);
+    // Additional special case navigation links may be added.  The IGV Desktop link is
+    // printed next to the Submit button instead.
+    extraUiLinks(db, tdb, cart, FALSE);
     }
 }
 
@@ -3966,7 +3967,9 @@ boolean tdbIsDupable(struct trackDb *tdb)
 if (!tdbIsDataTrack(tdb))
     return FALSE;
 /* A few other special case we can't handle */
-if (startsWith("hub_", tdb->track))
+/* The tracks of a quickLift hub are lifted to this assembly on the fly; copies of them
+ * are not supported. */
+if (trackDbSetting(tdb, "quickLiftDb") != NULL)
     return FALSE;
 if (startsWith("ct_", tdb->track))
     return FALSE;
@@ -4313,20 +4316,27 @@ if (!tdbIsDownloadsOnly(tdb))
             {
             printf("\n&nbsp;&nbsp;<a href='%s' >Go to Track Collection Builder</a>\n", hgCollectionName());
             }
-	/* Offer to dupe the non-containery tracks including composite and supertrack elements */
+	/* Offer to copy the non-containery tracks including composite and supertrack elements.
+	 * A copy's own page offers to remove it instead. */
 	if (tdbIsDupable(tdb))
 	    {
-	    printf("\n&nbsp;&nbsp;<a href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=dupe' >Duplicate track</a>\n", 
+	    boolean isCopy = isDupTrack(tdb->track);
+	    /* Every part of the URL is cgiEncoded, so none can end the quoted string. */
+	    struct dyString *cmd = dyStringCreate(
+		"window.location.href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=%s'; return false;",
 		hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
-		database, chromosome, cgiEncode(tdb->track));
-	    if (isDupTrack(tdb->track))
-		{
-		/* Offer to undupe */
-		printf("\n&nbsp;&nbsp;<a href='%s?%s=%s&db=%s&c=%s&g=%s&hgTrackUi_op=undupe' >Remove duplicate</a>\n", 
-		    hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
-		    database, chromosome, cgiEncode(tdb->track));
-		}
-
+		cgiEncode(database), cgiEncode(chromosome), cgiEncode(tdb->track),
+		isCopy ? "undupe" : "dupe");
+	    printf("&emsp;");
+	    if (isCopy)
+		cgiMakeOnClickButtonWithMsg("htui_dupe", cmd->string, "Remove this copy",
+		    "Remove this copy of the track and its settings. "
+		    "The original track is not changed.");
+	    else
+		cgiMakeOnClickButtonWithMsg("htui_dupe", cmd->string, "Make a copy",
+		    "Add a second copy of this track that you can configure independently, "
+		    "e.g. with different filters or colors.");
+	    dyStringFree(&cmd);
 	    }
 	/* Offer to remove tracks coming from a quickLift hub. */
 	char *quickLiftSourceDb = trackDbSetting(tdb, "quickLiftDb");
@@ -4336,6 +4346,7 @@ if (!tdbIsDownloadsOnly(tdb))
 		hgTrackUiName(), cartSessionVarName(), cartSessionId(cart),
 		database, chromosome, cgiEncode(tdb->track), cgiEncode(quickLiftSourceDb));
 	    }
+	printIgvDesktopLink(database, tdb, cart, TRUE);
 	}
 
     if (ct)
@@ -4598,8 +4609,16 @@ if (operation != NULL)
    {
    if (sameString(operation, "dupe"))
        {
-       /* Only a track whose page offers Duplicate can be duplicated. */
-       struct trackDb *tdb = hashFindVal(trackHash, dupTrackSkipToSourceName(track));
+       /* Only a track whose page offers "Make a copy" can be copied. */
+       char *source = dupTrackSkipToSourceName(track);
+       struct trackDb *tdb = hashFindVal(trackHash, source);
+       /* trackHash has only the assembly's own tracks.  The hub is loaded again below, for
+        * the page, so its tracks go into a list and hash of their own here. */
+       if (tdb == NULL && isHubTrack(source))
+           {
+           struct trackDb *hubTdbList = NULL;
+           tdb = hubConnectAddHubForTrackAndFindTdb(database, source, &hubTdbList, hashNew(0));
+           }
        if (tdb != NULL && tdbIsDupable(tdb))
            newTrack = dupTrackInCartAndTrash(track, cart, tdb);
        }
@@ -5012,34 +5031,6 @@ if (isDup)
     }
 
 
-/* Add in duplicate tracks. */
-struct dupTrack *dup;
-for (dup = dupList; dup != NULL; dup = dup->next)
-    {
-    struct trackDb *sourceTdb = hashFindVal(trackHash, dup->source);
-    if (sourceTdb != NULL)
-	{
-	struct trackDb *dupTdb = dupTdbFrom(sourceTdb, dup);
-        hashAdd(trackHash, dupTdb->track, dupTdb);
-	if (sourceTdb->parent != NULL)
-	    {
-	    struct trackDb *parent = sourceTdb->parent;
-	    // Add to parent here depending on whether composite or something else?
-	    if (tdbIsFolder(parent))
-		{
-		refAdd(&parent->children, dupTdb);
-		}
-	    else
-		{
-		slAddHead(&parent->subtracks, dupTdb);
-		dupTdb = NULL;  /* We use it! */
-		}
-	    }
-	if (dupTdb != NULL)
-	    slAddHead(&tdbList, dupTdb);
-	}
-    }
-
 if (sameWord(track, WIKI_TRACK_TABLE))
     tdb = trackDbForWikiTrack();
 else if (sameWord(track, RULER_TRACK_NAME))
@@ -5095,6 +5086,36 @@ if (tdb == NULL)
    errAbort("Can't find %s in track database %s chromosome %s",
 	    track, database, chromosome);
    }
+
+/* Add in duplicate tracks.  This comes after the lookup of the page's own track, because a hub
+ * track's hub is only loaded into tdbList and trackHash there, and copies of its tracks need
+ * their sources (and parents) from it. */
+struct dupTrack *dup;
+for (dup = dupList; dup != NULL; dup = dup->next)
+    {
+    struct trackDb *sourceTdb = hashFindVal(trackHash, dup->source);
+    if (sourceTdb != NULL)
+	{
+	struct trackDb *dupTdb = dupTdbFrom(sourceTdb, dup);
+        hashAdd(trackHash, dupTdb->track, dupTdb);
+	if (sourceTdb->parent != NULL)
+	    {
+	    struct trackDb *parent = sourceTdb->parent;
+	    // Add to parent here depending on whether composite or something else?
+	    if (tdbIsFolder(parent))
+		{
+		refAdd(&parent->children, dupTdb);
+		}
+	    else
+		{
+		slAddHead(&parent->subtracks, dupTdb);
+		dupTdb = NULL;  /* We use it! */
+		}
+	    }
+	if (dupTdb != NULL)
+	    slAddHead(&tdbList, dupTdb);
+	}
+    }
 
 // Do  little more dupe handling - make a tdb for dupe if any 
 if (isDup)

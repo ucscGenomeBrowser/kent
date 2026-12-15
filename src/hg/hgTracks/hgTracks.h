@@ -474,6 +474,8 @@ struct linkedFeatures
     int liftPiece, liftPieceCount;      /* A quickLifted item drawn in liftPieceCount pieces
                                          * is piece liftPiece of them, counted from 1 along
                                          * the reference.  0 when it is drawn whole. */
+    struct bamMaInterval *maList;       /* BAM molecular annotations (Ma tag) in the window,
+                                         * only loaded in that color mode. */
     };
 
 struct linkedFeaturesSeries
@@ -1651,6 +1653,13 @@ struct track *chromIdeoTrack(struct track *trackList);
 
 void setRulerMode();
 /* Set the rulerMode variable from cart. */
+
+#define CROPPED_LABEL_SIZE 1024  /* buffer for cropTextToWidth: a label is never wider than this */
+
+boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize);
+/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
+ * This can be just "..".  The cut never splits a UTF-8 character.
+ * Return FALSE if not even ".." fits. */
 
 
 #define configHideAll "hgt_doConfigHideAll"

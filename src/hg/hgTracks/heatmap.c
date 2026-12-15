@@ -11,7 +11,10 @@
 // Need a bedRow with enough fields to accommodate the extra 7 fields, plus one more for any additional
 // stuff (like extra fields) that we're not going to make use of here.
 #define HEATMAP_EXTRA_FIELD_COUNT 7
-#define HEATMAP_FIELD_COUNT 12 + HEATMAP_EXTRA_FIELD_COUNT + 1
+// The optional field _shortLabels may follow the legend, at this index (#38951)
+#define HEATMAP_SHORT_LABELS_IX (12 + HEATMAP_EXTRA_FIELD_COUNT)
+#define HEATMAP_SHORT_LABELS_FIELD "_shortLabels"
+#define HEATMAP_FIELD_COUNT 12 + HEATMAP_EXTRA_FIELD_COUNT + 1 + 1
 
 #define HEATMAP_COLOR_STEPS 20
 
@@ -95,6 +98,33 @@ return h->isNA[index];
 }
 
 
+char *heatmapRowLabel(struct heatmap *h, int row)
+/* Return the label drawn for a row: its short label if the file has one, else the full label */
+{
+if (h->shortRowLabels != NULL && isNotEmpty(h->shortRowLabels[row]))
+    return h->shortRowLabels[row];
+return h->rowLabels[row];
+}
+
+static boolean heatmapHasShortLabels(struct track *tg)
+/* Return TRUE if the track's bigBed has the optional _shortLabels field right after the legend.
+ * The answer is kept per track, so the autoSql is parsed only once. */
+{
+static struct hash *trackHash = NULL;
+if (trackHash == NULL)
+    trackHash = hashNew(0);
+int has = hashIntValDefault(trackHash, tg->track, -1);
+if (has < 0)
+    {
+    struct bbiFile *bbi = fetchBbiForTrack(tg);
+    struct asObject *as = bigBedAsOrDefault(bbi);
+    has = (as != NULL &&
+           asColumnFindIx(as->columnList, HEATMAP_SHORT_LABELS_FIELD) == HEATMAP_SHORT_LABELS_IX);
+    hashAddInt(trackHash, tg->track, has);
+    }
+return has;
+}
+
 void heatmapAssignRowLabels(struct heatmap *h, char **rowLabels)
 /* Planned abstraction for assigning row labels in a heatmap */
 {
@@ -128,7 +158,7 @@ if (lf->extra != NULL)
 
 char *bedRow[HEATMAP_FIELD_COUNT];
 char startBuf[16], endBuf[16];
-bigBedIntervalToRow(bbi, chromName, startBuf, endBuf, bedRow, ArraySize(bedRow));
+int fieldCount = bigBedIntervalToRow(bbi, chromName, startBuf, endBuf, bedRow, ArraySize(bedRow));
 
 // Use this to figure out which field to pull.  Should probabably replace some of this in the
 // future with a more proper autoSql-generated code block.
@@ -147,6 +177,18 @@ int labelsFound = chopByCharRespectDoubleQuotesKeepEmpty(cloneString(bedRow[13])
 if (labelsFound != rowCount)
     {
     errAbort("Field containing heatmap row labels had %d values, but %d were expected", labelsFound, rowCount);
+    }
+
+// Optional short row labels, drawn instead of the row labels, which then become the mouseover
+if (fieldCount > HEATMAP_SHORT_LABELS_IX && isNotEmpty(bedRow[HEATMAP_SHORT_LABELS_IX])
+    && heatmapHasShortLabels(tg))
+    {
+    AllocArray(h->shortRowLabels, rowCount);
+    int shortFound = chopByCharRespectDoubleQuotesKeepEmpty(cloneString(bedRow[HEATMAP_SHORT_LABELS_IX]),
+                                                            ',', h->shortRowLabels, h->rows);
+    if (shortFound != rowCount)
+        errAbort("Field containing heatmap short row labels had %d values, but %d were expected",
+                 shortFound, rowCount);
     }
 
 // Read in the score thresholds and colors
@@ -536,56 +578,37 @@ int colorTotal = rgbColor.r + 2*rgbColor.g + rgbColor.b;
 return colorTotal >= 512;
 }
 
-#define CROPPED_LABEL_SIZE 1024  // a cropped label is never wider than the image
-
-static boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
-/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
- * This can be just "..".  The cut never splits a UTF-8 character.
- * Return FALSE if not even ".." fits. */
+static boolean heatmapLabelsFitNextToItem(struct heatmap *h, MgFont *font, int x1, int dotWidth)
+/* Return TRUE if the title and every row label fit between the left edge of the image and
+ * the heatmap.  The labels of one heatmap are kept together: either all of them are drawn
+ * next to the heatmap or all of them go into the left label area (#38951). */
 {
-safef(buf, bufSize, "..");
-if (mgFontStringWidth(font, buf) > maxWidth)
-    return FALSE;
-int len = strlen(text);
-if (len > bufSize-3)
-    len = bufSize-3;
-int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
-while (lo < hi)
+int maxWidth = isNotEmpty(h->label) ? mgFontStringWidth(font, h->label) : 0;
+int i;
+for (i=0; i < h->rows; i++)
     {
-    int mid = (lo + hi + 1)/2;
-    safef(buf, bufSize, "%.*s..", mid, text);
-    if (mgFontStringWidth(font, buf) <= maxWidth)
-        lo = mid;
-    else
-        hi = mid-1;
+    int labelWidth = mgFontStringWidth(font, heatmapRowLabel(h, i));
+    if (labelWidth > maxWidth)
+        maxWidth = labelWidth;
     }
-while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
-    lo--;
-while (lo > 0 && text[lo-1] == ' ')
-    lo--;
-safef(buf, bufSize, "%.*s..", lo, text);
-return TRUE;
+return (x1 - maxWidth - dotWidth >= fullInsideX);
 }
 
-static boolean fitLabelNextToItem(MgFont *font, int x1, int dotWidth, boolean forceLeft,
-                                  char **pName, int *pNameWidth, int *pTextX,
-                                  char *buf, int bufSize, boolean *pCropped)
-/* Heatmap labels are drawn to the left of the heatmap.  A label that would run past the left
- * edge of the image is cut off and ends in "..", so it stays next to the heatmap instead of
- * moving into the left label area (#38951).  Labels that are forced into the left label area
- * (forceLeft, e.g. full mode) are left alone.  On return *pName, *pNameWidth and *pTextX
- * describe what to draw.  Return FALSE if there is no room next to the heatmap at all. */
+static char *cropToLeftLabelArea(MgFont *font, char *name, int *pNameWidth, boolean *pCropped,
+                                 char *buf, int bufSize)
+/* A label in the left label area that is wider than that area is cut off and ends in "..",
+ * instead of losing its start to the clipping.  Return the text to draw and update
+ * *pNameWidth, or return NULL if not even ".." fits. */
 {
 *pCropped = FALSE;
-if (forceLeft || *pTextX >= fullInsideX)
-    return TRUE;
-if (!cropTextToWidth(font, *pName, x1 - dotWidth - fullInsideX, buf, bufSize))
-    return FALSE;
-*pName = buf;
+int maxWidth = leftLabelWidth - 1;
+if (*pNameWidth <= maxWidth)
+    return name;
+if (!cropTextToWidth(font, name, maxWidth, buf, bufSize))
+    return NULL;
 *pNameWidth = mgFontStringWidth(font, buf);
-*pTextX = x1 - *pNameWidth - dotWidth;
 *pCropped = TRUE;
-return TRUE;
+return buf;
 }
 
 void heatmapDrawItemLabel(struct track *tg, struct spaceNode *sn,
@@ -622,6 +645,13 @@ if (withLabels)
     struct linkedFeatures *lf = (struct linkedFeatures *) item;
     struct heatmap *h = heatmapForLF(tg, lf);
     heatmapSetDrawSizes(h, tg->heightPer, (lf->end - lf->start)*scale/2.0); // 2.0 for now b/c hard-coded 2 columns
+    int dotWidth = tl.nWidth/2;
+
+    /* Full mode puts all labels in the left label area.  So does expRatio in pack mode.
+     * In pack mode the labels go next to the heatmap if all of them fit there, otherwise all
+     * of them go into the left label area, so that they are never split up. */
+    boolean snapLeft = (vis == tvFull && isTypeBedLike(tg)) || startsWith("expRatio", tg->tdb->type)
+                       || !heatmapLabelsFitNextToItem(h, font, x1, dotWidth);
 
     // heatmap title
     if (isNotEmpty(h->label))
@@ -629,19 +659,16 @@ if (withLabels)
         char *name = h->label;
         textX = x1;
         int nameWidth = mgFontStringWidth(font, name);
-        int dotWidth = tl.nWidth/2;
-        boolean snapLeft = FALSE;
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
-        snapLeft = (vis == tvFull && isTypeBedLike(tg));
         char croppedName[CROPPED_LABEL_SIZE];
         boolean cropped = FALSE;
-        boolean noRoom = !fitLabelNextToItem(font, x1, dotWidth, snapLeft, &name, &nameWidth, &textX,
-                                             croppedName, sizeof(croppedName), &cropped);
-
-        if (noRoom)
+        if (snapLeft)
+            name = cropToLeftLabelArea(font, name, &nameWidth, &cropped,
+                                       croppedName, sizeof(croppedName));
+        if (name == NULL)
             {
-            // the heatmap starts at the left edge of the image: no title
+            // the left label area is too narrow for even ".."
             }
         else
         #ifdef IMAGEv2_NO_LEFTLABEL_ON_FULL
@@ -689,7 +716,7 @@ if (withLabels)
                 hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
                 }
 
-        if (!noRoom)
+        if (name != NULL)
             {
             char *mouseOver = isNotEmpty(h->legend) ? h->legend : lf->name;
             if (cropped)
@@ -731,25 +758,21 @@ if (withLabels)
     int i = 0;
     for (i=0; i < h->rows; i++)
         {
-        char *name = h->rowLabels[i];
+        char *name = heatmapRowLabel(h, i);
         textX = x1;
         int nameWidth = mgFontStringWidth(font, name);
-        int dotWidth = tl.nWidth/2;
-        boolean snapLeft = FALSE;
         boolean drawNameInverted = highlightItem(tg, item);
         textX -= nameWidth + dotWidth;
-
-        /* Full mode puts all labels in the left label area.  So does expRatio in pack mode,
-         * to prevent only a subset from being placed right: */
-        snapLeft = (vis == tvFull && isTypeBedLike(tg)) || startsWith("expRatio", tg->tdb->type);
-
-        // A cropped row label shows the whole label on mouseover
+        // A row drawn with its short label or a cut-off label shows the full label on mouseover
+        boolean isShort = differentString(name, h->rowLabels[i]);
         char croppedName[CROPPED_LABEL_SIZE];
         boolean cropped = FALSE;
-        if (!fitLabelNextToItem(font, x1, dotWidth, snapLeft, &name, &nameWidth, &textX,
-                                croppedName, sizeof(croppedName), &cropped))
+        if (snapLeft)
+            name = cropToLeftLabelArea(font, name, &nameWidth, &cropped,
+                                       croppedName, sizeof(croppedName));
+        if (name == NULL)
             {
-            // the heatmap starts at the left edge of the image: no row label
+            // the left label area is too narrow for even ".."
             y += h->rowHeight;
             continue;
             }
@@ -760,7 +783,7 @@ if (withLabels)
         if (snapLeft)        /* Snap label to the left. */
     #endif ///ndef IMAGEv2_NO_LEFTLABEL_ON_FULL
             {
-            textX = leftLabelX;
+            textX = leftLabelX + leftLabelWidth - 1 - nameWidth;
             assert(hvgSide != NULL);
             int prevX, prevY, prevWidth, prevHeight;
             hvGfxGetClip(hvgSide, &prevX, &prevY, &prevWidth, &prevHeight);
@@ -797,10 +820,10 @@ if (withLabels)
                 hvGfxTextRight(hvg, textX, y, nameWidth, tg->heightPer, labelColor, font, name);
             hvGfxUnclip(hvg);
             hvGfxSetClip(hvgSide, prevX, prevY, prevWidth, prevHeight);
-            if (cropped)
-                mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
-                       tg->track, lf->name, h->rowLabels[i], NULL, TRUE, NULL);
             }
+        if (isShort || cropped)
+            mapBoxHgcOrHgGene(hvg, lf->start, lf->end, textX, y, nameWidth, tg->heightPer,
+                   tg->track, lf->name, h->rowLabels[i], NULL, TRUE, NULL);
         y += h->rowHeight;
         }
     }
@@ -907,7 +930,7 @@ int extraWidth = tl.nWidth/2;
 MgFont *font = tl.font;
 for (i=0; i<h->rows; i++)
     {
-    int labelWidth = mgFontStringWidth(font, h->rowLabels[i]) + extraWidth;
+    int labelWidth = mgFontStringWidth(font, heatmapRowLabel(h, i)) + extraWidth;
     if (labelWidth > maxWidth)
         maxWidth = labelWidth;
     }

@@ -20,6 +20,7 @@
 static boolean useAC = FALSE;
 static boolean showDenied = FALSE;  // keep denied tracks and tables in the lists
 static struct slRef *accessControlTrackRefList = NULL;
+static char *accessControlTrackDb = NULL;   // the db of accessControlTrackRefList
 
 /* Caches used for searching */
 struct grp *hgFindGrpList = NULL;
@@ -32,6 +33,7 @@ extern struct trackDb *hgFindTdbList;
 static struct trackDb *getFullTrackList(struct cart *cart, char *db, struct grp **pHubGroups)
 {
 struct trackDb *list = hTrackDb(db);
+accessControlTrackDb = cloneString(db);
 
 /* add wikiTrack if enabled */
 if (wikiTrackEnabled(db, NULL))
@@ -321,10 +323,68 @@ for (subTdb = tdb->subtracks; subTdb != NULL; subTdb = subTdb->next)
     }
 }
 
+static void acHashAddTrack(struct hash *acHash, struct trackDb *tdb)
+/* Add the tables of tdb, which has a tableBrowser setting, and of the tracks below it. */
+{
+char *tbOff = cloneString(trackDbSetting(tdb, "tableBrowser"));
+if (isEmpty(tbOff))
+    errAbort("accessControlInit bug: tdb for %s does not have tableBrowser setting",
+             tdb->track);
+// First word is "off" or "noGenome" or "tbNoGenome":
+char *type = nextWord(&tbOff);
+
+boolean isNoGenome = sameString(type, "noGenome");
+boolean isFullDeny = sameString(type, "off");
+if (!isNoGenome)
+    isNoGenome = sameString(type, "off") || sameString(type, "tbNoGenome"); // like 'noGenome' but only in the table browser, not the API
+    // since the API does not use this function
+
+// Add track table to acHash:
+if (tdb->table != NULL)
+    acHashAddOneTable(acHash, tdb->table, NULL, isNoGenome, isFullDeny);
+// Remaining words are additional table names to add:
+char *tbl;
+while ((tbl = nextWord(&tbOff)) != NULL)
+    acHashAddOneTable(acHash, tbl, NULL, isNoGenome, isFullDeny);
+acHashAddSubtracks(acHash, tdb);
+}
+
+static boolean dbHasTrackDb(char *db)
+/* Return TRUE if db has one of the trackDb tables named in hg.conf.  hgFixed and the
+ * other databases that all.joiner links to have none. */
+{
+boolean found = FALSE;
+struct sqlConnection *conn = hAllocConn(db);
+struct slName *tdbTable, *tdbTableList = hTrackDbList();
+for (tdbTable = tdbTableList; tdbTable != NULL && !found; tdbTable = tdbTable->next)
+    found = sqlTableExists(conn, tdbTable->name);
+slNameFreeList(&tdbTableList);
+hFreeConn(&conn);
+return found;
+}
+
+static void acHashAddTrackDbOfOtherDb(struct hash *acHash, char *db)
+/* Add the tableBrowser settings of the trackDb of db, a database that is not the one
+ * getFullTrackList loaded. */
+{
+if (trackHubDatabase(db) || !dbHasTrackDb(db))
+    return;
+struct trackDb *tdb;
+for (tdb = hTrackDb(db); tdb != NULL; tdb = tdb->next)
+    {
+    if (trackDbSetting(tdb, "tableBrowser") != NULL)
+        acHashAddTrack(acHash, tdb);
+    else
+        acHashAddSubtracks(acHash, tdb);
+    }
+}
+
 static struct hash *accessControlInit(char *db)
 /* Return a hash associating restricted table/track names in the given db/conn
  * with virtual hosts -- hash is empty if there is no tableAccessControl table and no
- * accessControlTrackRefList (see getFullTrackList). */
+ * tableBrowser setting in the trackDb of db.  For the current db, the tracks with the
+ * setting are in accessControlTrackRefList (see getFullTrackList); for any other db,
+ * its own trackDb is read. */
 {
 struct hash *acHash = hashNew(0);
 if (! trackHubDatabase(db))
@@ -344,31 +404,14 @@ if (! trackHubDatabase(db))
         }
     hFreeConn(&conn);
     }
-struct slRef *tdbRef;
-for (tdbRef = accessControlTrackRefList; tdbRef != NULL; tdbRef = tdbRef->next)
+if (sameOk(db, accessControlTrackDb))
     {
-    struct trackDb *tdb = tdbRef->val;
-    char *tbOff = cloneString(trackDbSetting(tdb, "tableBrowser"));
-    if (isEmpty(tbOff))
-        errAbort("accessControlInit bug: tdb for %s does not have tableBrowser setting",
-                 tdb->track);
-    // First word is "off" or "noGenome" or "tbNoGenome":
-    char *type = nextWord(&tbOff);
-
-    boolean isNoGenome = sameString(type, "noGenome");
-    boolean isFullDeny = sameString(type, "off");
-    if (!isNoGenome)
-        isNoGenome = sameString(type, "off") || sameString(type, "tbNoGenome"); // like 'noGenome' but only in the table browser, not the API 
-        // since the API does not use this function
-
-    // Add track table to acHash:
-    acHashAddOneTable(acHash, tdb->table, NULL, isNoGenome, isFullDeny);
-    // Remaining words are additional table names to add:
-    char *tbl;
-    while ((tbl = nextWord(&tbOff)) != NULL)
-        acHashAddOneTable(acHash, tbl, NULL, isNoGenome, isFullDeny);
-    acHashAddSubtracks(acHash, tdb);
+    struct slRef *tdbRef;
+    for (tdbRef = accessControlTrackRefList; tdbRef != NULL; tdbRef = tdbRef->next)
+        acHashAddTrack(acHash, tdbRef->val);
     }
+else
+    acHashAddTrackDbOfOtherDb(acHash, db);
 return acHash;
 }
 

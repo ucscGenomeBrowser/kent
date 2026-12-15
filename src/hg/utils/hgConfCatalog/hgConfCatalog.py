@@ -264,6 +264,14 @@ RELEASE_GATES = {
             "Temporary by intent: each should be deleted once the feature it "
             "guards is public and mirrors have had a cycle to object.",
     "vars": [
+        h("bamMolecularAnnotations", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="38982",
+          note="BAM color mode 'Molecular annotations from the Ma tag' "
+               "(bamColorMode=molAnnot): nucleosomes, MSPs and FIREs of Fiber-seq reads, "
+               "ported from IGV (igvteam/igv#1851).  Adds the radio button on the BAM "
+               "settings page and the annotation table on the hgc read page.  Off: "
+               "molAnnot from a cart or trackDb reads as the default, strand.  Read in "
+               "bamMaEnabled() and bamColorModeGet()."),
         h("sessionLoad.keepUserPrefs", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="38616",
           note="A session load keeps the user's own display preferences and tool forms "
@@ -2124,6 +2132,15 @@ AWAITING_REVIEW = {
         # --auto-register inserts new rows directly below this line.  Leave the
         # marker in place; it is how the writer finds its way in.
         # AUTO-REGISTER INSERTION POINT
+        h("syntenyTrack", "flag", "hg/hgTracks/synteny.c", default="FALSE",
+          ticket="38962",
+          note="Written down by --auto-register, not yet reviewed by a "
+               "person.  Read with cfgOptionBooleanDefault in "
+               "hg/hgTracks/synteny.c.  Came in at fd4b0891858, Two-genome "
+               "view prototype: hgTracks pseudo-track that draws chain blocks "
+               "as bands down to a second assembly with its ruler and genes, "
+               "hg.conf syntenyTrack=on, default off, refs #38962.  Needs a "
+               "description and a gate or knob call."),
         h("browser.quickLiftPieceLabel", "flag", "hg/lib/quickLift.c",
           default="FALSE", ticket="38816",
           note="Written down by --auto-register, not yet reviewed by a "

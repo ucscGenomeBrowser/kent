@@ -117,9 +117,10 @@ CURL = ("curl -sS --fail --retry 6 --retry-delay 10 --retry-connrefused "
 
 HGVAI_CHUNK_SIZE = 5_000_000
 # A run that fails is retried in pieces of these sizes, one size at a time,
-# before what still fails counts as lost, so a gene model hgVai can't handle
-# costs a few kb rather than a whole chunk. A build stops splitting after
-# HGVAI_MAX_SPLITS failed runs.
+# so a gene model hgVai can't handle is narrowed down to a few kb. What still
+# fails is lost, and a lost region fails the build: in Release 10 a missing
+# all.joiner lost 0.7% of danRer10's variants, under every annotation check.
+# A build stops splitting after HGVAI_MAX_SPLITS failed runs.
 HGVAI_RETRY_SIZES = (500_000, 50_000, 5_000)
 HGVAI_MAX_SPLITS = 500
 # Sequences shorter than HGVAI_CHUNK_SIZE are annotated together, one hgVai
@@ -299,6 +300,7 @@ CONSEQUENCE_COLORS = {
     "coding_sequence_variant": "255,0,0", "transcript_ablation": "255,0,0",
     "protein_altering_variant": "255,0,0", "splice_site_variant": "255,0,0",
     "terminator_codon_variant": "255,0,0",
+    "incomplete_terminal_codon_variant": "255,0,0",
     # Green — synonymous
     "synonymous_variant": "0,128,0", "stop_retained_variant": "0,128,0",
     "start_retained_variant": "0,128,0",
@@ -320,13 +322,17 @@ DEFAULT_COLOR = "0,0,0"
 
 VEP_SKIP_PREFIXES = ("Content", "Error", "needMem", "vpExpand", "Location",
                      "Uploaded", "\n", "#")
+# parseVep keeps this many recent rsIDs that had a single variant, to find
+# the other variants of an rsID whose VEP lines another rsID splits (VCF
+# order is by position, so they are close).
+VEP_RECENT_RSIDS = 10_000
 
 # Shared filterValues / filterLabel block used by both trackDb variants.
 _TRACKDB_FILTER_BLOCK = """\
 filterValues.varClass SNV|SNV,deletion|Deletion,insertion|Insertion,indel|Indel,MNV|MNV,sequence_alteration|Sequence alteration
 filterLabel.varClass Variant class from EVA SO term
 filterLabel.ucscClass Functional effect per UCSC Variant Annotation
-filterValues.ucscClass downstream_gene_variant|Downstream gene variant,upstream_gene_variant|Upstream gene variant,intron_variant|Intron variant,NMD_transcript_variant|Nonsense-mediated mRNA decay (NMD) variant,5_prime_UTR_variant|5 prime UTR variant,3_prime_UTR_variant|3 prime UTR variant,missense_variant|Missense variant,synonymous_variant|Synonymous variant,non_coding_transcript_exon_variant|Non-coding transcript exon variant,no_sequence_alteration|No sequence alteration,splice_region_variant|Splice region variant,frameshift_variant|Frameshift variant,stop_gained|Stop gained,splice_acceptor_variant|Splice acceptor variant,inframe_deletion|Inframe deletion,inframe_insertion|Inframe insertion,splice_donor_variant|Splice donor variant,coding_sequence_variant|Coding sequence variant,initiator_codon_variant|Initiator codon variant,stop_lost|Stop lost,stop_retained_variant|Stop retained variant,exon_loss_variant|Exon loss variant,transcript_ablation|Transcript ablation,complex_transcript_variant|Complex transcript variant,intergenic_variant|Intergenic variant
+filterValues.ucscClass downstream_gene_variant|Downstream gene variant,upstream_gene_variant|Upstream gene variant,intron_variant|Intron variant,NMD_transcript_variant|Nonsense-mediated mRNA decay (NMD) variant,5_prime_UTR_variant|5 prime UTR variant,3_prime_UTR_variant|3 prime UTR variant,missense_variant|Missense variant,synonymous_variant|Synonymous variant,non_coding_transcript_exon_variant|Non-coding transcript exon variant,no_sequence_alteration|No sequence alteration,splice_region_variant|Splice region variant,frameshift_variant|Frameshift variant,stop_gained|Stop gained,splice_acceptor_variant|Splice acceptor variant,inframe_deletion|Inframe deletion,inframe_insertion|Inframe insertion,splice_donor_variant|Splice donor variant,coding_sequence_variant|Coding sequence variant,initiator_codon_variant|Initiator codon variant,stop_lost|Stop lost,stop_retained_variant|Stop retained variant,exon_loss_variant|Exon loss variant,transcript_ablation|Transcript ablation,complex_transcript_variant|Complex transcript variant,incomplete_terminal_codon_variant|Incomplete terminal codon variant,intergenic_variant|Intergenic variant
 filterType.ucscClass multipleListOnlyOr
 filterValues.itemRgb 255,,0,,0|Protein-altering and splice variants,0,,128,,0|Synonymous variants,0,,0,,255|Non-coding transcripts or UTR variants,0,,0,,0|Intergenic and intronic variants
 filterLabel.itemRgb General variant types by color grouping
@@ -1068,12 +1074,17 @@ def resolveEvaVcfUrls(gcaAccession):
 
 def _evaMd5(url):
     """EVA's md5 for the file at `url`, from md5checksums.txt in the same
-    species folder, or None if EVA lists none."""
+    species folder, or None if EVA lists none. Any failure to fetch the
+    list other than its absence (404) raises, so a cached file is never
+    reused unchecked because EBI was down."""
     folder, name = url.rsplit("/", 1)
     try:
         stdout, _, _ = curlGet(folder + "/md5checksums.txt")
-    except RuntimeError:
-        return None
+    except RuntimeError as e:
+        if "returned error: 404" in str(e):
+            return None
+        raise RuntimeError(f"could not fetch EVA's md5 list for {name}: "
+                           f"{str(e)[:300]}") from e
     for line in stdout.splitlines():
         parts = line.split()
         if len(parts) == 2 and parts[1].lstrip("*").lstrip("./") == name:
@@ -1996,9 +2007,10 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
     size. Shorter ones are batched, up to HGVAI_BATCH_VARIANTS variants per
     run, through a VCF of just those sequences. A chunk or batch that fails
     is retried in smaller pieces (HGVAI_RETRY_SIZES, after one run per
-    sequence for a batch); the output of a failed run is discarded. Whatever still fails
-    is logged as lost; the annotation check in _processOneAttempt decides
-    whether the build can stand.
+    sequence for a batch); the output of a failed run is discarded. Whatever
+    still fails is lost, and then the build fails, since a failure that
+    splitting does not cure is usually the setup (a missing all.joiner, an
+    unreadable trackDb cache) rather than the region.
 
     geneChroms is given when the gene track is a bigBed (a GenArk hub). A
     batch runs hgVai without a position, and there hgVai's bigBed reader
@@ -2099,6 +2111,10 @@ def runHgVai(vcfGzPath, hgVaiDb, geneTrack, chromSizes, workDir,
     log.info("  hgVai done: %d runs, %d retried, %d regions lost%s",
              runs, retried, len(lost),
              (": " + ", ".join(lost[:5])) if lost else "")
+    if lost:
+        raise RuntimeError(
+            f"hgVai lost {len(lost)} regions ({', '.join(lost[:3])}); "
+            f"see the 'hgVai lost' lines above")
     return outPath
 
 
@@ -2137,14 +2153,21 @@ def parseVep(vepFile):
     """Read hgVai's VEP output.
 
     Returns (best, multi). best maps an rsID to (rank, consequence, aaChange)
-    for the most severe consequence over all its alleles. multi maps an rsID
-    with several alleles (EVA lists each ALT of a multi-allelic site as its
-    own row with the same rsID) to {allele: (rank, consequence, aaChange)},
-    so each row can get its own allele's consequence. hgVai writes the
-    allele without the VCF padding base, and a deletion as "-".
+    for the most severe consequence over all its variants. multi maps an
+    rsID with several variants (EVA lists each ALT of a multi-allelic site
+    as its own row with the same rsID, and one rsID can sit at two
+    positions) to {_hgVaiKey: (rank, consequence, aaChange)}, so each row
+    can get its own variant's consequence. The key is hgVai's Location
+    without the sequence name, and its Allele: the allele alone cannot tell
+    two deletions apart, since hgVai writes every deletion as "-".
+
+    One rsID's lines are usually consecutive, but another rsID can sit
+    between them; the last VEP_RECENT_RSIDS rsIDs with a single variant are
+    kept, so such an rsID still gets per-variant consequences.
     """
     best = {}
     multi = {}
+    recent = collections.OrderedDict()
     skipped = 0
     curId, curAlleles = None, {}
 
@@ -2155,11 +2178,17 @@ def parseVep(vepFile):
         old = best.get(curId)
         if old is None or top[0] < old[0]:
             best[curId] = top
-        if len(curAlleles) > 1 or curId in multi:
-            merged = multi.setdefault(curId, {})
-            for allele, hit in curAlleles.items():
-                if allele not in merged or hit[0] < merged[allele][0]:
-                    merged[allele] = hit
+        earlier = recent.pop(curId, None)
+        if len(curAlleles) == 1 and earlier is None and curId not in multi:
+            recent[curId] = curAlleles
+            if len(recent) > VEP_RECENT_RSIDS:
+                recent.popitem(last=False)
+            return
+        merged = multi.setdefault(curId, {})
+        for alleles in (earlier or {}, curAlleles):
+            for key, hit in alleles.items():
+                if key not in merged or hit[0] < merged[key][0]:
+                    merged[key] = hit
 
     with open(vepFile) as f:
         for line in f:
@@ -2170,7 +2199,8 @@ def parseVep(vepFile):
             if len(fields) < 14:
                 skipped += 1
                 continue
-            rsid, allele, consequence = fields[0], fields[2], fields[6]
+            rsid, consequence = fields[0], fields[6]
+            allele = (fields[1].rsplit(":", 1)[-1], fields[2])
             aaChange = ""
             extra = fields[13]
             if extra != "-" and "p." in extra and "?" not in extra:
@@ -2192,22 +2222,45 @@ def parseVep(vepFile):
     flush()
     if skipped:
         log.debug("  VEP: skipped %d noise/header lines", skipped)
-    log.info("  VEP: %d unique rsIDs annotated, %d with several alleles",
+    log.info("  VEP: %d unique rsIDs annotated, %d with several variants",
              len(best), len(multi))
     return best, multi
 
 
-def _vepAllele(ref, alt):
-    """ALT the way hgVai writes it: an indel loses the shared padding base,
-    and an empty allele is '-'."""
-    if len(ref) != len(alt) and ref[:1] == alt[:1]:
-        alt = alt[1:]
-    return alt or "-"
+def _isNt(seq):
+    return bool(seq) and not seq.strip("ACGTNacgtn")
+
+
+def _hgVaiKey(ref, alt, pos):
+    """(Location without the sequence name, Allele) the way hgVai writes the
+    VCF record with 1-based POS pos, REF ref and one ALT alt.
+    annoStreamVcf.c trims a first base all alleles share
+    (vcfRecordTrimIndelLeftBase), then last bases they share
+    (vcfRecordTrimAllelesRight); an empty allele is "-". annoFormatVep.c
+    shortens a long allele (limitLength: 24 bases, "...", 24 bases and the
+    length)."""
+    if ref != alt and _isNt(ref) and _isNt(alt) and ref[0] == alt[0]:
+        ref, alt, pos = ref[1:] or "-", alt[1:] or "-", pos + 1
+    if ref != alt and ref != "-" and alt != "-" and _isNt(ref) and _isNt(alt):
+        while ref and alt and ref[-1] == alt[-1]:
+            ref, alt = ref[:-1], alt[:-1]
+        ref, alt = ref or "-", alt or "-"
+    refLen = 0 if ref == "-" else len(ref)
+    if refLen == 0:
+        location = f"{pos - 1}-{pos}"
+    elif refLen == 1:
+        location = str(pos)
+    else:
+        location = f"{pos}-{pos + refLen - 1}"
+    note = f"({len(alt)} nt)"
+    if len(alt) > 2 * 24 + 3 + len(note):
+        alt = alt[:24] + "..." + alt[-24:] + note
+    return location, alt
 
 
 def buildFinalBed(bedFile, vepData, vepMulti, workDir):
     outPath = os.path.join(workDir, "evaSnp_final.bed")
-    annotated = total = 0
+    annotated = total = unmatched = 0
     with open(bedFile) as inf, open(outPath, "w") as outf:
         for line in inf:
             if line.startswith("#"):
@@ -2224,10 +2277,16 @@ def buildFinalBed(bedFile, vepData, vepMulti, workDir):
             varClass = SO_TO_CLASS.get(vcSo, SO_FALLBACK_CLASS)
             ucscClass = aaChange = ""
             color = DEFAULT_COLOR
-            hit = None
+            # An rsID with several variants gets this row's own consequence,
+            # or none: the most severe one may belong to another variant.
+            # vcfToBed's end is POS-1 plus the REF length.
             if rsid in vepMulti:
-                hit = vepMulti[rsid].get(_vepAllele(ref, alt))
-            if hit is None:
+                pos = (int(end) - len(ref) + 1 if _isNt(ref)
+                       else int(start) + 1)
+                hit = vepMulti[rsid].get(_hgVaiKey(ref, alt, pos))
+                if hit is None:
+                    unmatched += 1
+            else:
                 hit = vepData.get(rsid)
             if hit is not None:
                 _, ucscClass, aaChange = hit
@@ -2239,6 +2298,9 @@ def buildFinalBed(bedFile, vepData, vepMulti, workDir):
                 f"\t{ref}\t{alt}\t{varClass}\t{sid}\t{ucscClass}\t{aaChange}\n"
             )
     pct = 100.0 * annotated / total if total > 0 else 0
+    if unmatched:
+        log.warning("  %d rows of rsIDs with several variants matched no "
+                    "hgVai line, left without a consequence", unmatched)
     log.info("  final BED: %d total, %d annotated (%.1f%%)",
              total, annotated, pct)
     return outPath, total, annotated

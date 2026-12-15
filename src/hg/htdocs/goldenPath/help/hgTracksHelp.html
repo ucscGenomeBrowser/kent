@@ -415,6 +415,14 @@ Genome Browser settings), click the <em>default tracks</em> button on the Genome
   Dense mode further eliminates these duplications so that each snake track is compactly represented
   along just one row.</p>
   <p>
+  <a name="MolAnnotDisplay"></a><strong>Fiber-seq molecular annotations in BAM tracks:</strong>
+  Long reads from Fiber-seq and similar methods can carry annotations of the single DNA molecule:
+  nucleosomes, methylation sensitive patches (MSPs) and Fiber-seq Inferred Regulatory Elements
+  (FIREs). With the BAM track setting &quot;Color by: molecular annotations from the Ma tag&quot;,
+  each read is drawn in light gray, nucleosomes in tan, MSPs in purple and FIREs in dark red, more
+  opaque for higher FIRE quality. Clicking a read lists its annotations. The colors are the same as
+  in IGV. See the <a href="hgBamTrackHelp.html#molAnnot">BAM track help page</a> for details.</p>
+  <p>
   <strong>Wiggle tracks:</strong> These tracks plot a continuous function along a chromosome. Data
   is displayed in windows of a set number of base pairs in width. The score for each window displays
   as &quot;mountain ranges&quot; The display characteristics vary among the tracks in this group.
@@ -493,31 +501,32 @@ for the track.</p>
 <a name="duplicate"></a>
 <h3>Duplicating a track</h3>
 <p>
-Tracks that are not inside of composite or supertracks can be duplicated to allow for independent
-track settings for a track. To duplicate a track, go to the track settings page for the track and
-there will be a link, &quot;Duplicate track&quot;, next to the Display mode setting:</p>
-<p class="text-center"><img alt="Track settings showing the Duplicate track link next to the Display mode dropdown" src="/images/duplicateDisplay.png"></p>
+Most data tracks, including tracks inside a track collection and tracks from track hubs, can be
+copied, so that the same data can be shown a second time with independent settings. To copy a
+track, go to the track settings page for the track and click the &quot;Make a copy&quot; button
+next to the Submit button:</p>
+<p class="text-center"><img alt="Track settings showing the Make a copy button" src="/images/copyTrackButton.png"></p>
 <p>
-Clicking the link will take you to the new track
-settings page for the duplicate track with the additional text, &quot;(duplicate #1)&quot;. This number
-will increment by one for each additional copy of the track. After creating the copy, a
-&quot;Remove duplicate&quot; link will also appear on the track settings page for when you wish to
-remove the duplicated track. As an example, duplicating the GENCODE track on hg38 allows users to
-have two tracks, one in 'squish' mode and a second track in 'full' mode as a 'density graph'.</p>
+This opens the track settings page of the new copy. Its name ends in &quot;(copy)&quot;, and
+further copies of the same track are named &quot;(copy 2)&quot;, &quot;(copy 3)&quot; and so on.
+On the settings page of a copy, the button reads &quot;Remove this copy&quot; instead; it removes
+the copy and leaves the original track unchanged. As an example, copying the GENCODE track on hg38
+allows users to have two tracks, one in 'squish' mode and a second track in 'full' mode as a
+'density graph'.</p>
 <div class="row">
   <div class="col-md-6">
-    <p class="text-center"><img alt="Track settings for a duplicated GENCODE V43 track with independent configuration" src="/images/duplicateTrackUi_GENCODEV43.png" width="550px"></p>
+    <p class="text-center"><img alt="Track settings for the GENCODE track with the Make a copy button" src="/images/copyTrackUi_GENCODE.png" width="550px"></p>
   </div>
   <div class="col-md-6">
-    <p class="text-center"><img alt="Track settings showing the option to remove a duplicated GENCODE V43 track" src="/images/removeDuplicateTrackUi_GENCODEV43.png" width="550px"></p>
+    <p class="text-center"><img alt="Track settings of the copy, with the Remove this copy button" src="/images/removeCopyTrackUi_GENCODE.png" width="550px"></p>
   </div>
 </div>
 <p>
- Each copy of the track will have it's
+ Each copy of the track has its
 own independent settings to allow for multiple display views without having to revert back to an
 alternate view for the dataset.</p>
 <p class="text-center">
-<img alt="Browser view showing two copies of the GENCODE V43 track with different display settings" src="/images/duplicationHgTracks_GENCODEV43.png" width="800px">
+<img alt="Browser view showing the GENCODE track and its copy with different display settings" src="/images/copyTrackHgTracks_GENCODE.png" width="800px">
 </p>
 
 

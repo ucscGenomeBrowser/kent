@@ -31,17 +31,21 @@ struct dupTrack *dupTrackFindInList(struct dupTrack *list, char *name);
 
 char *dupTrackInCartAndTrash(char *sourceTrack, struct cart *cart, struct trackDb *sourceTdb);
 /* Update cart vars to reflect existance of duplicate of sourceTrack.
- * Also write out or append to dupe track trash file */
+ * Also write out a new dupe track trash file */
 
 void undupTrackInCartAndTrash(char *sourceTrack, struct cart *cart);
-/* Update cart vars to reflect removal of dupTrack.  Also reduce or 
- * remove trash file */
+/* Update cart vars to reflect removal of dupTrack.  Also write a new, smaller
+ * trash file, or none at all */
+
+void dupTrackRenameHub(struct cart *cart, unsigned oldHubId, unsigned newHubId);
+/* A session saved on another server has given a hub a different id here.  Rename the copies of
+ * that hub's tracks in the list of copies from hub id oldHubId to newHubId. */
 
 boolean isDupTrack(char *track);
-/* determine if track name refers to a custom track */
+/* determine if track name refers to a copy of a track (dup_N_track or hub_ID_dup_N_track) */
 
 char *dupTrackSkipToSourceName(char *dupeTrackName);
-/* If it looks like it's a dupe track then skip over duppy part 
- * in particular skip over dup_N_ form prefix for numerical N. */
+/* If it looks like it's a dupe track return the name of the track it copies:
+ * dup_N_track gives track, hub_ID_dup_N_track gives hub_ID_track.  Otherwise return the name. */
 
 #endif /* DUPTRACK_H */
