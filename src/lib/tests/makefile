@@ -12,7 +12,8 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     tabixTest vcfTest hacTreeTest mmHashTest testSumDoubles jsonQueryTest \
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
-    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest bamMolAnnotTest
+    colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest bamMolAnnotTest \
+    chopByCharNTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -47,6 +48,13 @@ lineFileTest: lineFileTest.o ${MYLIBS} mkdirs
 	${CC} ${COPT} -o ${BIN_DIR}/lineFileTest lineFileTest.o ${MYLIBS} ${L}
 	${BIN_DIR}/lineFileTest > output/lineFileTest
 	diff expected/lineFileTest output/lineFileTest
+
+# chopByCharN tests 16 bytes at a time.  Check it against chopByChar on random lines, with
+# empty fields, NULs inside the line and every field limit.  refs #38955
+chopByCharNTest: chopByCharNTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/chopByCharNTest chopByCharNTest.o ${MYLIBS} ${L}
+	${BIN_DIR}/chopByCharNTest > output/chopByCharNTest
+	diff expected/chopByCharNTest output/chopByCharNTest
 
 hmacTest: hmacTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)

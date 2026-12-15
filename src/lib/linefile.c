@@ -942,7 +942,7 @@ while (lineFileNext(lf, &line, &lineSize))
     {
     if (line[0] == '#')
         continue;
-    wordCount = chopByChar(line, sep, words, maxWords);
+    wordCount = chopByCharN(line, lineSize, sep, words, maxWords);
     if (wordCount != 0)
         return wordCount;
     }
@@ -960,7 +960,7 @@ while (lineFileNext(lf, &line, &lineSize))
     {
     if (line[0] == '#')
         continue;
-    wordCount = chopByChar(line, '\t', words, maxWords);
+    wordCount = chopByCharN(line, lineSize, '\t', words, maxWords);
     if (wordCount != 0)
         return wordCount;
     }
