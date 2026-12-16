@@ -151,7 +151,7 @@ Reads were realigned around indels using GATK realignment tool v3.0.0
 </p>
 SNP and indel discovery was performed with the SAMtools v1.1 with parameters:<br>
 <tt>
-  Samtools mpileup -t DP,DV,DP4,SP,DPR,INFO/DPR -E -Q 0 -pm3 -F0.25 â#"d500<br>
+  Samtools mpileup -t DP,DV,DP4,SP,DPR,INFO/DPR -E -Q 0 -pm3 -F0.25 -d500<br>
 </tt>
 and calling was performed with BCFtools call v1.1 with parameters:<br>
 <tt>

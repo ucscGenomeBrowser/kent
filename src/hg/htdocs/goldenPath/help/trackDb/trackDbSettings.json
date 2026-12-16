@@ -674,7 +674,7 @@
     "bam"
    ],
    "level": "full",
-   "fmt": "bamColorMode <strand/gray/tag/off>",
+   "fmt": "bamColorMode <strand/gray/tag/molAnnot/off>",
    "ex": "",
    "desc": "There are numerous ways to color bam tracks to highlight certain aspects of the data."
   },
@@ -1489,6 +1489,48 @@
    "fmt": "heatmap.background <color>",
    "ex": "heatmap.background 128,0,128",
    "desc": "This setting is for use with the heatmap style for bigBed tracks."
+  },
+  {
+   "key": "heatmap_dense",
+   "category": "bigBed - Item or Region Track Settings",
+   "roles": [
+    "leaf"
+   ],
+   "types": [
+    "bigBed"
+   ],
+   "level": "new",
+   "fmt": "heatmap.dense <median|mean|max|off>",
+   "ex": "heatmap.dense median",
+   "desc": "This setting is for use with the heatmap style for bigBed tracks."
+  },
+  {
+   "key": "heatmap_mouseOver",
+   "category": "bigBed - Item or Region Track Settings",
+   "roles": [
+    "leaf"
+   ],
+   "types": [
+    "bigBed"
+   ],
+   "level": "new",
+   "fmt": "heatmap.mouseOver <JSON>",
+   "ex": "heatmap.mouseOver {\"exportFields\":[\"tissueValues\",\"_scoreArray\",\"_labels\",\"_colorBounds\",\"_colorValues\",\"matures\"],\"colNames\":\"matures\",\"subValues\":\"tissueValues\",\"scoreTransform\":\"log2p1\",\"unit\":\"RPMM\",\"subName\":[\"tissue\",\"tissues\"],\"subLabels\":[\"brain\",\"cerebellum\",\"heart\"],\"subRow\":[0,0,1]}",
+   "desc": "This setting is for use with the heatmap style for bigBed tracks."
+  },
+  {
+   "key": "heatmap_cropLabels",
+   "category": "bigBed - Item or Region Track Settings",
+   "roles": [
+    "leaf"
+   ],
+   "types": [
+    "bigBed"
+   ],
+   "level": "new",
+   "fmt": "heatmap.cropLabels <pixels|off>",
+   "ex": "heatmap.cropLabels 60",
+   "desc": "This setting is for use with the heatmap style for bigBed tracks, in pack mode."
   },
   {
    "key": "dotBracketField",

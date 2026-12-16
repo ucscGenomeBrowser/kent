@@ -1,0 +1,109 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small RNA
+Expression</a> collection. It shows the expression of mature miRNAs in extracellular vesicles
+(EVs, such as exosomes) isolated from body fluids and tissues, from the miRNATissueAtlas 2025. Each
+miRNA precursor is drawn as a heatmap: the columns are its mature miRNAs (5p and 3p arm, or a single
+mature) at their genomic positions, the rows are the 11 sources the vesicles were isolated from:
+plasma, serum, whole blood, cerebrospinal fluid, milk, saliva, urine, follicular fluid, other body
+fluids, tissue surface and tissue. Each row is divided into subgroups:</p>
+<ul>
+<li>plasma, serum, whole blood, cerebrospinal fluid, saliva, urine and follicular fluid: the
+donor status (healthy, cancer, a disease class, or status unknown; disease classes with fewer than
+10 samples in a row are pooled as &quot;other disease&quot;);</li>
+<li>milk: no subgroups;</li>
+<li>other body fluids: the fluid (ascites, fallopian tubal fluid, synovial fluid, aqueous humor,
+ovarian tumor fluid);</li>
+<li>tissue surface: the organ whose surface the vesicles were collected from during surgery for
+ovarian cancer (ovarian tumor, omentum, pelvic peritoneum, liver, metastasis);</li>
+<li>tissue: vesicles isolated from tissue or from tissue explant cultures (placenta, prostate
+explants, the inside of ovarian cancer metastases) and the &quot;exosomal RNA&quot; fraction of
+formalin-fixed salivary gland tumors.</li>
+</ul>
+<p>
+Vesicles secreted by cultured cells are shown in the separate track
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025EVCulture">miRNA EV Culture</a>.</p>
+<p>
+The track summarizes about 5,100 small RNA sequencing samples of vesicles.</p>
+
+<h2>Display Conventions</h2>
+<p>
+The color of a cell is the expression of one mature miRNA in one vesicle source, as
+log2(RPMM+1), where RPMM is reads per million mapped reads. It is the mean of the median
+expression of each subgroup of the source, so every subgroup counts equally, regardless of its
+number of samples. Colors are the same as in
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+<p>
+Hover over a cell to see the mature miRNA, the value of the source in RPMM, the number of subgroups,
+samples and studies, and a small table with the median expression of each subgroup of the source.
+Click a cell to open the details page, which shows the miRBase accession with a link to miRBase and
+a table of all sources and their subgroups. In <b>dense</b> mode, each mature miRNA is drawn as one
+box, colored by the median over the sources.</p>
+<p>
+In <b>pack</b> mode, the heatmaps of neighboring miRNAs, for example in a cluster such as miR-17~92,
+are drawn side by side, and row labels that do not fit next to a heatmap are shortened and end in
+"..". Hover over a shortened label to see it in full. In <b>full</b> mode, each heatmap is drawn on
+its own line with its labels on the left.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 (Rishik <em>et al.</em>, 2025) collected public small RNA sequencing
+data from the NCBI Sequence Read Archive and processed them uniformly with miRMaster 2 against
+miRBase 22.1, as reads per million mapped reads (RPMM). See
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a> and the reference below
+for details.</p>
+<p>
+We used the 6,335 samples of biotype extracellular vesicle from the per-sample expression matrix
+(<tt>all_human_miRNA_rpmm_harmonized_meta_data.h5ad</tt>, downloaded from the
+<a href="https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/downloads/"
+target="_blank">miRNATissueAtlas
+2025 download page</a>). The atlas organ of an EV sample often describes the
+donor, not the source of the vesicles: EVs from breast milk are labeled breast, plasma of kidney
+cancer patients kidney. We therefore assigned every sample to a vesicle source from the
+source-describing attributes of its NCBI BioSample record (source name, tissue, sample type, cell
+type, isolation source), with the atlas label as fallback, and checked studies with conflicting
+records by hand. Some studies combine several sources; these were split by the sample titles (e.g.
+ascites, serum, saliva and urine vesicles of the patients of an ovarian cancer study).</p>
+<p>
+Samples that are not vesicles were removed from this track. Bulk tissue and cells with a known
+organ were moved to the tissue tracks (263 lung tissue samples, 12 ovarian tumors, 26 granulosa
+cell samples from follicular aspirates). 115 samples were not used: bulk tissue without an organ
+(17), vesicle-depleted follicular fluid (16), whole-cell mRNA sequencing of cancer cell lines, not
+small RNA sequencing (63), embryonic otic vesicles of the inner ear (9), and exosomes whose source
+fluid is not given (10). Of the remaining samples, 806 are
+vesicles from cell culture
+(<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025EVCulture">miRNA EV Culture</a>), leaving 5,113
+samples for this track.</p>
+<p>
+The donor status of the fluid samples is the disease classification of the samples used for <a
+href="hgTrackUi?db=hg38&g=miRnaAtlas2025TissueHealthy">miRNA Tissue Healthy</a> and <a
+href="hgTrackUi?db=hg38&g=miRnaAtlas2025TissueCancer">miRNA Tissue Cancer</a>, from the
+disease-related attributes of the BioSample records. The subgroups of other body fluids, tissue
+surface and tissue were assigned by hand for each study.</p>
+<p>
+For every subgroup and mature miRNA we computed the median RPMM over the samples, and for every
+vesicle source the mean of these medians. The positions of the 1,918 hg38 miRNA precursors and
+their mature miRNAs were taken from miRBase 22.1.</p>
+
+<h2>Data Access</h2>
+<p>
+See <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>; the file for this
+track is called <tt>miRnaAtlas2025EV.bb</tt>, the API track name is
+<i>miRnaAtlas2025EV</i>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>

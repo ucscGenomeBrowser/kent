@@ -1656,10 +1656,20 @@ void setRulerMode();
 
 #define CROPPED_LABEL_SIZE 1024  /* buffer for cropTextToWidth: a label is never wider than this */
 
+boolean labelEllipsisOn();
+/* Is hg.conf labelEllipsis on?  Then a label too wide for its space ends in an ellipsis. */
+
+char *labelCropMark();
+/* The mark at the end of a label that was cut to fit: an ellipsis or "..". */
+
+char *labelFitToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize);
+/* For a label drawn left-aligned in the label area: with hg.conf labelEllipsis on, return text
+ * cut to maxWidth pixels and ended with labelCropMark() if it is wider. */
+
 boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize);
-/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
- * This can be just "..".  The cut never splits a UTF-8 character.
- * Return FALSE if not even ".." fits. */
+/* Put the longest start of text followed by labelCropMark() that is at most maxWidth pixels
+ * wide into buf.  This can be just the mark.  The cut never splits a UTF-8 character.
+ * Return FALSE if not even the mark fits. */
 
 
 #define configHideAll "hgt_doConfigHideAll"

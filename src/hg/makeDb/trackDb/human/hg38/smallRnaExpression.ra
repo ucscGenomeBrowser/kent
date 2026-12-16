@@ -1,0 +1,150 @@
+track smallRnaExpression
+superTrack on
+shortLabel Small RNA Expr
+longLabel Small RNA expression
+group expression
+
+    track miRnaAtlas2025Tissue
+    priority 1
+    parent smallRnaExpression
+    shortLabel miRNA Tissue All
+    longLabel miRNA expression in tissue, all donors (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025Tissue.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility pack
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["tissue","tissues"],"rowHeader":"anatomical group / tissue (samples)","subLabels":["arachnoid mater","brain","cerebellum","cerebral cortex","choroid plexus","dura mater","frontal lobe","glioblastoma","grey matter","hippocampus","hypothalamus","medulla oblongata","meninges","nerve","neuroblastoma","neuron","nucleus caudatus","occipital lobe","parietal lobe","pituitary gland","postmortem brain","spinal cord","substantia nigra","temporal lobe","thalamus","white matter","aqueous humor","cerebrospinal fluid","tears","retina","sclera","trabecular meshwork","thyroid","adrenal gland","atrial appendage","atrium","heart","pericardium","ventricle","artery","vein","blood","blood (leukemia)","blood cells (kidney transplant)","plasma","plasma (melanoma)","platelet","serum","serum (Covid-19)","serum (renal cell carcinoma)","bone marrow","bone marrow (leukemia)","bone marrow (myeloma)","bone marrow CD34+ cells","ALCL biopsy","CD19+ B cells","CD34+ cells","CD4+ T cells","CD8+ T cells","CLL cells","PBMC","basophils","cutaneous B-cell lymphoma","dendritic cells","lymph node","lymphocyte","lymphocyte B","lymphocyte T","macrophage","monocytes","mononuclear cells","myeloma plasma cells","natural killer","plasma cells","spleen","ALI","NSCLC","bronchus","larynx","lung","nasopharynx","pleurae","trachea","head and neck squamous cell carcinoma","oral cavity","tongue","salivary glands","submandibular gland","feces","lavage","milk","saliva","sweat","bowel","colon","colorectal cancer metastasis","duodenum","esophagus","ileum","jejunum","small intestine","stomach","HCC","gallbladder","liver","islet","pancreas","bladder","ccRCC","kidney","renal cortex","urethra","urine","urine (azoospermia)","urine (kidney transplant)","prostate","prostate cancer metastasis","semen","sperm","testis","cervicovaginal self-sample","cervix","granulosa","oocyte","ovary","theca","uterus","vaginal tissue","chorionic villi","placenta","umbilical cord","glandular breast tissue","milk cells","diaphragm","fast twitch","limb muscle","smooth muscle","bone","cartilage","chordoma","ligament","nucleus pulposus","temporomandibular joint","adipose","cutaneous squamous cell carcinoma","dermis","epidermal keratinocytes","epidermis","hair follicle","melanoma","skin"],"subRow":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,3,4,5,5,5,5,5,6,6,7,7,7,7,7,7,7,7,7,8,8,8,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,11,11,11,12,12,13,13,13,13,13,14,14,14,14,14,14,14,14,14,15,15,15,16,16,17,17,17,17,17,18,18,18,19,19,19,19,19,20,20,20,20,20,20,20,20,21,21,21,22,22,23,23,23,23,24,24,24,24,24,24,25,26,26,26,26,26,26,26],"subN":[2,556,2,18,31,3,46,100,12,27,1,1,29,8,93,10,3,3,1,13,833,26,2,2,3,4,13,147,8,38,1,8,283,405,4,31,135,9,66,96,14,12329,283,16,4806,55,20,3315,4,104,96,92,9,3,32,36,14,53,10,8,104,44,9,116,5,42,27,8,101,42,65,48,10,3,7,6,10,23,13,2148,11,64,2,17,50,2,1,2,302,92,702,203,4,9,732,74,63,5,69,2,4,148,8,2,685,24,99,83,66,334,1,1,59,24,251,138,52,1,317,14,55,51,26,33,119,16,224,16,229,880,16,297,65,1,73,84,1,97,172,8,8,6,10,7,30,44,27,30,6,2,135],"note":"RPMM: median per tissue; anatomical group (bold): mean of its tissue medians","rowNote":["46 studies","6 studies","4 studies","9 studies","6 studies","13 studies","10 studies","219 studies","8 studies","37 studies","25 studies","5 studies","1 study","13 studies","32 studies","32 studies","9 studies","14 studies","8 studies","20 studies","28 studies","17 studies","15 studies","10 studies","13 studies","3 studies","18 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per tissue"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+    track miRnaAtlas2025TissueHealthy
+    priority 2
+    parent smallRnaExpression
+    shortLabel miRNA Tissue Healthy
+    longLabel miRNA expression in healthy tissue (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025TissueHealthy.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility hide
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["tissue","tissues"],"rowHeader":"anatomical group / tissue (samples)","subLabels":["brain","cerebral cortex","cerebrospinal fluid","trabecular meshwork","thyroid","heart","ventricle","blood","plasma","serum","bone marrow","bone marrow CD34+ cells","CD19+ B cells","CD34+ cells","CD4+ T cells","PBMC","plasma cells","ALI","bronchus","lung","nasopharynx","lavage","saliva","colon","duodenum","stomach","liver","islet","kidney","urine","cervicovaginal self-sample","cervix","ovary","uterus","chorionic villi","placenta","glandular breast tissue","limb muscle","bone","cartilage","nucleus pulposus","epidermal keratinocytes","hair follicle","skin"],"subRow":[0,0,1,2,3,5,5,7,7,7,8,8,9,9,9,9,9,10,10,10,10,13,13,14,14,14,15,16,17,18,20,20,20,20,21,21,22,23,24,24,24,26,26,26],"subN":[96,2,22,4,19,9,5,886,878,264,8,3,9,8,9,6,3,4,9,76,4,20,68,64,21,52,34,2,2,10,32,7,7,81,12,118,14,6,5,3,3,9,2,19],"note":"RPMM: median per tissue; anatomical group (bold): mean of its tissue medians","rowNote":["9 studies","2 studies","1 study","2 studies","no healthy samples","2 studies","no healthy samples","77 studies","5 studies","6 studies","6 studies","no healthy samples","no healthy samples","4 studies","6 studies","5 studies","1 study","1 study","1 study","no healthy samples","6 studies","3 studies","2 studies","1 study","3 studies","no healthy samples","3 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per tissue"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+    track miRnaAtlas2025TissueCancer
+    priority 3
+    parent smallRnaExpression
+    shortLabel miRNA Tissue Cancer
+    longLabel miRNA expression in tumor tissue (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025TissueCancer.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility hide
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["tissue","tissues"],"rowHeader":"anatomical group / tissue (samples)","subLabels":["brain","choroid plexus","glioblastoma","meninges","neuroblastoma","pituitary gland","thyroid","adrenal gland","artery","blood","blood (leukemia)","plasma","serum","bone marrow","bone marrow (leukemia)","bone marrow (myeloma)","ALCL biopsy","CD4+ T cells","CD8+ T cells","CLL cells","cutaneous B-cell lymphoma","lymph node","lymphocyte B","lymphocyte T","mononuclear cells","myeloma plasma cells","NSCLC","larynx","lung","nasopharynx","head and neck squamous cell carcinoma","oral cavity","colon","colorectal cancer metastasis","stomach","HCC","liver","pancreas","bladder","ccRCC","kidney","urine","prostate","prostate cancer metastasis","cervix","ovary","uterus","glandular breast tissue","bone","chordoma","epidermis","melanoma","skin"],"subRow":[0,0,0,0,0,0,3,4,6,7,7,7,7,8,8,8,9,9,9,9,9,9,9,9,9,9,10,10,10,10,11,11,14,14,14,15,15,16,17,17,17,18,19,19,20,20,20,22,24,24,26,26,26],"subN":[226,31,100,29,93,10,156,399,1,95,283,329,162,17,92,9,16,2,7,8,9,2,15,8,65,39,10,13,128,7,17,6,372,74,5,4,221,69,79,66,97,3,90,52,20,39,1,215,81,8,30,2,5],"note":"RPMM: median per tissue; anatomical group (bold): mean of its tissue medians","rowNote":["12 studies","no cancer samples","no cancer samples","6 studies","4 studies","no cancer samples","1 study","29 studies","6 studies","11 studies","8 studies","3 studies","no cancer samples","no cancer samples","17 studies","15 studies","3 studies","8 studies","1 study","3 studies","7 studies","no cancer samples","7 studies","no cancer samples","3 studies","no cancer samples","3 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per tissue"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+    track miRnaAtlas2025CellLine
+    priority 4
+    parent smallRnaExpression
+    shortLabel miRNA Cell Line
+    longLabel miRNA expression in cell lines (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025CellLine.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility hide
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["cell line","cell lines"],"rowHeader":"Cellosaurus origin / cell line (samples)","subLabels":["840 iPSC-derived neural","AD2 iPSC-derived neural","AD3 iPSC-derived neural","HOG","LA-N-2","LA-N-5","NCH421k","NCH601","NGN2iN","SH-SY5Y","SK-N-BE(2)","T98G","U-87 MG","astrocyte","brain","cerebellum","glioblastoma cells (single-cell)","iPSC-derived hypothalamic neurons","neural progenitor","neural stem cells","neuroblastoma","neuron","ARPE-19","HCE-T","MIO-M1","conjunctiva","retina","thyroid","HUVEC-C","TIME","TIVE","artery","cardiac progenitor cells","hCMEC/D3","hESC-derived cardiac progenitors","heart","vascular smooth muscle cells","ACH-2","BJAB","BL cell line","EBV LCL","H1-derived hematopoietic","HAP1","HD-MY-Z","HEL","Jurkat","K-562","MEC-1","MOLM-14","MV4-11","Ramos","SUP-T1","T ALL","THP-1","cd34","cd4","cord blood CD34+ HSPC","expanded T cells","hESC-derived erythroid","in vitro erythroid differentiation","in vitro megakaryocytes","lymphocyte","monocyte-derived dendritic cells","monocyte-derived macrophages","natural killer","16HBE14o-","A-549","BEAS-2B","CFBE41o-","Calu-3","HBEC","MRC-5","NCI-H1299","PC-9","bronchus","epithelium","lung","lung fibroblast","nasopharynx","HGEPp","oral cavity","Caco-2","HCT 116","HT-29","colon","esophagus","hESC-derived intestinal spheroids and organoids","stomach","HCC","Hep 3B2.1-7","Hep-G2","Huh-7","LX-2","PANC-1","Panc 03.27","bile duct","liver","pancreas","HEK293","SLK","bladder","kidney","PC-3","prostate","A2780","HeLa","L-02","PEO1","SiHa","cervix","ovary","uterus","placenta","umbilical cord","HUMEC","MCF-10A","MCF-7","MDA-MB-231","MDA-MB-453","SK-BR-3","T-47D","ZR-75-1","glandular breast tissue","limb muscle","143B","SV-HFO","U2OS","bone","cartilage","nucleus pulposus cells","adipose","HFF","HaCaT","LM-MEL melanoma panel","SK-MEL-2","dermis","fibroblast","foreskin","keratinocyte","melanocyte","melanoma PDCM","skin","hESC (single-cell)","hESC H1","hESC H7","hESC H9","hESC HS360","hESC Lis38","hESC Lis39","hESC Lis45","hESC Lis46","hESC PCBC lines","hESC other","iPSC CVB","iPSC NOCICEPTRA","iPSC PCBC lines","iPSC other","naive hESC HNES1","naive hESC Lis38","naive hESC Lis39","naive hESC Lis45","naive hESC Lis46","naive hESC other","definitive endoderm","ectoderm","embryoid bodies","mesoderm","BMSC","USSC","mesenchymal stem cells","NCI 60 cancer panel","embryonic fibroblasts"],"subRow":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,7,7,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8,9,10,10,10,11,11,12,12,12,12,12,12,12,12,13,13,14,14,14,14,14,14,14,14,14,15,16,16,16,16,16,16,17,18,18,18,18,18,18,18,18,18,18,18,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,20,20,20,20,21,21,21,22,22],"subN":[15,15,15,6,161,88,6,6,495,13,4,12,2,36,56,12,168,8,12,22,12,114,24,6,3,10,25,31,104,18,2,24,48,1,14,36,9,4,21,13,17,12,6,22,6,13,97,6,3,6,6,26,24,24,3,2,3,124,1,36,8,65,50,28,9,13,90,16,42,37,12,15,36,13,25,6,141,4,5,1,2,15,242,9,61,24,13,23,10,2,88,7,6,3,6,6,27,34,565,12,15,120,17,84,9,282,6,12,3,18,47,8,4,8,5,16,175,37,4,4,2,4,212,12,5,1,23,16,1,8,6,15,119,188,2,6,27,30,22,50,1,8,194,13,10,52,4,6,6,4,6,6,5,5,9,29,6,18,9,8,9,9,2,19,23,30,33,47,12,4,8,3],"note":"RPMM: median per cell line; Cellosaurus origin (bold): mean of its cell line medians","rowNote":["35 studies","7 studies","3 studies","25 studies","55 studies","52 studies","2 studies","48 studies","31 studies","68 studies","11 studies","10 studies","58 studies","3 studies","50 studies","2 studies","9 studies","1 study","28 studies","23 studies","2 studies","5 studies","2 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per cell line"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+    track miRnaAtlas2025EV
+    priority 5
+    parent smallRnaExpression
+    shortLabel miRNA EV
+    longLabel miRNA expression in EVs from body fluids and tissues (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025EV.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility hide
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["subgroup","subgroups"],"rowHeader":"vesicle source / subgroup (samples)","subLabels":["healthy","cancer","metabolic disease","neurological disease","reproductive disorder","status unknown","healthy","cancer","cardiovascular disease","other disease","status unknown","healthy","cancer","other disease","status unknown","cancer","status unknown","milk","healthy","cancer","other disease","status unknown","healthy","cancer","status unknown","other disease","status unknown","aqueous humor","ascites","fallopian tubal fluid","ovarian tumor fluid","synovial fluid","liver","metastasis","omentum","ovarian tumor","pelvic peritoneum","ovarian cancer metastasis (inner)","placenta","prostate (explant)","salivary gland tumor (FFPE)"],"subRow":[0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,3,3,4,5,5,5,5,6,6,6,7,7,8,8,8,8,8,9,9,9,9,9,10,10,10,10],"subN":[536,730,24,92,15,1124,63,161,21,7,966,15,9,5,354,47,78,591,8,6,2,4,1,8,26,7,75,3,17,8,3,5,9,3,12,9,12,3,8,4,42],"note":"RPMM: median per subgroup; vesicle source (bold): mean of its subgroup medians","rowNote":["48 studies","24 studies","24 studies","3 studies","5 studies","4 studies","5 studies","4 studies","4 studies","1 study","4 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per vesicle source and subgroup"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+    track miRnaAtlas2025EVCulture
+    priority 6
+    parent smallRnaExpression
+    shortLabel miRNA EV Culture
+    longLabel miRNA expression in extracellular vesicles from cell culture (miRNATissueAtlas 2025)
+    type bigBed 12 + 13
+    bigDataUrl /gbdb/hg38/miRnaAtlas2025/miRnaAtlas2025EVCulture.bb
+    dataVersion miRNATissueAtlas 2025
+    searchIndex name,accession,hgncSymbol
+    style heatmap
+    heatmap.background #D9D9D9
+    heatmap.dense median
+    heatmap.cropLabels 60
+    visibility hide
+    maxWindowCoverage 50000
+    skipFields score,thickStart,thickEnd,reserved,legend,tissueValueCount,precursor
+    skipEmptyFields on
+    heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["cell type","cell types"],"rowHeader":"anatomical group / cell type (samples)","subLabels":["NGN2iN","astrocyte","brain","neural stem cells","neuron","MIO-M1","heart","iPSC-derived cardiomyocytes","HUVEC-C","artery","cord blood EPC","iPSC-derived endothelial cells","pulmonary artery SMC","EBV LCL","Jurkat","MEC-1","MOLM-14","MV4-11","NK-92","PBMC","THP-1","dendritic cells","natural killer","16HBE14o-","A-549","BEAS-2B","FaDu","HBEC","epithelium","lung","lung cancer cells","nasopharynx","HGEPp","periodontal ligament cells","AGS","HCT 116","colon","gastric cancer cells","stomach","HCC","Hep-G2","primary hepatocytes","pancreatic cancer lines","HEK293","kidney","podocyte","renal cancer-associated fibroblast","renal fibroblast","prostate","cervical epithelial cells","uterus","placenta","umbilical cord","HUMEC","MCF-10A","MCF-7","MDA-MB-231","MDA-MB-453","SK-BR-3","ZR-75-1","glandular breast tissue","paraspinal muscle","U2OS","bone","iPSC-derived fibroblasts","adipose","HaCaT","dermis","skin","MSC","adipose MSC","amniotic fluid stem cells","hESC","iPSC","mesenchymal stem cells","mesenchymal stromal cells","salivary gland MSC","stem cells"],"subRow":[0,0,0,0,0,1,2,2,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,6,6,7,7,7,7,7,8,8,8,9,10,10,10,10,10,11,12,12,13,13,14,14,14,14,14,14,14,14,15,16,16,16,17,18,18,18,19,19,19,19,19,19,19,19,19],"subN":[1,12,3,8,72,3,11,8,7,18,4,4,2,18,18,6,3,3,11,145,7,6,5,3,17,2,2,1,24,6,1,6,6,2,6,6,34,6,3,4,4,6,4,31,6,12,3,3,19,3,12,7,4,2,1,5,18,2,2,2,4,9,1,12,4,12,8,1,2,4,4,18,20,4,15,30,6,6],"note":"RPMM: median per cell type; anatomical group (bold): mean of its cell type medians","rowNote":["6 studies","1 study","4 studies","7 studies","12 studies","11 studies","3 studies","7 studies","3 studies","1 study","7 studies","3 studies","2 studies","3 studies","7 studies","1 study","3 studies","2 studies","3 studies","12 studies"]}
+    detailsScript.heatmapTable.tissueValues {"exportFields":["_scoreArray","_labels","_colorBounds","_colorValues","matures"],"title":"Expression per anatomical group and cell type"}
+    url https://mirbase.org/hairpin/$<accession>
+    urlLabel miRBase entry
+    urls matures="https://mirbase.org/results/?query=$$"
+
+searchTable miRnaAtlas2025Tissue
+searchType bigBed
+searchPriority 1
+searchDescription miRNA expression (miRNATissueAtlas 2025): miRBase precursor name, MI accession or HGNC symbol
+searchMethod exact
+semiShortCircuit 1

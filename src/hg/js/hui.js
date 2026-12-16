@@ -1731,143 +1731,300 @@ function myVariantsSharePost(action, params) {
                  { method: "POST", body: body, credentials: "same-origin" });
 }
 
-function myVariantsShareRender(content, s) {
-    // Show the track's one share link: the URL with a Copy link, a View/Edit
-    // dropdown, the date it was made, and Revoke.
-    let p = document.createElement("p");
-    p.appendChild(document.createTextNode("This track's share link: "));
-    let urlInput = document.createElement("input");
-    urlInput.type = "text";
-    urlInput.readOnly = true;
-    urlInput.value = myVariantsShareUrl(s.shareToken);
-    urlInput.size = urlInput.value.length;
-    urlInput.style.maxWidth = "100%";
-    p.appendChild(urlInput);
-    let copyLink = document.createElement("a");
-    copyLink.href = "#";
-    copyLink.textContent = "Copy";
-    copyLink.style.marginLeft = "4px";
-    copyLink.addEventListener("click", function(e) {
-        e.preventDefault();
-        urlInput.select();
-        let copied = false;
-        try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
-        if (copied) {
-            copyButtonSaysCopied(copyLink);
-        } else if (navigator.clipboard) {
-            navigator.clipboard.writeText(urlInput.value).then(
-                function() { copyButtonSaysCopied(copyLink); },
-                function() { copyLink.textContent = "Select the link and copy it"; });
-        } else {
-            copyLink.textContent = "Select the link and copy it";
-        }
-    });
-    p.appendChild(copyLink);
-    content.appendChild(p);
-
-    // Applies on change, to everyone who already has the link.
-    p = document.createElement("p");
-    p.appendChild(document.createTextNode("Anyone with the link can "));
-    let permSel = document.createElement("select");
-    permSel.title = "Changes what everyone who already has this link can do";
-    [["0", "view"], ["1", "view and edit"]].forEach(function(opt) {
+function myVariantsShareMakeSelect(options, value, title) {
+    // A select with options given as [value, label] pairs.
+    let sel = document.createElement("select");
+    if (title)
+        sel.title = title;
+    options.forEach(function(opt) {
         let o = document.createElement("option");
         o.value = opt[0];
         o.textContent = opt[1];
-        permSel.appendChild(o);
+        sel.appendChild(o);
     });
-    permSel.value = String(s.permission);
-    permSel.addEventListener("change", function() {
-        myVariantsShareSetPermission(s.shareToken, this.value);
+    sel.value = String(value);
+    return sel;
+}
+
+function myVariantsShareHeading(box, text) {
+    let h = document.createElement("div");
+    h.textContent = text;
+    h.style.fontWeight = "bold";
+    h.style.marginTop = "10px";
+    box.appendChild(h);
+}
+
+function myVariantsShareCopy(button, url) {
+    // Copy url to the clipboard and say so on the button. The link may only just
+    // have been made by a request, after which the browser refuses
+    // execCommand, so the clipboard API is tried as well.
+    let field = document.getElementById("shareLinkField");
+    let copied = false;
+    if (field) {
+        field.select();
+        try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+    }
+    if (copied) {
+        copyButtonSaysCopied(button);
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(
+            function() { copyButtonSaysCopied(button); },
+            function() { button.textContent = "Select the link and copy it"; });
+    } else {
+        button.textContent = "Select the link and copy it";
+    }
+}
+
+function myVariantsShareRender(box, s, notice) {
+    // Draw the share section the way Google Docs does: the one link, what anyone
+    // who opens it gets, then the people added by name, which can be a long list
+    // and so comes last. s is the track's share, or null when it has none; then
+    // only a Create link button is shown, and the new link is restricted. notice,
+    // if given, is a message to show under the add box, such as who was just
+    // added.
+    let owner = box.getAttribute("data-owner") || "";
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    // The link: one for everyone.
+    myVariantsShareHeading(box, "Link");
+    let linkHelp = document.createElement("div");
+    box.appendChild(linkHelp);
+    let linkRow = document.createElement("div");
+    box.appendChild(linkRow);
+    if (!s) {
+        linkHelp.textContent = "This track is not shared. Create a link, then choose who " +
+            "can open it.";
+        let createBtn = document.createElement("button");
+        createBtn.type = "button";
+        createBtn.textContent = "Create link";
+        createBtn.addEventListener("click", function() {
+            myVariantsShareChange("createShare", {});
+        });
+        linkRow.appendChild(createBtn);
+        return;
+    }
+    let share = s;
+    linkHelp.textContent = "Send this link to the people you share the track with. " +
+        "Everyone uses this same link; what each person can do is set below.";
+    let field = document.createElement("input");
+    field.type = "text";
+    field.id = "shareLinkField";
+    field.readOnly = true;
+    field.value = myVariantsShareUrl(s.shareToken);
+    field.size = Math.min(field.value.length, 80);
+    linkRow.appendChild(field);
+    let copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.textContent = "Copy link";
+    copyBtn.style.marginLeft = "4px";
+    copyBtn.addEventListener("click", function() {
+        myVariantsShareCopy(copyBtn, myVariantsShareUrl(s.shareToken));
     });
-    p.appendChild(permSel);
-    // createdAt is a MySQL timestamp, "YYYY-MM-DD HH:MM:SS"; the date is enough.
-    let made = String(s.createdAt || "");
-    let madeDate = new Date(made.substring(0, 10) + "T00:00:00");
-    if (!isNaN(madeDate.getTime()))
-        made = madeDate.toLocaleDateString(undefined,
-                                           {year: "numeric", month: "long", day: "numeric"});
-    p.appendChild(document.createTextNode(" this track. Link made " + made + ". "));
-    let revokeLink = document.createElement("a");
-    revokeLink.href = "#";
-    revokeLink.className = "shareRevokeLink";
-    revokeLink.textContent = "Revoke";
-    revokeLink.addEventListener("click", function(e) {
+    linkRow.appendChild(copyBtn);
+
+    // General access: what anyone who opens the link gets without being added.
+    myVariantsShareHeading(box, "General access");
+    let generalRow = document.createElement("div");
+    let restrictSel = myVariantsShareMakeSelect(
+        [["1", "Restricted"], ["0", "Anyone with the link"]], share.restricted ? 1 : 0);
+    generalRow.appendChild(restrictSel);
+    let linkPerm = myVariantsShareMakeSelect([["0", "can view"], ["1", "can edit"]],
+                                             share.permission);
+    linkPerm.style.marginLeft = "4px";
+    linkPerm.style.display = share.restricted ? "none" : "";
+    generalRow.appendChild(linkPerm);
+    box.appendChild(generalRow);
+    let generalHelp = document.createElement("div");
+    if (share.restricted)
+        generalHelp.textContent = "Only you and the people listed below can open the link.";
+    else if (share.permission === 1)
+        generalHelp.textContent = "Anyone who has the link can view and edit the track " +
+            "without being added. Editing needs a signed-in account.";
+    else
+        generalHelp.textContent = "Anyone who has the link can view the track without " +
+            "being added. Only the people below set to \"can edit\" can change it.";
+    box.appendChild(generalHelp);
+    let setGeneral = function() {
+        myVariantsShareChange("setGeneralAccess",
+                              { restricted: restrictSel.value, permission: linkPerm.value });
+    };
+    restrictSel.addEventListener("change", setGeneral);
+    linkPerm.addEventListener("change", setGeneral);
+
+    // People with access: the add box first, so a long list does not push it
+    // down the page.
+    myVariantsShareHeading(box, "People with access");
+    let addRow = document.createElement("div");
+    addRow.appendChild(document.createTextNode("Add a person: "));
+    let personInput = document.createElement("input");
+    personInput.type = "text";
+    personInput.size = 24;
+    personInput.placeholder = "Genome Browser user name";
+    personInput.autocomplete = "off";
+    addRow.appendChild(personInput);
+    // Offer the people the owner added to their other tracks, minus the ones
+    // already on this one.
+    let onTrack = {};
+    share.people.forEach(function(person) { onTrack[person.user] = true; });
+    let known = (share.knownPeople || []).filter(function(user) { return !onTrack[user]; });
+    if (known.length > 0) {
+        let list = document.createElement("datalist");
+        list.id = "sharePeopleList";
+        known.forEach(function(user) {
+            let opt = document.createElement("option");
+            opt.value = user;
+            list.appendChild(opt);
+        });
+        addRow.appendChild(list);
+        personInput.setAttribute("list", list.id);
+    }
+    let addPerm = myVariantsShareMakeSelect([["0", "can view"], ["1", "can edit"]], 0);
+    addPerm.style.marginLeft = "4px";
+    addRow.appendChild(addPerm);
+    let addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.textContent = "Add";
+    addBtn.style.marginLeft = "4px";
+    addRow.appendChild(addBtn);
+    box.appendChild(addRow);
+    let addMsg = document.createElement("div");
+    addMsg.style.color = "#b00";
+    box.appendChild(addMsg);
+    if (notice) {
+        let noticeEl = document.createElement("div");
+        noticeEl.style.color = "#060";
+        noticeEl.textContent = notice;
+        box.appendChild(noticeEl);
+    }
+    let doAdd = function() {
+        let person = personInput.value.trim();
+        if (person === "") {
+            addMsg.textContent = "Type the user name of the person to add.";
+            return;
+        }
+        myVariantsShareChange("setPerson", { person: person, permission: addPerm.value },
+                              addMsg, "Added " + person + ". Send them the link above.");
+    };
+    addBtn.addEventListener("click", doAdd);
+    personInput.addEventListener("keydown", function(e) {
+        // Enter would submit the settings form.
+        if (e.key === "Enter") {
+            e.preventDefault();
+            doAdd();
+        }
+    });
+
+    let table = document.createElement("table");
+    table.style.marginTop = "4px";
+    let ownerRow = table.insertRow();
+    ownerRow.insertCell().textContent = owner + " (you)";
+    ownerRow.insertCell().textContent = "Owner";
+    share.people.forEach(function(person) {
+        let row = table.insertRow();
+        row.insertCell().textContent = person.user;
+        let permSel = myVariantsShareMakeSelect([["0", "can view"], ["1", "can edit"]],
+                                                person.permission);
+        permSel.addEventListener("change", function() {
+            myVariantsShareChange("setPerson", { person: person.user, permission: this.value });
+        });
+        row.insertCell().appendChild(permSel);
+        let removeLink = document.createElement("a");
+        removeLink.href = "#";
+        removeLink.textContent = "Remove";
+        removeLink.addEventListener("click", function(e) {
+            e.preventDefault();
+            myVariantsShareChange("removePerson", { person: person.user });
+        });
+        row.insertCell().appendChild(removeLink);
+    });
+    box.appendChild(table);
+
+    let stopRow = document.createElement("div");
+    stopRow.style.marginTop = "10px";
+    let stopLink = document.createElement("a");
+    stopLink.href = "#";
+    stopLink.textContent = "Stop sharing";
+    stopLink.addEventListener("click", function(e) {
         e.preventDefault();
-        if (!confirm('Revoke the share link for this track?\n\n' +
-                     'Everyone who has this link loses access to the track. ' +
-                     'This cannot be undone; a new link would be a different URL.'))
+        if (!confirm('Stop sharing this track?\n\n' +
+                     'Everyone loses access, including the people you added, and the ' +
+                     'link stops working. Sharing again makes a new link.'))
             return;
         myVariantsShareRevoke(s.shareToken);
     });
-    p.appendChild(revokeLink);
-    content.appendChild(p);
+    stopRow.appendChild(stopLink);
+    box.appendChild(stopRow);
+}
+
+function myVariantsShareJson(response) {
+    // Read a share API answer. The bottleneck refuses a busy address with a
+    // page that is not JSON, so that becomes an error message here.
+    if (response.status === 429)
+        return { error: "Too many requests came from your address. " +
+                        "Wait a few minutes, then try again." };
+    return response.json();
+}
+
+function myVariantsShareChange(action, params, msgEl, notice) {
+    // Send one change to the track's sharing and draw the share the server
+    // answers with, plus notice if given. An error goes into msgEl when given,
+    // otherwise a warning.
+    let box = document.getElementById("shareBox");
+    let trackField = document.getElementById("shareTrackName");
+    if (!box || !trackField) return;
+    params.track = trackField.value;
+    myVariantsSharePost(action, params)
+    .then(myVariantsShareJson)
+    .then(function(data) {
+        if (data.error) {
+            if (msgEl)
+                msgEl.textContent = data.error;
+            else {
+                warn(data.error);
+                myVariantsShareLoad();
+            }
+            return;
+        }
+        myVariantsShareRender(box, data.share || null, notice);
+    })
+    .catch(function(err) {
+        warn("Error changing the sharing: " + err.message);
+        myVariantsShareLoad();
+    });
 }
 
 function myVariantsShareLoad() {
-    // Show this track's share link if it has one, otherwise the create controls.
-    let content = document.getElementById("shareCurrent");
-    let createSection = document.getElementById("shareCreateSection");
+    // Draw this track's share section from the server's copy.
+    let box = document.getElementById("shareBox");
     let trackField = document.getElementById("shareTrackName");
-    if (!content || !createSection || !trackField) return;
-    content.textContent = "Loading...";
+    if (!box || !trackField) return;
+    box.textContent = "Loading...";
     fetch(myVariantsShareApiUrl("getShare", { track: trackField.value }),
           { credentials: "same-origin" })
-    .then(function(response) { return response.json(); })
+    .then(myVariantsShareJson)
     .then(function(data) {
-        while (content.firstChild) content.removeChild(content.firstChild);
         if (data.error) {
-            content.textContent = "Error: " + data.error;
+            box.textContent = "Error: " + data.error;
             return;
         }
-        if (data.share) {
-            createSection.style.display = "none";
-            myVariantsShareRender(content, data.share);
-        } else {
-            createSection.style.display = "block";
-        }
+        myVariantsShareRender(box, data.share || null);
     })
     .catch(function(err) {
-        content.textContent = "Error loading the share link: " + err.message;
+        box.textContent = "Error loading the sharing settings: " + err.message;
     });
 }
 
 function myVariantsShareUrl(token) {
-    // The link that grants access. Holding it is the whole credential, so it
-    // carries no user name and no assembly scope; a share covers its project
-    // wherever that project has annotations.
+    // The track's one link. It carries no user name and no assembly scope; a
+    // share covers its project wherever that project has annotations, and who
+    // may open it is decided by the server.
     return window.location.protocol + "//" + window.location.host +
         "/cgi-bin/hgTracks?myVarShare=" + token + "&" + dbUrlArgs(getDb());
 }
 
-function myVariantsShareCreate() {
-    // One link per track: if this track already has one, the server hands the
-    // same token back with the permission set to what was asked for.
-    let trackField = document.getElementById("shareTrackName");
-    if (!trackField) {
-        warn("Error creating share: no track to share");
-        return;
-    }
-    let permission = document.querySelector('input[name="sharePerm"]:checked').value;
-    let params = { track: trackField.value, permission: permission };
-
-    myVariantsSharePost("createShare", params)
-    .then(function(response) { return response.json(); })
-    .then(function(data) {
-        if (data.error) {
-            warn("Error creating share: " + data.error);
-            return;
-        }
-        myVariantsShareLoad();
-    })
-    .catch(function(err) {
-        warn("Error creating share: " + err.message);
-    });
-}
-
 function myVariantsShareRevoke(token) {
     myVariantsSharePost("revokeShare", { shareToken: token })
-    .then(function(response) { return response.json(); })
+    .then(myVariantsShareJson)
     .then(function(data) {
         if (data.error) {
             warn("Error revoking share: " + data.error);
@@ -1880,25 +2037,7 @@ function myVariantsShareRevoke(token) {
     });
 }
 
-function myVariantsShareSetPermission(token, permission) {
-    myVariantsSharePost("setSharePermission", { shareToken: token, permission: permission })
-    .then(function(response) { return response.json(); })
-    .then(function(data) {
-        if (data.error)
-            warn("Error updating permission: " + data.error);
-        // Reload either way so the controls reflect the true server state.
-        myVariantsShareLoad();
-    })
-    .catch(function(err) {
-        warn("Error updating permission: " + err.message);
-        myVariantsShareLoad();
-    });
-}
-
 function myVariantsShareInit() {
-    // Wire up the create button and load this track's share link
-    let createBtn = document.getElementById("shareCreateBtn");
-    if (!createBtn) return;
-    createBtn.addEventListener("click", myVariantsShareCreate);
+    // Draw this track's share section.
     myVariantsShareLoad();
 }

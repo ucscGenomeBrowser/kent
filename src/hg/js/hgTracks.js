@@ -3531,13 +3531,19 @@ var myVariants = {
         // Look up the item a right-click copy starts from, and hand onDone the
         // model modelFromRow makes of it, or null. A My Annotations item comes
         // from the track manager endpoint with all of its fields, anything else
-        // from the hubApi, which knows native tracks only.
-        let done = function(model) { onDone(model); };
+        // from the hubApi, which knows native tracks only. A lookup that takes
+        // longer than 5 seconds is given up, and the form opens without them.
+        let controller = new AbortController();
+        let timer = setTimeout(function() { controller.abort(); }, 5000);
+        let done = function(model) {
+            clearTimeout(timer);
+            onDone(model);
+        };
         if (/^myVariants_/.test(trackId)) {
             let id = parseInt(linkName, 10);
             if (!id) { done(null); return; }
             fetch(myVariants.projectApiUrl("getItem") + "&track=" + encodeURIComponent(trackId) +
-                  "&itemId=" + id, {credentials: "same-origin"})
+                  "&itemId=" + id, {credentials: "same-origin", signal: controller.signal})
             .then(function(response) { return response.ok ? response.json() : null; })
             .then(function(item) {
                 if (!item || item.error) { done(null); return; }
@@ -3557,7 +3563,7 @@ var myVariants = {
         let url = "../cgi-bin/hubApi/getData/track?genome=" + encodeURIComponent(getDb()) +
                   ";track=" + encodeURIComponent(trackId) + ";chrom=" + encodeURIComponent(chrom) +
                   ";start=" + start + ";end=" + end;
-        fetch(url, {credentials: "same-origin"})
+        fetch(url, {credentials: "same-origin", signal: controller.signal})
         .then(function(response) { return response.ok ? response.json() : null; })
         .then(function(reply) {
             let rows = reply ? reply[trackId] : null;
@@ -11716,6 +11722,35 @@ $(document).ready(function()
     }
 
     convertTitleTagsToMouseovers();
+
+    // Heatmap tracks with heatmap.mouseOver: the cell mouseovers are drawn from numbers by
+    // hgc.heatmapTable.js, loaded on the first hover over such a cell (its link has hmRow).
+    // A capture listener, so it also sees the areas of tracks redrawn by ajax.
+    document.addEventListener("mouseenter", function(ev) {
+        let area = ev.target;
+        if (!area || area.tagName !== "AREA" || !hgTracks.heatmapMouseOver)
+            return;
+        let href = area.getAttribute("href");
+        if (!href || href.indexOf("hmRow=") < 0)
+            return;
+        if (typeof window.heatmapCellMouseOver === "function") {
+            window.heatmapCellMouseOver(area);
+            return;
+        }
+        // the module sets window.heatmapCellMouseOver when it has loaded; the cell hovered
+        // while it loads gets its mouseover then, the next cells call it directly
+        if (document.getElementById("heatmapTableModule"))
+            return;
+        let script = document.createElement("script");
+        script.id = "heatmapTableModule";
+        script.type = "module";
+        script.src = hgTracks.heatmapMouseOverModule || "../js/hgc.heatmapTable.js";
+        script.addEventListener("load", function() {
+            if (typeof window.heatmapCellMouseOver === "function")
+                window.heatmapCellMouseOver(area);
+        });
+        document.head.appendChild(script);
+    }, true);
 
     if (typeof pngTimingSampleRate !== 'undefined' && pngTimingSampleRate > 0) {
         reportPngTiming(pngTimingSampleRate);

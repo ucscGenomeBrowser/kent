@@ -16,6 +16,8 @@
 #include "binRange.h"
 #include "myVariants.h"
 #include "myVariantsShare.h"
+#include "sharedAccess.h"
+#include "botDelay.h"
 #include "jsonParse.h"
 #include "sqlNum.h"
 #include "customFactory.h"
@@ -55,6 +57,10 @@ static char *reservedFieldNames[] = {
 /* Longest label, mouseover, allele or custom field value: they are
  * varchar(255) columns. */
 #define MYVARIANTS_TEXT_MAX 255
+
+/* Bottleneck charge for sharing with a user name that has no account, as a
+ * multiple of the standard charge.  hgTracks pages cost 0.25. */
+#define MYVAR_PERSON_MISS_PENALTY 20.0
 
 static char *truncateSeq(char *seq, int maxLen)
 /* Return seq cloned and truncated to maxLen with "..." appended if longer.
@@ -3089,10 +3095,105 @@ cartRemove(cart, MYVARIANTS_TOKEN_VAR);
 }
 
 static boolean isStateChangingShareAction(char *action)
-/* Returns TRUE for actions that modify the share table. */
+/* Returns TRUE for actions that modify the share or sharedAccess tables. */
 {
 return sameString(action, "createShare") || sameString(action, "revokeShare")
-    || sameString(action, "setSharePermission");
+    || sameString(action, "setGeneralAccess") || sameString(action, "setPerson")
+    || sameString(action, "removePerson");
+}
+
+static int apiPermission()
+/* Return the request's permission, 0 (view) or 1 (edit), defaulting to view.
+ * Calls apiError (does not return) for any other value. */
+{
+int permission = apiOptionalNumber("permission", MYVAR_PERM_READONLY);
+if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
+    apiError(400, "permission must be 0 or 1");
+return permission;
+}
+
+static char *apiPersonLogin(struct sqlConnection *conn, char *ownerUser)
+/* Return the login the request names in "person", with spaces trimmed, after
+ * checking that it is a real account and not the owner's.  Calls apiError (does
+ * not return) when it is not.  Logins match with case, as they do at sign in.
+ * A name with no account adds MYVAR_PERSON_MISS_PENALTY to the caller's
+ * bottleneck delay, so an address that tries many names is slowed, then
+ * refused, on every request. */
+{
+char *person = cgiOptionalString("person");
+if (person != NULL)
+    person = trimSpaces(person);
+if (isEmpty(person))
+    apiError(400, "Type the user name of the person to add.");
+if (strlen(person) > 255)
+    apiError(400, "That user name is too long.");
+if (sameString(person, ownerUser))
+    apiError(400, "You are the owner of this track, so you already have access.");
+if (!sqlTableExists(conn, "gbMembers"))
+    apiError(500, "This server has no user accounts, so a track can't be shared with a "
+        "person.");
+char query[1024];
+sqlSafef(query, sizeof(query), "SELECT count(*) FROM gbMembers WHERE userName=BINARY '%s'",
+    person);
+if (sqlQuickNum(conn, query) == 0)
+    {
+    hgBotDelayTimeFrac(MYVAR_PERSON_MISS_PENALTY);
+    struct dyString *dy = dyStringCreate("There is no Genome Browser account with the user "
+        "name \"%s\".  User names match upper and lower case exactly.", person);
+    apiError(400, dyStringCannibalize(&dy));
+    }
+return person;
+}
+
+static void writeShareJson(struct jsonWrite *jw, struct sqlConnection *conn,
+    struct myVariantsShare *share)
+/* Write the "share" object the share box draws from: the link, what a stranger
+ * with the link gets, the people the owner added, and everyone the owner has
+ * added to any of their tracks. */
+{
+jsonWriteObjectStart(jw, "share");
+jsonWriteNumber(jw, "id", share->id);
+jsonWriteString(jw, "shareToken", share->shareToken);
+jsonWriteBoolean(jw, "restricted", share->restricted);
+jsonWriteNumber(jw, "permission", share->permission);
+jsonWriteString(jw, "owner", share->ownerUser);
+char resourceId[32];
+safef(resourceId, sizeof(resourceId), "%u", share->projectId);
+struct sharedAccess *people = sharedAccessList(conn, MYVAR_ACCESS_RESOURCE, resourceId), *one;
+jsonWriteListStart(jw, "people");
+for (one = people; one != NULL; one = one->next)
+    {
+    jsonWriteObjectStart(jw, NULL);
+    jsonWriteString(jw, "user", one->grantee);
+    jsonWriteNumber(jw, "permission", one->permission);
+    jsonWriteObjectEnd(jw);
+    }
+jsonWriteListEnd(jw);
+sharedAccessFreeList(&people);
+/* Everyone the owner has added to any of their tracks, for the add box to offer.
+ * The owner already knows these names, so this tells them nothing new. */
+struct slName *known = sharedAccessGranteesBy(conn, MYVAR_ACCESS_RESOURCE, share->ownerUser),
+    *name;
+jsonWriteListStart(jw, "knownPeople");
+for (name = known; name != NULL; name = name->next)
+    jsonWriteString(jw, NULL, name->name);
+jsonWriteListEnd(jw);
+slFreeList(&known);
+jsonWriteObjectEnd(jw);
+}
+
+static void shareApiSuccess(struct sqlConnection *conn, struct myVariantsShare *share)
+/* Answer a share request with the project's share as it is now, or with no
+ * "share" key when the project has none, then exit. */
+{
+struct jsonWrite *jw = jsonWriteNew();
+jsonWriteObjectStart(jw, NULL);
+jsonWriteString(jw, "status", "ok");
+if (share != NULL)
+    writeShareJson(jw, conn, share);
+jsonWriteObjectEnd(jw);
+hDisconnectCentral(&conn);
+apiSuccess(jw);
 }
 
 static struct myVariantsProject *shareProjectFromCgi(char *userName)
@@ -3142,56 +3243,53 @@ if (!sqlTableExists(conn, MYVARIANTS_SHARE_TABLE))
     apiError(500, MYVARIANTS_SHARE_TABLE " table not found - contact genome-www@ucsc.edu");
     }
 
-if (sameString(action, "createShare"))
+if (sameString(action, "getShare"))
     {
-    int permission = apiOptionalNumber("permission", MYVAR_PERM_READONLY);
-    if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
-        apiError(400, "permission must be 0 or 1");
-    /* One link per project, so this either mints the link or hands back the
-     * one the project already has, with the permission the owner asked for. */
-    struct myVariantsProject *proj = shareProjectFromCgi(userName);
-    struct myVariantsShare *share = myVariantsCreateShare(conn, userName,
-        proj->id, permission);
-    myVariantsProjectFreeList(&proj);
-    if (share == NULL)
-        {
-        hDisconnectCentral(&conn);
-        apiError(500, "could not create the share link");
-        }
-    struct jsonWrite *jw = jsonWriteNew();
-    jsonWriteObjectStart(jw, NULL);
-    jsonWriteString(jw, "status", "ok");
-    jsonWriteString(jw, "token", share->shareToken);
-    jsonWriteNumber(jw, "id", share->id);
-    jsonWriteNumber(jw, "permission", share->permission);
-    jsonWriteObjectEnd(jw);
-    myVariantsShareFree(&share);
-    hDisconnectCentral(&conn);
-    apiSuccess(jw);
-    }
-else if (sameString(action, "getShare"))
-    {
-    /* The share link on one track.  The "share" key is left out when the track
-     * has none. */
+    /* The share on one track, or no "share" key when the track has none. */
     struct myVariantsProject *proj = shareProjectFromCgi(userName);
     struct myVariantsShare *share = myVariantsGetShareForProject(conn, proj->id);
-    struct jsonWrite *jw = jsonWriteNew();
-    jsonWriteObjectStart(jw, NULL);
-    jsonWriteString(jw, "status", "ok");
-    if (share != NULL)
+    shareApiSuccess(conn, share);
+    }
+else if (sameString(action, "createShare") || sameString(action, "setGeneralAccess")
+    || sameString(action, "setPerson") || sameString(action, "removePerson"))
+    {
+    /* Each of these needs the project's one link, so the first of them makes
+     * it, restricted. */
+    struct myVariantsProject *proj = shareProjectFromCgi(userName);
+    struct myVariantsShare *share = myVariantsCreateShare(conn, userName, proj->id);
+    if (share == NULL)
+        apiError(500, "could not create the share link");
+    char resourceId[32];
+    safef(resourceId, sizeof(resourceId), "%u", proj->id);
+    if (sameString(action, "setGeneralAccess"))
         {
-        jsonWriteObjectStart(jw, "share");
-        jsonWriteNumber(jw, "id", share->id);
-        jsonWriteString(jw, "shareToken", share->shareToken);
-        jsonWriteNumber(jw, "permission", share->permission);
-        jsonWriteString(jw, "createdAt", share->createdAt);
-        jsonWriteObjectEnd(jw);
+        boolean restricted = apiOptionalNumber("restricted", 1) != 0;
+        int permission = apiPermission();
+        if (!myVariantsSetShareGeneralAccess(conn, share->shareToken, userName, restricted,
+                permission))
+            apiError(404, "share not found");
+        share->restricted = restricted;
+        share->permission = permission;
         }
-    jsonWriteObjectEnd(jw);
-    myVariantsShareFree(&share);
+    else if (sameString(action, "setPerson"))
+        {
+        if (!sharedAccessTableExists(conn))
+            apiError(500, SHARED_ACCESS_TABLE " table not found - contact genome-www@ucsc.edu");
+        int permission = apiPermission();
+        char *person = apiPersonLogin(conn, userName);
+        sharedAccessGrant(conn, MYVAR_ACCESS_RESOURCE, resourceId, person, permission,
+            userName);
+        }
+    else if (sameString(action, "removePerson"))
+        {
+        char *person = cgiOptionalString("person");
+        if (isEmpty(person))
+            apiError(400, "missing required parameter: person");
+        if (sharedAccessTableExists(conn))
+            sharedAccessRevoke(conn, MYVAR_ACCESS_RESOURCE, resourceId, person);
+        }
     myVariantsProjectFreeList(&proj);
-    hDisconnectCentral(&conn);
-    apiSuccess(jw);
+    shareApiSuccess(conn, share);
     }
 else if (sameString(action, "revokeShare"))
     {
@@ -3201,24 +3299,6 @@ else if (sameString(action, "revokeShare"))
     boolean revoked = myVariantsRevokeShare(conn, token, userName);
     hDisconnectCentral(&conn);
     if (!revoked)
-        apiError(404, "share not found");
-    struct jsonWrite *jw = jsonWriteNew();
-    jsonWriteObjectStart(jw, NULL);
-    jsonWriteString(jw, "status", "ok");
-    jsonWriteObjectEnd(jw);
-    apiSuccess(jw);
-    }
-else if (sameString(action, "setSharePermission"))
-    {
-    char *token = cgiOptionalString("shareToken");
-    if (token == NULL)
-        apiError(400, "missing required parameter: shareToken");
-    int permission = apiOptionalNumber("permission", MYVAR_PERM_READONLY);
-    if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
-        apiError(400, "permission must be 0 or 1");
-    boolean updated = myVariantsSetSharePermission(conn, token, userName, permission);
-    hDisconnectCentral(&conn);
-    if (!updated)
         apiError(404, "share not found");
     struct jsonWrite *jw = jsonWriteNew();
     jsonWriteObjectStart(jw, NULL);
@@ -3429,6 +3509,12 @@ else if (sameString(action, "renameProject"))
         apiError(400, "missing required parameter: projectId");
     if (isEmpty(label))
         apiError(400, "missing required parameter: " MYVARIANTS_PROJECT_LABEL_VAR);
+    if (strlen(label) > MYVARIANTS_TEXT_MAX)
+        {
+        struct dyString *dy = dyStringCreate("A track name can be at most %d characters.",
+            MYVARIANTS_TEXT_MAX);
+        apiError(400, dyStringCannibalize(&dy));
+        }
     if (!myVariantsRenameProject(projectId, userName, label))
         apiError(400, "could not rename the track; you may already have one with that name");
     struct jsonWrite *jw = jsonWriteNew();
@@ -3505,6 +3591,8 @@ if (!sqlTableExists(conn, MYVARIANTS_SHARE_TABLE))
     }
 
 struct myVariantsShare *share = myVariantsGetShareByToken(conn, token);
+char *userName = getUserName();
+int access = myVariantsShareAccessFor(conn, share, userName);
 hDisconnectCentral(&conn);
 if (share == NULL)
     {
@@ -3512,17 +3600,41 @@ if (share == NULL)
     return;
     }
 
-/* Holding the token is what grants access, so there is nobody to check it
- * against: anyone with the link may view, and may edit when the share says so.
- * A signed-in account is still needed to edit; myVariantsProcessSharedEdits
- * enforces that. */
+/* Store in cart so the shared track loader can find it during track loading.
+ * A signed-out visitor gets it even when the share is restricted: access is
+ * checked on every request, so the track appears once they sign in. */
+if (access != MYVAR_PERM_NONE || userName == NULL)
+    {
+    char cartVar[256];
+    safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", token);
+    char *cartVal = myVariantsShareCartValue(share);
+    cartSetString(cart, cartVar, cartVal);
+    freeMem(cartVal);
+    }
 
-/* Store in cart so the shared track loader can find it during track loading */
-char cartVar[256];
-safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", token);
-char *cartVal = myVariantsShareCartValue(share);
-cartSetString(cart, cartVar, cartVal);
-freeMem(cartVal);
+if (access == MYVAR_PERM_NONE)
+    {
+    if (userName == NULL)
+        notify("This shared track is only for the people its owner added.  Sign in to see "
+            "it.", "myVarShareNeedsLogin");
+    else
+        {
+        char *userHtml = htmlEncode(userName);
+        char *ownerHtml = htmlEncode(share->ownerUser);
+        struct dyString *msg = dyStringCreate("This shared track is only for the people its "
+            "owner added, and your account (%s) is not one of them.  Ask %s to add you.",
+            userHtml, ownerHtml);
+        /* notify puts the message inside a quoted javascript string. */
+        char *msgJs = javaScriptLiteralEncode(msg->string);
+        notify(msgJs, "myVarShareNoAccess");
+        freeMem(msgJs);
+        dyStringFree(&msg);
+        freeMem(userHtml);
+        freeMem(ownerHtml);
+        }
+    myVariantsShareFree(&share);
+    return;
+    }
 
 /* A shared track with nothing on this assembly draws nothing, so say where its
  * annotations are. */

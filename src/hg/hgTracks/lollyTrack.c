@@ -274,7 +274,9 @@ if ( tg->visibility == tvDense)
 //doYLabels(tg, hvg, width, height-fontHeight, lollyCart, xOff, yOff+fontHeight, color, font, TRUE);
 doYLabels(tg, hvg, width, height-fontHeight, lollyCart, xOff, yOff+fontHeight, color, font, TRUE);
 
-hvGfxText(hvg, xOff, yOff+centerLabel, color, font, tg->shortLabel);
+char croppedLabel[CROPPED_LABEL_SIZE];
+hvGfxText(hvg, xOff, yOff+centerLabel, color, font,
+          labelFitToWidth(font, tg->shortLabel, width - 1, croppedLabel, sizeof croppedLabel));
 
 char *setting = trackDbSetting(tg->tdb, "yAxisNumLabels");
 if (setting && sameString("off", setting))

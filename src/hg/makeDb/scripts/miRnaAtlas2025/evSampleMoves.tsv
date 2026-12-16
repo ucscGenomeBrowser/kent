@@ -1,0 +1,335 @@
+sample	study	label	biotype	organ	tissue	status
+SRR24491952	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491956	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491961	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491965	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491969	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491980	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491991	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491992	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491996	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492000	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492005	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492009	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492017	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492021	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492026	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492033	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492036	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492038	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492042	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492044	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492052	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492057	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492061	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492070	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492074	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24492078	PRJNA971183	ovary	tissue	ovary	granulosa	
+SRR24491966	PRJNA971183	ovary	drop			
+SRR24491971	PRJNA971183	ovary	drop			
+SRR24491974	PRJNA971183	ovary	drop			
+SRR24491982	PRJNA971183	ovary	drop			
+SRR24491986	PRJNA971183	ovary	drop			
+SRR24492001	PRJNA971183	ovary	drop			
+SRR24492003	PRJNA971183	ovary	drop			
+SRR24492010	PRJNA971183	ovary	drop			
+SRR24492012	PRJNA971183	ovary	drop			
+SRR24492022	PRJNA971183	ovary	drop			
+SRR24492039	PRJNA971183	ovary	drop			
+SRR24492045	PRJNA971183	ovary	drop			
+SRR24492049	PRJNA971183	ovary	drop			
+SRR24492053	PRJNA971183	ovary	drop			
+SRR24492058	PRJNA971183	ovary	drop			
+SRR24492062	PRJNA971183	ovary	drop			
+SRR22070357	PRJNA895081	ovary	drop			
+SRR22070358	PRJNA895081	ovary	drop			
+SRR22070359	PRJNA895081	ovary	drop			
+SRR22070360	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070361	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070362	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070377	PRJNA895081	ovary	drop			
+SRR22070378	PRJNA895081	ovary	drop			
+SRR22070379	PRJNA895081	ovary	drop			
+SRR22070380	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070381	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070382	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070383	PRJNA895081	ovary	drop			
+SRR22070384	PRJNA895081	ovary	drop			
+SRR22070385	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070386	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070397	PRJNA895081	ovary	drop			
+SRR22070398	PRJNA895081	ovary	drop			
+SRR22070407	PRJNA895081	ovary	drop			
+SRR22070408	PRJNA895081	ovary	drop			
+SRR22070409	PRJNA895081	ovary	drop			
+SRR22070418	PRJNA895081	ovary	drop			
+SRR22070420	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070455	PRJNA895081	ovary	drop			
+SRR22070456	PRJNA895081	ovary	drop			
+SRR22070458	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070459	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070460	PRJNA895081	ovary	tissue	ovary	ovary	cancer
+SRR22070478	PRJNA895081	ovary	drop			
+SRR18835849	PRJNA828514	lung	tissue	lung	lung	
+SRR18835850	PRJNA828514	lung	tissue	lung	lung	
+SRR18835851	PRJNA828514	lung	tissue	lung	lung	
+SRR18835853	PRJNA828514	lung	tissue	lung	lung	
+SRR18835854	PRJNA828514	lung	tissue	lung	lung	
+SRR18835855	PRJNA828514	lung	tissue	lung	lung	
+SRR18835857	PRJNA828514	lung	tissue	lung	lung	
+SRR18835859	PRJNA828514	lung	tissue	lung	lung	
+SRR18835860	PRJNA828514	lung	tissue	lung	lung	
+SRR18835861	PRJNA828514	lung	tissue	lung	lung	
+SRR18835862	PRJNA828514	lung	tissue	lung	lung	
+SRR18835863	PRJNA828514	lung	tissue	lung	lung	
+SRR18835864	PRJNA828514	lung	tissue	lung	lung	
+SRR18835866	PRJNA828514	lung	tissue	lung	lung	
+SRR18835867	PRJNA828514	lung	tissue	lung	lung	
+SRR18835868	PRJNA828514	lung	tissue	lung	lung	
+SRR18835870	PRJNA828514	lung	tissue	lung	lung	
+SRR18835871	PRJNA828514	lung	tissue	lung	lung	
+SRR18835872	PRJNA828514	lung	tissue	lung	lung	
+SRR18835874	PRJNA828514	lung	tissue	lung	lung	
+SRR18835875	PRJNA828514	lung	tissue	lung	lung	
+SRR18835876	PRJNA828514	lung	tissue	lung	lung	
+SRR18835877	PRJNA828514	lung	tissue	lung	lung	
+SRR18835879	PRJNA828514	lung	tissue	lung	lung	
+SRR18835880	PRJNA828514	lung	tissue	lung	lung	
+SRR18835881	PRJNA828514	lung	tissue	lung	lung	
+SRR18835882	PRJNA828514	lung	tissue	lung	lung	
+SRR18835883	PRJNA828514	lung	tissue	lung	lung	
+SRR18835884	PRJNA828514	lung	tissue	lung	lung	
+SRR18835885	PRJNA828514	lung	tissue	lung	lung	
+SRR18835886	PRJNA828514	lung	tissue	lung	lung	
+SRR18835888	PRJNA828514	lung	tissue	lung	lung	
+SRR18835889	PRJNA828514	lung	tissue	lung	lung	
+SRR18835891	PRJNA828514	lung	tissue	lung	lung	
+SRR18835893	PRJNA828514	lung	tissue	lung	lung	
+SRR18835895	PRJNA828514	lung	tissue	lung	lung	
+SRR18835897	PRJNA828514	lung	tissue	lung	lung	
+SRR18835900	PRJNA828514	lung	tissue	lung	lung	
+SRR18835901	PRJNA828514	lung	tissue	lung	lung	
+SRR18835902	PRJNA828514	lung	tissue	lung	lung	
+SRR18835904	PRJNA828514	lung	tissue	lung	lung	
+SRR18835906	PRJNA828514	lung	tissue	lung	lung	
+SRR18835908	PRJNA828514	lung	tissue	lung	lung	
+SRR18835909	PRJNA828514	lung	tissue	lung	lung	
+SRR18835910	PRJNA828514	lung	tissue	lung	lung	
+SRR18835911	PRJNA828514	lung	tissue	lung	lung	
+SRR18835913	PRJNA828514	lung	tissue	lung	lung	
+SRR18835915	PRJNA828514	lung	tissue	lung	lung	
+SRR18835916	PRJNA828514	lung	tissue	lung	lung	
+SRR18835920	PRJNA828514	lung	tissue	lung	lung	
+SRR18835921	PRJNA828514	lung	tissue	lung	lung	
+SRR18835923	PRJNA828514	lung	tissue	lung	lung	
+SRR18835924	PRJNA828514	lung	tissue	lung	lung	
+SRR18835925	PRJNA828514	lung	tissue	lung	lung	
+SRR18835926	PRJNA828514	lung	tissue	lung	lung	
+SRR18835927	PRJNA828514	lung	tissue	lung	lung	
+SRR18835930	PRJNA828514	lung	tissue	lung	lung	
+SRR18835931	PRJNA828514	lung	tissue	lung	lung	
+SRR18835932	PRJNA828514	lung	tissue	lung	lung	
+SRR18835933	PRJNA828514	lung	tissue	lung	lung	
+SRR18835935	PRJNA828514	lung	tissue	lung	lung	
+SRR18835936	PRJNA828514	lung	tissue	lung	lung	
+SRR18835937	PRJNA828514	lung	tissue	lung	lung	
+SRR18835940	PRJNA828514	lung	tissue	lung	lung	
+SRR18835944	PRJNA828514	lung	tissue	lung	lung	
+SRR18835945	PRJNA828514	lung	tissue	lung	lung	
+SRR18835946	PRJNA828514	lung	tissue	lung	lung	
+SRR18835947	PRJNA828514	lung	tissue	lung	lung	
+SRR18835949	PRJNA828514	lung	tissue	lung	lung	
+SRR18835951	PRJNA828514	lung	tissue	lung	lung	
+SRR18835952	PRJNA828514	lung	tissue	lung	lung	
+SRR18835953	PRJNA828514	lung	tissue	lung	lung	
+SRR18835954	PRJNA828514	lung	tissue	lung	lung	
+SRR18835955	PRJNA828514	lung	tissue	lung	lung	
+SRR18835957	PRJNA828514	lung	tissue	lung	lung	
+SRR18835959	PRJNA828514	lung	tissue	lung	lung	
+SRR18835960	PRJNA828514	lung	tissue	lung	lung	
+SRR18835961	PRJNA828514	lung	tissue	lung	lung	
+SRR18835962	PRJNA828514	lung	tissue	lung	lung	
+SRR18835963	PRJNA828514	lung	tissue	lung	lung	
+SRR18835965	PRJNA828514	lung	tissue	lung	lung	
+SRR18835967	PRJNA828514	lung	tissue	lung	lung	
+SRR18835971	PRJNA828514	lung	tissue	lung	lung	
+SRR18835972	PRJNA828514	lung	tissue	lung	lung	
+SRR18835973	PRJNA828514	lung	tissue	lung	lung	
+SRR18835975	PRJNA828514	lung	tissue	lung	lung	
+SRR18835976	PRJNA828514	lung	tissue	lung	lung	
+SRR18835979	PRJNA828514	lung	tissue	lung	lung	
+SRR18835980	PRJNA828514	lung	tissue	lung	lung	
+SRR18835982	PRJNA828514	lung	tissue	lung	lung	
+SRR18835984	PRJNA828514	lung	tissue	lung	lung	
+SRR18835985	PRJNA828514	lung	tissue	lung	lung	
+SRR18835986	PRJNA828514	lung	tissue	lung	lung	
+SRR18835987	PRJNA828514	lung	tissue	lung	lung	
+SRR18835989	PRJNA828514	lung	tissue	lung	lung	
+SRR18835990	PRJNA828514	lung	tissue	lung	lung	
+SRR18835991	PRJNA828514	lung	tissue	lung	lung	
+SRR18835993	PRJNA828514	lung	tissue	lung	lung	
+SRR18835994	PRJNA828514	lung	tissue	lung	lung	
+SRR18835996	PRJNA828514	lung	tissue	lung	lung	
+SRR18835997	PRJNA828514	lung	tissue	lung	lung	
+SRR18835998	PRJNA828514	lung	tissue	lung	lung	
+SRR18836000	PRJNA828514	lung	tissue	lung	lung	
+SRR18836002	PRJNA828514	lung	tissue	lung	lung	
+SRR18836003	PRJNA828514	lung	tissue	lung	lung	
+SRR18836004	PRJNA828514	lung	tissue	lung	lung	
+SRR18836005	PRJNA828514	lung	tissue	lung	lung	
+SRR18836006	PRJNA828514	lung	tissue	lung	lung	
+SRR18836007	PRJNA828514	lung	tissue	lung	lung	
+SRR18836008	PRJNA828514	lung	tissue	lung	lung	
+SRR18836009	PRJNA828514	lung	tissue	lung	lung	
+SRR18836011	PRJNA828514	lung	tissue	lung	lung	
+SRR18836012	PRJNA828514	lung	tissue	lung	lung	
+SRR18836013	PRJNA828514	lung	tissue	lung	lung	
+SRR18836014	PRJNA828514	lung	tissue	lung	lung	
+SRR18836015	PRJNA828514	lung	tissue	lung	lung	
+SRR18836016	PRJNA828514	lung	tissue	lung	lung	
+SRR18836019	PRJNA828514	lung	tissue	lung	lung	
+SRR18836020	PRJNA828514	lung	tissue	lung	lung	
+SRR18836021	PRJNA828514	lung	tissue	lung	lung	
+SRR18836022	PRJNA828514	lung	tissue	lung	lung	
+SRR18836024	PRJNA828514	lung	tissue	lung	lung	
+SRR18836026	PRJNA828514	lung	tissue	lung	lung	
+SRR18836027	PRJNA828514	lung	tissue	lung	lung	
+SRR18836028	PRJNA828514	lung	tissue	lung	lung	
+SRR18836029	PRJNA828514	lung	tissue	lung	lung	
+SRR18836030	PRJNA828514	lung	tissue	lung	lung	
+SRR18836031	PRJNA828514	lung	tissue	lung	lung	
+SRR18836032	PRJNA828514	lung	tissue	lung	lung	
+SRR18836034	PRJNA828514	lung	tissue	lung	lung	
+SRR18836036	PRJNA828514	lung	tissue	lung	lung	
+SRR18836037	PRJNA828514	lung	tissue	lung	lung	
+SRR18836038	PRJNA828514	lung	tissue	lung	lung	
+SRR18836042	PRJNA828514	lung	tissue	lung	lung	
+SRR18836044	PRJNA828514	lung	tissue	lung	lung	
+SRR18836046	PRJNA828514	lung	tissue	lung	lung	
+SRR18836047	PRJNA828514	lung	tissue	lung	lung	
+SRR18836048	PRJNA828514	lung	tissue	lung	lung	
+SRR18836049	PRJNA828514	lung	tissue	lung	lung	
+SRR18836050	PRJNA828514	lung	tissue	lung	lung	
+SRR18836053	PRJNA828514	lung	tissue	lung	lung	
+SRR18836056	PRJNA828514	lung	tissue	lung	lung	
+SRR18836059	PRJNA828514	lung	tissue	lung	lung	
+SRR18836060	PRJNA828514	lung	tissue	lung	lung	
+SRR18836061	PRJNA828514	lung	tissue	lung	lung	
+SRR18836062	PRJNA828514	lung	tissue	lung	lung	
+SRR18836065	PRJNA828514	lung	tissue	lung	lung	
+SRR18836066	PRJNA828514	lung	tissue	lung	lung	
+SRR18836067	PRJNA828514	lung	tissue	lung	lung	
+SRR18836068	PRJNA828514	lung	tissue	lung	lung	
+SRR18836070	PRJNA828514	lung	tissue	lung	lung	
+SRR18836071	PRJNA828514	lung	tissue	lung	lung	
+SRR18836072	PRJNA828514	lung	tissue	lung	lung	
+SRR18836074	PRJNA828514	lung	tissue	lung	lung	
+SRR18836076	PRJNA828514	lung	tissue	lung	lung	
+SRR18836077	PRJNA828514	lung	tissue	lung	lung	
+SRR18836079	PRJNA828514	lung	tissue	lung	lung	
+SRR18836080	PRJNA828514	lung	tissue	lung	lung	
+SRR18836081	PRJNA828514	lung	tissue	lung	lung	
+SRR18836082	PRJNA828514	lung	tissue	lung	lung	
+SRR18836083	PRJNA828514	lung	tissue	lung	lung	
+SRR18836084	PRJNA828514	lung	tissue	lung	lung	
+SRR18836085	PRJNA828514	lung	tissue	lung	lung	
+SRR18836087	PRJNA828514	lung	tissue	lung	lung	
+SRR18836088	PRJNA828514	lung	tissue	lung	lung	
+SRR18836090	PRJNA828514	lung	tissue	lung	lung	
+SRR18836091	PRJNA828514	lung	tissue	lung	lung	
+SRR18836092	PRJNA828514	lung	tissue	lung	lung	
+SRR18836093	PRJNA828514	lung	tissue	lung	lung	
+SRR18836094	PRJNA828514	lung	tissue	lung	lung	
+SRR18836095	PRJNA828514	lung	tissue	lung	lung	
+SRR18836096	PRJNA828514	lung	tissue	lung	lung	
+SRR18836097	PRJNA828514	lung	tissue	lung	lung	
+SRR18836098	PRJNA828514	lung	tissue	lung	lung	
+SRR18836100	PRJNA828514	lung	tissue	lung	lung	
+SRR18836101	PRJNA828514	lung	tissue	lung	lung	
+SRR18836102	PRJNA828514	lung	tissue	lung	lung	
+SRR18836104	PRJNA828514	lung	tissue	lung	lung	
+SRR18836106	PRJNA828514	lung	tissue	lung	lung	
+SRR18836107	PRJNA828514	lung	tissue	lung	lung	
+SRR18836108	PRJNA828514	lung	tissue	lung	lung	
+SRR18836109	PRJNA828514	lung	tissue	lung	lung	
+SRR18836110	PRJNA828514	lung	tissue	lung	lung	
+SRR18836111	PRJNA828514	lung	tissue	lung	lung	
+SRR18836112	PRJNA828514	lung	tissue	lung	lung	
+SRR18836114	PRJNA828514	lung	tissue	lung	lung	
+SRR18836115	PRJNA828514	lung	tissue	lung	lung	
+SRR18836116	PRJNA828514	lung	tissue	lung	lung	
+SRR18836120	PRJNA828514	lung	tissue	lung	lung	
+SRR18836124	PRJNA828514	lung	tissue	lung	lung	
+SRR18836125	PRJNA828514	lung	tissue	lung	lung	
+SRR18836126	PRJNA828514	lung	tissue	lung	lung	
+SRR18836128	PRJNA828514	lung	tissue	lung	lung	
+SRR18836129	PRJNA828514	lung	tissue	lung	lung	
+SRR18836132	PRJNA828514	lung	tissue	lung	lung	
+SRR18836134	PRJNA828514	lung	tissue	lung	lung	
+SRR18836135	PRJNA828514	lung	tissue	lung	lung	
+SRR18836136	PRJNA828514	lung	tissue	lung	lung	
+SRR18836137	PRJNA828514	lung	tissue	lung	lung	
+SRR18836138	PRJNA828514	lung	tissue	lung	lung	
+SRR18836139	PRJNA828514	lung	tissue	lung	lung	
+SRR18836140	PRJNA828514	lung	tissue	lung	lung	
+SRR18836141	PRJNA828514	lung	tissue	lung	lung	
+SRR18836142	PRJNA828514	lung	tissue	lung	lung	
+SRR18836143	PRJNA828514	lung	tissue	lung	lung	
+SRR18836144	PRJNA828514	lung	tissue	lung	lung	
+SRR18836145	PRJNA828514	lung	tissue	lung	lung	
+SRR18836146	PRJNA828514	lung	tissue	lung	lung	
+SRR18836147	PRJNA828514	lung	tissue	lung	lung	
+SRR18836148	PRJNA828514	lung	tissue	lung	lung	
+SRR18836150	PRJNA828514	lung	tissue	lung	lung	
+SRR18836152	PRJNA828514	lung	tissue	lung	lung	
+SRR18836154	PRJNA828514	lung	tissue	lung	lung	
+SRR18836155	PRJNA828514	lung	tissue	lung	lung	
+SRR18836156	PRJNA828514	lung	tissue	lung	lung	
+SRR18836158	PRJNA828514	lung	tissue	lung	lung	
+SRR18836159	PRJNA828514	lung	tissue	lung	lung	
+SRR18836160	PRJNA828514	lung	tissue	lung	lung	
+SRR18836164	PRJNA828514	lung	tissue	lung	lung	
+SRR18836165	PRJNA828514	lung	tissue	lung	lung	
+SRR18836166	PRJNA828514	lung	tissue	lung	lung	
+SRR18836167	PRJNA828514	lung	tissue	lung	lung	
+SRR18836168	PRJNA828514	lung	tissue	lung	lung	
+SRR18836169	PRJNA828514	lung	tissue	lung	lung	
+SRR18836170	PRJNA828514	lung	tissue	lung	lung	
+SRR18836171	PRJNA828514	lung	tissue	lung	lung	
+SRR18836172	PRJNA828514	lung	tissue	lung	lung	
+SRR18836173	PRJNA828514	lung	tissue	lung	lung	
+SRR18836174	PRJNA828514	lung	tissue	lung	lung	
+SRR18836176	PRJNA828514	lung	tissue	lung	lung	
+SRR18836177	PRJNA828514	lung	tissue	lung	lung	
+SRR18836178	PRJNA828514	lung	tissue	lung	lung	
+SRR18836179	PRJNA828514	lung	tissue	lung	lung	
+SRR18836180	PRJNA828514	lung	tissue	lung	lung	
+SRR18836181	PRJNA828514	lung	tissue	lung	lung	
+SRR18836183	PRJNA828514	lung	tissue	lung	lung	
+SRR18836185	PRJNA828514	lung	tissue	lung	lung	
+SRR18836186	PRJNA828514	lung	tissue	lung	lung	
+SRR18836187	PRJNA828514	lung	tissue	lung	lung	
+SRR18836188	PRJNA828514	lung	tissue	lung	lung	
+SRR18836189	PRJNA828514	lung	tissue	lung	lung	
+SRR18836190	PRJNA828514	lung	tissue	lung	lung	
+SRR18836192	PRJNA828514	lung	tissue	lung	lung	
+SRR18836193	PRJNA828514	lung	tissue	lung	lung	
+SRR18836194	PRJNA828514	lung	tissue	lung	lung	
+SRR18836195	PRJNA828514	lung	tissue	lung	lung	
+SRR18836196	PRJNA828514	lung	tissue	lung	lung	
+SRR18836197	PRJNA828514	lung	tissue	lung	lung	
+SRR18836198	PRJNA828514	lung	tissue	lung	lung	
+SRR18836201	PRJNA828514	lung	tissue	lung	lung	
+SRR18836202	PRJNA828514	lung	tissue	lung	lung	
+SRR18836203	PRJNA828514	lung	tissue	lung	lung	
+SRR18836204	PRJNA828514	lung	tissue	lung	lung	
+SRR18836206	PRJNA828514	lung	tissue	lung	lung	
+SRR18836208	PRJNA828514	lung	tissue	lung	lung	
+SRR18836209	PRJNA828514	lung	tissue	lung	lung	
+SRR18836210	PRJNA828514	lung	tissue	lung	lung	
+SRR18836214	PRJNA828514	lung	tissue	lung	lung	
+SRR18836215	PRJNA828514	lung	tissue	lung	lung	
+SRR18836216	PRJNA828514	lung	tissue	lung	lung	
+SRR18836217	PRJNA828514	lung	tissue	lung	lung	
+SRR18836218	PRJNA828514	lung	tissue	lung	lung	
+SRR18836219	PRJNA828514	lung	tissue	lung	lung	

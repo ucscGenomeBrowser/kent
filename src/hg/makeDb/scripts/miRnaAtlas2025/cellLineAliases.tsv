@@ -1,0 +1,28 @@
+atlasOrgan	atlasLabel	samples	action	cellosaurusAC	name	group	note
+kidney	HEK293	565	keep	CVCL_0045	HEK293	kidney (embryonic)	own row, HEK293 only
+immune_system	H9	44	alias	CVCL_9773	H9	pluripotent stem cells	hESC; atlas organ immune_system is wrong
+stem_cells	H7	10	alias	CVCL_9772	H7	pluripotent stem cells	hESC; automatic hit H19114 (iPSC) is wrong
+stem_cells	AD2	18	byStage		AD2	pluripotent stem cells / nervous system	BioSample: iPSC line AD2, NOCICEPTRA time course iPSC -> nociceptor (6 stages x 3); not the Alzheimer iPSC of Cellosaurus. Stage iPSC -> iPS cells, other stages -> nervous system
+ascites	AD3	18	byStage		AD3	pluripotent stem cells / nervous system	BioSample: iPSC line AD3, same NOCICEPTRA time course; atlas organ ascites is wrong
+airway	HS840	18	byStage		840	pluripotent stem cells / nervous system	BioSample: iPSC line 840, same NOCICEPTRA time course; atlas organ airway is wrong
+blood	THP	24	alias	CVCL_0006	THP-1	blood and immune	acute monocytic leukemia
+bowel	Caco	15	alias	CVCL_0025	Caco-2	GI tract	colon adenocarcinoma
+glandular_breast_tissue	ZR75	4	alias	CVCL_0588	ZR-75-1	breast	breast carcinoma
+glandular_breast_tissue	MDALM2	9	alias	CVCL_0062	MDA-MB-231	breast	LM2 lung-metastatic subline, not in Cellosaurus; parent line
+immune_system	ACC603	6	alias	CVCL_0597	Ramos	blood and immune	BioSample: Ramos cell line, DSMZ ACC 603 (Burkitt lymphoma)
+stem_cells	HNES	18	alias	CVCL_9R98	HNES1	pluripotent stem cells	BioSample: naive hESC lines HNES1 (CVCL_9R98) and HNES2 (CVCL_UI95)
+bone	HFO	1	alias	CVCL_4T85	SV-HFO	bone and connective tissue	BioSample: SV40-immortalized osteoblasts (svHFO)
+brain	NCH601	6	primary			nervous system	BioSample: glioblastoma line NCH601, not in Cellosaurus
+bronchus	HBEC	12	primary			lung and airways	BioSample: primary bronchial epithelial cells (3D, air-liquid interface)
+stem_cells	USCC	12	primary		USSC	somatic stem cells	BioSample: USSC, cord blood unrestricted somatic stem cells
+immune_system	STS	2	primary			pluripotent stem cells	BioSample: iPSC re-derived from fibroblasts; atlas organ immune_system is wrong
+bone_marrow	BL_cell_line	13	primary			blood and immune	Burkitt lymphoma lines, unnamed
+immune_system	T_ALL	24	primary			blood and immune	T-ALL lines, unnamed
+nerve	NGN2iN	495	primary			nervous system	iPSC-derived induced neurons (NGN2)
+blood	plasma	31	exclude				not a cell line by its label; per study in sampleFixes.tsv
+blood	serum	10	exclude				not a cell line by its label; per study in sampleFixes.tsv
+blood	blood	36	exclude				not a cell line by its label; per study in sampleFixes.tsv
+spinal_cord	csf	3	exclude				not a cell line by its label; per study in sampleFixes.tsv
+urine	urine	2	exclude				not a cell line by its label; per study in sampleFixes.tsv
+stem_cells	embryo	97	byEna			pluripotent stem cells	atlas label embryo = hESC of 8 studies; line per sample from ENA cell_line/cell_type (H1, H9, HS181/360/401, ELF1, Lis38/39/45/46); PRJNA931236 D16/D30 = H1 hematopoietic differentiation -> blood and immune
+stem_cells	iPSC	153	byEna			pluripotent stem cells	atlas label iPSC: PCBC (PRJNA338817, ESC and iPSC lines, germ layers from BioSample cell_subtype), hypothalamic differentiation PRJNA314028, CVB PRJNA341998, LCL-iPSC PRJNA299648

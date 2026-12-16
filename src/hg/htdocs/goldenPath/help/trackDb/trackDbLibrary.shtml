@@ -2591,6 +2591,74 @@ There are no extra options that can appear on the type hic line.
 </div>
 </DIV>
 
+<DIV class="heatmap_dense"><span class="types bigBed"></span>
+<div class="format"><code>heatmap.dense &lt;median|mean|max|off&gt;</code></div>
+    <P>This setting is for use with the <a href="#style">heatmap style</a>
+    for bigBed tracks.  In dense mode, a heatmap is drawn by default as plain bigBed blocks.
+    With <code>median</code>, <code>mean</code> or <code>max</code>, each column of the
+    heatmap is drawn instead as one box, colored by that summary of the numeric scores of
+    the column over all rows (cells without a value and cells with an explicit color are
+    skipped).  The mouseover of a box shows the summary and the number of rows it is based
+    on.  The track settings page offers the summary as a drop-down menu, so users can change
+    it; this setting gives the default.  The default is <code>off</code>.</P>
+    <P><B>Example:</B></P>
+    <pre>   heatmap.dense median</pre>
+</DIV>
+
+<DIV class="heatmap_mouseOver"><span class="types bigBed"></span>
+<div class="format"><code>heatmap.mouseOver &lt;JSON&gt;</code></div>
+    <P>This setting is for use with the <a href="#style">heatmap style</a>
+    for bigBed tracks.  It replaces the plain-text mouseover of the heatmap cells with a
+    small table that the browser builds from numbers in the item, for example the values of
+    the tissues that make up a heatmap row.  The same table, for all rows, is shown on the
+    details page.  No HTML is stored in the bigBed: the item holds the numbers, and this
+    setting holds what is the same for every item.  The value is a JSON object on one line
+    with these keys:</P>
+    <UL>
+    <LI><code>exportFields</code>: list of the bigBed fields the mouseover needs (at most 16).</LI>
+    <LI><code>subValues</code>: field with the values of the sub rows, sub row by column in
+        row-major order, comma-separated; an empty value means no data.</LI>
+    <LI><code>colNames</code>: field with the column names, comma-separated; without it the
+        columns are called &quot;column 1&quot;, &quot;column 2&quot; and so on.  Also used for
+        the dense mode mouseover (<a href="#heatmap_dense">heatmap.dense</a>).</LI>
+    <LI><code>subLabels</code>: list with the label of each sub row.</LI>
+    <LI><code>subRow</code>: list with the index (from 0) of the heatmap row each sub row
+        belongs to.</LI>
+    <LI><code>subN</code> (optional): list with a count for each sub row, e.g. the number of
+        samples, shown in parentheses.</LI>
+    <LI><code>rowNote</code> (optional): list with one text per heatmap row, added to its
+        summary line.</LI>
+    <LI><code>subName</code> (optional): what a sub row is, singular and plural, e.g.
+        <code>[&quot;tissue&quot;,&quot;tissues&quot;]</code>.</LI>
+    <LI><code>scoreTransform</code> (optional): <code>log2p1</code> if the heatmap scores
+        are log2(value+1); values are then shown untransformed.</LI>
+    <LI><code>unit</code>, <code>rowHeader</code>, <code>note</code> (optional): text
+        for the tables.</LI>
+    </UL>
+    <P>The colors of the table cells are taken from the item's color bounds and color
+    values, as in the track image.  To show the table on the details page, also add
+    <code>detailsScript.heatmapTable.&lt;subValues field&gt;</code>.</P>
+    <P><B>Example:</B></P>
+    <pre>   heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["tissue","tissues"],"subLabels":["brain","cerebellum","heart"],"subRow":[0,0,1]}</pre>
+</DIV>
+
+<DIV class="heatmap_cropLabels"><span class="types bigBed"></span>
+<div class="format"><code>heatmap.cropLabels &lt;pixels|off&gt;</code></div>
+    <P>This setting is for use with the <a href="#style">heatmap style</a>
+    for bigBed tracks, in pack mode.  By default, every heatmap keeps room for its full row
+    labels to its left, so heatmaps that are close together, such as those of a gene or
+    miRNA cluster, are stacked on separate lines.  With this setting a heatmap keeps only
+    the given number of pixels for its labels, so close heatmaps can share a line.  The row
+    labels and the heatmap title are then drawn next to the heatmap and shortened with
+    &quot;..&quot; where they would reach the heatmap to their left or the left edge of the
+    image; the full label is shown on mouseover.  A heatmap with less room than that before
+    the left edge of the image puts its labels into the label area on the left, as without
+    the setting.  Full mode is not changed: each heatmap is drawn on its own line with its
+    labels in the label area on the left.  The default is <code>off</code>.</P>
+    <P><B>Example:</B></P>
+    <pre>   heatmap.cropLabels 60</pre>
+</DIV>
+
 <DIV class="dotBracketField"><span class="types bigBed"></span>
 <div class="format"><code>dotBracketField &lt;fieldName&gt;</code></div>
     <P>Draws an RNA secondary structure over each item, taken from an extra bigBed field
@@ -7429,7 +7497,9 @@ those values will be used to identify subtracks.
 <p>
 Frequently a facet may have a long list of possible values - too many to display at once in
 the track selection interface.  This setting limits the number of facet values displayed on
-the left to the N most common, where N is the value of this setting.  The default value is 20.
+the left to the N most common, where N is the value of this setting.  The default value is 10.
+When a facet has more values than that, a &quot;More...&quot; link below them opens a list of
+every value, where any of them can be selected.
 </p>
 </div>
 
