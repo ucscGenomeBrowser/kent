@@ -861,7 +861,7 @@ if (errCatchStart(errCatch))
     if (!isParentTrack && !isValidTrackType(trackType))
         {
         errAbort("error: unrecognized type \"%s\" for track \"%s\". Valid types are: %s. "
-                 "See https://genome.ucsc.edu/goldenPath/help/trackDb/trackDbHub.html#type for the more incornation list.",
+                 "See https://genome.ucsc.edu/goldenPath/help/trackDb/trackDbHub.html#type for the full list.",
                  trackType, tdb->track, getValidTrackTypesMsg());
         }
 
