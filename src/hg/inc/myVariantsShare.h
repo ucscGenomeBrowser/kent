@@ -7,20 +7,21 @@
 
 #include "jksql.h"
 
-#define MYVARIANTSSHARE_NUM_COLS 6
+#define MYVARIANTSSHARE_NUM_COLS 7
 
 extern char *myVariantsShareCommaSepFieldNames;
 
 struct myVariantsShare
-/* A share link giving anyone who holds it access to one My Annotations project. */
+/* The one share link of a My Annotations project, and what a stranger who opens it may do. */
     {
     struct myVariantsShare *next;  /* Next in singly linked list. */
     unsigned id;	/* Auto-increment primary key */
     char *ownerUser;	/* Login of the project's owner */
-    char *shareToken;	/* 48-char URL-safe token; holding it is what grants access */
+    char *shareToken;	/* 48-char URL-safe token; identifies the project in the link */
     unsigned projectId;	/* myVariantsProjects.id of the shared project */
-    unsigned char permission;	/* 0=view, 1=edit */
+    unsigned char permission;	/* What anyone with the link may do when not restricted: 0=view, 1=edit */
     char *createdAt;	/* Timestamp of creation */
+    unsigned char restricted;	/* 1 = only the owner and people in sharedAccess may open the link */
     };
 
 void myVariantsShareStaticLoad(char **row, struct myVariantsShare *ret);
@@ -69,12 +70,20 @@ void myVariantsShareOutput(struct myVariantsShare *el, FILE *f, char sep, char l
 /* -------------------------------- End autoSql Generated Code -------------------------------- */
 
 /* Share links live in hgcentral.  One row per project: a project has at most
- * one link, and the owner flips that link between view and edit rather than
- * handing out a second one.  Holding the token is what grants access; there is
- * no recipient list. */
+ * one link, and what a person may do after opening it depends on who they are,
+ * as in Google Docs.  The owner may always edit.  People the owner added are in
+ * the sharedAccess table with view or edit.  Anyone else gets what the link's
+ * permission says, unless the link is restricted, in which case they get
+ * nothing.  A person on the list gets the better of their own access and the
+ * link's. */
 #define MYVARIANTS_SHARE_TABLE "myVariantsShares"
 #define MYVAR_TOKEN_LENGTH 48
 
+/* The resourceType of My Annotations rows in sharedAccess.  Their resourceId
+ * is the project id. */
+#define MYVAR_ACCESS_RESOURCE "myVariants"
+
+#define MYVAR_PERM_NONE      (-1)
 #define MYVAR_PERM_READONLY   0
 #define MYVAR_PERM_READWRITE  1
 
@@ -94,12 +103,18 @@ struct myVariantsShare *myVariantsGetShareForProject(struct sqlConnection *conn,
  * that. */
 
 struct myVariantsShare *myVariantsCreateShare(struct sqlConnection *conn,
-    char *ownerUser, unsigned projectId, int permission);
-/* Create the share link for a project, or return the one it already has with
- * its permission set to the one asked for.  One link per project, so a second
- * call does not mint a second token: the owner flips the permission on the
- * link they already handed out.  Returns NULL on a bad permission.  Free with
+    char *ownerUser, unsigned projectId);
+/* Return the project's share link, creating it if it has none.  A new link is
+ * restricted, so only the owner and the people they add can open it.  Returns
+ * NULL if the project's link belongs to a different owner.  Free with
  * myVariantsShareFree. */
+
+int myVariantsShareAccessFor(struct sqlConnection *conn, struct myVariantsShare *share,
+    char *userName);
+/* Return what userName may do with the share's project once they have opened
+ * its link: MYVAR_PERM_READWRITE, MYVAR_PERM_READONLY or MYVAR_PERM_NONE.
+ * userName may be NULL for a visitor who is not signed in.  Edits also need a
+ * signed-in user; callers check that separately. */
 
 struct myVariantsShare *myVariantsGetShareByToken(struct sqlConnection *conn,
     char *token);
@@ -117,21 +132,24 @@ struct myVariantsShare *myVariantsGetSharesForOwner(struct sqlConnection *conn,
 
 boolean myVariantsRevokeShare(struct sqlConnection *conn,
     char *shareToken, char *ownerUser);
-/* Delete a share record. ownerUser must match the share's owner.
- * Returns TRUE if a row was deleted, FALSE if not found or not owner. */
+/* Stop sharing a project: delete its link and everyone's access to it.
+ * ownerUser must match the share's owner.  Returns TRUE if the link was
+ * deleted, FALSE if not found or not owner. */
 
 boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn, unsigned projectId);
 /* Delete the share on a project, if it has one, whoever the share row names as
- * owner.  The caller checks that the project is the user's.  Returns TRUE if a
- * row was deleted.  Called when a project is deleted, so the link stops working
- * with the project it pointed at. */
+ * owner, and everyone's access to the project.  The caller checks that the
+ * project is the user's.  Returns TRUE if a link was deleted.  Called when a
+ * project is deleted, so the link stops working with the project it pointed
+ * at. */
 
-boolean myVariantsSetSharePermission(struct sqlConnection *conn,
-    char *shareToken, char *ownerUser, int permission);
-/* Update a share's permission (0=view, 1=edit). ownerUser must match the
- * share's owner. Returns TRUE if a row was updated, FALSE if not found or not
- * owner.  There is one link per project, so this changes what everyone who
- * already holds that link can do. */
+boolean myVariantsSetShareGeneralAccess(struct sqlConnection *conn,
+    char *shareToken, char *ownerUser, boolean restricted, int permission);
+/* Set what people who are not on the share's list get from its link: nothing
+ * when restricted, otherwise view (0) or edit (1).  ownerUser must match the
+ * share's owner.  Returns TRUE if the share was found, FALSE if not found, not
+ * owner or a bad permission.  This changes what everyone who already holds the
+ * link can do. */
 
 #define MYVAR_SHARE_CGI_VAR "myVarShare"
 #define MYVAR_SHARED_CART_PREFIX "myVarShared_"

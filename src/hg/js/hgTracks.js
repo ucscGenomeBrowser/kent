@@ -3531,13 +3531,19 @@ var myVariants = {
         // Look up the item a right-click copy starts from, and hand onDone the
         // model modelFromRow makes of it, or null. A My Annotations item comes
         // from the track manager endpoint with all of its fields, anything else
-        // from the hubApi, which knows native tracks only.
-        let done = function(model) { onDone(model); };
+        // from the hubApi, which knows native tracks only. A lookup that takes
+        // longer than 5 seconds is given up, and the form opens without them.
+        let controller = new AbortController();
+        let timer = setTimeout(function() { controller.abort(); }, 5000);
+        let done = function(model) {
+            clearTimeout(timer);
+            onDone(model);
+        };
         if (/^myVariants_/.test(trackId)) {
             let id = parseInt(linkName, 10);
             if (!id) { done(null); return; }
             fetch(myVariants.projectApiUrl("getItem") + "&track=" + encodeURIComponent(trackId) +
-                  "&itemId=" + id, {credentials: "same-origin"})
+                  "&itemId=" + id, {credentials: "same-origin", signal: controller.signal})
             .then(function(response) { return response.ok ? response.json() : null; })
             .then(function(item) {
                 if (!item || item.error) { done(null); return; }
@@ -3557,7 +3563,7 @@ var myVariants = {
         let url = "../cgi-bin/hubApi/getData/track?genome=" + encodeURIComponent(getDb()) +
                   ";track=" + encodeURIComponent(trackId) + ";chrom=" + encodeURIComponent(chrom) +
                   ";start=" + start + ";end=" + end;
-        fetch(url, {credentials: "same-origin"})
+        fetch(url, {credentials: "same-origin", signal: controller.signal})
         .then(function(response) { return response.ok ? response.json() : null; })
         .then(function(reply) {
             let rows = reply ? reply[trackId] : null;

@@ -1025,15 +1025,26 @@ struct sqlConnection *conn = hConnectCentral();
 struct myVariantsShare *share = NULL;
 if (sqlTableExists(conn, MYVARIANTS_SHARE_TABLE))
     share = myVariantsGetShareById(conn, id);
-hDisconnectCentral(&conn);
-if (share == NULL)
-    return NULL;
 /* The id is in the track name for anyone to read, so it grants nothing.  The
  * token in the cart is what says this session was given the link. */
-char cartVar[256];
-safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", share->shareToken);
-if (!cartVarExists(cart, cartVar))
-    myVariantsShareFree(&share);
+if (share != NULL)
+    {
+    char cartVar[256];
+    safef(cartVar, sizeof(cartVar), MYVAR_SHARED_CART_PREFIX "%s", share->shareToken);
+    if (!cartVarExists(cart, cartVar))
+        myVariantsShareFree(&share);
+    }
+/* Opening the link is not enough when the share is restricted: what this user
+ * may do replaces the link's own permission in the share handed back. */
+if (share != NULL)
+    {
+    int access = myVariantsShareAccessFor(conn, share, getUserName());
+    if (access == MYVAR_PERM_NONE)
+        myVariantsShareFree(&share);
+    else
+        share->permission = access;
+    }
+hDisconnectCentral(&conn);
 return share;
 }
 
@@ -1252,15 +1263,35 @@ if (cart != NULL)
             continue;
         struct sqlConnection *central = hConnectCentral();
         struct myVariantsShare *share = NULL;
+        /* A link that was turned off, or that a signed-in user may not open, is
+         * dropped from the cart.  A signed-out visitor keeps it, so the track
+         * appears once they sign in. */
+        boolean dropFromCart = FALSE;
         if (sqlTableExists(central, MYVARIANTS_SHARE_TABLE))
+            {
             share = myVariantsGetShareByToken(central, token);
+            dropFromCart = (share == NULL);
+            }
         /* The owner already sees the project as their own track. */
         if (share != NULL && isNotEmpty(userName) && sameString(share->ownerUser, userName))
             myVariantsShareFree(&share);
+        /* A restricted share draws only for the people the owner added. */
+        if (share != NULL && myVariantsShareAccessFor(central, share, userName) == MYVAR_PERM_NONE)
+            {
+            dropFromCart = isNotEmpty(userName);
+            myVariantsShareFree(&share);
+            }
         struct myVariantsProject *shared = NULL;
         if (share != NULL && sqlTableExists(central, MYVARIANTS_PROJECT_TABLE))
             shared = myVariantsProjectById(central, share->projectId);
         hDisconnectCentral(&central);
+        if (dropFromCart)
+            {
+            /* cartRemove can free the name el points to. */
+            char cartVar[256];
+            safef(cartVar, sizeof(cartVar), "%s", el->name);
+            cartRemove(cart, cartVar);
+            }
         if (shared == NULL)
             {
             myVariantsShareFree(&share);
