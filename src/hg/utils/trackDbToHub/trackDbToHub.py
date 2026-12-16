@@ -161,13 +161,22 @@ def lookupBbiTables(db, tableFor):
     existing = {r[0] for r in mysqlRows(db, "show tables")}
     res = {}
     tables = sorted(set(t for t in tableFor.values() if t in existing))
+    # few queries per assembly, not two per table: the public server should not see
+    # thousands of logins per run. Find the column first, so that a mysql error aborts
+    # instead of looking like a table without fileName.
+    withFile = {r[0] for r in mysqlRows("information_schema",
+                "select table_name from columns where table_schema='%s' and column_name='fileName'"
+                % db)}
     for table in tables:
-        # check for the column first, so that a mysql error aborts instead of looking like this
-        if "fileName" not in {r[0] for r in mysqlRows(db, "describe %s" % table)}:
+        if table not in withFile:
             res[table] = (-1, None)
-            continue
-        rows = mysqlRows(db, "select count(*), max(fileName) from %s" % table)
-        res[table] = (int(rows[0][0]), rows[0][1])
+    tables = [t for t in tables if t in withFile]
+    for i in range(0, len(tables), 500):
+        chunk = tables[i:i + 500]
+        query = " union all ".join("select '%s', count(*), max(fileName) from `%s`" % (t, t)
+                                   for t in chunk)
+        for table, count, fileName in mysqlRows(db, query):
+            res[table] = (int(count), fileName)
     return res, existing
 
 def processDb(db, outDir):
@@ -374,7 +383,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-d", "--db", default="hg38", help="comma-separated list of assemblies")
     ap.add_argument("--all", action="store_true", help="all active assemblies with a trackDb table")
-    ap.add_argument("-j", "--threads", type=int, default=8)
+    ap.add_argument("-j", "--threads", type=int, default=4)
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="print statistics. Without -v, only errors are printed, for cron")
     ap.add_argument("--force", action="store_true",
