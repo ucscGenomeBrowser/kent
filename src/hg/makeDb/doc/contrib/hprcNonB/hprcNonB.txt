@@ -58,6 +58,13 @@ aria2c -i aria.in -j 12 -x 1 --auto-file-renaming=false --continue=true \
 ~/kent/src/utils/genark/genark checkContrib hprcNonB
 # view: https://genome-test.gi.ucsc.edu/h/GCA_044165215.1
 
+# 2026-12-16 later: labels and description page made consistent with the hg38
+# track nonBDnaMotifs (human/hg38/nonBDnaMotifs.html, same annotation): its
+# subtrack labels, Methods and References copied; the G4 strand statement fixed
+# (G4s are on both strands, all other motifs on +). The bigBeds stay unchanged,
+# with their packed name field (hg38 splits it into fields). Re-exported with
+# hprcNonBMakeHub.py and genark addContrib hprcNonB as above.
+
 ##############################################################################
 # 4. Release (not done yet)
 ##############################################################################
