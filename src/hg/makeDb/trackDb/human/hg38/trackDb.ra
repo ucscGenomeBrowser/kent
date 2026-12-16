@@ -944,3 +944,5 @@ include dnaInstability.ra alpha
 include psychEncode.ra alpha
 
 include vgVariant.ra alpha
+
+include smallRnaExpression.ra alpha

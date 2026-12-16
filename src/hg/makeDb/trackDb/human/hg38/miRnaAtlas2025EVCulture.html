@@ -1,0 +1,100 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small RNA
+Expression</a> collection. It shows the expression of mature miRNAs in extracellular vesicles
+(EVs, such as exosomes) secreted by cultured cells, from the miRNATissueAtlas 2025. Each miRNA
+precursor is drawn as a heatmap: the columns are its mature miRNAs (5p and 3p arm, or a single
+mature) at their genomic positions, the rows are the anatomical groups of
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>, so that vesicles of
+a cell type can be compared with the tissue it comes from. The sub rows are the cells: cell
+lines (e.g. HEK293, MDA-MB-231, Jurkat), primary cells (e.g. PBMC, hepatocytes, astrocytes) and
+stem cells. Vesicles isolated from body fluids and tissues are shown in
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025EV">miRNA EV</a>.</p>
+<p>
+The track summarizes about 800 small RNA sequencing samples of vesicles from 20 anatomical
+groups.</p>
+
+<h2>Display Conventions</h2>
+<p>
+The color of a cell is the expression of one mature miRNA in one anatomical group, as
+log2(RPMM+1), where RPMM is reads per million mapped reads. It is the mean of the median
+expression of each cell type of the group, so every cell type counts equally, regardless of its
+number of samples. Colors are the same as in
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+<p>
+Hover over a cell to see the mature miRNA, the value of the group in RPMM, the number of cell types,
+samples and studies, and a small table with the median expression of each cell type of the group.
+Click a cell to open the details page, which shows the miRBase accession with a link to miRBase and
+a table of all groups and their cell types. In <b>dense</b> mode, each mature miRNA is drawn as one
+box, colored by the median over the groups.</p>
+<p>
+In <b>pack</b> mode, the heatmaps of neighboring miRNAs, for example in a cluster such as miR-17~92,
+are drawn side by side, and row labels that do not fit next to a heatmap are shortened and end in
+"..". Hover over a shortened label to see it in full. In <b>full</b> mode, each heatmap is drawn on
+its own line with its labels on the left.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 (Rishik <em>et al.</em>, 2025) collected public small RNA sequencing
+data from the NCBI Sequence Read Archive and processed them uniformly with miRMaster 2 against
+miRBase 22.1, as reads per million mapped reads (RPMM). See
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a> and the reference below
+for details.</p>
+<p>
+The extracellular vesicle samples of the atlas were assigned to the source of the vesicles as
+described for <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025EV">miRNA EV</a>; this track uses the
+806 samples from cell culture (conditioned medium or culture supernatant), and four exosome
+samples of cultured cord blood endothelial progenitor cells that the atlas labels as cell lines.
+Each sample was assigned to an anatomical group by its cells:</p>
+<ul>
+<li>cell lines with an entry in the cell line knowledge resource
+<a href="https://www.cellosaurus.org/" target="_blank">Cellosaurus</a> (Bairoch, 2018) by the group
+of
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025CellLine">miRNA Cell Line</a> (cancer lines by the
+organ of their disease), shown with their Cellosaurus name;</li>
+<li>primary cells and other cell types by the tissue label of the atlas, grouped as in the
+tissue tracks;</li>
+<li>samples whose atlas label is a body fluid (e.g. blood for vesicles of Jurkat cells or of
+lymphoblastoid cells) by the cells named in their NCBI BioSample records, checked by hand for
+each study.</li>
+</ul>
+<p>
+Vesicles of lt-NES neural stem cells are counted as nervous system, those of amniotic fluid stem
+cells as stem cells.</p>
+<p>
+This gives 810 samples of 78 cell types in 20 anatomical groups. For every cell type and mature
+miRNA we computed the median RPMM over the samples, and for every group the mean of these medians.
+The positions of the 1,918 hg38 miRNA precursors and their mature miRNAs were taken from
+miRBase 22.1.</p>
+
+<h2>Data Access</h2>
+<p>
+See <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>; the file for this
+track is called <tt>miRnaAtlas2025EVCulture.bb</tt>, the API track name is
+<i>miRnaAtlas2025EVCulture</i>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>
+
+<p>
+Bairoch A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/29805321/" target="_blank">
+The Cellosaurus, a Cell-Line Knowledge Resource</a>.
+<em>J Biomol Tech</em>. 2018 Jul;29(2):25-38.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/29805321" target="_blank">29805321</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5945021/" target="_blank">PMC5945021</a>
+</p>

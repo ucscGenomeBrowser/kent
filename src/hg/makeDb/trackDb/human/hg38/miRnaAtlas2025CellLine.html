@@ -1,0 +1,136 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small RNA Expression</a>
+collection. It shows the expression of mature miRNAs in human cell lines and cultured primary cells
+from the miRNATissueAtlas 2025. Each miRNA precursor is drawn as a heatmap: the columns are its
+mature miRNAs (5p and 3p arm, or a single mature) at their genomic positions, the rows are 23 groups
+of cell lines by their origin, such as nervous system, blood and immune or breast. The groups follow
+the cell line knowledge resource <a href="https://www.cellosaurus.org/"
+target="_blank">Cellosaurus</a> (Bairoch, 2018). HEK293, with more than 500 samples the most
+frequent cell line, has a row of its own. Undifferentiated human embryonic stem cells (hESC) and
+induced pluripotent stem cells (iPSC) share one row, pluripotent stem cells, because their miRNA
+profiles are very similar; the sub rows name the hESC lines and the iPSC lines or studies. Cells
+differentiated from them in culture are shown with the lineage they were differentiated into, for
+example nervous system, or, for early stages, in the row PSC-derived germ layers. Somatic stem cells
+(mesenchymal and bone marrow stromal stem cells, and unrestricted somatic stem cells (USSC) from
+cord blood) form a row of their own.</p>
+<p>
+The track summarizes about 6,000 small RNA sequencing samples of about 170 cell lines and primary
+cell types.</p>
+
+<h2>Display Conventions</h2>
+<p>
+The color of a cell is the expression of one mature miRNA in one group, as log2(RPMM+1), where
+RPMM is reads per million mapped reads. It is the mean of the median expression of each cell line
+in the group, so every cell line counts equally, regardless of its number of samples. Colors are
+the same as in <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+<p>
+Hover over a cell to see the mature miRNA, the value of the group in RPMM, the number of cell lines,
+samples and studies, and a small table with the median expression of each cell line of the group.
+Click a cell to open the details page, which shows the miRBase accession with a link to miRBase and
+a table of all groups and their cell lines. In <b>dense</b> mode, each mature miRNA is drawn as one
+box, colored by the median over the groups.</p>
+<p>
+In <b>pack</b> mode, the heatmaps of neighboring miRNAs, for example in a cluster such as miR-17~92,
+are drawn side by side, and row labels that do not fit next to a heatmap are shortened and end in
+"..". Hover over a shortened label to see it in full. In <b>full</b> mode, each heatmap is drawn on
+its own line with its labels on the left.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 (Rishik <em>et al.</em>, 2025) collected public small RNA sequencing
+data from the NCBI Sequence Read Archive and processed them uniformly with miRMaster 2 against
+miRBase 22.1, as reads per million mapped reads (RPMM). Each sample is annotated with a biotype
+(tissue, cell line, extracellular vesicle), an organ and a tissue or cell line name. See
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a> and the reference below
+for details.</p>
+<p>
+We used the 5,042 samples of biotype cell line from the per-sample expression matrix
+(<tt>all_human_miRNA_rpmm_harmonized_meta_data.h5ad</tt>, downloaded from the
+<a href="https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/downloads/"
+target="_blank">miRNATissueAtlas
+2025 download page</a>). The atlas organ of a cell line is often the site the cells were taken
+from, not the tissue they derive from (e.g. MCF-7 breast cancer cells from a pleural effusion), and
+some names are ambiguous. We therefore matched the cell line names to the names and synonyms of
+human entries in Cellosaurus (release 57.0) and assigned each cell line to a group: embryonic
+and induced pluripotent stem cell lines to pluripotent stem cells, leukemia and lymphoma lines and
+blood cell types to blood and immune, other cancer lines to the organ of their disease, and the
+remaining lines by cell type or site of origin. Names without a unique match were checked by hand
+in their NCBI BioSample records. Labels without a cell line name (primary cells such as lung or
+neuron) kept the organ given by the atlas; oral cavity, placenta and umbilical cord, muscle and
+adipose are rows of their own, as in the tissue tracks. Cell lines that Cellosaurus lists as
+contaminated were grouped by their true origin: HEp-2, KB and MGC-803, labeled as oral cavity and
+stomach, are derivatives of HeLa (cervix), and SW527, labeled as breast, derives from the colon
+carcinoma line SW480. The oral keratinocyte line HOK is shown under oral cavity.</p>
+<p>
+The 82 cell line samples with a body fluid as label (plasma, serum, blood, csf, urine) were checked
+in their ENA records and against the expression of the tissue samples. Most of these labels came
+from the study description: cells treated with physical plasma, grown in low serum or with G-CSF, or
+reprogrammed from urine cells. These 42 samples were assigned to their cell lines (for example
+EBV-transformed lymphoblastoid cells, HEL, HCT 116, SK-MEL-2). 29 samples of one study are blood
+plasma and were moved to the tissue tracks; four exosome samples belong to the extracellular vesicle
+data, and seven samples without a miRNA signal were not used. This leaves 5,002 samples. To these we
+added 1,098 samples of cultured cells that the atlas labels as tissue (see <a
+href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>), for example fibroblasts and
+melanocytes grown from foreskin, a panel of 57 melanoma cell lines (LM-MEL), monocyte-derived
+dendritic cells, expanded T cells, HUVEC, cardiac progenitor cells, in vitro differentiated
+erythroid cells, cells differentiated from embryonic stem cells, bone marrow stromal cells, and
+single-cell libraries of glioblastoma and embryonic stem cells, for a total of 6,100 samples.</p>
+<p>
+Pluripotent stem cells were grouped by their origin, not by the label of the study: H9, for
+example, is an hESC line also when it serves as the reference line of an iPSC study. Many of these
+samples carry only the generic atlas label embryo or iPSC; for them the cell line, the cell type
+(ESC or iPSC) and the differentiation stage were taken from the ENA and BioSample records:</p>
+<ul>
+<li>hESC: H1, H7, H9, HS181, HS360, HS401, Lis38, Lis39, Lis45 and Lis46; ESC lines of the
+Progenitor Cell Biology Consortium (PCBC, WiCell) are shown together as PCBC lines.</li>
+<li>naive hESC: HNES1, ELF1 and the naive samples of Lis38, Lis39, Lis45 and Lis46, which were
+studied in the naive and the primed state; naive hESC are shown apart from primed hESC.</li>
+<li>iPSC: PCBC lines (shown together), CV-hIPS-B (CVB), the NOCICEPTRA lines AD2, AD3 and 840,
+and iPSC reprogrammed from fibroblasts (STS), lymphoblastoid cells or urine cells.</li>
+<li>Differentiated samples: the PCBC embryoid bodies, ectoderm, mesoderm (days 5, 15 and 30) and
+definitive endoderm, from hESC and iPSC lines, form the row PSC-derived germ layers. The
+NOCICEPTRA time course towards nociceptors and an iPSC differentiation into hypothalamic NPY/AgRP
+neurons (days 10 to 115) are counted as nervous system, and H1 samples taken on days 16 and 30 of
+a hematopoietic differentiation as blood and immune.</li>
+</ul>
+<p>
+Some pluripotent stem cell samples were treated, for example with an siRNA or antisense
+oligonucleotide knockdown; they were kept with their cell line. Cell lines with only one or two
+samples are pooled as hESC other, naive hESC other and iPSC other.</p>
+<p>
+For every cell line and mature miRNA we computed the median RPMM over the samples, and for every
+group the mean of these cell line medians. The positions of the 1,918 hg38 miRNA precursors and
+their mature miRNAs were taken from miRBase 22.1.</p>
+
+<h2>Data Access</h2>
+<p>
+See <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>; the file for this
+track is called <tt>miRnaAtlas2025CellLine.bb</tt>, the API track name is
+<i>miRnaAtlas2025CellLine</i>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>
+
+<p>
+Bairoch A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/29805321/" target="_blank">
+The Cellosaurus, a Cell-Line Knowledge Resource</a>.
+<em>J Biomol Tech</em>. 2018 Jul;29(2):25-38.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/29805321" target="_blank">29805321</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5945021/" target="_blank">PMC5945021</a>
+</p>

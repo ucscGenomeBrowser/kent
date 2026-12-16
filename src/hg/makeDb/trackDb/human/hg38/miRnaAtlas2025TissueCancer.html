@@ -1,0 +1,54 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small RNA Expression</a>
+collection. It shows the same heatmap as <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA
+Tissue All</a>, computed only from tissue and body fluid samples of tumor patients: about 3,900
+samples from 53 tissues in 19 of the 27 anatomical groups. The rows are the same as in the track
+with all samples, so the heatmaps line up; groups without tumor samples have empty (gray) cells.</p>
+
+<h2>Display Conventions</h2>
+<p>
+Colors, mouseover, details page, dense mode and labels are the same as in
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 does not annotate the disease state of its samples. We labeled each sample
+from its NCBI BioSample record, using only the values of disease-related attributes (e.g. disease,
+diagnosis, tumor status, histology), not the study title, because most studies contain both patients
+and controls. A sample was labeled as tumor when such a value names a tumor. In addition, all
+samples of studies that contain only tumors, according to the study title and the sample records,
+were labeled as tumor (e.g. pheochromocytomas, benign adrenocortical tumors, oligodendrogliomas,
+meningiomas, choroid plexus tumors, colorectal and breast cancer), as were metastases of colorectal
+and prostate cancer. Benign tumors are included. Tissue next to a tumor (adjacent normal tissue) was
+not counted as tumor. Samples without such an attribute were left out, so the track uses only a
+fraction of the tumor samples in the atlas, but with few wrong labels. Cancer cell lines that the
+atlas labels as tissue, such as a panel of melanoma cell lines, are shown in <a
+href="hgTrackUi?db=hg38&g=miRnaAtlas2025CellLine">miRNA Cell Line</a>. The 3,917 tumor samples were
+then processed as described for <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue
+All</a>.</p>
+
+<h2>Data Access</h2>
+<p>
+See <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>; the
+file for this track is called <tt>miRnaAtlas2025TissueCancer.bb</tt>, the API track name is
+<i>miRnaAtlas2025TissueCancer</i>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>
+
