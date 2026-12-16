@@ -1497,6 +1497,28 @@ freeMem(hubUrl);
 return ret;
 }
 
+boolean hubConnectIdHasGenome(unsigned hubId, char *genome)
+/* Return TRUE if the hub with this hubStatus id lists genome, with or without its hub_<id>_
+ * prefix, in the dbList that hubStatus keeps for it.  Like hubConnectIdIsCuratedHub() this
+ * only reads hubStatus and never fetches the hub. */
+{
+struct sqlConnection *conn = hConnectCentral();
+char query[1024];
+sqlSafef(query, sizeof query, "select dbList from %s where id=%u", getHubStatusTableName(), hubId);
+char *dbList = sqlQuickString(conn, query);
+hDisconnectCentral(&conn);
+boolean ret = FALSE;
+if (dbList != NULL)
+    {
+    struct slName *name, *list = slNameListFromComma(dbList);
+    for (name = list; name != NULL && !ret; name = name->next)
+        ret = sameString(trackHubSkipHubName(name->name), genome);
+    slFreeList(&list);
+    freeMem(dbList);
+    }
+return ret;
+}
+
 boolean hubConnectIsCuratedDb(char *database)
 /* Return TRUE if database is a curated hub assembly.  For an attached hub assembly,
  * hub_<id>_<genome>, the attached hub must be the curated hub itself.  A hub is free to
