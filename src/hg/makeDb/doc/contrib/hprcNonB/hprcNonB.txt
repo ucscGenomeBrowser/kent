@@ -1,0 +1,67 @@
+# 2026-12-16 Claude (max): non-B DNA motifs on the HPRC Release 2 assemblies,
+#                          GenArk contrib collection "hprcNonB"
+
+# Contributed by the Makova lab (Penn State): Linnea Smeds, Saswat K. Mohanty,
+# Kateryna D. Makova. They uploaded a finished track hub to hubSpace:
+#   https://genome.ucsc.edu/hubspace/f2/saswatkm/PSU_nonBDNA/hub.txt
+# 466 genomes: hg38, hs1 and 464 HPRC Release 2 haplotype assemblies (GCA_*),
+# each with one composite of eight bigBed 9 subtracks (G4 APR DR STR IR MR TRI Z).
+# The bigBeds use the GenBank sequence names, the same as the GenArk hubs, so no
+# renaming or chromAlias work is needed.
+#
+# hg38 and hs1 are left out: hg38 already has nonBDnaMotifs (dnaStructure.ra) and
+# hs1 has nonB (T2TPrimates), both from the same lab.
+#
+# Locations:
+#   build area (download, file lists, logs): /hive/data/genomes/asmHubs/contrib/hprcNonB.build
+#   collection (what genark addContrib reads): /hive/data/genomes/asmHubs/contrib/hprcNonB
+#   script:   ~/kent/src/hg/makeDb/scripts/hprcNonB/hprcNonBMakeHub.py
+#   trackDb template and description page (master copies):
+#             ~/kent/src/hg/makeDb/trackDb/contrib/hprcNonB/
+
+##############################################################################
+# 1. Download (2026-12-16)
+##############################################################################
+D=/hive/data/genomes/asmHubs/contrib/hprcNonB.build
+B=https://genome.ucsc.edu/hubspace/f2/saswatkm/PSU_nonBDNA
+mkdir -p $D/orig; cd $D
+curl -s -o orig/hub.txt $B/hub.txt
+curl -s -o orig/genomes.txt $B/genomes.txt
+curl -s -o orig/nonBmotifs.html $B/nonBmotifs.html
+grep '^genome GC' orig/genomes.txt | awk '{print $2}' > accs.txt    # 464
+# all 464 are in hgcentraltest.genark
+cat accs.txt | parallel -j 16 "mkdir -p orig/{} && curl -sf -o orig/{}/trackDb.txt $B/{}/trackDb.txt || echo FAIL {}"
+for a in $(cat accs.txt); do
+    awk -v a=$a '$1=="bigDataUrl"{print a"\t"$2}' orig/$a/trackDb.txt
+done > files.tsv            # 3712 lines = 464 x 8, all "type bigBed 9"
+awk -v B=$B -v D=$D '{print B"/"$1"/"$2; print "  dir="D"/dl/"$1; print "  out="$2}' \
+    files.tsv > aria.in
+aria2c -i aria.in -j 12 -x 1 --auto-file-renaming=false --continue=true \
+    --max-tries=10 --retry-wait=30 --summary-interval=0 --console-log-level=warn \
+    --log=aria.log --log-level=notice > aria.out 2>&1
+
+##############################################################################
+# 2. Collection layout
+##############################################################################
+# The contributor's trackDb is replaced by one template for all assemblies:
+#   - track names prefixed hprcNonB so they cannot collide with other collections
+#   - per-assembly sample name dropped from the labels (the hub is the assembly)
+#   - group varRep (was map), dataVersion added, default visibility hide
+#   - description page rewritten (Display Conventions, Data Access added)
+# Files are renamed to nonB.<TYPE>.bb, identical in every assembly.
+~/kent/src/hg/makeDb/scripts/hprcNonB/hprcNonBMakeHub.py
+
+##############################################################################
+# 3. Install into the GenArk assembly build dirs (alpha tier only)
+##############################################################################
+~/kent/src/utils/genark/genark addContrib hprcNonB
+~/kent/src/utils/genark/genark checkContrib hprcNonB
+# view: https://genome-test.gi.ucsc.edu/h/GCA_044165215.1
+
+##############################################################################
+# 4. Release (not done yet)
+##############################################################################
+# after QA: add hprcNonB to trackDb/betaGenArk.txt in ~/kent, commit -o, push;
+# wait for the evening dev.todayList.gz, then
+#   /cluster/bin/scripts/pushContrib.sh hprcNonB <redmine#> beta
+#   /cluster/bin/scripts/pushContrib.sh hprcNonB <redmine#> public
