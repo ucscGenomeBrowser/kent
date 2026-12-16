@@ -137,10 +137,30 @@ else
     vgText(hvg->vg, x, y, colorIx, font, text);
 }
 
+extern char *hvGfxTextRightCropMark;
+/* NULL by default.  When set, e.g. to an ellipsis, hvGfxTextRight cuts text that is wider than
+ * its box at the end and adds this mark, instead of letting the box cut off its start. */
+
+char *hvGfxFitTextToWidth(struct vGfx *vg, void *font, char *text, int maxWidth, char *mark,
+                          char *buf, int bufSize);
+/* Return text if it is at most maxWidth pixels wide.  Otherwise put the longest start of text
+ * followed by mark that fits into buf and return buf, or return NULL if not even mark fits.
+ * Widths come from vg, or from mgFontStringWidth if vg is NULL.  The cut never splits a UTF-8
+ * character. */
+
 INLINE void hvGfxTextRight(struct hvGfx *hvg, int x, int y, int width, int height,
                       int colorIx, void *font, char *text)
 /* Draw a line of text with upper right corner x,y. */
 {
+char cropped[1024];
+if (hvGfxTextRightCropMark != NULL)
+    {
+    // mgTextRight ends the text one pixel left of x+width
+    text = hvGfxFitTextToWidth(hvg->vg, font, text, width - 1, hvGfxTextRightCropMark,
+                               cropped, sizeof cropped);
+    if (text == NULL)
+        return;
+    }
 if (hvg->rc)
     {
     // move x,y to upper right corner
