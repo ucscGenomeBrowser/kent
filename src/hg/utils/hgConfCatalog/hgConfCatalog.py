@@ -264,6 +264,14 @@ RELEASE_GATES = {
             "Temporary by intent: each should be deleted once the feature it "
             "guards is public and mirrors have had a cycle to object.",
     "vars": [
+        h("labelEllipsis", "flag", "hg/hgTracks/config.c", default="FALSE",
+          role="gate", verified=True, ticket="38990",
+          note="A label too wide for the left label area ends in an ellipsis (U+2026) "
+               "instead of having its start cut off.  Covers right-aligned labels "
+               "(hvGfxTextRight, via hvGfxTextRightCropMark) and the left-aligned wiggle "
+               "and lollipop track names.  Bitmap fonts get the ellipsis only when a "
+               "FreeType fallback font has it, else \"..\".  Off: labels are cut as before; "
+               "heatmap labels keep their \"..\"."),
         h("bamMolecularAnnotations", "flag", "hg/lib/hui.c", default="FALSE",
           role="gate", verified=True, ticket="38982",
           note="BAM color mode 'Molecular annotations from the Ma tag' "

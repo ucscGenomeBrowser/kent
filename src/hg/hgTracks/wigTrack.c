@@ -2407,6 +2407,8 @@ if (tg->limitedVis == tvDense)
 else if (tg->limitedVis == tvFull)
     {
     int centerLabel = (height/2)-(fontHeight/2);
+    char croppedLabel[CROPPED_LABEL_SIZE];
+    shortLabel = labelFitToWidth(font, shortLabel, width - 1, croppedLabel, sizeof croppedLabel);
     int labelWidth = mgFontStringWidth(font, shortLabel);
 
     /* track label is centered in the whole region */

@@ -1,0 +1,102 @@
+# Stanza template for the hprcNonB GenArk contrib collection (non-B DNA motifs
+# on the HPRC Release 2 assemblies, Makova lab, Penn State).
+# hprcNonBMakeHub.py copies this, unchanged, to
+#   /hive/data/genomes/asmHubs/contrib/hprcNonB/<acc>/trackDb.txt
+# Every assembly has all eight files under the same names, so there is no
+# per-assembly text. Paths are relative to the accession dir; genark addContrib
+# rewrites bigDataUrl/html to contrib/hprcNonB/...
+
+track hprcNonB
+compositeTrack on
+shortLabel Non-B DNA Motifs
+longLabel Sequence motifs that can form non-B DNA structures (Makova lab)
+type bigBed 9
+itemRgb on
+visibility hide
+group varRep
+priority 30
+subGroup1 motif Motif G4=G-quadruplexes APR=A-phased_repeats DR=Direct_repeats STR=Short_tandem_repeats IR=Inverted_repeats MR=Mirror_repeats TRI=Triplex_motifs Z=Z-DNA
+dimensions dimX=motif
+sortOrder motif=+
+dataVersion Makova lab, October 2026
+html ../docs/hprcNonB
+
+    track hprcNonB_G4
+    parent hprcNonB on
+    shortLabel G-quadruplexes
+    longLabel G-quadruplex (G4) motifs predicted with G4Discovery
+    type bigBed 9
+    bigDataUrl nonB.G4.bb
+    color 219,88,41
+    subGroups motif=G4
+    priority 1
+
+    track hprcNonB_APR
+    parent hprcNonB on
+    shortLabel A-phased Repeats
+    longLabel A-phased repeats: A-tracts spaced about one helix turn apart, cause DNA bending
+    type bigBed 9
+    bigDataUrl nonB.APR.bb
+    color 174,117,162
+    subGroups motif=APR
+    priority 2
+
+    track hprcNonB_DR
+    parent hprcNonB on
+    shortLabel Direct Repeats
+    longLabel Direct repeats, can form slipped-strand structures
+    type bigBed 9
+    bigDataUrl nonB.DR.bb
+    color 123,176,223
+    subGroups motif=DR
+    priority 3
+
+    track hprcNonB_STR
+    parent hprcNonB on
+    shortLabel Short Tandem Repeats
+    longLabel Short tandem repeats (1-9 bp units), can form slipped-strand structures
+    type bigBed 9
+    bigDataUrl nonB.STR.bb
+    color 0,138,105
+    subGroups motif=STR
+    priority 4
+
+    track hprcNonB_IR
+    parent hprcNonB on
+    shortLabel Inverted Repeats
+    longLabel Inverted repeats, can form hairpins and cruciforms
+    type bigBed 9
+    bigDataUrl nonB.IR.bb
+    color 233,230,109
+    subGroups motif=IR
+    priority 5
+
+    track hprcNonB_MR
+    parent hprcNonB on
+    shortLabel Mirror Repeats
+    longLabel Mirror repeats, can form triplex DNA
+    type bigBed 9
+    bigDataUrl nonB.MR.bb
+    color 244,166,55
+    subGroups motif=MR
+    priority 6
+
+    track hprcNonB_TRI
+    parent hprcNonB on
+    shortLabel Triplex Motifs
+    longLabel Triplex (H-DNA) motifs: purine-rich mirror repeats with short spacers
+    type bigBed 9
+    bigDataUrl nonB.TRI.bb
+    color 237,149,44
+    subGroups motif=TRI
+    priority 7
+
+    track hprcNonB_Z
+    parent hprcNonB on
+    shortLabel Z-DNA
+    longLabel Z-DNA motifs: alternating purines and pyrimidines
+    type bigBed 9
+    bigDataUrl nonB.Z.bb
+    color 137,75,69
+    subGroups motif=Z
+    priority 8

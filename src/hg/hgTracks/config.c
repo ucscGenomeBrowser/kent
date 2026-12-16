@@ -358,6 +358,31 @@ else if (freeTypeOn())
 applyFreeTypeTuning();
 }
 
+#define ELLIPSIS_UTF8 "\xe2\x80\xa6"  // U+2026, one character wide
+
+boolean labelEllipsisOn()
+/* Is hg.conf labelEllipsis on?  Then a label too wide for its space ends in an ellipsis
+ * instead of having its start cut off.  Off by default, refs #38990. */
+{
+return cfgOptionBooleanDefault("labelEllipsis", FALSE);
+}
+
+char *labelCropMark()
+/* The mark at the end of a label that was cut to fit: an ellipsis if labelEllipsisOn() and
+ * the font can draw it, else "..".  Call it after initFontEngine(). */
+{
+static char *mark = NULL;
+if (mark == NULL)
+    {
+    mark = "..";
+    // FreeType fonts have the ellipsis; the bitmap fonts need a fallback font for it
+    if (labelEllipsisOn()
+        && (freeTypeFontActive() || ftFallbackCharWidth(tl.font, 0x2026) > 0))
+        mark = ELLIPSIS_UTF8;
+    }
+return mark;
+}
+
 void maybeNewFonts(struct hvGfx *hvg)
 /* Check to see if we want to use the alternate font engine (FreeType2). */
 {

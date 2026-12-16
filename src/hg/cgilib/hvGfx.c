@@ -300,3 +300,47 @@ void hvGfxSetFontMethod(struct hvGfx *hvg, unsigned int method, char *fontName, 
 {
 vgSetFontMethod(hvg->vg, method, fontName, fontFile);
 }
+
+char *hvGfxTextRightCropMark = NULL;
+
+static int fitTextWidth(struct vGfx *vg, void *font, char *text)
+/* Width of text, from vg if not NULL. */
+{
+if (vg != NULL)
+    return vgGetFontStringWidth(vg, font, text);
+return mgFontStringWidth(font, text);
+}
+
+char *hvGfxFitTextToWidth(struct vGfx *vg, void *font, char *text, int maxWidth, char *mark,
+                          char *buf, int bufSize)
+/* Return text if it is at most maxWidth pixels wide.  Otherwise put the longest start of text
+ * followed by mark that fits into buf and return buf, or return NULL if not even mark fits.
+ * Widths come from vg, or from mgFontStringWidth if vg is NULL.  The cut never splits a UTF-8
+ * character. */
+{
+if (fitTextWidth(vg, font, text) <= maxWidth)
+    return text;
+safef(buf, bufSize, "%s", mark);
+if (fitTextWidth(vg, font, buf) > maxWidth)
+    return NULL;
+int markLen = strlen(mark);
+int len = strlen(text);
+if (len > bufSize - markLen - 1)
+    len = bufSize - markLen - 1;
+int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
+while (lo < hi)
+    {
+    int mid = (lo + hi + 1)/2;
+    safef(buf, bufSize, "%.*s%s", mid, text, mark);
+    if (fitTextWidth(vg, font, buf) <= maxWidth)
+        lo = mid;
+    else
+        hi = mid-1;
+    }
+while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
+    lo--;
+while (lo > 0 && text[lo-1] == ' ')
+    lo--;
+safef(buf, bufSize, "%.*s%s", lo, text, mark);
+return buf;
+}

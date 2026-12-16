@@ -663,10 +663,14 @@ struct errCatch *errCatch = errCatchNew();
 
 if (errCatchStart(errCatch))
     {
-    // check that subtrack group is the same as the parent group:
+    // check that subtrack group is the same as the parent group. A subtrack without a
+    // group line of its own inherits the parent's group, nothing to check then: the hub
+    // loader gives it the bare hub name as its group (tdbListAddHubToGroup in trackHub.c)
     char *subTrackGroup = tdb->grp;
     char *parentGroup = tdb->parent->grp;
-    if (!sameString(subTrackGroup, parentGroup))
+    boolean noOwnGroup = (subTrackGroup == NULL)
+        || sameString(subTrackGroup, emptyForNull(genome->trackHub->name));
+    if (!noOwnGroup && !sameString(subTrackGroup, emptyForNull(parentGroup)))
         {
         errAbort("assembly %s: subtrack \"%s\" has 'group %s' but its parent \"%s\" has 'group %s'. Subtracks inherit their parent's group. Either remove the 'group' line from the subtrack, or set both parent and subtrack to the same group.", trackHubSkipHubName(genome->name), subtrackName, subTrackGroup, trackHubSkipHubName(tdb->parent->track), parentGroup);
         }
@@ -861,7 +865,7 @@ if (errCatchStart(errCatch))
     if (!isParentTrack && !isValidTrackType(trackType))
         {
         errAbort("error: unrecognized type \"%s\" for track \"%s\". Valid types are: %s. "
-                 "See https://genome.ucsc.edu/goldenPath/help/trackDb/trackDbHub.html#type for the more incornation list.",
+                 "See https://genome.ucsc.edu/goldenPath/help/trackDb/trackDbHub.html#type for the full list.",
                  trackType, tdb->track, getValidTrackTypesMsg());
         }
 

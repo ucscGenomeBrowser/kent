@@ -2260,14 +2260,24 @@ slFreeList(&list);
 return found;
 }
 
+static boolean isGenarkAccession(char *name)
+/* Return TRUE if GenArk has an assembly hub for this accession. */
+{
+char *url = genarkUrl(name);
+boolean ret = (url != NULL);
+freeMem(url);
+return ret;
+}
+
 static void resolveUnconnectedHubDb(struct cart *cart)
 /* A link like hgTracks?db=hub_<id>_<name>, e.g. from a search engine or one a colleague sent,
  * only works in a cart that already has hub <id> connected.  In any other cart the browser
  * quietly opened the default assembly, and hgTrackUi stopped with "Cannot find genome hg38 in
  * hub".  If the hub is not connected, turn db into what hubConnectPortableDb() gives for links:
  * the bare name for a GenArk or curated assembly, which fixUpDb() and the hub code then connect,
- * or genome and hubUrl for any other assembly hub.  An id that is not in hubStatus here, e.g.
- * from another server, still finds a GenArk assembly by its accession.
+ * or genome and hubUrl for any other assembly hub.  An id from another server, which here is
+ * either unknown or some other hub that does not have this assembly, still finds a GenArk
+ * assembly by its accession.
  * Off unless hg.conf has hubGenomeDbAutoConnect=on: fixes in this area have broken other hub
  * cases before.  refs #38960 */
 {
@@ -2281,12 +2291,22 @@ if (!hubIdFromTrackNameNoAbort(db, &hubId) || isEmpty(trackHubSkipHubName(db))
 
 char *hubUrl = NULL;
 char *name = hubConnectPortableDb(db, &hubUrl);
+char *bareName = trackHubSkipHubName(db);
 if (sameString(name, db))   // a copy of db, not db itself
     {
     // hub id unknown here: only a GenArk accession can still be found, by its name
-    name = trackHubSkipHubName(db);
-    if (genarkUrl(name) == NULL)
+    name = bareName;
+    if (!isGenarkAccession(bareName))
         return;
+    }
+else if ((hubUrl != NULL) && !hubConnectIdHasGenome(hubId, bareName)
+        && isGenarkAccession(bareName))
+    {
+    // Hub <id> here is some other hub, which does not have this assembly: the link was made on
+    // another server, where hub ids are different.  A GenArk assembly is still found by its
+    // accession.
+    name = bareName;
+    hubUrl = NULL;
     }
 name = cloneString(name);  // cartSetString below frees db, which name may point into
 if (hubUrl != NULL)
