@@ -155,8 +155,10 @@ INLINE void hvGfxTextRight(struct hvGfx *hvg, int x, int y, int width, int heigh
 char cropped[1024];
 if (hvGfxTextRightCropMark != NULL)
     {
-    // mgTextRight ends the text one pixel left of x+width
-    text = hvGfxFitTextToWidth(hvg->vg, font, text, width - 1, hvGfxTextRightCropMark,
+    // Many callers pass the exact text width as width; mgTextRight then lets the text stick
+    // out one pixel to the left of x, which those callers' clips allow.  So cut only text
+    // wider than width, otherwise every exact-fit label would lose its end.
+    text = hvGfxFitTextToWidth(hvg->vg, font, text, width, hvGfxTextRightCropMark,
                                cropped, sizeof cropped);
     if (text == NULL)
         return;
