@@ -282,16 +282,18 @@ char *myVariantsSharedTrackName(struct myVariantsShare *share);
 struct myVariantsShare *myVariantsResolveSharedTrack(char *trackName, struct cart *cart);
 /* For a "myVariants_shared_<id>" custom-track name, look up and revalidate the
  * share record from hgcentral.  Returns NULL if the track is not a shared
- * track, the cart does not hold the share's token, or the share has been
- * revoked.  The returned share carries the validated projectId and permission;
- * callers should use these, not any cart-supplied value, for authorization and
- * scoping.  Caller frees with myVariantsShareFree.
+ * track, the cart does not hold the share's token, the share has been revoked,
+ * or the current user may not open it (myVariantsShareAccessFor).  The returned
+ * share carries the validated projectId, and its permission field is what the
+ * current user may do, not the link's own setting; callers should use these,
+ * not any cart-supplied value, for authorization and scoping.  Caller frees
+ * with myVariantsShareFree.
  *
- * The token is the credential: anyone holding it may view the project, and may
- * edit it when the share says so.  The cart variable is the record that this
- * session was given the token, which is why cartLoadUserSession drops these
- * variables when a user loads somebody else's saved session - a session must
- * not pass the credential on. */
+ * The token says which project the link is for.  For an open link it is also
+ * the credential; for a restricted one the user's login must be on the share's
+ * list.  The cart variable is the record that this session was given the token,
+ * which is why cartLoadUserSession drops these variables when a user loads
+ * somebody else's saved session - a session must not pass the link on. */
 
 char *myVariantsShareDbTable(struct myVariantsShare *share);
 /* Return the fully qualified table the share's project is stored in, or NULL
