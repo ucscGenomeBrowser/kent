@@ -9,7 +9,7 @@ tracks whose /gbdb file is not on hgdownload, removes containers that end up
 empty, and writes:
 
   outDir/hub.txt, outDir/genomes.txt
-  outDir/<db>/trackDb.txt, outDir/<db>/html/<md5>.html
+  outDir/<db>/trackDb.txt, outDir/<db>/html/<trackName>.html
   outDir/<db>/hub.txt    the same tracks as a single-file hub (useOneFile) for one assembly
   outDir/problems.tsv    tracks dropped because something looks broken
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
@@ -279,7 +279,8 @@ def processDb(db, outDir):
     dbDir = os.path.join(outDir, db)
     htmlDir = os.path.join(dbDir, "html")
     os.makedirs(htmlDir, exist_ok=True)
-    htmlWritten = set()
+    htmlWritten = {}   # md5 of page -> file name without .html
+    htmlNames = set()
     nOut = 0
     with open(os.path.join(dbDir, "trackDb.txt"), "w") as f:
         # parents before children: hub trackDb wants that
@@ -310,12 +311,19 @@ def processDb(db, outDir):
                 out["url"] = r["url"]
             html = r["html"].strip()
             if html:
-                h = hashlib.md5(html.encode()).hexdigest()[:16]
+                # one file per distinct page, named after the first track that uses it.
+                # Parents come first, so subtracks that share their container's page
+                # point to the container's file.
+                h = hashlib.md5(html.encode()).hexdigest()
                 if h not in htmlWritten:
-                    with open(os.path.join(htmlDir, h + ".html"), "w") as hf:
+                    base = re.sub(r"[^A-Za-z0-9._-]", "_", t.name)
+                    if base in htmlNames:   # only possible after the substitution above
+                        base += "_" + h[:8]
+                    htmlNames.add(base)
+                    with open(os.path.join(htmlDir, base + ".html"), "w") as hf:
                         hf.write(html + "\n")
-                    htmlWritten.add(h)
-                out["html"] = "html/%s.html" % h
+                    htmlWritten[h] = base
+                out["html"] = "html/%s.html" % htmlWritten[h]
             if "bigDataUrl" in out:
                 urls.append((db, t.name, out["bigDataUrl"]))
             pad = "    " * indent
