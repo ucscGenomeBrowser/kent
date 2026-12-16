@@ -1,5 +1,5 @@
 track dnaStructure
-superTrack on show
+superTrack on
 shortLabel DNA Structure
 longLabel DNA structures: R-loops and non-B DNA motifs
 group regulation
