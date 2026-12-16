@@ -20,7 +20,7 @@ outDir may contain other files: the names this script wrote are kept in
 outDir/.ottoHubber.files, and only those are replaced or removed. If a name it is about to
 write already exists and is not in that list, it stops without changing anything (--force).
 
-usage: trackDbToHub.py [-d hg38,mm39 | --all] [--force] outDir
+usage: trackDbToHub.py [-d hg38,mm39 | --all] [--force] [-v] outDir
 """
 
 import argparse, hashlib, os, re, shutil, subprocess, sys, collections, urllib.parse
@@ -375,6 +375,8 @@ def main():
     ap.add_argument("-d", "--db", default="hg38", help="comma-separated list of assemblies")
     ap.add_argument("--all", action="store_true", help="all active assemblies with a trackDb table")
     ap.add_argument("-j", "--threads", type=int, default=8)
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="print statistics. Without -v, only errors are printed, for cron")
     ap.add_argument("--force", action="store_true",
                     help="replace files in outDir even if an earlier run did not write them")
     ap.add_argument("outDir")
@@ -402,7 +404,8 @@ def main():
         problems += p; restrictedList += r; urls += u
         if nOut:
             kept.append(db)
-        print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
+        if args.verbose:
+            print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
 
     with open(os.path.join(tmpDir, "hub.txt"), "w") as f:
         f.write("hub ottoHubber\nshortLabel UCSC native big-file tracks\n"
@@ -435,9 +438,11 @@ def main():
         sys.exit("no assembly has any track left, %s not changed" % outDir)
     moveIntoPlace(tmpDir, outDir, args.force)
 
-    for k, v in sorted(total.items()):
-        print("%-40s %d" % (k, v), file=sys.stderr)
-    print("%d of %d assemblies have tracks, written to %s" % (len(kept), len(dbs), outDir), file=sys.stderr)
+    if args.verbose:
+        for k, v in sorted(total.items()):
+            print("%-40s %d" % (k, v), file=sys.stderr)
+        print("%d of %d assemblies have tracks, written to %s" % (len(kept), len(dbs), outDir),
+              file=sys.stderr)
 
 if __name__ == "__main__":
     main()
