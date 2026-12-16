@@ -9,7 +9,7 @@ tracks whose /gbdb file is not on hgdownload, removes containers that end up
 empty, and writes:
 
   outDir/hub.txt, outDir/genomes.txt
-  outDir/<db>/trackDb.txt, outDir/<db>/html/<trackName>.html
+  outDir/<db>/trackDb.txt, outDir/<db>/groups.txt, outDir/<db>/html/<trackName>.html
   outDir/<db>/hub.txt    the same tracks as a single-file hub (useOneFile) for one assembly
   outDir/problems.tsv    tracks dropped because something looks broken
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
@@ -338,7 +338,25 @@ def processDb(db, outDir):
         for t in sorted(roots, key=lambda t: (t.row["grp"], float(t.row["priority"] or 0))):
             emit(t, 0)
     stats["html files"] = len(htmlWritten)
+    writeGroups(db, dbDir)
     return db, nOut, stats, problems, restrictedList, urls
+
+def writeGroups(db, dbDir):
+    """ write dbDir/groups.txt with the labels of the groups that the tracks use, from <db>.grp,
+    so hub viewers show "Genes and Gene Predictions" instead of "genes" """
+    with open(os.path.join(dbDir, "trackDb.txt")) as f:
+        used = {l.split()[1] for l in f if l.lstrip().startswith("group ")}
+    with open(os.path.join(dbDir, "groups.txt"), "w") as f:
+        # old assemblies have no defaultIsClosed column
+        for row in mysqlRows(db, "select * from grp order by priority"):
+            name, label, prio = row[:3]
+            closed = row[3] if len(row) > 3 else "0"
+            if name in used:
+                f.write("name %s\nlabel %s\npriority %s\ndefaultIsClosed %s\n\n"
+                        % (name, label, prio, closed if closed not in ("", "NULL") else 0))
+                used.discard(name)
+        for name in sorted(used):   # group missing from grp: label it with its name
+            f.write("name %s\nlabel %s\npriority 100\ndefaultIsClosed 0\n\n" % (name, name))
 
 def allDbs():
     """ active assemblies in hgcentral.dbDb that have a trackDb table """
@@ -425,8 +443,8 @@ def main():
             print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
 
     with open(os.path.join(tmpDir, "hub.txt"), "w") as f:
-        f.write("hub ottoHubber\nshortLabel UCSC native big-file tracks\n"
-                "longLabel UCSC native assembly tracks stored in big files, exported as a track hub\n"
+        f.write("hub ottoHubber\nshortLabel UCSC Hosted Annotations\n"
+                "longLabel UCSC Hosted Annotations\n"
                 "genomesFile genomes.txt\nemail genome-www@soe.ucsc.edu\n"
                 "descriptionUrl hubDescription.html\n")
     with open(os.path.join(tmpDir, "hubDescription.html"), "w") as f:
@@ -434,18 +452,18 @@ def main():
                 "exported automatically from the UCSC Genome Browser trackDb tables.</p>\n")
     with open(os.path.join(tmpDir, "genomes.txt"), "w") as f:
         for db in kept:
-            f.write("genome %s\ntrackDb %s/trackDb.txt\n\n" % (db, db))
+            f.write("genome %s\ntrackDb %s/trackDb.txt\ngroups %s/groups.txt\n\n" % (db, db, db))
     # also one single-file hub per assembly, for people who want only one assembly
     for db in kept:
         dbDir = os.path.join(tmpDir, db)
         with open(os.path.join(dbDir, "trackDb.txt")) as f:
             tdb = f.read()
         with open(os.path.join(dbDir, "hub.txt"), "w") as f:
-            f.write("hub ottoHubber_%s\nshortLabel UCSC %s big-file tracks\n"
-                    "longLabel UCSC %s tracks stored in big files, exported as a track hub\n"
+            f.write("hub ottoHubber_%s\nshortLabel UCSC Hosted Annotations\n"
+                    "longLabel UCSC Hosted Annotations for %s\n"
                     "useOneFile on\nemail genome-www@soe.ucsc.edu\n"
-                    "descriptionUrl ../hubDescription.html\n\ngenome %s\n\n%s"
-                    % (db, db, db, db, tdb))
+                    "descriptionUrl ../hubDescription.html\n\ngenome %s\ngroups groups.txt\n\n%s"
+                    % (db, db, db, tdb))
     writeTsv(os.path.join(tmpDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
     writeTsv(os.path.join(tmpDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
     writeTsv(os.path.join(tmpDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)
