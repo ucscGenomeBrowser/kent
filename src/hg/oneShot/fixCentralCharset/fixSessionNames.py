@@ -8,7 +8,8 @@ Majken%20Siersb%C3%A6k, the name that login looks for once gbMembers is converte
 with the windows-1252 form still work: cartLoadUserSessionExt() tries the converted name too.
 
 Rows are left alone and listed when the new name is longer than the column, or when the new
-key is already taken, e.g. when the user has the same session name in both forms.
+key is already taken, e.g. when the user has the same session name in both forms, or when a
+name fills its column and ends in a byte that may be a cut-off UTF-8 character.
 
 Usage: fixSessionNames.py hgcentral        - only show what would change
        fixSessionNames.py hgcentral sql    - also print the UPDATE statements to stdout,
@@ -50,11 +51,16 @@ def encodeFull(b):
     return "".join(chr(c) if SAFE.match(bytes([c])) else "%%%02X" % c for c in b)
 
 
+class CutOff(Exception):
+    """The name may be UTF-8 cut off at the column width, or windows-1252: cannot tell."""
+
+
 def toUtf8(s, width):
     """Return the UTF-8 form of the cgiEncodeFull name s, or None if it already is UTF-8.
     A name that was cut off at the column width can end in part of an escape or of a UTF-8
-    character, e.g. ...%E8%B; such a name is UTF-8 and is left alone.  Only a name of exactly
-    width characters can be cut off: a shorter one ending in e.g. Jos%E9 is windows-1252."""
+    character, e.g. ...%E8%B; such a name raises CutOff and is left alone.  Only a name of
+    exactly width characters can be cut off: a shorter one ending in e.g. Jos%E9 is
+    windows-1252."""
     cutOff = len(s) == width
     if cutOff:
         s = re.sub(r"%[0-9A-Fa-f]?$", "", s)
@@ -66,7 +72,7 @@ def toUtf8(s, width):
         return None
     except UnicodeDecodeError as e:
         if cutOff and e.reason == "unexpected end of data":
-            return None
+            raise CutOff()
     text = "".join(chr(CP1252_HIGH[c - 0x80] or c) if 0x80 <= c < 0xa0 else chr(c) for c in raw)
     return encodeFull(text.encode("utf-8"))
 
@@ -86,9 +92,14 @@ def main():
     changes = []
     tooLong = []
     taken = []
+    cutOff = []
     for user, name in rows:
-        newUser = toUtf8(user, USER_MAX) or user
-        newName = toUtf8(name, NAME_MAX) or name
+        try:
+            newUser = toUtf8(user, USER_MAX) or user
+            newName = toUtf8(name, NAME_MAX) or name
+        except CutOff:
+            cutOff.append((user, name, "?", "?"))
+            continue
         if (newUser, newName) == (user, name):
             continue
         if len(newUser) > USER_MAX or len(newName) > NAME_MAX:
@@ -99,9 +110,11 @@ def main():
             keys.add((newUser, newName))
             changes.append((user, name, newUser, newName))
 
-    print("namedSessionDb: %d rows to convert, %d too long, %d new name already taken"
-          % (len(changes), len(tooLong), len(taken)), file=report)
-    for label, lst in (("too long", tooLong), ("already taken", taken)):
+    print("namedSessionDb: %d rows to convert, %d too long, %d new name already taken, "
+          "%d maybe cut off at column width" % (len(changes), len(tooLong), len(taken),
+          len(cutOff)), file=report)
+    for label, lst in (("too long", tooLong), ("already taken", taken),
+                       ("maybe cut off", cutOff)):
         for user, name, newUser, newName in lst:
             print("  %s, left alone: %s %s -> %s %s" % (label, user, name, newUser, newName),
                   file=report)
