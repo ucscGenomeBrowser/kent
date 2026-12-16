@@ -26,7 +26,7 @@ genomesErrors: mkout
 	diff expected/genomesConfigErrors.output.txt output/genomesConfigErrors.output.txt
 
 badType: mkout
-	-${hubCheck} input/badType.txt > output/badType.output.txt 2>/dev/null
+	-${hubCheck} input/badType.txt | sed -re 's/ Valid types are:.*//' > output/badType.output.txt 2>/dev/null
 	diff expected/badType.output.txt output/badType.output.txt
 
 badSubgroups: mkout

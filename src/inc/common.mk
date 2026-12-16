@@ -85,11 +85,16 @@ endif
 # locks can cost a fifth of the processor time.  Nothing links it by default: a
 # program opts in with "externObjects = ${MIMALLOC}" in its makefile.
 # src/makefile builds it.
-# Empty on macOS, where a static override does not work, so the program falls
-# back to the system malloc.  Override with MIMALLOC= to build without it.
-# refs #38953
+# Empty on macOS, where a static override does not work, and with a compiler
+# that has no C11 <stdatomic.h> (gcc before 4.9, e.g. CentOS 7), which mimalloc
+# needs.  Then the program falls back to the system malloc.  Override with
+# MIMALLOC= to build without it.  refs #38953
 ifeq ($(UNAME_S),Linux)
-  MIMALLOC ?= $(kentSrc)/lib/$(MACHTYPE)/mimalloc.o
+  ifeq ($(origin MIMALLOC),undefined)
+    ifneq ($(shell ${CC} -std=gnu11 -E -include stdatomic.h -x c /dev/null -o /dev/null 2>/dev/null && echo ok),)
+      MIMALLOC = $(kentSrc)/lib/$(MACHTYPE)/mimalloc.o
+    endif
+  endif
 endif
 
 # for Darwin (Mac OSX), use static libs when they can be found

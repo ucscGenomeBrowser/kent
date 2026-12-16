@@ -12,6 +12,9 @@
 #include "hash.h"
 #include "sqlNum.h"
 #include <poll.h>
+#ifdef __SSE2__
+#include <emmintrin.h>
+#endif
 
 void *cloneMem(void *pt, size_t size)
 /* Allocate a new buffer of given size, and copy pt to it. */
@@ -2420,6 +2423,67 @@ for (i=0; (i<outSize) || (outArray==NULL); ++i)
 	}
     }
 return i;
+}
+
+int chopByCharN(char *in, int size, char chopper, char *outArray[], int outSize)
+/* Chop based on a single character, like chopByChar, with the same result.  The string still
+ * ends at its first NUL.  size is how many bytes at in may be read, for example the line size
+ * that lineFileNext returns.  It lets the splitter test 16 bytes at a time without reading past
+ * the end of the line. */
+{
+#ifdef __SSE2__
+/* Speed, measured on 4.69 million lines (1.5 GB) of the gnomAD exomes bigBed input, about
+ * 354 bytes and 31 fields per line, built with -O3 on a Xeon Gold 6418H (refs #38955):
+ *     fields chopped     3      8      12      24
+ *     chopByChar     0.139  0.245   0.300   0.59-0.84 s
+ *     chopByCharN    0.143  0.221   0.241   0.36-0.38 s
+ * The 16-byte test wins once the fields asked for end about 65 bytes or more into the line.
+ * Below that it loses at most 9%, about 0.15 s over the whole 60 GB file for 3 fields.  The
+ * crossover depends on bytes, not on fields, so there is no switch back to the byte loop for
+ * a small outSize: a threshold on outSize would be a guess that fits one file. */
+if (outArray == NULL || outSize <= 0 || *in == 0)
+    return chopByChar(in, chopper, outArray, outSize);
+char *end = in + size;
+char *p = in;
+int i = 0;
+outArray[i++] = in;
+__m128i sep = _mm_set1_epi8(chopper);
+__m128i zero = _mm_setzero_si128();
+while (p + 16 <= end)
+    {
+    __m128i v = _mm_loadu_si128((const __m128i *)p);
+    unsigned mask = _mm_movemask_epi8(_mm_or_si128(_mm_cmpeq_epi8(v, sep),
+                                                   _mm_cmpeq_epi8(v, zero)));
+    while (mask != 0)
+        {
+        char *hit = p + __builtin_ctz(mask);
+        if (*hit == 0)
+            return i;
+        *hit = 0;
+        if (i >= outSize)
+            return i;
+        outArray[i++] = hit + 1;
+        mask &= mask - 1;
+        }
+    p += 16;
+    }
+/* Fewer than 16 bytes left: test them one at a time. */
+for (;;)
+    {
+    char c = *p++;
+    if (c == 0)
+        return i;
+    if (c == chopper)
+        {
+        p[-1] = 0;
+        if (i >= outSize)
+            return i;
+        outArray[i++] = p;
+        }
+    }
+#else
+return chopByChar(in, chopper, outArray, outSize);
+#endif
 }
 
 char crLfChopper[] = "\n\r";

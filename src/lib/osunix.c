@@ -824,6 +824,20 @@ if (S_ISREG(st.st_mode))
 return FALSE;
 }
 
+boolean isOpenRegularFile(FILE *f, char *fileName)
+/* Return TRUE if f, opened from fileName, is a regular file and fileName still names
+ * that same file and not a symlink to it.  FALSE for stdout, pipes and devices.  Use it
+ * before removing an output file, so only the file that was written can be removed. */
+{
+if (f == stdout)
+    return FALSE;
+struct stat fst, lst;
+if (fstat(fileno(f), &fst) < 0 || lstat(fileName, &lst) < 0)
+    return FALSE;
+return S_ISREG(fst.st_mode) && S_ISREG(lst.st_mode)
+    && fst.st_dev == lst.st_dev && fst.st_ino == lst.st_ino;
+}
+
 void mustBeReadableAndRegularFile(char *fileName)
 /* errAbort if fileName is a regular file and readable. */
 {

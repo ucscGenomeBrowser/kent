@@ -183,6 +183,7 @@ char *trackHubRelativeUrl(char *hubUrl, char *path)
  * when done. */
 {
 char *ret;
+boolean remoteHubLocalFile = FALSE;
 
 /* If path itself is a URL then just return a copy of it. */
 if (hasProtocol(path))
@@ -195,11 +196,18 @@ else if (hasProtocol(hubUrl) && !startsWith("/gbdb",path))
 /* If we got to here hub is local, and so is path.  Do standard
  * path parsing. */
 else
+    {
     ret = pathRelativeToFile(hubUrl, path);
+    remoteHubLocalFile = hasProtocol(hubUrl);
+    }
 
 if (ret != NULL)
     {
     trackHubResolveLocalDots(ret);
+    /* A remote hub may name a local file only under /gbdb. */
+    if (remoteHubLocalFile && cgiIsOnWeb() && !pathIsUnderDir("/gbdb", ret))
+        errAbort("Hub file '%s' is not allowed: a hub on another server may only name "
+                 "local files under /gbdb", ret);
     trackHubCheckUrl(ret);
     }
 return ret;
