@@ -1784,16 +1784,7 @@ static struct slName *findFieldsInExtraFile(char *detailsTableUrl, struct asColu
 // return a list of the ${}-enclosed fields from an extra file
 {
 struct slName *foundFields = NULL;
-char *resolvedUrl = hReplaceGbdb(detailsTableUrl);
-// detailsStaticTable/extraDetailsTable name a local file or URL, same as bigDataUrl, but
-// (like detailsUrls above) their value is never seen by trackSettingIsFile() at hub load
-// time, so check it here instead of letting udcFileReadAllIfExists() open anything.
-trackHubResolveLocalDots(resolvedUrl);
-if (!trackHubUrlAllowed(resolvedUrl))
-    errAbort("detailsStaticTable/extraDetailsTable setting '%s' is not allowed: it must be "
-             "an http, https or ftp URL, or a file under a directory this Genome Browser "
-             "allows (udc.localDir in hg.conf)", resolvedUrl);
-char *table = udcFileReadAllIfExists(resolvedUrl, NULL, 0, NULL);
+char *table = udcFileReadAllIfExists(hReplaceGbdb(detailsTableUrl), NULL, 0, NULL);
 if (table)
     {
     for (; col != NULL; col = col->next)

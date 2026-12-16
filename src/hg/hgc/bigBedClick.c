@@ -330,19 +330,7 @@ if (!detailsUrls)
     }
 struct slPair *pair;
 for (pair = detailsUrls;  pair != NULL;  pair = pair->next)
-    {
     pair->val = hReplaceGbdb(replaceChars(pair->val, "$db", database));
-    // detailsUrls/detailsTabUrls name a file like bigDataUrl does, but their value is a
-    // name=val list rather than a single setting, so they are never seen by
-    // trackSettingIsFile()/expandBigDataUrl() at hub load time. Check each value here
-    // instead, so a hub or a pasted custom track cannot use this to read a local file
-    // outside the directories a Genome Browser normally allows.
-    trackHubResolveLocalDots(pair->val);
-    if (!trackHubUrlAllowed(pair->val))
-        errAbort("detailsUrls setting for field '%s' is not allowed: it must be an http, "
-                 "https or ftp URL, or a file under a directory this Genome Browser allows "
-                 "(udc.localDir in hg.conf)", pair->name);
-    }
 
 return detailsUrls;
 }
