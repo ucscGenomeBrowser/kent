@@ -7429,7 +7429,9 @@ those values will be used to identify subtracks.
 <p>
 Frequently a facet may have a long list of possible values - too many to display at once in
 the track selection interface.  This setting limits the number of facet values displayed on
-the left to the N most common, where N is the value of this setting.  The default value is 20.
+the left to the N most common, where N is the value of this setting.  The default value is 10.
+When a facet has more values than that, a &quot;More...&quot; link below them opens a list of
+every value, where any of them can be selected.
 </p>
 </div>
 

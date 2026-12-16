@@ -1138,8 +1138,12 @@
     then the item is colored red; YC:Z:0,0,255 makes the item blue. By default, the tag is "YC" unless
     changed using the bamColorTag setting.
 
+    - molAnnot : Draws the molecular annotations of each read, such as the nucleosomes, methylation sensitive
+    patches (MSPs) and FIREs called on Fiber-seq reads, from the Ma / Aq tags of the molecular annotation
+    spec or the older fibertools tags. See the BAM configuration help .
+
     - off : No additional coloring.'
-  format: bamColorMode <strand/gray/tag/off>
+  format: bamColorMode <strand/gray/tag/molAnnot/off>
   examples: []
 - name: bamGrayMode
   types:
@@ -2542,6 +2546,11 @@
     the space they take up, and decorations in adjacent mode can double or triple the height of the track.
     If not set, or set to 0, there is no limit. There is also a box on the track configuration page for
     this.
+
+    decorator.default.blockHeight <number>
+
+    The height of block decorations in adjacent mode, as a fraction of the height of the track''s items,
+    greater than 0 and at most 1. The default is 0.5, half the height of the items.
 
     The glyph of each decoration is set in the decorator bigBed file. Besides shapes like Circle or Star,
     which are drawn at the center of the decoration, the BarLeft/BarRight and ArrLeft/ArrRight glyphs
@@ -5727,7 +5736,9 @@
     the track selection interface.
   description: Frequently a facet may have a long list of possible values - too many to display at once
     in the track selection interface. This setting limits the number of facet values displayed on the
-    left to the N most common, where N is the value of this setting. The default value is 20.
+    left to the N most common, where N is the value of this setting. The default value is 10. When a facet
+    has more values than that, a "More..." link below them opens a list of every value, where any of them
+    can be selected.
   format: maxCheckboxes <integer>
   examples: []
 - name: dataTypes
