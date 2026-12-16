@@ -15,7 +15,12 @@ empty, and writes:
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
   outDir/urls.tsv        every bigDataUrl written, for a link check
 
-usage: trackDbToHub.py [-d hg38,mm39 | --all] outDir
+The files are built in a temporary subdirectory of outDir and moved over at the end.
+outDir may contain other files: the names this script wrote are kept in
+outDir/.ottoHubber.files, and only those are replaced or removed. If a name it is about to
+write already exists and is not in that list, it stops without changing anything (--force).
+
+usage: trackDbToHub.py [-d hg38,mm39 | --all] [--force] outDir
 """
 
 import argparse, hashlib, os, re, shutil, subprocess, sys, collections, urllib.parse
@@ -331,18 +336,56 @@ def writeTsv(path, header, rows):
         for r in rows:
             f.write("\t".join(str(x) for x in r) + "\n")
 
+MANIFEST = ".ottoHubber.files"
+TOP_FILES = ("genomes.txt", "hub.txt")   # moved last, so they never list a missing assembly
+
+def moveIntoPlace(tmpDir, outDir, force):
+    """ move everything from tmpDir to outDir. Each file or directory is swapped with one
+    rename, so a reader sees either the old or the new version. Entries that the last run
+    wrote and this one did not (assemblies without tracks now) are removed. """
+    manifestPath = os.path.join(outDir, MANIFEST)
+    old = set()
+    if os.path.exists(manifestPath):
+        old = set(open(manifestPath).read().split())
+    new = sorted(os.listdir(tmpDir), key=lambda e: (e in TOP_FILES, e))
+    foreign = [e for e in new if os.path.lexists(os.path.join(outDir, e)) and e not in old]
+    if foreign and not force:
+        shutil.rmtree(tmpDir)
+        sys.exit("%s already has %s, not written by an earlier run. Nothing changed. "
+                 "Use --force to replace them." % (outDir, " ".join(foreign)))
+
+    trash = os.path.join(outDir, ".ottoHubber.old.%d" % os.getpid())
+    os.makedirs(trash)
+    for e in new:
+        src, dest = os.path.join(tmpDir, e), os.path.join(outDir, e)
+        if os.path.isdir(src) and os.path.lexists(dest):
+            os.rename(dest, os.path.join(trash, e))   # a directory cannot replace a directory
+        os.replace(src, dest)                         # a file replaces a file atomically
+    for e in old - set(new):
+        if os.path.lexists(os.path.join(outDir, e)):
+            os.rename(os.path.join(outDir, e), os.path.join(trash, e))
+    with open(manifestPath + ".tmp", "w") as f:
+        f.write("\n".join(new) + "\n")
+    os.replace(manifestPath + ".tmp", manifestPath)
+    os.rmdir(tmpDir)
+    shutil.rmtree(trash)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-d", "--db", default="hg38", help="comma-separated list of assemblies")
     ap.add_argument("--all", action="store_true", help="all active assemblies with a trackDb table")
     ap.add_argument("-j", "--threads", type=int, default=8)
+    ap.add_argument("--force", action="store_true",
+                    help="replace files in outDir even if an earlier run did not write them")
     ap.add_argument("outDir")
     args = ap.parse_args()
     dbs = allDbs() if args.all else args.db.split(",")
-    # build into a new directory next to outDir and swap it in at the end, so a failed run
-    # leaves the old hub alone and assemblies without tracks do not keep old directories
+    # build into a temporary subdirectory of outDir and move the files over at the end, so a
+    # failed run leaves the old hub alone. outDir may hold other files, so only the files
+    # listed in the manifest of the last run are replaced or removed.
     outDir = os.path.abspath(args.outDir.rstrip("/"))
-    tmpDir = "%s.tmp.%d" % (outDir, os.getpid())
+    os.makedirs(outDir, exist_ok=True)
+    tmpDir = os.path.join(outDir, ".ottoHubber.tmp.%d" % os.getpid())
     os.makedirs(tmpDir)
 
     try:
@@ -390,13 +433,7 @@ def main():
     if not kept:
         shutil.rmtree(tmpDir)
         sys.exit("no assembly has any track left, %s not changed" % outDir)
-    oldDir = "%s.old.%d" % (outDir, os.getpid())
-    if os.path.exists(outDir):
-        os.rename(outDir, oldDir)
-    os.rename(tmpDir, outDir)
-    os.chmod(outDir, 0o775)   # makedirs honours the umask, keep the hub readable by apache
-    if os.path.exists(oldDir):
-        shutil.rmtree(oldDir)
+    moveIntoPlace(tmpDir, outDir, args.force)
 
     for k, v in sorted(total.items()):
         print("%-40s %d" % (k, v), file=sys.stderr)
