@@ -303,8 +303,12 @@ def processDb(db, outDir):
             if "visibility" not in out and r["visibility"] in VIS:
                 out["visibility"] = VIS[r["visibility"]]
             out.setdefault("priority", r["priority"])
-            if r["grp"]:
-                out.setdefault("group", r["grp"])
+            # hubCheck wants every subtrack in its parent's group: use the top container's
+            root = t
+            while root.parent is not None:
+                root = root.parent
+            if root.row["grp"]:
+                out["group"] = root.row["grp"]
             if "color" not in out and (r["colorR"], r["colorG"], r["colorB"]) != ("0", "0", "0"):
                 out["color"] = "%s,%s,%s" % (r["colorR"], r["colorG"], r["colorB"])
             if r["url"] and "url" not in out:
@@ -347,8 +351,10 @@ def writeGroups(db, dbDir):
     with open(os.path.join(dbDir, "trackDb.txt")) as f:
         used = {l.split()[1] for l in f if l.lstrip().startswith("group ")}
     with open(os.path.join(dbDir, "groups.txt"), "w") as f:
+        # hs1 has no grp table: use the hg38 labels, the group names are the same
+        grpDb = db if mysqlRows(db, "show tables like 'grp'") else "hg38"
         # old assemblies have no defaultIsClosed column
-        for row in mysqlRows(db, "select * from grp order by priority"):
+        for row in mysqlRows(grpDb, "select * from grp order by priority"):
             name, label, prio = row[:3]
             closed = row[3] if len(row) > 3 else "0"
             if name in used:
