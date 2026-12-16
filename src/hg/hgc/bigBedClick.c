@@ -631,6 +631,11 @@ for (bb = bbList; bb != NULL; bb = bb->next)
         jsonWriteString(jw, "chrom", chrom);
         jsonWriteNumber(jw, "start", bed->chromStart);
         jsonWriteNumber(jw, "end", bed->chromEnd);
+        // A heatmap that draws its mouseovers in the page (heatmap.mouseOver) keeps the
+        // labels of its sub rows in that setting; the details table needs them too.
+        char *heatmapMouseOver = trackDbSetting(tdb, "heatmap.mouseOver");
+        if (isNotEmpty(heatmapMouseOver))
+            jsonWriteString(jw, "heatmapMouseOver", heatmapMouseOver);
         // Caching turned off for this session (the hgHubConnect file-caching button).
         // A module that fetches a file has to say so, because a GET the browser has
         // already cached would defeat it; the same flag hgTrackUi hands its own JS.

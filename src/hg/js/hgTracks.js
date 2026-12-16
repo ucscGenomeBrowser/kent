@@ -11723,6 +11723,35 @@ $(document).ready(function()
 
     convertTitleTagsToMouseovers();
 
+    // Heatmap tracks with heatmap.mouseOver: the cell mouseovers are drawn from numbers by
+    // hgc.heatmapTable.js, loaded on the first hover over such a cell (its link has hmRow).
+    // A capture listener, so it also sees the areas of tracks redrawn by ajax.
+    document.addEventListener("mouseenter", function(ev) {
+        let area = ev.target;
+        if (!area || area.tagName !== "AREA" || !hgTracks.heatmapMouseOver)
+            return;
+        let href = area.getAttribute("href");
+        if (!href || href.indexOf("hmRow=") < 0)
+            return;
+        if (typeof window.heatmapCellMouseOver === "function") {
+            window.heatmapCellMouseOver(area);
+            return;
+        }
+        // the module sets window.heatmapCellMouseOver when it has loaded; the cell hovered
+        // while it loads gets its mouseover then, the next cells call it directly
+        if (document.getElementById("heatmapTableModule"))
+            return;
+        let script = document.createElement("script");
+        script.id = "heatmapTableModule";
+        script.type = "module";
+        script.src = hgTracks.heatmapMouseOverModule || "../js/hgc.heatmapTable.js";
+        script.addEventListener("load", function() {
+            if (typeof window.heatmapCellMouseOver === "function")
+                window.heatmapCellMouseOver(area);
+        });
+        document.head.appendChild(script);
+    }, true);
+
     if (typeof pngTimingSampleRate !== 'undefined' && pngTimingSampleRate > 0) {
         reportPngTiming(pngTimingSampleRate);
     }

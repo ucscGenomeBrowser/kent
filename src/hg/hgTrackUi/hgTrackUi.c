@@ -3779,6 +3779,7 @@ else if (tdb->type != NULL)
 // "type bigBed", for "bigBed 6", and for anything carrying noScoreFilter, and those land in
 // the labelCfgUi branch above.  A no-op unless the track names a dot-bracket column.
 dotBracketCfgUi(cart, tdb);
+heatmapDenseCfgUi(cart, tdb);   // no-op unless a heatmap track sets heatmap.dense
 
 if (tdbSupportsColorOverride(tdb))
     colorTrackOption(cart, tdb->track, tdb);
