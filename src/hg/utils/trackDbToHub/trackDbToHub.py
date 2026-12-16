@@ -10,6 +10,7 @@ empty, and writes:
 
   outDir/hub.txt, outDir/genomes.txt
   outDir/<db>/trackDb.txt, outDir/<db>/html/<md5>.html
+  outDir/<db>/hub.txt    the same tracks as a single-file hub (useOneFile) for one assembly
   outDir/problems.tsv    tracks dropped because something looks broken
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
   outDir/urls.tsv        every bigDataUrl written, for a link check
@@ -371,6 +372,17 @@ def main():
     with open(os.path.join(tmpDir, "genomes.txt"), "w") as f:
         for db in kept:
             f.write("genome %s\ntrackDb %s/trackDb.txt\n\n" % (db, db))
+    # also one single-file hub per assembly, for people who want only one assembly
+    for db in kept:
+        dbDir = os.path.join(tmpDir, db)
+        with open(os.path.join(dbDir, "trackDb.txt")) as f:
+            tdb = f.read()
+        with open(os.path.join(dbDir, "hub.txt"), "w") as f:
+            f.write("hub ottoHubber_%s\nshortLabel UCSC %s big-file tracks\n"
+                    "longLabel UCSC %s tracks stored in big files, exported as a track hub\n"
+                    "useOneFile on\nemail genome-www@soe.ucsc.edu\n"
+                    "descriptionUrl ../hubDescription.html\n\ngenome %s\n\n%s"
+                    % (db, db, db, db, tdb))
     writeTsv(os.path.join(tmpDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
     writeTsv(os.path.join(tmpDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
     writeTsv(os.path.join(tmpDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)
