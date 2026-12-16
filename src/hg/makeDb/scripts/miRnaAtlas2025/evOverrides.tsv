@@ -1,0 +1,18 @@
+keyType	key	samples	group	note
+study	PRJNA659926	14	other body fluids	EVs from pre-ovulatory follicles (follicular fluid), PCOS study; atlas ovary
+study	PRJNA971183	42	other body fluids	follicular fluid EVs and microparticles, obesity/PCOS study; atlas ovary; its granulosa cells (26) and EV-depleted fluid (16) are moved out by evSampleMoves.tsv
+study	PRJNA934056	8	other body fluids	EVs from Fallopian tubal fluid
+study	PRJNA895081	115	tissue	ovarian cancer spatial EV study (tissue surface EVs); fluid samples go to their fluid rows by evSubRows.tsv, bulk tissue to the tissue track by evSampleMoves.tsv
+study	PRJNA847079	42	tissue	exosomal RNA fraction of FFPE pleomorphic adenoma / carcinoma; atlas salivary glands
+study	PRJNA471078	8	cell culture	EVs of breast cancer cell lines (HCC1395, ZR-75-1, ...), HUMEC
+study	PRJNA533099	12	cell culture	EVs of glomerular endothelial cells (GEnC) given to podocytes; atlas podocyte
+study	PRJNA763156	2	cell culture	small EVs of dermal fibroblasts
+study	PRJNA384023	1	cell culture	exosomes of dermal fibroblasts
+label	uterus	12	cell culture	SRA SRP387629: EVs secreted by cultured primary endometrial cells (runs not in ENA table)
+study	PRJNA828514	263	exclude	bulk lung tissue (LTRC, COPD/ILD), no EV isolation; atlas biotype EV is wrong; moved to the tissue track (lung) by evSampleMoves.tsv
+study	PRJNA429755	9	exclude	otic vesicle (inner ear time course), no EV isolation
+study	PRJNA438213	5	exclude	exosomes of lung cancer patients, source fluid not given
+study	PRJNA513070	4	cell culture	exosomes of cord blood endothelial progenitor cells (CXCR4-overexpressing and control); atlas biotype cell_line, label blood; added via sampleMoves.tsv
+study	PRJNA412363	63	exclude	not EVs: cellular mRNA-seq (random priming) of PS-ON cell lines grown on different substrates
+study	PRJNA894213	6	plasma	plasma exosomes (exosome vs whole plasma, fasting); BioSample cell_type cell-free
+study	PRJNA880868	6	cell culture	exosomes of cultured primary renal cancer-associated and normal fibroblasts; atlas kidney

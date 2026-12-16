@@ -1,0 +1,15 @@
+study	atlasLabel	titleMatch	samples	action	organ	tissue	status	group	sub	note
+PRJNA970242	plasma	^Ctrl	10	tissue	blood	plasma	healthy			plasma of healthy controls; atlas biotype cell_line because BioSample cell_line holds the donor status; rho 0.74 to tissue plasma
+PRJNA970242	plasma	_IA	19	tissue	blood	plasma	disease			plasma of intracranial aneurysm patients (smokers S_IA, non-smokers NS_IA)
+PRJNA301431	blood		17	cell_line				blood and immune	EBV LCL	EBV-transformed B lymphoblastoid cells NA12877-NA12879 (cell fraction)
+PRJNA598846	blood		6	cell_line				blood and immune	HEL	HEL erythroleukemia (CVCL_0001); miR-451a high
+PRJNA891755	blood		4	cell_line				blood and immune	ACH-2	ACH-2 T cell line (HIV latency), fentanyl
+PRJNA361084	csf		3	cell_line				blood and immune	cord blood CD34+ HSPC	csf = G-CSF treatment, not cerebrospinal fluid
+PRJNA274765	blood		1	cell_line				blood and immune	hESC-derived erythroid	ES-derived erythroid cells; miR-451a high
+PRJNA307651	blood		1	cell_line				heart and vessels	hCMEC/D3	blood-brain barrier endothelial cell line (CVCL_U985)
+PRJNA729993	blood		3	cell_line				heart and vessels	vascular smooth muscle cells	VSMC, olmesartan
+PRJNA961731	serum		3	cell_line				GI tract	HCT 116	HCT116 in 0.1% FBS (CVCL_0291)
+PRJNA986164	plasma		2	cell_line				skin	SK-MEL-2	melanoma line treated with nonthermal (physical) plasma (CVCL_0069)
+PRJNA553161	urine		2	cell_line				pluripotent stem cells	iPSC urine-derived	iPSC reprogrammed from urine cells (ADO2 patient, control)
+PRJNA513070	blood		4	EV		cord blood EPC				exosomes of cord blood endothelial progenitor cells (cell culture EV); tissue = EV sub row name
+PRJNA397422	serum		7	drop						HeLa, nutrient study; no miRNA signal (miR-21 log2 2.3, rho <= 0.41 to all references)
