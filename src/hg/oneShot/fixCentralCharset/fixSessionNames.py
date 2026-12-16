@@ -50,11 +50,14 @@ def encodeFull(b):
     return "".join(chr(c) if SAFE.match(bytes([c])) else "%%%02X" % c for c in b)
 
 
-def toUtf8(s):
+def toUtf8(s, width):
     """Return the UTF-8 form of the cgiEncodeFull name s, or None if it already is UTF-8.
     A name that was cut off at the column width can end in part of an escape or of a UTF-8
-    character, e.g. ...%E8%B; such a name is UTF-8 and is left alone."""
-    s = re.sub(r"%[0-9A-Fa-f]?$", "", s)
+    character, e.g. ...%E8%B; such a name is UTF-8 and is left alone.  Only a name of exactly
+    width characters can be cut off: a shorter one ending in e.g. Jos%E9 is windows-1252."""
+    cutOff = len(s) == width
+    if cutOff:
+        s = re.sub(r"%[0-9A-Fa-f]?$", "", s)
     if re.search(r"%(?![0-9A-Fa-f]{2})", s):
         return None
     raw = decodeFull(s)
@@ -62,7 +65,7 @@ def toUtf8(s):
         raw.decode("utf-8")
         return None
     except UnicodeDecodeError as e:
-        if e.reason == "unexpected end of data":
+        if cutOff and e.reason == "unexpected end of data":
             return None
     text = "".join(chr(CP1252_HIGH[c - 0x80] or c) if 0x80 <= c < 0xa0 else chr(c) for c in raw)
     return encodeFull(text.encode("utf-8"))
@@ -84,8 +87,8 @@ def main():
     tooLong = []
     taken = []
     for user, name in rows:
-        newUser = toUtf8(user) or user
-        newName = toUtf8(name) or name
+        newUser = toUtf8(user, USER_MAX) or user
+        newName = toUtf8(name, NAME_MAX) or name
         if (newUser, newName) == (user, name):
             continue
         if len(newUser) > USER_MAX or len(newName) > NAME_MAX:
