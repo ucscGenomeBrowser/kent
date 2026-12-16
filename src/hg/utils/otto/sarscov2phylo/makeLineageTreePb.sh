@@ -28,8 +28,6 @@ scriptDir=$(dirname "${BASH_SOURCE[0]}")
 usherDir=~angie/github/usher
 matUtils=$usherDir/build/matUtils
 
-today=$(date +%F)
-
 cd $ottoDir/$buildDate
 
 # Make a list of leaves to keep in the lineageTree.
@@ -147,7 +145,7 @@ pigz -f -p 8 lineageReps annotate.pangoOnly.out
 
 # Link to public trees download directory hierarchy
 archiveRoot=/hive/users/angie/publicTrees
-read y m d < <(echo $today | sed -re 's/-/ /g')
+read y m d < <(echo $buildDate | sed -re 's/-/ /g')
 archive=$archiveRoot/$y/$m/$d
 mkdir -p $archive
 ln -f $(pwd)/lineageTree.$buildDate.pb $archive/

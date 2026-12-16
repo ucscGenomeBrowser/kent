@@ -336,7 +336,10 @@ $(function() {
         // get query params from URL
         const paramsFromUrl = new URLSearchParams(window.location.search);
         const db = paramsFromUrl.get("db");
-        const hgsid = paramsFromUrl.get("hgsid");
+        // The page's form carries the session id even when the URL does not
+        // (a shared or bookmarked link).  Read it from there, so the cartDump
+        // POST writes to the same session the form submit then opens.
+        const hgsid = getHgsid() || null;
         let body = `${uriForUpdate}`;
         if (db !== null) {
             body = body + `&db=${db}`;
@@ -2088,8 +2091,7 @@ $(function() {
     function loadDataAndInit() {  // load data and call init functions
         const { mdid, primaryKey, metadataUrl, colorSettingsUrl, track } = embeddedData;
 
-        const paramsFromUrl = new URLSearchParams(window.location.search);
-        const hgsid = paramsFromUrl.get("hgsid");
+        const hgsid = getHgsid() || null;  // from the form, not only the URL
         let fetchBody = `fileUrl=${metadataUrl}&track=${track}`;
         if (hgsid !== null) {
             fetchBody = fetchBody + `&hgsid=${hgsid}`;

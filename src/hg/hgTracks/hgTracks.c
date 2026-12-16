@@ -5341,32 +5341,27 @@ return dyStringCannibalize(&dy);
 }
 
 boolean cropTextToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
-/* Put the longest start of text followed by ".." that is at most maxWidth pixels wide into buf.
- * This can be just "..".  The cut never splits a UTF-8 character.
- * Return FALSE if not even ".." fits. */
+/* Put the longest start of text followed by labelCropMark() that is at most maxWidth pixels
+ * wide into buf.  This can be just the mark.  The cut never splits a UTF-8 character.
+ * Return FALSE if not even the mark fits. */
 {
-safef(buf, bufSize, "..");
-if (mgFontStringWidth(font, buf) > maxWidth)
+char *fit = hvGfxFitTextToWidth(NULL, font, text, maxWidth, labelCropMark(), buf, bufSize);
+if (fit == NULL)
     return FALSE;
-int len = strlen(text);
-if (len > bufSize-3)
-    len = bufSize-3;
-int lo = 0, hi = len;  // lo always fits; find the largest prefix length that does
-while (lo < hi)
-    {
-    int mid = (lo + hi + 1)/2;
-    safef(buf, bufSize, "%.*s..", mid, text);
-    if (mgFontStringWidth(font, buf) <= maxWidth)
-        lo = mid;
-    else
-        hi = mid-1;
-    }
-while (lo > 0 && (text[lo] & 0xC0) == 0x80)  // back off to the start of a UTF-8 character
-    lo--;
-while (lo > 0 && text[lo-1] == ' ')
-    lo--;
-safef(buf, bufSize, "%.*s..", lo, text);
+if (fit != buf)
+    safecpy(buf, bufSize, fit);
 return TRUE;
+}
+
+char *labelFitToWidth(MgFont *font, char *text, int maxWidth, char *buf, int bufSize)
+/* For a label drawn left-aligned in the label area: with hg.conf labelEllipsis on, return text
+ * cut to maxWidth pixels and ended with labelCropMark() (in buf) if it is wider, or "" if not
+ * even the mark fits.  With labelEllipsis off, return text, so the label area cuts it off. */
+{
+if (!labelEllipsisOn())
+    return text;
+char *fit = hvGfxFitTextToWidth(NULL, font, text, maxWidth, labelCropMark(), buf, bufSize);
+return (fit == NULL) ? "" : fit;
 }
 
 static void labelBoxAndMouseover(struct hvGfx *hvg, char *title, int x, int width, int y,

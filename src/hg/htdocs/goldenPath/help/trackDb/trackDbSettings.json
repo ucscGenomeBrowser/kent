@@ -674,7 +674,7 @@
     "bam"
    ],
    "level": "full",
-   "fmt": "bamColorMode <strand/gray/tag/off>",
+   "fmt": "bamColorMode <strand/gray/tag/molAnnot/off>",
    "ex": "",
    "desc": "There are numerous ways to color bam tracks to highlight certain aspects of the data."
   },

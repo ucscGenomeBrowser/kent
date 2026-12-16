@@ -3,7 +3,7 @@ include ../../../../inc/common.mk
 
 hubCheck = ${DESTBINDIR}/hubCheck
 
-test:: one two errors supertrackChild genomesErrors badType badSubgroups autoScale noLongLabel badGroups goodGroups noCompositeGroup allowWarnings seqNameCheck noSeqNameCheck selfParent parentLoop superParentLoop dotInName fieldCountMismatch fieldCountTooFew relPath missingFile shownSuperNoVisible tooManyShown bigDbSnpType
+test:: one two errors supertrackChild genomesErrors badType badSubgroups autoScale noLongLabel badGroups goodGroups noCompositeGroup childNoGroup allowWarnings seqNameCheck noSeqNameCheck selfParent parentLoop superParentLoop dotInName fieldCountMismatch fieldCountTooFew relPath missingFile shownSuperNoVisible tooManyShown bigDbSnpType
 
 one:	mkout
 	-${hubCheck} input/hub1.txt > output/output1.txt
@@ -52,6 +52,11 @@ goodGroups: mkout
 noCompositeGroup: mkout
 	-${hubCheck} input/noCompositeGroup.txt > output/noCompositeGroup.output.txt 2>/dev/null
 	diff expected/noCompositeGroup.output.txt output/noCompositeGroup.output.txt
+
+# a subtrack without a group line inherits its parent's group, no error
+childNoGroup: mkout
+	-${hubCheck} input/childNoGroup.txt > output/childNoGroup.output.txt 2>/dev/null
+	diff expected/childNoGroup.output.txt output/childNoGroup.output.txt
 
 allowWarnings: mkout
 	${hubCheck} -allowWarnings input/supertrackChild.txt > output/allowWarnings.output.txt 2> /dev/null
