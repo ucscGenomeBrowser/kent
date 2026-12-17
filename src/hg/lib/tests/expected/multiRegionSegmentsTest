@@ -1,65 +1,92 @@
-== chr2:41919350-42245687:+:EML4,chr2:28942774-29223528:-:ALK | EML4::ALK.1.3p
+== chr2:42169350-42245687:+:EML4,chr2:29192774-29223528:-:ALK | EML4::ALK.1.3p | flank 250000
 #database hg38
 #shortDesc EML4::ALK.1.3p
 chr2	41919349	42245687	EML4	0	+
 chr2	28942773	29223528	ALK	0	-
+highlight hg38#chr2#42169350#42245687#aaffff|hg38#chr2#29192774#29223528#aaffff
+added before 250000, after 250000, size 607093
 
-== chr2:100-200 | n/a
+== chr2:42169350-42245687:+:EML4,chr2:29192774-29223528:-:ALK | n/a | flank 0
+#database hg38
+chr2	42169349	42245687	EML4	0	+
+chr2	29192773	29223528	ALK	0	-
+highlight hg38#chr2#42169350#42245687#aaffff|hg38#chr2#29192774#29223528#aaffff
+added before 0, after 0, size 107093
+
+== chr2:1000-2000:-:A | n/a | flank 100
+#database hg38
+chr2	899	2100	A	0	-
+highlight hg38#chr2#1000#2000#aaffff
+added before 100, after 100, size 1201
+
+== chr2:5-5,chr2:242193500-242193529 | n/a | flank 100
+#database hg38
+chr2	0	5	chr2:1-5	0	+
+chr2	242193499	242193529	chr2:242193500-242193529	0	+
+highlight hg38#chr2#5#5#aaffff|hg38#chr2#242193500#242193529#aaffff
+added before 4, after 0, size 35
+
+== chr2:100-200 | n/a | flank 0
 #database hg38
 chr2	99	200	chr2:100-200	0	+
+highlight hg38#chr2#100#200#aaffff
+added before 0, after 0, size 101
 
-== chr2:100-200:- | n/a
+== chr2:100-200:- | n/a | flank 0
 #database hg38
 chr2	99	200	chr2:100-200	0	-
+highlight hg38#chr2#100#200#aaffff
+added before 0, after 0, size 101
 
-== chr2:100-200:BCR | n/a
+== chr2:100-200:BCR | n/a | flank 0
 #database hg38
 chr2	99	200	BCR	0	+
+highlight hg38#chr2#100#200#aaffff
+added before 0, after 0, size 101
 
-== chr2:100-200:+:3-4 | n/a
+== chr2:100-200:+:3-4 | n/a | flank 0
 #database hg38
 chr2	99	200	3-4	0	+
+highlight hg38#chr2#100#200#aaffff
+added before 0, after 0, size 101
 
 == chr2:100-200:+:a#b c , chr2:300-400 | two
-lines
+lines | flank 0
 #database hg38
 #shortDesc two lines
 chr2	99	200	a_b_c	0	+
 chr2	299	400	chr2:300-400	0	+
+highlight hg38#chr2#100#200#aaffff|hg38#chr2#300#400#aaffff
+added before 0, after 0, size 202
 
-== chr2:5-5,chr2:242193500-242193529 | n/a
-#database hg38
-chr2	4	5	chr2:5-5	0	+
-chr2	242193499	242193529	chr2:242193500-242193529	0	+
-
-==  | n/a
+==  | n/a | flank 0
 NULL
 
-==  ,  | n/a
+==  ,  | n/a | flank 0
 NULL
 
-== chr2:242193500-242193530 | n/a
+== chr2:242193500-242193530 | n/a | flank 0
 NULL
 
-== chr2:0-10 | n/a
+== chr2:0-10 | n/a | flank 0
 NULL
 
-== chr2:20-10 | n/a
+== chr2:20-10 | n/a | flank 0
 NULL
 
-== chrNope:1-10 | n/a
+== chrNope:1-10 | n/a | flank 0
 NULL
 
-== chr2 | n/a
+== chr2 | n/a | flank 0
 NULL
 
-== chr2:1-10:x:label | n/a
+== chr2:1-10:x:label | n/a | flank 0
 NULL
 
-== chr2:1-99999999999 | n/a
+== chr2:1-99999999999 | n/a | flank 0
 NULL
 
-== chr2:1-10,chrNope:1-10 | n/a
+== chr2:1-10,chrNope:1-10 | n/a | flank 0
 NULL
 
 == 101 regions

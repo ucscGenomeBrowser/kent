@@ -28,10 +28,6 @@ from collections import defaultdict, Counter
 srcNames = {"ChiTaRS3.1": "ChiTaRS", "TCGARV": "TumorFusions", "TCGALD": "PanCanAtlas"}
 
 # Okabe-Ito blue and vermillion, plus grey
-# the multi-region view of a fusion shows this much genome before the 5' partner and after
-# the 3' partner, field _mrRegions
-mrFlank = 250000
-
 colors = {"In-frame": "0,114,178", "Frame-shift": "213,94,0"}
 otherColor = "136,136,136"
 
@@ -364,10 +360,11 @@ def liftBed(inBed, outBed):
 
 sideCol, partnerCol, moCol, mrCol = 20, 21, 35, 36
 
-def mrSegment(r, role, bpStr, chromSizes):
+def mrSegment(r, role, bpStr):
     """ the multi-region segment of feature r for the trackDb setting multiRegionField:
-    "chrom:start-end:strand:gene", 1-based, from the breakpoint to mrFlank bases beyond
-    the far end of the kept transcript part, on the strand of the transcript """
+    "chrom:start-end:strand:gene", 1-based, the kept transcript part extended to the
+    breakpoint, on the strand of the transcript. The flanks are added by hgc
+    (trackDb multiRegionFlank). """
     chrom, start, end, strand, gene = r[0], int(r[1]), int(r[2]), r[5], r[12]
     bp = None
     if bpStr:
@@ -376,14 +373,13 @@ def mrSegment(r, role, bpStr, chromSizes):
             bp = int(bpPos)
     # the 5' partner on + and the 3' partner on - keep the part left of the breakpoint
     if (role == "5'") == (strand == "+"):
-        lo, hi = start - mrFlank, max(end, bp) if bp else end
+        lo, hi = start, max(end, bp) if bp else end
     else:
-        lo, hi = min(start, bp - 1) if bp else start, end + mrFlank
-    lo, hi = max(0, lo), min(chromSizes[chrom], hi)
+        lo, hi = min(start, bp - 1) if bp else start, end
     gene = gene.replace(",", "_").replace(":", "_") or "breakpoint"
     return "%s:%d-%d:%s:%s" % (chrom, lo + 1, hi, strand, gene)
 
-def addPartnerLinks(rows, eventInfo, chromSizes):
+def addPartnerLinks(rows, eventInfo):
     """ fill in the partnerPos field, the region of the other feature of the same event, the
     mouseover, which links to it, and the multi-region segments of the fusion. Remove the
     temporary event index column. """
@@ -403,7 +399,7 @@ def addPartnerLinks(rows, eventInfo, chromSizes):
                 if swapped:
                     role = "3'" if role == "5'" else "5'"
                 bpStr = pos5 if r[sideCol] == "5'" else pos3
-                segs.append((role != "5'", mrSegment(r, role, bpStr, chromSizes)))
+                segs.append((role != "5'", mrSegment(r, role, bpStr)))
             mrRegions = ",".join(seg for isThree, seg in sorted(segs))
         for r in evRows:
             side = r[sideCol]
@@ -558,7 +554,7 @@ def main():
                 continue
             rows.append(r)
 
-    addPartnerLinks(rows, eventInfo, chromSizes)
+    addPartnerLinks(rows, eventInfo)
     rows.sort(key=lambda r: (r[0], int(r[1]), r[3]))
     with open(outBed, "w") as ofh:
         for r in rows:

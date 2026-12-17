@@ -110,6 +110,10 @@ cd /hive/data/genomes/hg38/bed/fusionGdb
 # every glyph of a feature longer than 1 bp is on the end nearest its breakpoint (hg38:
 # 99224 checked). Only the decorator was rebuilt (the two decorator commands of
 # fusionGdbBuild.sh, run for hg19 and hg38).
+# 2026-12-17: _mrRegions now holds only the two fused parts, each transcript part extended
+# to its breakpoint, without flanks. The 250 kb flank and the 10 kb shown when the view
+# opens are trackDb settings (multiRegionFlank, multiRegionContext), and hgc highlights the
+# two parts. Rebuilt with fusionGdbBuild.sh, counts unchanged.
 #
 # Checks: the clipped exonFrames agree with a direct count of the coding bases for all
 # exons, except in transcripts with an incomplete 5' CDS, where GENCODE does not start at
