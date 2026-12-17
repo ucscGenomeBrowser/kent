@@ -218,6 +218,12 @@ MAILTO=cells@ucsc.edu
 # and runs "cbPingHidden send". Silent when nothing is due.
 0 8 1 * * umask 002; /hive/data/inside/cells/scripts/env/bin/python3 /hive/data/inside/cells/scripts/cbPingHidden scan -q --mail-report cells@ucsc.edu
 
+# Gene tracks for the Cell Browser's genome tracks panel (igv.js). Quarterly,
+# rebuild the one-transcript-per-gene bigBeds in htdocs-cells/genes/igv from the
+# newest public GENCODE/RefSeq tables. Silent unless something was rebuilt or failed;
+# the next cbPush sends the new files to cells-beta.
+0 4 1 1,4,7,10 * umask 002; /hive/data/inside/cells/scripts/env/bin/python3 /hive/data/inside/cells/scripts/cbIgvGenes
+
 # cbAnnotServer: Cell Browser login/annotation API (RM #37492). Keeps gunicorn
 # (127.0.0.1:5051, Apache proxies /api to it) alive; restarts if down / on reboot.
 # Runs the copy that "make install-annot" (in a cellBrowser checkout's ucsc/)
