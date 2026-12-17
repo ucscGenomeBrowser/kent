@@ -113,3 +113,9 @@ python3 ~/kent/src/hg/makeDb/scripts/nonBDna/nonBDnaToBigBed.py $D/orig $D/bb \
 # a 12 bp homopolymer) is not a spacer and is not shown.
 
 # /gbdb/hg38/nonBDna/nonBDna{G4,Z,Apr,Tri,Ir,Mr,Dr,Str}.bb -> $D/bb/
+
+##############################################################################
+# 2026-12-17 Claude for max: DNA Structure super track moved from group regulation
+# to rep (Repeats), priority 7.5 (next to Simple Repeats). The non-B DNA motifs
+# are sequence predictions like the other repeat tracks; hs1 nonB and the GenArk
+# contrib collection hprcNonB are in the repeats group too. refs #38890
