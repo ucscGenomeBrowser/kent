@@ -2145,10 +2145,11 @@ gp->exonFrames = reorderFrames;
 struct genePredExt  *genePredFromBedBigGenePred( char *chrom, struct bed *bed, struct bigBedInterval *bb, boolean changedStrand)
 /* build a genePred from a bigGenePred and a bed file */
 {
-char *extra = cloneString(bb->rest);
+int extraSize = strlen(bb->rest) + 1;
+char *extra = cloneMem(bb->rest, extraSize);
 int numCols = 12 + 8 - 3;
 char *row[numCols];
-int wordCount = chopByChar(extra, '\t', row, numCols);
+int wordCount = chopByCharN(extra, extraSize, '\t', row, numCols);
 if (wordCount < numCols)
     errAbort("expected at least %d columns in bigGenePred, got %d; is this actually a bigGenePred?", numCols, wordCount);
 
@@ -2176,10 +2177,11 @@ return gp;
 struct genePredExt  *genePredFromBigGenePred( char *chrom, struct bigBedInterval *bb)
 /* build a genePred from a bigGenePred */
 {
-char *extra = cloneString(bb->rest);
+int extraSize = strlen(bb->rest) + 1;
+char *extra = cloneMem(bb->rest, extraSize);
 int numCols = 12 + 8 - 3;
 char *row[numCols];
-int wordCount = chopByChar(extra, '\t', row, numCols);
+int wordCount = chopByCharN(extra, extraSize, '\t', row, numCols);
 assert(wordCount == numCols);
 
 struct genePredExt *gp;

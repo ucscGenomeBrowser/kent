@@ -1029,6 +1029,11 @@ int chopByWhite(char *in, char *outArray[], int outSize);
 #define chopLineLen(line) chopByWhite(line, NULL, 0)
 /* Return the number of elements if you were to chop line by white space. */
 
+int chopByWhiteN(char *in, int size, char *outArray[], int outSize);
+/* Chop at white space, like chopByWhite, with the same result.  The string still ends at its
+ * first NUL.  size is how many bytes at in may be read (the size lineFileNext returns), so the
+ * splitter can test 16 bytes at a time without reading past the end. */
+
 int chopByWhiteRespectDoubleQuotes(char *in, char *outArray[], int outSize);
 /* Like chopString, but specialized for white space separators.
  * Further, any doubleQuotes (") are respected.

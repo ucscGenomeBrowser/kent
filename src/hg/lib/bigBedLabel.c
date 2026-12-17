@@ -95,7 +95,10 @@ if (labelSeparator == NULL)
     labelSeparator = "/";
 char *restFields[256];
 if (bb->rest != NULL)
-    chopTabs(cloneString(bb->rest), restFields);
+    {
+    int restSize = strlen(bb->rest) + 1;
+    chopByCharN(cloneMem(bb->rest, restSize), restSize, '\t', restFields, ArraySize(restFields));
+    }
 struct dyString *dy = dyStringNew(128);
 boolean firstTime = TRUE;
 struct slInt *labelInt = labelColumns;
