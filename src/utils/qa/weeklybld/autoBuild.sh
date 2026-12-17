@@ -1016,9 +1016,10 @@ wrapup_userapps_utils() {
 # The update hook checks file sizes when an existing branch is UPDATED but not
 # when one is CREATED, so an oversized file rides into v${NN}_branch at final and
 # only fails here, when beta takes the whole release (v504: methbase2-subtracks.ra,
-# 9.2 MB). The hook stops at the first big file; this lists all of them, so one
-# round of pig-exceptions.list edits is enough. Also checks the hook's
-# 1536-commit limit. Read-only: git log, diff-tree and cat-file.
+# 9.2 MB). The beta push stops at the first big file; this checks every commit and
+# lists every commit that has one. files-size-check itself stops at the first big
+# file within a commit, so a commit that adds two shows only the first and needs a
+# second round. Also checks the hook's 1536-commit limit. Read-only: git log, diff-tree and cat-file.
 KENT_ORIGIN_REPO="/data/git/kent.git"
 wrapup_size_scan() {
     local repo="$KENT_ORIGIN_REPO" range="beta..v${BRANCHNN}_branch"
@@ -1033,8 +1034,10 @@ wrapup_size_scan() {
     n=$(grep -c . <<<"$commits" || true)
     limit=$(git -C "$repo" config hooks.filesizelimit)
     log "Checking $n commit(s) in $range against origin's file-size hook (limit $limit bytes)..."
-    if (( n > 1536 )); then
-        die "size scan: $range has $n commits; origin's update hook refuses a push of more than 1536. Get help before tag-beta."
+    # tagBeta.csh pushes a 'git merge -s ours origin/beta' commit on top, so the
+    # hook counts one more commit than this range holds.
+    if (( n + 1 > 1536 )); then
+        die "size scan: $range has $n commits (+1 merge from tagBeta); origin's update hook refuses a push of more than 1536. Get help before tag-beta."
     fi
     local c out bad=""
     while read -r c; do
@@ -1059,14 +1062,16 @@ wrapup_size_scan() {
 # release) and check again; die only if it is still wrong.
 wrapup_verify_release() {
     local tag relsha ghsha
+    # Before the tag lookup: in a dry run tag-release made no tag, and the fetch
+    # would change the checkout.
+    if $DRY_RUN; then
+        log "(dry-run) would check the latest v${BRANCHNN}_branch.N GitHub release for kent.src.zip and kent.src.tar.gz"
+        return 0
+    fi
     cd "$WEEKLYBLD"
     git fetch --tags -q
     tag=$(git tag | grep "v${BRANCHNN}_branch" | sort -t. -k2 -n | tail -1)  # same as doZip.csh
     [[ -n "$tag" ]] || die "verify-release: no v${BRANCHNN}_branch.N tag found"
-    if $DRY_RUN; then
-        log "(dry-run) would check GitHub release $tag for kent.src.zip and kent.src.tar.gz"
-        return 0
-    fi
     relsha=$(git rev-list -n 1 "$tag")
     ghsha=$(gh api "repos/ucscGenomeBrowser/kent/commits/$tag" --jq .sha 2>/dev/null || true)
     [[ "$ghsha" == "$relsha" ]] || die "verify-release: GitHub's $tag is at '${ghsha:-nothing}', local is $relsha"
@@ -1441,7 +1446,7 @@ cherrypick_apply_commits() {
     - If it said 'error updating 64-bit sandbox' and the commit touched inc/common.mk:
       the cherry-pick + push ALREADY SUCCEEDED (only the sandbox refresh failed). Fix in
       the sandbox with: git stash push src/inc/common.mk && git pull --ff-only && git stash
-      pop  -- then mark 'apply-commits' done in $STATE_FILE and re-run.
+      pop  -- then run '$SCRIPT_NAME markdone cherrypick apply-commits' and re-run.
     - Otherwise fix CherryPickCommits.conf and re-run."
 }
 
