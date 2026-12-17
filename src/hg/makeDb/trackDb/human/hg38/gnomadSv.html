@@ -2,9 +2,8 @@
 
 <div class="warn-note" style="border: 2px solid #9e5900; padding: 5px 20px; background-color: #ffe9cc;">
 <p><span style="font-weight: bold; color: #c70000;">NOTE:</span> <b>Only variants that have passed
-	the quality filter are displayed by default.<br>
+	the quality filter are displayed by default.</b><br>
 </p>
-</b>
 </div>
 
 <p>
@@ -64,22 +63,26 @@ below table:</p>
 </table>
 
 <p>
-Detailed information on the CNV color code is described 
-<a href="../../goldenPath/help/hgCnvColoring.html">here</a>. All tracks can be 
+All tracks can be
 filtered according to the size of the variant and variant type, using the track <b>Configure</b>
 options.
 </p>
 
 <h4>Filtering Options</h4>
 <p>
-Three filters are available for this track:
+Five filters are available for this track:
 </p>
 <ul>
     <li>Variant Size: Used to exclude/include variants according to the size.
     <li>Non-neurological allele frequency: Used to exclude/include allele frequency of variants in
-        individuals who do not have a neurological condition, as identified in a case-control study.
+        individuals who were not ascertained for having a neurological condition in a neurological
+        case/control study.
     <li>Common disease control allele frequency: Used to exclude/include allele frequency of
         variants in individuals not identified as cases in a case-control study of common disease.
+    <li>Type of Variation: Used to exclude/include variants according to the type of structural
+        variant.
+    <li>Quality control flags applied to each variant: Used to exclude/include variants according
+        to the gnomAD quality filters. Only PASS variants are shown by default.
 
 </ul>
 
