@@ -103,6 +103,13 @@ cd /hive/data/genomes/hg38/bed/fusionGdb
 # strand, clipped to the chromosome. Empty if the partner feature is missing (hg38: 279).
 # The decorator now reads the mouseover from field 36, not the last field. Rebuilt with
 # fusionGdbBuild.sh above, the feature counts did not change.
+# 2026-12-17: decorator fix. For the 3451 events with both genes antisense to the fusion
+# sequence (roles swapped for drawing), the breakpoint glyph was on the far end of the
+# feature: fusionGdbTxDecorator.py took the end from the side field, not from the drawing
+# role. Now it swaps the side too. 6902 glyphs changed on hg19, 6888 on hg38; afterwards
+# every glyph of a feature longer than 1 bp is on the end nearest its breakpoint (hg38:
+# 99224 checked). Only the decorator was rebuilt (the two decorator commands of
+# fusionGdbBuild.sh, run for hg19 and hg38).
 #
 # Checks: the clipped exonFrames agree with a direct count of the coding bases for all
 # exons, except in transcripts with an incomplete 5' CDS, where GENCODE does not start at
