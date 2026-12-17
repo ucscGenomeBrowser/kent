@@ -3,6 +3,7 @@
 /* Copyright (C) 2013 The Regents of the University of California 
  * See kent/LICENSE or http://genome.ucsc.edu/license/ for licensing information. */
 
+#include <limits.h>
 #include "common.h"
 #include "wiggle.h"
 #include "cart.h"
@@ -23,6 +24,98 @@
 #include "jsonWrite.h"
 #include "net.h"
 #include "trackHub.h"
+#include "multiRegionSpace.h"
+
+static int multiRegionBases(struct trackDb *tdb, char *setting, int defaultVal)
+/* A number of bases from trackDb, which may come from a hub:  at least 0, at most 10 Mb. */
+{
+char *val = trackDbSetting(tdb, setting);
+if (val == NULL)
+    return defaultVal;
+return min(max(atoi(val), 0), 10000000);
+}
+
+static char *addToHighlights(char *old, char *new)
+/* The cart's highlight list old, which may be NULL, followed by the entries of new that are
+ * not in it yet, so a second click adds nothing.  Both are lists of entries separated by
+ * '|'.  Frees new. */
+{
+struct dyString *dy = dyStringNew(0);
+struct slName *oldList = NULL;
+if (isNotEmpty(old))
+    {
+    dyStringAppend(dy, old);
+    oldList = slNameListFromString(old, '|');
+    }
+struct slName *el, *newList = slNameListFromString(new, '|');
+for (el = newList; el != NULL; el = el->next)
+    {
+    if (isEmpty(el->name) || slNameInList(oldList, el->name))
+        continue;
+    if (dy->stringSize > 0)
+        dyStringAppendC(dy, '|');
+    dyStringAppend(dy, el->name);
+    }
+slFreeList(&oldList);
+slFreeList(&newList);
+freeMem(new);
+return dyStringCannibalize(&dy);
+}
+
+static void multiRegionFieldLink(struct trackDb *tdb, char *item, struct slPair *extraFields)
+/* trackDb multiRegionField names an extra field with a list of segments
+ * "chrom:start-end:strand:label,...".  If it is set for this item, print a link that shows
+ * these segments, in this order and on these strands, in the My regions mode of the
+ * multi-region view, e.g. the two parts of a fusion gene.  The segments are highlighted.
+ * trackDb multiRegionFlank adds that many bases before the first segment and after the last,
+ * and with multiRegionContext the view opens on the segments plus that many bases on each
+ * side rather than on everything.  The link text is trackDb multiRegionLabel, which can
+ * use the $<field> and other replacements of urlLabel.  Only with the new multi-region
+ * dialog and the multi-region space, the only drawing that can show a '-' segment
+ * reverse-complemented.  refs #34083 */
+{
+char *field = trackDbSetting(tdb, "multiRegionField");
+if (field == NULL || !multiRegionNewUi() || !multiRegionSpacesEnabled())
+    return;
+struct multiRegionSegment *segs = multiRegionSegmentsParse(database,
+                                                           slPairFindVal(extraFields, field));
+if (segs == NULL)
+    return;
+/* the highlight marks the segments themselves, not the flanks */
+char *highlight = addToHighlights(cartOptionalString(cart, "highlight"),
+                                  multiRegionSegmentsToHighlight(database, segs, "aaffff"));
+int before = 0, after = 0;
+multiRegionSegmentsFlank(database, segs, multiRegionBases(tdb, "multiRegionFlank", 0),
+                         &before, &after);
+char *bed = multiRegionSegmentsToBed(database, segs, item);
+long long size = multiRegionSegmentsSize(segs);
+/* The space lays the regions end to end, so a range on the virtual chromosome "multi"
+ * is a range on the space:  the segments start at "before" and end "after" from the end. */
+char window[256];
+int context = multiRegionBases(tdb, "multiRegionContext", -1);
+if (context < 0 || size > INT_MAX)
+    safecpy(window, sizeof window, "virtWinFull=1");
+else
+    safef(window, sizeof window, "virtWinFull=0&position=%s:%lld-%lld", MULTI_REGION_CHROM,
+          (long long)max(0, before - context) + 1, min(size, size - after + (long long)context));
+char *label = trackDbSettingOrDefault(tdb, "multiRegionLabel", "Show in multi-region view");
+char *eLabel = replaceInUrl(label, item, cart, database, seqName, winStart, winEnd, tdb->track,
+                            FALSE, extraFields);
+if (eLabel == NULL)
+    eLabel = label;
+/* the region labels are drawn by the base position track, the dialog switches it on too */
+printf("<A HREF='hgTracks?%s&virtModeType=customUrl&%s&mrRegionLabels=1&ruler=dense"
+       "&highlight=%s&multiRegionsBedInput=%s'>%s</A>",
+       cartSidUrlString(cart), window, cgiEncode(highlight), cgiEncode(bed),
+       hubEncode(tdb, eLabel));
+if (differentString(cartUsualString(cart, "virtModeType", "default"), "default"))
+    printf(" (<A HREF='hgTracks?%s&virtModeType=default'>back to the normal view</A>)",
+           cartSidUrlString(cart));
+printf(" <A HREF='../goldenPath/help/multiRegionHelp.html' TARGET=_blank>Help</A><BR>\n");
+freeMem(bed);
+freeMem(highlight);
+multiRegionSegmentFreeList(&segs);
+}
 
 static void bigGenePredLinks(char *track, char *item)
 /* output links to genePred driven sequence dumps */
@@ -546,6 +639,7 @@ for (bb = bbList; bb != NULL; bb = bb->next)
     // if there are extra fields, load them up because we may want to use them in URL:
     itemForUrl = getIdInUrl(tdb, item);
     printCustomUrlWithFields(tdb, bed->name, bed->name, item == itemForUrl, extraFieldPairs);
+    multiRegionFieldLink(tdb, bed->name, extraFieldPairs);
     if (itemForUrl)
         printIframe(tdb, itemForUrl);
 

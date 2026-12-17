@@ -222,6 +222,15 @@ chr2 29192773 29223528 ALK_exon20-29 0 -</code></pre>
 This option and this example are offered only where the browser can draw a region reversed. In
 the BED12 format, the blocks of a &quot;-&quot; line are shown last block first.</p>
 <p>
+You do not always have to type a fusion gene yourself. On the details page of a fusion gene in
+the <strong>FusionGDB</strong> track (Fusion Genes collection, hg19 and hg38), click
+<strong>Show the ... fusion gene in the multi-region view</strong>.
+This fills in your regions with the 5' partner, from 250 kb before the gene to the breakpoint,
+followed by the 3' partner, from the breakpoint to 250 kb after the gene, each on the strand of
+its gene. The two parts of the fusion gene are highlighted, and the view opens on them with
+10 kb on each side; scroll or zoom out to see more. Track hubs can offer the same link for their own items, with the trackDb setting
+<a href="trackDb/trackDbHub.html#multiRegionField">multiRegionField</a>.</p>
+<p>
 All BED formats can be used, but only the first three columns, the name, the strand (see above)
 and for BED12 the blocks change what is shown. As in BED custom tracks, lines that start with &quot;#&quot; are comments. These
 comments at the top of the list have a meaning:</p>

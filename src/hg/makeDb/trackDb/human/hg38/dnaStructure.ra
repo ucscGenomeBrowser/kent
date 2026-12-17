@@ -2,8 +2,8 @@ track dnaStructure
 superTrack on
 shortLabel DNA Structure
 longLabel DNA structures: R-loops and non-B DNA motifs
-group regulation
-priority 1.5
+group rep
+priority 7.5
 
     track rlBaseConsensus
     parent dnaStructure

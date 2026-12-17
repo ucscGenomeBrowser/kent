@@ -10,7 +10,11 @@ empty, and writes:
 
   outDir/hub.txt, outDir/genomes.txt
   outDir/<db>/trackDb.txt, outDir/<db>/groups.txt, outDir/<db>/html/<trackName>.html
-  outDir/<db>/hub.txt    the same tracks as a single-file hub (useOneFile) for one assembly
+  outDir/hubExt.txt, outDir/genomesExt.txt, outDir/<db>/trackDbExt.txt
+                         the largest top-level tracks of an assembly, so trackDb.txt stays
+                         below --maxSize MB
+  outDir/<db>/hub.txt, outDir/<db>/genomes.txt (and hubExt.txt, genomesExt.txt)
+                         the same two hubs for a single assembly
   outDir/problems.tsv    tracks dropped because something looks broken
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
   outDir/urls.tsv        every bigDataUrl written, for a link check
@@ -23,7 +27,7 @@ write already exists and is not in that list, it stops without changing anything
 usage: trackDbToHub.py [-d hg38,mm39 | --all] [--force] [-v] outDir
 """
 
-import argparse, hashlib, os, re, shutil, subprocess, sys, collections, urllib.parse
+import argparse, hashlib, io, os, re, shutil, subprocess, sys, collections, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 MYSQL = ["mysql", "--no-defaults", "-h", "genome-mysql.soe.ucsc.edu", "-u", "genome",
@@ -179,7 +183,7 @@ def lookupBbiTables(db, tableFor):
             res[table] = (int(count), fileName)
     return res, existing
 
-def processDb(db, outDir):
+def processDb(db, outDir, maxTrackDbSize):
     """ export one assembly. Returns (db, nStanzas, stats, problems, restricted, urls) """
     stats = collections.Counter()
     problems, restrictedList, urls = [], [], []
@@ -282,65 +286,84 @@ def processDb(db, outDir):
     htmlWritten = {}   # md5 of page -> file name without .html
     htmlNames = set()
     nOut = 0
-    with open(os.path.join(dbDir, "trackDb.txt"), "w") as f:
-        # parents before children: hub trackDb wants that
-        def emit(t, indent):
-            nonlocal nOut
-            if not t.keep:
-                return
-            r = t.row
-            out = collections.OrderedDict()
-            out["track"] = t.name
-            for k, v in t.settings:
-                if k in DROP_SETTINGS or k == "track":
-                    continue
-                if v.startswith("/gbdb/"):
-                    v = fixPath(v, db)
-                out[k] = v
-            out.setdefault("type", r["type"])
-            out.setdefault("shortLabel", r["shortLabel"])
-            out.setdefault("longLabel", r["longLabel"])
-            if "visibility" not in out and r["visibility"] in VIS:
-                out["visibility"] = VIS[r["visibility"]]
-            out.setdefault("priority", r["priority"])
-            # hubCheck wants every subtrack in its parent's group: use the top container's
-            root = t
-            while root.parent is not None:
-                root = root.parent
-            if root.row["grp"]:
-                out["group"] = root.row["grp"]
-            if "color" not in out and (r["colorR"], r["colorG"], r["colorB"]) != ("0", "0", "0"):
-                out["color"] = "%s,%s,%s" % (r["colorR"], r["colorG"], r["colorB"])
-            if r["url"] and "url" not in out:
-                out["url"] = r["url"]
-            html = r["html"].strip()
-            if html:
-                # one file per distinct page, named after the first track that uses it.
-                # Parents come first, so subtracks that share their container's page
-                # point to the container's file.
-                h = hashlib.md5(html.encode()).hexdigest()
-                if h not in htmlWritten:
-                    base = re.sub(r"[^A-Za-z0-9._-]", "_", t.name)
-                    if base in htmlNames:   # only possible after the substitution above
-                        base += "_" + h[:8]
-                    htmlNames.add(base)
-                    with open(os.path.join(htmlDir, base + ".html"), "w") as hf:
-                        hf.write(html + "\n")
-                    htmlWritten[h] = base
-                out["html"] = "html/%s.html" % htmlWritten[h]
-            if "bigDataUrl" in out:
-                urls.append((db, t.name, out["bigDataUrl"]))
-            pad = "    " * indent
-            for k, v in out.items():
-                if v != "":  # superTracks have an empty type, hubCheck rejects that
-                    f.write("%s%s %s\n" % (pad, k, v))
-            f.write("\n")
-            nOut += 1
-            for c in sorted(t.children, key=lambda c: float(c.row["priority"] or 0)):
-                emit(c, indent + 1)
-        roots = [t for t in tracks.values() if t.parent is None]
-        for t in sorted(roots, key=lambda t: (t.row["grp"], float(t.row["priority"] or 0))):
-            emit(t, 0)
+    f = None   # emit() writes to the current top-level track's buffer
+    # parents before children: hub trackDb wants that
+    def emit(t, indent):
+        nonlocal nOut
+        if not t.keep:
+            return
+        r = t.row
+        out = collections.OrderedDict()
+        out["track"] = t.name
+        for k, v in t.settings:
+            if k in DROP_SETTINGS or k == "track":
+                continue
+            if v.startswith("/gbdb/"):
+                v = fixPath(v, db)
+            out[k] = v
+        out.setdefault("type", r["type"])
+        out.setdefault("shortLabel", r["shortLabel"])
+        out.setdefault("longLabel", r["longLabel"])
+        if "visibility" not in out and r["visibility"] in VIS:
+            out["visibility"] = VIS[r["visibility"]]
+        out.setdefault("priority", r["priority"])
+        # only top-level tracks get a group, subtracks inherit it (drop their own, which
+        # may differ from the container's in native trackDb)
+        if t.parent is None and r["grp"]:
+            out["group"] = r["grp"]
+        elif t.parent is not None:
+            out.pop("group", None)
+        if "color" not in out and (r["colorR"], r["colorG"], r["colorB"]) != ("0", "0", "0"):
+            out["color"] = "%s,%s,%s" % (r["colorR"], r["colorG"], r["colorB"])
+        if r["url"] and "url" not in out:
+            out["url"] = r["url"]
+        html = r["html"].strip()
+        if html:
+            # one file per distinct page, named after the first track that uses it.
+            # Parents come first, so subtracks that share their container's page
+            # point to the container's file.
+            h = hashlib.md5(html.encode()).hexdigest()
+            if h not in htmlWritten:
+                base = re.sub(r"[^A-Za-z0-9._-]", "_", t.name)
+                if base in htmlNames:   # only possible after the substitution above
+                    base += "_" + h[:8]
+                htmlNames.add(base)
+                with open(os.path.join(htmlDir, base + ".html"), "w") as hf:
+                    hf.write(html + "\n")
+                htmlWritten[h] = base
+            out["html"] = "html/%s.html" % htmlWritten[h]
+        if "bigDataUrl" in out:
+            urls.append((db, t.name, out["bigDataUrl"]))
+        pad = "    " * indent
+        for k, v in out.items():
+            if v != "":  # superTracks have an empty type, hubCheck rejects that
+                f.write("%s%s %s\n" % (pad, k, v))
+        f.write("\n")
+        nOut += 1
+        for c in sorted(t.children, key=lambda c: float(c.row["priority"] or 0)):
+            emit(c, indent + 1)
+    roots = [t for t in tracks.values() if t.parent is None]
+    chunks = []   # (top-level track, its stanzas and those of all its children)
+    for t in sorted(roots, key=lambda t: (t.row["grp"], float(t.row["priority"] or 0))):
+        f = io.StringIO()
+        emit(t, 0)
+        if f.getvalue():
+            chunks.append((t.name, f.getvalue()))
+    # hub viewers like IGV read trackDb.txt as a whole: move the largest top-level tracks
+    # (ENCODE4 Regulation, FANTOM5...) to trackDbExt.txt, a second hub, until it is small
+    large = set()
+    size = sum(len(c) for _, c in chunks)
+    for name, c in sorted(chunks, key=lambda x: -len(x[1])):
+        if size <= maxTrackDbSize:
+            break
+        large.add(name)
+        size -= len(c)
+    with open(os.path.join(dbDir, "trackDb.txt"), "w") as out:
+        out.write("".join(c for n, c in chunks if n not in large))
+    if large:
+        with open(os.path.join(dbDir, "trackDbExt.txt"), "w") as out:
+            out.write("".join(c for n, c in chunks if n in large))
+    stats["large top-level tracks"] = len(large)
     stats["html files"] = len(htmlWritten)
     writeGroups(db, dbDir)
     return db, nOut, stats, problems, restrictedList, urls
@@ -348,8 +371,12 @@ def processDb(db, outDir):
 def writeGroups(db, dbDir):
     """ write dbDir/groups.txt with the labels of the groups that the tracks use, from <db>.grp,
     so hub viewers show "Genes and Gene Predictions" instead of "genes" """
-    with open(os.path.join(dbDir, "trackDb.txt")) as f:
-        used = {l.split()[1] for l in f if l.lstrip().startswith("group ")}
+    used = set()
+    for fname in ("trackDb.txt", "trackDbExt.txt"):
+        path = os.path.join(dbDir, fname)
+        if os.path.exists(path):
+            with open(path) as f:
+                used |= {l.split()[1] for l in f if l.lstrip().startswith("group ")}
     with open(os.path.join(dbDir, "groups.txt"), "w") as f:
         # hs1 has no grp table: use the hg38 labels, the group names are the same
         grpDb = db if mysqlRows(db, "show tables like 'grp'") else "hg38"
@@ -378,7 +405,7 @@ def writeTsv(path, header, rows):
             f.write("\t".join(str(x) for x in r) + "\n")
 
 MANIFEST = ".ottoHubber.files"
-TOP_FILES = ("genomes.txt", "hub.txt")   # moved last, so they never list a missing assembly
+TOP_FILES = ("genomes.txt", "hub.txt", "genomesExt.txt", "hubExt.txt")   # moved last, so they never list a missing assembly
 
 def moveIntoPlace(tmpDir, outDir, force):
     """ move everything from tmpDir to outDir. Each file or directory is swapped with one
@@ -418,6 +445,9 @@ def main():
     ap.add_argument("-j", "--threads", type=int, default=4)
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="print statistics. Without -v, only errors are printed, for cron")
+    ap.add_argument("--maxSize", type=float, default=2,
+                    help="MB: move the largest top-level tracks of an assembly to a second hub "
+                    "(hubExt.txt) until its trackDb.txt is at most this size, default %(default)s")
     ap.add_argument("--force", action="store_true",
                     help="replace files in outDir even if an earlier run did not write them")
     ap.add_argument("outDir")
@@ -433,7 +463,7 @@ def main():
 
     try:
         with ThreadPoolExecutor(args.threads) as ex:
-            results = list(ex.map(lambda db: processDb(db, tmpDir), dbs))
+            results = list(ex.map(lambda db: processDb(db, tmpDir, int(args.maxSize * 1e6)), dbs))
     except BaseException:
         shutil.rmtree(tmpDir, ignore_errors=True)   # the old hub stays as it was
         raise
@@ -448,28 +478,40 @@ def main():
         if args.verbose:
             print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
 
-    with open(os.path.join(tmpDir, "hub.txt"), "w") as f:
-        f.write("hub ottoHubber\nshortLabel UCSC Hosted Annotations\n"
-                "longLabel UCSC Hosted Annotations\n"
-                "genomesFile genomes.txt\nemail genome-www@soe.ucsc.edu\n"
-                "descriptionUrl hubDescription.html\n")
+    hasExtended = [db for db in kept if os.path.exists(os.path.join(tmpDir, db, "trackDbExt.txt"))]
+    label, labelExtended = "UCSC Hosted Annotations (Core)", "UCSC Hosted Annotations (Extended)"
+    extendedDesc = ": ENCODE, FANTOM5, and other large collections"
     with open(os.path.join(tmpDir, "hubDescription.html"), "w") as f:
         f.write("<p>Tracks of the UCSC native assemblies that are stored in binary-indexed files, "
-                "exported automatically from the UCSC Genome Browser trackDb tables.</p>\n")
-    with open(os.path.join(tmpDir, "genomes.txt"), "w") as f:
-        for db in kept:
-            f.write("genome %s\ntrackDb %s/trackDb.txt\ngroups %s/groups.txt\n\n" % (db, db, db))
-    # also one single-file hub per assembly, for people who want only one assembly
+                "exported automatically from the UCSC Genome Browser trackDb tables. The largest "
+                "track collections, like ENCODE4 Regulation and FANTOM5, are in a separate hub, "
+                "hubExt.txt. hub.txt is the core hub with all other tracks.</p>\n")
+    # one hub for all assemblies, a second one for the large collections, and the same two
+    # hubs for every single assembly. Not useOneFile: hub viewers read hub.txt for the labels
+    # and trackDb.txt only when the tracks are needed.
+    def writeHub(dirName, large, dbs, oneDb):
+        """ write hub.txt and genomes.txt (or hubExt.txt, genomesExt.txt) into dirName """
+        sfx = "Ext" if large else ""
+        name = "ottoHubber" + ("Extended" if large else "Core") + ("_" + dbs[0] if oneDb else "")
+        short = labelExtended if large else label
+        long = short + (" for " + dbs[0] if oneDb else "") + (extendedDesc if large else "")
+        desc = "../hubDescription.html" if oneDb else "hubDescription.html"
+        with open(os.path.join(dirName, "hub%s.txt" % sfx), "w") as f:
+            f.write("hub %s\nshortLabel %s\nlongLabel %s\ngenomesFile genomes%s.txt\n"
+                    "email genome-www@soe.ucsc.edu\ndescriptionUrl %s\n"
+                    % (name, short, long, sfx, desc))
+        with open(os.path.join(dirName, "genomes%s.txt" % sfx), "w") as f:
+            for db in dbs:
+                p = "" if oneDb else db + "/"
+                f.write("genome %s\ntrackDb %strackDb%s.txt\ngroups %sgroups.txt\n\n"
+                        % (db, p, sfx, p))
+    writeHub(tmpDir, False, kept, False)
+    if hasExtended:
+        writeHub(tmpDir, True, hasExtended, False)
     for db in kept:
-        dbDir = os.path.join(tmpDir, db)
-        with open(os.path.join(dbDir, "trackDb.txt")) as f:
-            tdb = f.read()
-        with open(os.path.join(dbDir, "hub.txt"), "w") as f:
-            f.write("hub ottoHubber_%s\nshortLabel UCSC Hosted Annotations\n"
-                    "longLabel UCSC Hosted Annotations for %s\n"
-                    "useOneFile on\nemail genome-www@soe.ucsc.edu\n"
-                    "descriptionUrl ../hubDescription.html\n\ngenome %s\ngroups groups.txt\n\n%s"
-                    % (db, db, db, tdb))
+        writeHub(os.path.join(tmpDir, db), False, [db], True)
+        if db in hasExtended:
+            writeHub(os.path.join(tmpDir, db), True, [db], True)
     writeTsv(os.path.join(tmpDir, "problems.tsv"), ["db", "track", "type", "problem", "detail"], problems)
     writeTsv(os.path.join(tmpDir, "restricted.tsv"), ["db", "track", "type", "shortLabel"], restrictedList)
     writeTsv(os.path.join(tmpDir, "urls.tsv"), ["db", "track", "bigDataUrl"], urls)

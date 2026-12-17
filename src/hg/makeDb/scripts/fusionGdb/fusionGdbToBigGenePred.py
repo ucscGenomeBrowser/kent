@@ -358,17 +358,49 @@ def liftBed(inBed, outBed):
     os.remove(tmpOut)
     return rows
 
-sideCol, partnerCol, moCol = 20, 21, 35
+sideCol, partnerCol, moCol, mrCol = 20, 21, 35, 36
+
+def mrSegment(r, role, bpStr):
+    """ the multi-region segment of feature r for the trackDb setting multiRegionField:
+    "chrom:start-end:strand:gene", 1-based, the kept transcript part extended to the
+    breakpoint, on the strand of the transcript. The flanks are added by hgc
+    (trackDb multiRegionFlank). """
+    chrom, start, end, strand, gene = r[0], int(r[1]), int(r[2]), r[5], r[12]
+    bp = None
+    if bpStr:
+        bpChrom, bpPos = bpStr.split(":")
+        if bpChrom == chrom:
+            bp = int(bpPos)
+    # the 5' partner on + and the 3' partner on - keep the part left of the breakpoint
+    if (role == "5'") == (strand == "+"):
+        lo, hi = start, max(end, bp) if bp else end
+    else:
+        lo, hi = min(start, bp - 1) if bp else start, end
+    gene = gene.replace(",", "_").replace(":", "_") or "breakpoint"
+    return "%s:%d-%d:%s:%s" % (chrom, lo + 1, hi, strand, gene)
 
 def addPartnerLinks(rows, eventInfo):
-    """ fill in the partnerPos field, the region of the other feature of the same event, and
-    the mouseover, which links to it. Remove the temporary event index column. """
+    """ fill in the partnerPos field, the region of the other feature of the same event, the
+    mouseover, which links to it, and the multi-region segments of the fusion. Remove the
+    temporary event index column. """
     byEvent = defaultdict(list)
     for r in rows:
         byEvent[int(r[-1])].append(r)
     for eventIdx, evRows in byEvent.items():
-        name, g5, g3, pos5, pos3, frame, cancers, sampleCount, accCount, sources, orientation = \
-            eventInfo[eventIdx]
+        name, g5, g3, pos5, pos3, frame, cancers, sampleCount, accCount, sources, orientation, \
+            swapped = eventInfo[eventIdx]
+        # both parts, the one drawn as 5' partner first. When both genes are antisense to the
+        # fusion sequence, the roles are swapped for drawing (see main).
+        mrRegions = ""
+        if len(evRows) == 2:
+            segs = []
+            for r in evRows:
+                role = r[sideCol]
+                if swapped:
+                    role = "3'" if role == "5'" else "5'"
+                bpStr = pos5 if r[sideCol] == "5'" else pos3
+                segs.append((role != "5'", mrSegment(r, role, bpStr)))
+            mrRegions = ",".join(seg for isThree, seg in sorted(segs))
         for r in evRows:
             side = r[sideCol]
             gene, partnerGene = (g5, g3) if side == "5'" else (g3, g5)
@@ -391,6 +423,7 @@ def addPartnerLinks(rows, eventInfo):
             r[partnerCol] = partnerField(query, (partnerText + " " + loc).strip())
             r[moCol] = txMouseOver(name, gene, side, partnerText, loc, query, frame, cancers,
                 sampleCount, accCount, sources, orientation)
+            r[mrCol] = mrRegions
             del r[-1]
 
 def txMouseOver(name, gene, side, partnerText, loc, query, frame, cancers, sampleCount, accCount,
@@ -475,7 +508,7 @@ def main():
             warn("one gene antisense to the fusion sequence, drawn as given by FusionGDB")
         eventIdx = len(eventInfo)
         eventInfo.append((name, g5, g3, posStr(pos5), posStr(pos3), frame, cancers,
-            len(samples), len(accs), ev["sources"], orientation))
+            len(samples), len(accs), ev["sources"], orientation, flip5 and flip3))
         for side, gene, chrom, bp, strand, tx, src, role in (
                 ("5'", g5, c5, p5, s5, tx5, src5, role5), ("3'", g3, c3, p3, s3, tx3, src3, role3)):
             if chrom == "chr?":
@@ -489,7 +522,7 @@ def main():
             else:
                 txId, txType, txStrand = tx.id, tx.type, tx.strand
             txSource[src] += 1
-            # partnerPos and mouseover are placeholders, the last column is temporary
+            # partnerPos, mouseover and _mrRegions are placeholders, the last column is temporary
             # field order is the row order on the details page, keep it in sync with fusionGdbTx.as
             extra = [side, "", fgIds.get((key[0], key[4]), ""),
                 ",".join(sorted(cancers)), len(samples),
@@ -497,7 +530,7 @@ def main():
                 g5, posStr(pos5), g3, posStr(pos3), frame, orientation,
                 ",".join(sorted(orfClasses.get(key, []))),
                 ",".join(sorted(ev["sources"])),
-                ",".join(accs), "", eventIdx]
+                ",".join(accs), "", "", eventIdx]
             rows.append(bedRow(chrom, txStrand, clip, featureName(eventIds[key], side), name, color,
                 gene, txId, txType, extra))
 
