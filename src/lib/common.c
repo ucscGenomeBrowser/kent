@@ -2206,6 +2206,15 @@ for (;;)
 return recordCount;
 }
 
+/* The white space of isspace() in the C locale, which is the only locale the tree uses: space,
+ * tab, newline, vertical tab, form feed and carriage return.  A table lookup is faster than
+ * isspace(), which goes through the locale table on every byte.  refs #39010 */
+static const unsigned char chopWhiteTable[256] =
+    {
+    ['\t'] = 1, ['\n'] = 1, ['\v'] = 1, ['\f'] = 1, ['\r'] = 1, [' '] = 1,
+    };
+#define isChopWhite(c) (chopWhiteTable[(unsigned char)(c)])
+
 int chopByWhite(char *in, char *outArray[], int outSize)
 /* Like chopString, but specialized for white space separators.
  * See the GOTCHA in chopString */
@@ -2218,7 +2227,7 @@ for (;;)
 	break;
 
     /* Skip initial separators. */
-    while (isspace(*in)) ++in;
+    while (isChopWhite(*in)) ++in;
     if (*in == 0)
         break;
 
@@ -2230,7 +2239,7 @@ for (;;)
         {
         if ((c = *in) == 0)
             break;
-        if (isspace(c))
+        if (isChopWhite(c))
             break;
         ++in;
         }
@@ -2244,6 +2253,95 @@ for (;;)
     in += 1;
     }
 return recordCount;
+}
+
+int chopByWhiteN(char *in, int size, char *outArray[], int outSize)
+/* Chop at white space, like chopByWhite, with the same result.  The string still ends at its
+ * first NUL.  size is how many bytes at in may be read, for example the line size that
+ * lineFileNext returns.  It lets the splitter test 16 bytes at a time without reading past
+ * the end of the line. */
+{
+#ifdef __SSE2__
+/* Speed, net of reading the line, on lines already in the cache, built with -O3 on a Xeon Gold
+ * 6418H (refs #39010):
+ *                       3M lines of 22 bytes   refGene, 289 bytes   exomes, 336 bytes
+ *     words chopped           3                     12                  24
+ *     chopByWhite          0.034 s                0.011 s             0.167 s
+ *     chopByWhiteN         0.034 s                0.006 s             0.082 s
+ * A word starts at a byte that is not white space after one that is, and ends at white space
+ * after a byte that is not.  The two alternate, so the loop below takes them in turn. */
+if (outArray == NULL || outSize <= 0)
+    return chopByWhite(in, outArray, outSize);
+char *end = in + size;
+char *p = in;
+int i = 0;
+unsigned prevWhite = 1;     /* The byte before the string counts as white space. */
+__m128i space = _mm_set1_epi8(' ');
+__m128i tab = _mm_set1_epi8('\t');
+__m128i four = _mm_set1_epi8(4);
+__m128i zero = _mm_setzero_si128();
+while (p + 16 <= end)
+    {
+    __m128i v = _mm_loadu_si128((const __m128i *)p);
+    /* Tab through carriage return are 9 to 13: after subtracting 9 they are 0 to 4. */
+    __m128i d = _mm_sub_epi8(v, tab);
+    __m128i lowWhite = _mm_cmpeq_epi8(_mm_min_epu8(d, four), d);
+    unsigned white = _mm_movemask_epi8(_mm_or_si128(_mm_cmpeq_epi8(v, space), lowWhite));
+    unsigned nul = _mm_movemask_epi8(_mm_cmpeq_epi8(v, zero));
+    unsigned keep = 0xffff;
+    if (nul != 0)
+        {
+        /* Only the bytes before the first NUL count, and a word that ends at the NUL is
+         * left alone, as chopByWhite leaves it. */
+        keep = (nul & -nul) - 1;
+        white &= keep;
+        }
+    unsigned before = ((white << 1) | prevWhite) & 0xffff;
+    unsigned starts = ~white & before & keep;
+    unsigned ends = white & ~before;
+    unsigned events = starts | ends;
+    while (events != 0)
+        {
+        char *hit = p + __builtin_ctz(events);
+        if (prevWhite)
+            outArray[i++] = hit;
+        else
+            {
+            *hit = 0;
+            if (i >= outSize)
+                return i;
+            }
+        prevWhite = !prevWhite;
+        events &= events - 1;
+        }
+    if (nul != 0)
+        return i;
+    p += 16;
+    }
+/* Fewer than 16 bytes left: test them one at a time. */
+for (;;)
+    {
+    char c = *p;
+    if (c == 0)
+        return i;
+    unsigned white = isChopWhite(c);
+    if (white != prevWhite)
+        {
+        if (prevWhite)
+            outArray[i++] = p;
+        else
+            {
+            *p = 0;
+            if (i >= outSize)
+                return i;
+            }
+        prevWhite = white;
+        }
+    ++p;
+    }
+#else
+return chopByWhite(in, outArray, outSize);
+#endif
 }
 
 int chopByWhiteRespectDoubleQuotes(char *in, char *outArray[], int outSize)

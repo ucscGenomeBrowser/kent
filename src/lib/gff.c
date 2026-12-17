@@ -341,7 +341,7 @@ while (lineFileNext(lf, &line, &lineSize))
     {
     if (line[0] != '#')
 	{
-	wordCount = chopTabs(line, words);
+	wordCount = chopByCharN(line, lineSize, '\t', words, ArraySize(words));
         if (wordCount > 0)
             gffFileAddRow(gff, baseOffset, words, wordCount, lf->fileName, lf->lineIx);
 	}
