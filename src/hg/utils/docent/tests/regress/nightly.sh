@@ -101,8 +101,9 @@ $ahead"
 fi
 
 # The committed scripts, as bare test names.  `make test T=` takes a list.
-TESTS=$(cd "$HERE" && git ls-files '*.docent.yaml' 2>/dev/null \
-        | sed 's#.*/##; s#\.docent\.yaml$##' | tr '\n' ' ')
+# DOCENT_NIGHTLY_TESTS replaces the list, for trying a change to this script on a few tests.
+TESTS=${DOCENT_NIGHTLY_TESTS:-$(cd "$HERE" && git ls-files '*.docent.yaml' 2>/dev/null \
+        | sed 's#.*/##; s#\.docent\.yaml$##' | tr '\n' ' ')}
 
 {
   echo "Docent regression run, $(date)"
@@ -206,11 +207,158 @@ if [ -n "${TESTS// /}" ]; then
   fi
 fi
 
+# The scripts that failed outright.  An xfail that passed is a flip, not a failure, and
+# has its own section above.
+failed=$(awk '/^=== /{n=$2} /^  FAILED -- run said:/{print n}' "$VERDICTS" 2>/dev/null \
+         | tr '\n' ' ')
+failed=${failed% }
+
+# Each failure is run once more before anyone reads about it.  A test that passes the
+# second time points at the server or the network that night, not at the browser.  The
+# rerun goes to a file of its own, NOT into $OUT: nightlyStatus.py reads $OUT, and a
+# second "=== name / ok" there would count as the night's verdict.  The .log suffix also
+# keeps it out of that script's '*.txt' glob.
+RERUN="$LOGDIR/$STAMP.rerun.log"
+declare -A again
+if [ -n "$failed" ]; then
+  (cd "$HERE" && make test T="$failed" > "$RERUN" 2>&1)
+  for t in $failed; do
+    if awk -v t="$t" '/^=== /{n=$2} n==t && /^  ok$/{ok=1} END{exit !ok}' "$RERUN"; then
+      again[$t]="passed on a rerun"
+    else
+      again[$t]="failed again on a rerun"
+    fi
+  done
+fi
+
+# The first lines of what a failing script said, indented for the mail.
+excerpt() {
+  awk -v t="$1" -v max="${2:-6}" '
+    /^=== /{n=$2; on=0; next}
+    n==t && /^  FAILED -- run said:/{on=1; k=0; next}
+    on && /^docent tests /{on=0}
+    on && k<max {sub(/^ +/, ""); if (length($0) > 200) $0 = substr($0, 1, 200) "..."; print "      " $0; k++}
+  ' "$VERDICTS"
+}
+
+# A Claude pass over the failures, only on a night that has any.  It gets the evidence and
+# read-only tools: it can read the scripts, the logs and the Apache error log, run git log,
+# and curl the server.  It cannot edit, write or publish anything (dontAsk denies every
+# tool not listed), and no MCP servers are loaded.  Its answer goes into the mail and into
+# a file beside the log.  If it fails or runs out of time the mail says so and goes anyway.
+CLAUDE=${DOCENT_NIGHTLY_CLAUDE:-$HOME/.local/bin/claude}
+CLAUDEOUT="$LOGDIR/$STAMP.claude.log"
+APACHELOG=/usr/local/apache/logs
+claude_state=""
+if [ -n "$failed" ] && [ -z "${DOCENT_NIGHTLY_NO_CLAUDE:-}" ]; then
+  if [ ! -x "$CLAUDE" ]; then
+    claude_state="not run: $CLAUDE is not there"
+  else
+    PROMPT="$LOGDIR/.$STAMP.prompt"
+    {
+      cat <<EOF
+The nightly Docent regression run against genome-test just finished, and some scripts
+failed.  Work out why each one failed, so the person reading the morning mail knows
+whether to act.
+
+Facts:
+- Run started: $STAMP (the cron runs at 04:10 Pacific).
+- Checkout: $HERE, at commit $(git -C "$HERE" rev-parse --short HEAD 2>/dev/null) (origin/master).
+  Each test is <name>.docent.yaml in that directory.  A failing test leaves <name>.log there.
+- Full log of this run: $OUT
+- Earlier nightly logs, one per night: $LOGDIR/*.txt
+- Each failure was run once more right after the run.  Output: $RERUN
+- genome-test is hgwdev.  Its Apache error log is $APACHELOG/error_log.  The CGIs write a
+  "CGI_TIME: <cgi>: Overall total time: N millis" line there for every request.
+- The browser source is the git tree at $HERE/../../../../../.. (src/ is under it).
+
+Failed tonight, with the rerun result:
+EOF
+      for t in $failed; do echo "- $t: ${again[$t]}"; done
+      cat <<'EOF'
+
+For each failed script:
+1. Read the script and what it said in the log.
+2. Check the earlier logs: when did it last pass, and has it failed like this before?
+3. Look for the cause: the Apache error log at the time it ran, a commit since the last
+   pass that touches the code the script exercises (git log), or the page itself (curl).
+4. Give a verdict, one of: browser regression, stale test (the browser changed on
+   purpose), flaky (server or network that night), broken fixture, or unknown.
+
+Write plain ASCII text for an email: no markdown, no tables, no em-dashes.  Start each
+script with its name and verdict on one line, then at most eight short lines of evidence
+and the next step.  Give commit ids, file:line and log lines where you have them.  Say
+what you checked; do not guess at what you did not check.
+EOF
+    } > "$PROMPT"
+    if (cd "$HERE" && timeout 1200 "$CLAUDE" -p \
+          --permission-mode dontAsk --strict-mcp-config --no-session-persistence \
+          --max-budget-usd 5 \
+          --add-dir "$LOGDIR" --add-dir "$APACHELOG" \
+          --tools "Read,Grep,Glob,Bash" \
+          --allowedTools "Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(grep:*),Bash(zgrep:*),Bash(head:*),Bash(tail:*),Bash(ls:*),Bash(wc:*),Bash(curl:*)" \
+          < "$PROMPT" > "$CLAUDEOUT" 2>&1); then
+      claude_state=ok
+    else
+      claude_state="did not finish (exit $?); whatever it wrote is in $CLAUDEOUT"
+    fi
+    rm -f "$PROMPT"
+  fi
+fi
+
+# The mail.  The full log runs to 600 lines on a good night, nearly all of it "=== name /
+# ok" and a list of fixtures that were fine, so it stays on disk and the mail carries only
+# what needs a person: the failures, the flips, the missing fixtures, and Claude's read.
+# A night with no committed tests sends $OUT itself, which is short and says what broke.
+total=$(grep -c '^=== ' "$VERDICTS" 2>/dev/null)
+n=$(grep -c '^  ok$' "$VERDICTS" 2>/dev/null)
+MAILBODY="$LOGDIR/.$STAMP.mail"
+if [ -z "${TESTS// /}" ]; then
+  cp "$OUT" "$MAILBODY"
+else
+  {
+    nfail=$(echo $failed | wc -w)
+    echo "Docent regression, $(date '+%a %F'): $nfail of ${total:-0} failed"
+    echo "commit $(git -C "$HERE" rev-parse --short HEAD 2>/dev/null)," \
+         "$(grep -m1 '^preflight:' "$OUT" | sed 's/^preflight: //')"
+    grep -m1 '^status page' "$OUT"
+    if [ -n "$failed" ]; then
+      echo
+      echo "FAILED"
+      for t in $failed; do
+        echo "  $t  (${again[$t]})"
+        excerpt "$t"
+      done
+    fi
+    if grep -q '^  MISSING' "$OUT"; then
+      echo
+      echo "MISSING FIXTURES (not a browser problem)"
+      awk '/^  MISSING/{print; getline; print}' "$OUT"
+    fi
+    if grep -q '^--- flips' "$OUT"; then
+      echo
+      sed -n '/^--- flips/,/^full log kept/p' "$OUT" | grep -v '^full log kept'
+    fi
+    if [ -n "$claude_state" ]; then
+      echo
+      echo "CLAUDE'S READ OF THE FAILURES"
+      if [ "$claude_state" = ok ]; then
+        cat "$CLAUDEOUT"
+      else
+        echo "  Claude pass $claude_state"
+      fi
+    fi
+    echo
+    echo "full log: $OUT"
+  } > "$MAILBODY"
+fi
+
 # subject_state is set inside the block above, which runs in this shell, so it survives.
-n=$(grep -c '^  ok$' "$OUT" 2>/dev/null || echo 0)
-mail -s "docent regression: ${subject_state:-unknown} ($n ok) $(date +%F)" "$TO" < "$OUT"
+mail -s "docent regression: ${subject_state:-unknown} (${n:-0} ok) $(date +%F)" "$TO" < "$MAILBODY"
+rm -f "$MAILBODY"
 
 # Keep two months of logs and no more.
-find "$LOGDIR" -name '*.txt' -mtime +60 -delete 2>/dev/null
+find "$LOGDIR" \( -name '*.txt' -o -name '*.rerun.log' -o -name '*.claude.log' \) \
+     -mtime +60 -delete 2>/dev/null
 
 exit 0
