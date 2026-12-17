@@ -13,7 +13,7 @@ test: errCatchTest htmlPageTest hiddenVarTest htmlExpandUrlTest htmlSanitizeTest
     dnaCodonTest pathSimplifyTest faSpeedReadTest cgiParseTest cgiCookieTest \
     hmacTest netSlurpMaxTest htmlEncodeTest cgiDecodeTest udcDotsTest pngWriteTest \
     colorSpecTest bbiZoomCapTest utf8LabelTest psGlyphTest lineFileTest bamMolAnnotTest \
-    chopByCharNTest
+    chopByCharNTest chopByWhiteNTest
 	rm -r output fetchUrlTest testSumDoubles
 	@echo tested all
 
@@ -55,6 +55,13 @@ chopByCharNTest: chopByCharNTest.o ${MYLIBS} mkdirs
 	${CC} ${COPT} -o ${BIN_DIR}/chopByCharNTest chopByCharNTest.o ${MYLIBS} ${L}
 	${BIN_DIR}/chopByCharNTest > output/chopByCharNTest
 	diff expected/chopByCharNTest output/chopByCharNTest
+
+# chopByWhiteN tests 16 bytes at a time, and chopByWhite uses a table instead of isspace().
+# Check both against the isspace() version on random lines and every byte value.  refs #39010
+chopByWhiteNTest: chopByWhiteNTest.o ${MYLIBS} mkdirs
+	${CC} ${COPT} -o ${BIN_DIR}/chopByWhiteNTest chopByWhiteNTest.o ${MYLIBS} ${L}
+	${BIN_DIR}/chopByWhiteNTest > output/chopByWhiteNTest
+	diff expected/chopByWhiteNTest output/chopByWhiteNTest
 
 hmacTest: hmacTest.o ${MYLIBS} mkdirs
 	@${MKDIR} $(dir $@)

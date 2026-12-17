@@ -924,7 +924,7 @@ while (lineFileNext(lf, &line, &lineSize))
     {
     if (line[0] == '#')
         continue;
-    wordCount = chopByWhite(line, words, maxWords);
+    wordCount = chopByWhiteN(line, lineSize, words, maxWords);
     if (wordCount != 0)
         return wordCount;
     }

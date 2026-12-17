@@ -1036,7 +1036,7 @@ if (vcff && chrom != NULL)
 	char lineCopy[strlen(line)+1];
 	safecpy(lineCopy, sizeof(lineCopy), line);
 	char *words[10 + vcff->genotypeCount];
-	int wordCount = chopTabs(lineCopy, words);
+	int wordCount = chopByCharN(lineCopy, sizeof(lineCopy), '\t', words, ArraySize(words));
 	wordCount = checkWordCount(vcff, words, wordCount);
 	struct vcfRecord *record = vcfRecordFromRow(vcff, words);
 	if (chromsMatch(chrom, record->chrom))
