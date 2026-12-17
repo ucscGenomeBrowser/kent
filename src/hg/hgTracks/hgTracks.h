@@ -2135,9 +2135,6 @@ struct trackDb *maneExonsTdb();
  * or with multiRegionNewUi the one picked in the dialog), or NULL if this assembly has
  * none or the modes are switched off in hg.conf. */
 
-boolean multiRegionNewUi();
-/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
-
 boolean isBigGeneMultiRegionMode(char *mode);
 /* Is mode one of the two that read a bigGenePred track, maneExons or maneGenes? */
 

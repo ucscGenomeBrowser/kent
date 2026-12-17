@@ -1,0 +1,66 @@
+== chr2:41919350-42245687:+:EML4,chr2:28942774-29223528:-:ALK | EML4::ALK.1.3p
+#database hg38
+#shortDesc EML4::ALK.1.3p
+chr2	41919349	42245687	EML4	0	+
+chr2	28942773	29223528	ALK	0	-
+
+== chr2:100-200 | n/a
+#database hg38
+chr2	99	200	chr2:100-200	0	+
+
+== chr2:100-200:- | n/a
+#database hg38
+chr2	99	200	chr2:100-200	0	-
+
+== chr2:100-200:BCR | n/a
+#database hg38
+chr2	99	200	BCR	0	+
+
+== chr2:100-200:+:3-4 | n/a
+#database hg38
+chr2	99	200	3-4	0	+
+
+== chr2:100-200:+:a#b c , chr2:300-400 | two
+lines
+#database hg38
+#shortDesc two lines
+chr2	99	200	a_b_c	0	+
+chr2	299	400	chr2:300-400	0	+
+
+== chr2:5-5,chr2:242193500-242193529 | n/a
+#database hg38
+chr2	4	5	chr2:5-5	0	+
+chr2	242193499	242193529	chr2:242193500-242193529	0	+
+
+==  | n/a
+NULL
+
+==  ,  | n/a
+NULL
+
+== chr2:242193500-242193530 | n/a
+NULL
+
+== chr2:0-10 | n/a
+NULL
+
+== chr2:20-10 | n/a
+NULL
+
+== chrNope:1-10 | n/a
+NULL
+
+== chr2 | n/a
+NULL
+
+== chr2:1-10:x:label | n/a
+NULL
+
+== chr2:1-99999999999 | n/a
+NULL
+
+== chr2:1-10,chrNope:1-10 | n/a
+NULL
+
+== 101 regions
+NULL

@@ -343,6 +343,8 @@ mouseOverField big*
 mouseOver bigLolly bigBed bigPsl bigGenePred bed bigDbSnp bigNarrowPeak vcfTabix
 mouseOverFunction bigWig
 msaTable wig wigMafProt wigMaf
+multiRegionField bigBed bigGenePred
+multiRegionLabel bigBed bigGenePred
 multiRegionsBedUrl *
 ncbiAccXref bed
 negateValues wigMaf bigWig bedGraph wig

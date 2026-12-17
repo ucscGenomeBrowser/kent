@@ -95,6 +95,15 @@ cd /hive/data/genomes/hg38/bed/fusionGdb
 #     breakpoint only (1 bp), no V19 transcript of the gene contains it: 6463
 #   hg38: 105699 features, 84 transcript features could not be lifted (partial match)
 #
+# 2026-12-17: new last field _mrRegions, both parts of the fusion for the multi-region view
+# (trackDb multiRegionField/multiRegionLabel, hgc link, needs hg.conf multiRegionNewUi and
+# multiRegionSpaces). The same value on the .5p and .3p feature:
+# "chrom:start-end:strand:gene,..." 1-based, the part drawn as 5' partner first, each from
+# its breakpoint to 250 kb beyond the far end of its transcript part, on the transcript
+# strand, clipped to the chromosome. Empty if the partner feature is missing (hg38: 279).
+# The decorator now reads the mouseover from field 36, not the last field. Rebuilt with
+# fusionGdbBuild.sh above, the feature counts did not change.
+#
 # Checks: the clipped exonFrames agree with a direct count of the coding bases for all
 # exons, except in transcripts with an incomplete 5' CDS, where GENCODE does not start at
 # frame 0. Only ~76% (7602/9975) of FusionGDB "In-frame" pairs pass a strict codon check

@@ -996,6 +996,35 @@
     idInUrlSql select name from sibTxGraph where id=%s    </pre>
 </DIV>
 
+<DIV class="multiRegionField"><span class="types bigBed bigGenePred"></span>
+<div class="format">
+    <code>multiRegionField &lt;fieldName&gt;</code><BR>
+    <code>multiRegionLabel &lt;label&gt;</code></div>
+    <P>Shows a link on the details page of an item that opens the
+    <a href="../multiRegionHelp.html">multi-region view</a> with a list of genome regions
+    stored in the item, in the order and on the strands given. Use it, for example, to show
+    the two parts of a fusion gene, or the pieces of a rearranged chromosome, side by side.
+    <code>multiRegionField</code> names an extra field of the bigBed that holds the
+    regions, separated by commas. Each region is written as
+    <code>chrom:start-end:strand:label</code>, where start and end are 1-based, as in the
+    position box, the strand is <code>+</code> or <code>-</code>, and the label is shown
+    above the region. Strand and label can be left out; the strand is then <code>+</code>. A
+    region on the <code>-</code> strand is shown reverse-complemented. A list can have at
+    most 100 regions. An item whose field is empty, or has a region that is not on the
+    assembly, gets no link.</P>
+    <P><code>multiRegionLabel</code> is the text of the link. It can use the same
+    wildcards as <code>urlLabel</code>, for example <code>$&lt;fieldName&gt;</code>. The
+    default is "Show in multi-region view".</P>
+    <P>The link is shown only on servers where the new multi-region view is switched on
+    (hg.conf settings <code>multiRegionNewUi</code> and <code>multiRegionSpaces</code>).</P>
+    <P><B>Example:</B></P>
+    <pre>
+    multiRegionField fusionRegions
+    multiRegionLabel Show the $&lt;fusionName&gt; fusion gene in the multi-region view</pre>
+    <P>with a field <code>fusionRegions</code> in the item like
+    <code>chr2:41919350-42245687:+:EML4,chr2:28942774-29223528:-:ALK</code>.</P>
+</DIV>
+
 <DIV class="url_for_hubs"><span class="types all"></span>
 <div class="format">
     <code>url &lt;url&gt;</code><BR>

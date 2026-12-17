@@ -4553,12 +4553,6 @@ hashFree(&ktHash);
 hFreeConn(&conn);
 }
 
-boolean multiRegionNewUi()
-/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
-{
-return cfgOptionBooleanDefault("multiRegionNewUi", FALSE);
-}
-
 boolean isBigGeneMultiRegionMode(char *mode)
 /* Is mode one of the two that read a bigGenePred track, maneExons or maneGenes? */
 {

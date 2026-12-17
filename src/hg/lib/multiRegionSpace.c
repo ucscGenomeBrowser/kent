@@ -41,6 +41,147 @@ if (enabled < 0)
 return enabled;
 }
 
+boolean multiRegionNewUi()
+/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
+{
+return cfgOptionBooleanDefault("multiRegionNewUi", FALSE);
+}
+
+static boolean isRangeWord(char *s, unsigned *retStart, unsigned *retEnd)
+/* Is s "start-end", two whole numbers?  If so return them. */
+{
+char *dash = strchr(s, '-');
+if (dash == NULL || dash == s || dash[1] == 0)
+    return FALSE;
+char *p;
+for (p = s; *p != 0; p++)
+    if (p != dash && !isdigit((unsigned char)*p))
+        return FALSE;
+if (dash - s > 10 || strlen(dash+1) > 10)
+    return FALSE;
+*dash = 0;
+long long start = atoll(s);
+long long end = atoll(dash+1);
+*dash = '-';
+if (start > 4294967295LL || end > 4294967295LL)
+    return FALSE;
+*retStart = start;
+*retEnd = end;
+return TRUE;
+}
+
+static void bedWordAppend(struct dyString *dy, char *s)
+/* Append s as one BED word:  white space and '#' become '_'. */
+{
+for (; *s != 0; s++)
+    dyStringAppendC(dy, (isspace(*s) || *s == '#') ? '_' : *s);
+}
+
+char *multiRegionSegmentsToBed(char *db, char *segments, char *descr)
+/* Turn a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
+ * start and end as in the position box, into the BED6 text that the My regions mode of
+ * hgTracks reads (cart variable multiRegionsBedInput), regions in the order given.  The
+ * text starts with a #database line and, if descr is given, a #shortDesc line.  The list
+ * comes from a data file, so it is checked:  returns NULL if it is empty, has more than
+ * MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a segment that is not on a sequence of db
+ * or does not fit on it.  A chrom name may contain ':', the segment is read from the right. */
+{
+if (isEmpty(segments))
+    return NULL;
+char *copy = cloneString(segments);
+struct slName *seg, *segList = slNameListFromComma(copy);
+struct dyString *bed = dyStringNew(0);
+dyStringPrintf(bed, "#database %s\n", db);
+if (isNotEmpty(descr))
+    {
+    dyStringAppend(bed, "#shortDesc ");
+    char *s;
+    for (s = descr; *s != 0; s++)
+        dyStringAppendC(bed, (*s == '\n' || *s == '\r') ? ' ' : *s);
+    dyStringAppendC(bed, '\n');
+    }
+boolean ok = TRUE;
+int count = 0;
+for (seg = segList; seg != NULL && ok; seg = seg->next)
+    {
+    char *s = trimSpaces(seg->name);
+    if (isEmpty(s))
+        continue;
+    if (++count > MULTI_REGION_FIELD_MAX_SEGMENTS)
+        {
+        ok = FALSE;
+        break;
+        }
+    char *parts[64];
+    int partCount = chopString(s, ":", parts, ArraySize(parts));
+    /* chopString skips empty parts, so "chr1:1-10::BCR" (no strand) reads as a label */
+    unsigned start = 0, end = 0;
+    int rangeIx = -1;
+    int i;
+    /* the leftmost of the last three parts that is a range, so a label may look like one */
+    for (i = max(1, partCount-3); i < partCount; i++)
+        if (isRangeWord(parts[i], &start, &end))
+            {
+            rangeIx = i;
+            break;
+            }
+    if (rangeIx < 0)
+        {
+        ok = FALSE;
+        break;
+        }
+    char strand = '+';
+    char *label = NULL;
+    int after = partCount - 1 - rangeIx;
+    if (after >= 1)
+        {
+        char *p = parts[rangeIx+1];
+        if (sameString(p, "+") || sameString(p, "-"))
+            {
+            strand = p[0];
+            if (after == 2)
+                label = parts[rangeIx+2];
+            }
+        else if (after == 1)
+            label = p;
+        else
+            {
+            ok = FALSE;
+            break;
+            }
+        }
+    /* the chrom name is everything before the range */
+    struct dyString *chromDy = dyStringNew(0);
+    for (i = 0; i < rangeIx; i++)
+        {
+        if (i > 0)
+            dyStringAppendC(chromDy, ':');
+        dyStringAppend(chromDy, parts[i]);
+        }
+    char *chrom = hgOfficialChromName(db, chromDy->string);
+    dyStringFree(&chromDy);
+    if (chrom == NULL || start < 1 || end < start || end > hChromSize(db, chrom))
+        {
+        ok = FALSE;
+        break;
+        }
+    dyStringPrintf(bed, "%s\t%u\t%u\t", chrom, start-1, end);
+    if (isNotEmpty(label))
+        bedWordAppend(bed, label);
+    else
+        dyStringPrintf(bed, "%s:%u-%u", chrom, start, end);
+    dyStringPrintf(bed, "\t0\t%c\n", strand);
+    }
+slFreeList(&segList);
+freeMem(copy);
+if (!ok || count == 0)
+    {
+    dyStringFree(&bed);
+    return NULL;
+    }
+return dyStringCannibalize(&bed);
+}
+
 int multiRegionSpaceMaxRegions()
 /* The most regions a space is built for.  See multiRegionSpace.h. */
 {

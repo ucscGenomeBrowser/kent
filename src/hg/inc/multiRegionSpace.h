@@ -70,6 +70,22 @@ struct multiRegionSpan
 boolean multiRegionSpacesEnabled();
 /* Is the synthetic multi-region coordinate space feature turned on here? */
 
+boolean multiRegionNewUi();
+/* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
+
+/* The most segments multiRegionSegmentsToBed() accepts. */
+#define MULTI_REGION_FIELD_MAX_SEGMENTS 100
+
+char *multiRegionSegmentsToBed(char *db, char *segments, char *descr);
+/* Turn a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
+ * start and end as in the position box, into the BED6 text that the My regions mode of
+ * hgTracks reads (cart variable multiRegionsBedInput), regions in the order given.  The
+ * text starts with a #database line and, if descr is given, a #shortDesc line.  The list
+ * comes from a data file, so it is checked:  returns NULL if it is empty, has more than
+ * MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a segment that is not on a sequence of db
+ * or does not fit on it.  A chrom name may contain ':', the segment is read from the right.
+ * Used by hgc for the trackDb setting multiRegionField, refs #34083. */
+
 int multiRegionSpaceMaxRegions();
 /* The most regions a space is built for, hg.conf multiRegionSpaceMaxRegions.  A longer
  * list is drawn the older way, so a region list from a URL cannot start a builder of

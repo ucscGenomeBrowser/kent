@@ -23,6 +23,39 @@
 #include "jsonWrite.h"
 #include "net.h"
 #include "trackHub.h"
+#include "multiRegionSpace.h"
+
+static void multiRegionFieldLink(struct trackDb *tdb, char *item, struct slPair *extraFields)
+/* trackDb multiRegionField names an extra field with a list of segments
+ * "chrom:start-end:strand:label,...".  If it is set for this item, print a link that shows
+ * these segments, in this order and on these strands, in the My regions mode of the
+ * multi-region view, e.g. the two parts of a fusion gene.  Only with the new multi-region
+ * dialog and the multi-region space, the only drawing that can show a '-' segment
+ * reverse-complemented.  The link text is trackDb multiRegionLabel, which can use the
+ * $<field> and other replacements of urlLabel.  refs #34083 */
+{
+char *field = trackDbSetting(tdb, "multiRegionField");
+if (field == NULL || !multiRegionNewUi() || !multiRegionSpacesEnabled())
+    return;
+char *segments = slPairFindVal(extraFields, field);
+char *bed = multiRegionSegmentsToBed(database, segments, item);
+if (bed == NULL)
+    return;
+char *label = trackDbSettingOrDefault(tdb, "multiRegionLabel", "Show in multi-region view");
+char *eLabel = replaceInUrl(label, item, cart, database, seqName, winStart, winEnd, tdb->track,
+                            FALSE, extraFields);
+if (eLabel == NULL)
+    eLabel = label;
+/* the region labels are drawn by the base position track, the dialog switches it on too */
+printf("<A HREF='hgTracks?%s&virtModeType=customUrl&virtWinFull=1&mrRegionLabels=1"
+       "&ruler=dense&multiRegionsBedInput=%s'>%s</A>",
+       cartSidUrlString(cart), cgiEncode(bed), hubEncode(tdb, eLabel));
+if (differentString(cartUsualString(cart, "virtModeType", "default"), "default"))
+    printf(" (<A HREF='hgTracks?%s&virtModeType=default'>back to the normal view</A>)",
+           cartSidUrlString(cart));
+printf(" <A HREF='../goldenPath/help/multiRegionHelp.html' TARGET=_blank>Help</A><BR>\n");
+freeMem(bed);
+}
 
 static void bigGenePredLinks(char *track, char *item)
 /* output links to genePred driven sequence dumps */
@@ -546,6 +579,7 @@ for (bb = bbList; bb != NULL; bb = bb->next)
     // if there are extra fields, load them up because we may want to use them in URL:
     itemForUrl = getIdInUrl(tdb, item);
     printCustomUrlWithFields(tdb, bed->name, bed->name, item == itemForUrl, extraFieldPairs);
+    multiRegionFieldLink(tdb, bed->name, extraFieldPairs);
     if (itemForUrl)
         printIframe(tdb, itemForUrl);
 

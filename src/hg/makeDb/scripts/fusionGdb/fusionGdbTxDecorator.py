@@ -10,7 +10,7 @@ import sys
 
 barColor = "0,0,0"
 fillColor = "232,89,12,128"   # #e8590c, 50% transparent
-sideCol = 20
+sideCol, moCol = 20, 35
 
 def main():
     inFname, outFname = sys.argv[1:]
@@ -27,7 +27,7 @@ def main():
         decoratedItem = "%s:%d-%d:%s" % (chrom, start, end, name)
         rows.append((chrom, start, end, "breakpoint", 0, strand, start, end, barColor,
                      1, end-start, 0, decoratedItem, "glyph", fillColor, glyph,
-                     "Breakpoint of: " + row[-1]))
+                     "Breakpoint of: " + row[moCol]))
     rows.sort(key=lambda r: (r[0], r[1]))
     with open(outFname, "w") as ofh:
         for r in rows:

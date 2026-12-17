@@ -17,7 +17,7 @@ for db in hg19 hg38; do
     cd $out
     # fusion events as the kept transcript parts of both partners, bigGenePred
     python3 $scriptDir/fusionGdbToBigGenePred.py $info $orf $dl $db fusionGdbTx.bed
-    bedToBigBed -tab -type=bed12+24 -as=$scriptDir/fusionGdbTx.as -extraIndex=name \
+    bedToBigBed -tab -type=bed12+25 -as=$scriptDir/fusionGdbTx.as -extraIndex=name \
         fusionGdbTx.bed /hive/data/genomes/$db/chrom.sizes _fusionGdbTx.bb
     # search index: feature ID -> fusion name as A::B, A-B and A_B (geneName is field 18)
     awk -F'\t' '{split($18, g, "::"); print $4, $18, g[1]"-"g[2], g[1]"_"g[2]}' fusionGdbTx.bed \
