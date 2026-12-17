@@ -10,10 +10,10 @@ empty, and writes:
 
   outDir/hub.txt, outDir/genomes.txt
   outDir/<db>/trackDb.txt, outDir/<db>/groups.txt, outDir/<db>/html/<trackName>.html
-  outDir/hubExtended.txt, outDir/genomesExtended.txt, outDir/<db>/trackDbExtended.txt
+  outDir/hubExt.txt, outDir/genomesExt.txt, outDir/<db>/trackDbExt.txt
                          the largest top-level tracks of an assembly, so trackDb.txt stays
                          below --maxSize MB
-  outDir/<db>/hub.txt, outDir/<db>/genomes.txt (and hubExtended.txt, genomesExtended.txt)
+  outDir/<db>/hub.txt, outDir/<db>/genomes.txt (and hubExt.txt, genomesExt.txt)
                          the same two hubs for a single assembly
   outDir/problems.tsv    tracks dropped because something looks broken
   outDir/restricted.tsv  tracks dropped because of tableBrowser off/noGenome
@@ -350,7 +350,7 @@ def processDb(db, outDir, maxTrackDbSize):
         if f.getvalue():
             chunks.append((t.name, f.getvalue()))
     # hub viewers like IGV read trackDb.txt as a whole: move the largest top-level tracks
-    # (ENCODE4 Regulation, FANTOM5...) to trackDbExtended.txt, a second hub, until it is small
+    # (ENCODE4 Regulation, FANTOM5...) to trackDbExt.txt, a second hub, until it is small
     large = set()
     size = sum(len(c) for _, c in chunks)
     for name, c in sorted(chunks, key=lambda x: -len(x[1])):
@@ -361,7 +361,7 @@ def processDb(db, outDir, maxTrackDbSize):
     with open(os.path.join(dbDir, "trackDb.txt"), "w") as out:
         out.write("".join(c for n, c in chunks if n not in large))
     if large:
-        with open(os.path.join(dbDir, "trackDbExtended.txt"), "w") as out:
+        with open(os.path.join(dbDir, "trackDbExt.txt"), "w") as out:
             out.write("".join(c for n, c in chunks if n in large))
     stats["large top-level tracks"] = len(large)
     stats["html files"] = len(htmlWritten)
@@ -372,7 +372,7 @@ def writeGroups(db, dbDir):
     """ write dbDir/groups.txt with the labels of the groups that the tracks use, from <db>.grp,
     so hub viewers show "Genes and Gene Predictions" instead of "genes" """
     used = set()
-    for fname in ("trackDb.txt", "trackDbExtended.txt"):
+    for fname in ("trackDb.txt", "trackDbExt.txt"):
         path = os.path.join(dbDir, fname)
         if os.path.exists(path):
             with open(path) as f:
@@ -405,7 +405,7 @@ def writeTsv(path, header, rows):
             f.write("\t".join(str(x) for x in r) + "\n")
 
 MANIFEST = ".ottoHubber.files"
-TOP_FILES = ("genomes.txt", "hub.txt", "genomesExtended.txt", "hubExtended.txt")   # moved last, so they never list a missing assembly
+TOP_FILES = ("genomes.txt", "hub.txt", "genomesExt.txt", "hubExt.txt")   # moved last, so they never list a missing assembly
 
 def moveIntoPlace(tmpDir, outDir, force):
     """ move everything from tmpDir to outDir. Each file or directory is swapped with one
@@ -447,7 +447,7 @@ def main():
                     help="print statistics. Without -v, only errors are printed, for cron")
     ap.add_argument("--maxSize", type=float, default=2,
                     help="MB: move the largest top-level tracks of an assembly to a second hub "
-                    "(hubExtended.txt) until its trackDb.txt is at most this size, default %(default)s")
+                    "(hubExt.txt) until its trackDb.txt is at most this size, default %(default)s")
     ap.add_argument("--force", action="store_true",
                     help="replace files in outDir even if an earlier run did not write them")
     ap.add_argument("outDir")
@@ -478,21 +478,21 @@ def main():
         if args.verbose:
             print("%s\t%d stanzas\t%s" % (db, nOut, dict(stats)), file=sys.stderr)
 
-    hasExtended = [db for db in kept if os.path.exists(os.path.join(tmpDir, db, "trackDbExtended.txt"))]
+    hasExtended = [db for db in kept if os.path.exists(os.path.join(tmpDir, db, "trackDbExt.txt"))]
     label, labelExtended = "UCSC Hosted Annotations (Core)", "UCSC Hosted Annotations (Extended)"
     extendedDesc = ": ENCODE, FANTOM5, and other large collections"
     with open(os.path.join(tmpDir, "hubDescription.html"), "w") as f:
         f.write("<p>Tracks of the UCSC native assemblies that are stored in binary-indexed files, "
                 "exported automatically from the UCSC Genome Browser trackDb tables. The largest "
                 "track collections, like ENCODE4 Regulation and FANTOM5, are in a separate hub, "
-                "hubExtended.txt. hub.txt is the core hub with all other tracks.</p>\n")
+                "hubExt.txt. hub.txt is the core hub with all other tracks.</p>\n")
     # one hub for all assemblies, a second one for the large collections, and the same two
     # hubs for every single assembly. Not useOneFile: hub viewers read hub.txt for the labels
     # and trackDb.txt only when the tracks are needed.
     def writeHub(dirName, large, dbs, oneDb):
-        """ write hub.txt and genomes.txt (or hubExtended.txt, genomesExtended.txt) into dirName """
-        sfx = "Extended" if large else ""
-        name = "ottoHubber" + (sfx or "Core") + ("_" + dbs[0] if oneDb else "")
+        """ write hub.txt and genomes.txt (or hubExt.txt, genomesExt.txt) into dirName """
+        sfx = "Ext" if large else ""
+        name = "ottoHubber" + ("Extended" if large else "Core") + ("_" + dbs[0] if oneDb else "")
         short = labelExtended if large else label
         long = short + (" for " + dbs[0] if oneDb else "") + (extendedDesc if large else "")
         desc = "../hubDescription.html" if oneDb else "hubDescription.html"
