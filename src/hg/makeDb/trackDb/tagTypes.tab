@@ -20,7 +20,7 @@ altColor *
 alwaysZero wig bedGraph bigWig
 applyMinQual vcf vcfTabix
 autoScale *
-autoTranslate genePred
+autoTranslate genePred bigGenePred
 bamColorMode bam
 bamGrayMode bam
 bamSkipPrintQualScore bam
