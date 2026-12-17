@@ -1,0 +1,95 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=fusionGenes">Fusion Genes</a>
+collection. It shows genes from the
+<a href="https://mitelmandatabase.isb-cgc.org/" target="_blank">Mitelman Database of
+Chromosome Aberrations and Gene Fusions in Cancer</a> that were found rearranged without a
+known fusion partner, e.g. KMT2A+ in leukemias where FISH showed a KMT2A break, or that
+were found amplified, e.g. +MYCN in neuroblastoma. Fusions with a known partner are in the
+<a href="hgTrackUi?g=mitelmanFusions">Mitelman Fusions</a> track.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each feature covers the whole gene and is labeled in Mitelman notation: a trailing "+"
+for a rearranged gene, a leading "+" for an amplified gene. Hover over a feature for a
+summary, the details page lists every database entry with its publication, disease and
+karyotype. The features can be filtered by alteration type and by disease group.
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#E69F00;width:2em">&nbsp;</th>
+      <td>Rearranged gene, partner unknown (GENE+)</td></tr>
+  <tr><th style="background-color:#CC79A7;width:2em">&nbsp;</th>
+      <td>Amplified gene (+GENE)</td></tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+The Mitelman Database records amplifications only when they are visible in the karyotype
+as homogeneously staining regions, double minutes, ring chromosomes or giant marker
+chromosomes, so amplified genes found by sequencing alone are not in it. See the
+<a href="https://mitelmandatabase.isb-cgc.org/help" target="_blank">user guide</a> for
+details.
+</p>
+<p>
+We downloaded the database release of July 2026 from
+<a href="https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip"
+target="_blank">https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip</a>.
+The gene field of the table MBCA contains 1,598 rearranged and 272 amplified gene entries,
+for 129 rearranged and 46 amplified genes. Entries with a "+" on both sides were counted
+as both rearranged and amplified. Genes were placed as described on the
+<a href="hgTrackUi?g=mitelmanFusions">Mitelman Fusions</a> page, all
+175 could be placed. The commands we used are in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/fusionGenes.txt"
+target="_blank">makeDoc file</a>, the scripts are in
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mitelman"
+target="_blank">our source repository</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-sep tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu">API</a>, track=<i>mitelmanGenes</i>.
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file that
+can be downloaded from
+<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/" target="_blank">our download
+server</a>. The file for this track is called <tt>mitelmanGenes.bb</tt>. Individual
+regions or the whole genome annotation can be obtained using our tool <tt>bigBedToBed</tt>,
+which can be compiled from the source code or downloaded as a precompiled binary for your
+system. Instructions for downloading source code and binaries can be found
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads">here</a>. The
+tool can also be used to obtain features within a given range, e.g.
+<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/mitelmanGenes.bb
+-chrom=chr11 -start=0 -end=135000000 stdout</tt>
+</p>
+<p>
+The original data can be downloaded from the
+<a href="https://mitelmandatabase.isb-cgc.org/about" target="_blank">Mitelman Database
+website</a>. It is distributed under the
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">Creative Commons
+Attribution 4.0 license</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Felix Mitelman, Bertil Johansson, Fredrik Mertens and Kajsa Paulsson for
+curating the database, and to the ISB Cancer Gateway in the Cloud (ISB-CGC) for hosting
+it.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Mitelman F, Johansson B, Mertens F.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">
+The impact of translocations and gene fusions on cancer causation</a>.
+<em>Nat Rev Cancer</em>. 2007 Apr;7(4):233-45.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">17361217</a>
+</p>
+

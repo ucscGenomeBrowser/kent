@@ -1,0 +1,22 @@
+table mitelmanGenes
+"Mitelman Database rearranged genes with unknown partner and amplified genes"
+   (
+   string chrom;       "Chromosome"
+   uint   chromStart;  "Start position in chromosome"
+   uint   chromEnd;    "End position in chromosome"
+   string name;        "Mitelman notation|GENE+ rearranged, +GENE amplified"
+   uint score;         "Not used"
+   char[1] strand;     "Strand of the gene"
+   uint thickStart;    "Not used"
+   uint thickEnd;      "Not used"
+   uint reserved;      "Color"
+   string gene;        "Gene|As written by Mitelman"
+   string kind;        "Alteration"
+   uint entryCount;    "Entries|Cases or case series"
+   uint refCount;      "Publications"
+   lstring diseaseGroups; "Disease groups"
+   lstring diseases;   "Diseases|With number of entries"
+   lstring pmids;      "PubMed"
+   lstring _jsonEntries; "Entries"
+   lstring _mouseOver; "Mouseover text"
+   )
