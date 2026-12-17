@@ -552,6 +552,24 @@
    "desc": "This is similar to the url tag, but allows urls on fields that are not the \"name\" field."
   },
   {
+   "key": "multiRegionField",
+   "category": "Common Settings - less frequent",
+   "roles": [
+    "super",
+    "composite",
+    "view",
+    "leaf"
+   ],
+   "types": [
+    "bigBed",
+    "bigGenePred"
+   ],
+   "level": "new",
+   "fmt": "multiRegionField <fieldName>",
+   "ex": "multiRegionField fusionRegions\n    multiRegionLabel Show the $<fusionName> fusion gene in the multi-region view\n    multiRegionFlank 250000\n    multiRegionContext 10000",
+   "desc": "Shows a link on the details page of an item that opens the multi-region view with a list of genome regions stored in the item, in the order and on the strand..."
+  },
+  {
    "key": "skipEmptyFields",
    "category": "Common Settings - less frequent",
    "roles": [
