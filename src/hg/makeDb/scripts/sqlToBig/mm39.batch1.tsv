@@ -1,0 +1,9 @@
+# table	bedType	asFile	extraIndex	trix	scoreToField   (mm39 first batch, refs #39003)
+knownAlt	bed6	-	-	-	-
+microsat	bed4	-	-	-	-
+nestedRepeats	bed12+4	hg/lib/nestedRepeats.as	-	-	-
+phastConsElements35way	bed5	-	-	-	-
+tandemDups	bed12+1	hg/lib/tandemDups.as	-	-	duplicateSize
+ucscGenePfam	bed12	-	name	-	-
+ucscToINSDC	bed4	-	name	name	-
+windowmaskerSdust	bed3+1	hg/makeDb/scripts/sqlToBig/bed3Name.as	-	-	-
