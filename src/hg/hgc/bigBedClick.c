@@ -35,6 +35,33 @@ if (val == NULL)
 return min(max(atoi(val), 0), 10000000);
 }
 
+static char *addToHighlights(char *old, char *new)
+/* The cart's highlight list old, which may be NULL, followed by the entries of new that are
+ * not in it yet, so a second click adds nothing.  Both are lists of entries separated by
+ * '|'.  Frees new. */
+{
+struct dyString *dy = dyStringNew(0);
+struct slName *oldList = NULL;
+if (isNotEmpty(old))
+    {
+    dyStringAppend(dy, old);
+    oldList = slNameListFromString(old, '|');
+    }
+struct slName *el, *newList = slNameListFromString(new, '|');
+for (el = newList; el != NULL; el = el->next)
+    {
+    if (isEmpty(el->name) || slNameInList(oldList, el->name))
+        continue;
+    if (dy->stringSize > 0)
+        dyStringAppendC(dy, '|');
+    dyStringAppend(dy, el->name);
+    }
+slFreeList(&oldList);
+slFreeList(&newList);
+freeMem(new);
+return dyStringCannibalize(&dy);
+}
+
 static void multiRegionFieldLink(struct trackDb *tdb, char *item, struct slPair *extraFields)
 /* trackDb multiRegionField names an extra field with a list of segments
  * "chrom:start-end:strand:label,...".  If it is set for this item, print a link that shows
@@ -55,7 +82,8 @@ struct multiRegionSegment *segs = multiRegionSegmentsParse(database,
 if (segs == NULL)
     return;
 /* the highlight marks the segments themselves, not the flanks */
-char *highlight = multiRegionSegmentsToHighlight(database, segs, "aaffff");
+char *highlight = addToHighlights(cartOptionalString(cart, "highlight"),
+                                  multiRegionSegmentsToHighlight(database, segs, "aaffff"));
 int before = 0, after = 0;
 multiRegionSegmentsFlank(database, segs, multiRegionBases(tdb, "multiRegionFlank", 0),
                          &before, &after);
