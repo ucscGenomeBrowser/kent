@@ -1,0 +1,294 @@
+# 2026-12-09 Claude atanzer: Small RNA Expression collection (smallRnaExpression), hg38
+# miRNATissueAtlas 2025 tissue heatmaps: miRnaAtlas2025Tissue, miRnaAtlas2025TissueHealthy,
+# miRnaAtlas2025TissueCancer; cell line heatmap miRnaAtlas2025CellLine (2026-12-10);
+# EV heatmaps miRnaAtlas2025EV and miRnaAtlas2025EVCulture (2026-12-10, sub rows 2026-12-12)
+
+# Source: miRNATissueAtlas 2025 (Rishik et al., Nucleic Acids Res 2025, PMID 39540421),
+# https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/downloads/
+# Precursor and mature arm positions: miRBase 22.1 on hg38, see mirBaseV22_1.txt
+# (/hive/data/genomes/hg38/bed/mirBaseV22_1/mirBase.bed and mirBaseArms.bed).
+# Scripts: ~/kent/src/hg/makeDb/scripts/miRnaAtlas2025/
+# Python 3 with pandas, anndata, pyarrow and requests.
+# Here download/, enaMeta/, cellosaurus/ and the .tsv tables in cellLine/ and ev/ are symlinks into
+# /hive/users/atanzer/Tracks/miRNAExpression/data (raw/ and work/), where they were made.
+
+PY=python3
+S=~/kent/src/hg/makeDb/scripts/miRnaAtlas2025
+B=/hive/data/genomes/hg38/bed/miRnaAtlas2025
+# HGNC approved symbols for the field hgncSymbol (searchIndex), via the HGNC mirbase column
+HGNC=/hive/data/outside/hgnc/2026-11-04/hgnc_complete_set.txt
+mkdir -p $B/download $B/enaMeta $B/anatomy $B/cellLine $B/cellosaurus
+cd $B/download
+
+# per-sample expression (RPMM, 1 GB, metadata in obs) and sample metadata
+curl -L -o all_human_miRNA_rpmm_harmonized_meta_data.h5ad \
+    https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/download_file/mirna_expression_human/
+curl -L -o hsa_harmonized_meta_data.parquet \
+    https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/download_file/meta_data_human/
+# Downloaded 2026-10-29 (the site gives no version number; 46997 human samples):
+#   fc1bd68f7d4df5661795ffafc2d30f93  all_human_miRNA_rpmm_harmonized_meta_data.h5ad (1001358395 bytes)
+#   3429ba117bfbd4382e3c4853e25c736c  hsa_harmonized_meta_data.parquet (631416 bytes)
+
+######################################################################
+# healthy / cancer labels of the samples from ENA and NCBI BioSample (several hours, resumable)
+cd $B
+$PY -I $S/fetchEnaMeta.py download/hsa_harmonized_meta_data.parquet enaMeta/hsa_ena.tsv
+$PY -I $S/fetchBioSample.py enaMeta/hsa_ena.tsv enaMeta/hsa_biosample.tsv
+$PY -I $S/classifyDisease.py download/hsa_harmonized_meta_data.parquet \
+    enaMeta/hsa_ena.tsv enaMeta/hsa_biosample.tsv hsa_disease.tsv
+# status per sample: healthy, cancer, normalAdjacent, disease or unknown. Only explicit values of
+# disease-related BioSample attributes are used (high precision, low recall).
+# 2026-12-15: tissue / source values starting with 'healthy' ('tissue: healthy colon') -> healthy (58),
+# lichen -> inflammatory disease (6); hsa_disease.tsv regenerated.
+
+######################################################################
+# cell line groups (rows of miRnaAtlas2025CellLine) via Cellosaurus; run before the tissue
+# heatmaps, it writes cellLine/sampleMoves.tsv (cell line samples that belong to other biotypes)
+cd $B/cellosaurus
+curl -L -O https://ftp.expasy.org/databases/cellosaurus/cellosaurus.txt    # release 57.0
+cd $B/cellLine
+# atlas cell line labels -> human Cellosaurus entries (ID and synonyms, normalized)
+$PY -I $S/cellosaurusMap.py ../download/hsa_harmonized_meta_data.parquet \
+    ../cellosaurus/cellosaurus.txt cellLineCellosaurus.tsv
+# label -> group: hand-checked $S/cellLineAliases.tsv first, then Cellosaurus category, disease,
+# cell type, site, then the atlas label. Pluripotent stem cells (atlas labels embryo, iPSC and
+# named lines) are resolved per sample from ENA/BioSample: hESC, naive hESC and iPSC lines in the
+# row pluripotent stem cells, PCBC germ layer stages in PSC-derived germ layers, differentiated
+# samples in their lineage. $S/sampleFixes.tsv (hand-checked per study) handles the 82 cell line
+# samples labelled as body fluids: 42 cell lines, 29 plasma (-> tissue), 4 EV, 7 dropped.
+$PY -I $S/cellLineGroups.py cellLineCellosaurus.tsv $S/cellLineAliases.tsv \
+    ../download/hsa_harmonized_meta_data.parquet ../enaMeta/hsa_ena.tsv \
+    ../enaMeta/hsa_biosample.tsv $S/sampleFixes.tsv \
+    cellLineGroups.tsv cellLineSampleGroups.tsv sampleMoves.tsv $S/tissueSampleMoves.tsv 2> groups.log
+# $S/tissueSampleMoves.tsv (2026-12-15, from the ontology / Cellosaurus / GEO check): atlas tissue
+# samples that are cultured cells -> cell line track (428: foreskin and skin cultures, LM-MEL melanoma
+# panel, monocyte-derived dendritic cells, expanded T cells, lt-NES, Jurkat), atlas cell lines
+# regrouped (HOK -> oral cavity; HEp-2, KB, MGC-803 = HeLa -> cervix; SW527 = SW480 -> colon), and
+# tissue relabels used by the tissue heatmaps (nasopharynx via anatomyGroups.SUB_LABEL; whole blood,
+# sorted B cells, ALCL biopsies, motile sperm, epidermal keratinocytes, melanoma).
+# heatmap: rows = groups, sub rows = cell lines (--sampleGroups)
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC --samples ../hsa_disease.tsv --moveSamples $S/tissueSampleMoves.tsv \
+    --sampleGroups cellLineSampleGroups.tsv --tissueValues CellLine.mouseOver.ra \
+    ../download/all_human_miRNA_rpmm_harmonized_meta_data.h5ad \
+    ../../mirBaseV22_1/mirBaseArms.bed ../../mirBaseV22_1/mirBase.bed \
+    cell_line miRnaAtlas2025CellLine.bed 2> CellLine.log
+bedToBigBed -tab -type=bed12+13 -extraIndex=name,accession,hgncSymbol -as=$S/miRnaAtlas2025.as miRnaAtlas2025CellLine.bed \
+    /hive/data/genomes/hg38/chrom.sizes miRnaAtlas2025CellLine.bb
+# (same steps in $B/cellLine/build.sh)
+# Results (2026-12-15; superseded, current counts in the sample accounting at the end): 5430 samples (5002 atlas cell lines + 428 cultured cells labelled tissue),
+#   158 sub rows, 23 of 23 groups (new rows: oral cavity, placenta and umbilical cord, muscle,
+#   adipose); 40 samples moved or dropped by sampleFixes.tsv
+
+######################################################################
+# heatmap bigBeds: one item per precursor, columns = mature arms, rows = the 28 anatomical
+# groups of anatomyGroups.py (atlas tissues regrouped, agreed label corrections applied).
+# Cell = mean over the tissues of a group of the per-tissue median RPMM, as log2(RPMM+1).
+# --tissueValues adds the per-tissue medians (field tissueValues) and writes the trackDb setting
+# heatmap.mouseOver to <name>.mouseOver.ra; that line goes into trackDb/human/hg38/smallRnaExpression.ra
+cd $B/anatomy
+H=../download/all_human_miRNA_rpmm_harmonized_meta_data.h5ad
+A="../../mirBaseV22_1/mirBaseArms.bed ../../mirBaseV22_1/mirBase.bed"
+# --moveSamples: cellLine/sampleMoves.tsv (29 plasma samples of PRJNA970242 the atlas labels as cell
+# lines) + $S/evSampleMoves.tsv (2026-12-12, atlas EV samples that are tissue or cells: 263 lung
+# tissue PRJNA828514, 12 ovarian tumors PRJNA895081, 26 granulosa cells PRJNA971183; and 33 dropped:
+# 17 bulk tissue without organ PRJNA895081, 16 EV-depleted follicular fluid PRJNA971183)
+# + $S/tissueSampleMoves.tsv (2026-12-15, see cell line section)
+{ cat ../cellLine/sampleMoves.tsv; tail -n +2 $S/evSampleMoves.tsv; tail -n +2 $S/tissueSampleMoves.tsv; } > sampleMoves.tsv
+G="--samples ../hsa_disease.tsv --moveSamples sampleMoves.tsv --groups $S/anatomyGroups.py"
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC $G --tissueValues Tissue.mouseOver.ra \
+    $H $A tissue miRnaAtlas2025Tissue.bed 2> Tissue.log
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC $G --status=healthy --tissueValues TissueHealthy.mouseOver.ra \
+    $H $A tissue miRnaAtlas2025TissueHealthy.bed 2> TissueHealthy.log
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC $G --status=cancer --tissueValues TissueCancer.mouseOver.ra \
+    $H $A tissue miRnaAtlas2025TissueCancer.bed 2> TissueCancer.log
+for n in Tissue TissueHealthy TissueCancer; do
+    bedToBigBed -tab -type=bed12+13 -extraIndex=name,accession,hgncSymbol -as=$S/miRnaAtlas2025.as miRnaAtlas2025$n.bed \
+        /hive/data/genomes/hg38/chrom.sizes miRnaAtlas2025$n.bb
+done
+
+# Results (logs; 2026-12-15, superseded by the 2026-12-16 QA notes and the sample accounting
+# at the end of this file)
+#   Tissue:  35521 samples, 135 tissues, 28 of 28 groups; 376 samples relabelled, 1 dropped
+#   Healthy:  2945 samples,  43 tissues, 22 of 28 groups
+#   Cancer:   3409 samples,  42 tissues, 20 of 28 groups
+#   1918 items each (all hg38 miRBase 22.1 precursors): 953 with 1 arm, 965 with 2 arms.
+#   All 2652 hg38 mature miRNAs are in the atlas; 4 atlas matures have no hg38 coordinates
+#   (hsa-miR-1973, hsa-miR-3713, hsa-miR-378g, hsa-miR-4456) and are not used.
+# (same steps in $B/anatomy/build.sh)
+# 2026-12-16 (QA #34891): the two atlas tissues "cortex" (brain, kidney) renamed to "cerebral cortex"
+#   and "renal cortex" (anatomyGroups.SUB_LABEL), now 136 distinct sub rows; autoSql descriptions made
+#   general (groups of samples, sub rows); all six tracks rebuilt (cellLine, anatomy, ev build.sh), the
+#   heatmap.mouseOver lines of Tissue and TissueHealthy updated in smallRnaExpression.ra. Heatmap
+#   scores unchanged; only the order of the Tissue sub row values moved.
+# 2026-12-16 (QA #34891): new field hgncSymbol after precursor (--hgnc; bed12+13), 1910 of 1918
+#   precursors have an approved HGNC symbol (none: hsa-mir-10395, -10401 (4 loci), -8069-1, and the chrY
+#   copies hsa-mir-3690-2, -6089-2); bigBeds indexed on name, accession, hgncSymbol (-extraIndex,
+#   trackDb searchIndex), so MIR17, hsa-mir-17 and MI0000071 find the item. All six rebuilt.
+
+######################################################################
+# EV heatmap (miRnaAtlas2025EV): rows = source of the vesicles from BioSample, hand-checked
+# overrides in $S/evOverrides.tsv (2026-12-12 version: 11 rows). Sub rows (evSubRows.py):
+# donor status (hsa_disease.tsv category; classes < 10 samples pooled as "other disease") for
+# plasma, serum, whole blood, CSF, saliva, urine, follicular fluid; none for milk; fluid / surface /
+# tissue from the hand-checked $S/evSubRows.tsv for other body fluids, tissue surface, tissue
+# (PRJNA895081 split by sample title). Sub row order healthy, cancer, diseases, other disease,
+# status unknown (--keepSubOrder).
+mkdir -p $B/ev && cd $B/ev
+{ cat ../cellLine/sampleMoves.tsv; tail -n +2 $S/evSampleMoves.tsv; } > sampleMoves.tsv
+$PY -I $S/evSource.py ../download/hsa_harmonized_meta_data.parquet ../enaMeta/hsa_ena.tsv \
+    ../enaMeta/hsa_biosample.tsv ../cellosaurus/cellosaurus.txt $S/evOverrides.tsv \
+    evSourceLabels.tsv evSourceSamples.tsv sampleMoves.tsv 2> source.log
+$PY -I $S/evSubRows.py evSourceSamples.tsv ../hsa_disease.tsv ../enaMeta/hsa_ena.tsv $S/evSubRows.tsv \
+    evSampleGroups.tsv 2> subRows.log
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC --samples ../hsa_disease.tsv \
+    --moveSamples sampleMoves.tsv --sampleGroups evSampleGroups.tsv \
+    --rowName "vesicle source" --subName "subgroup,subgroups" --keepSubOrder \
+    --tissueValues EV.mouseOver.ra ../download/all_human_miRNA_rpmm_harmonized_meta_data.h5ad \
+    ../../mirBaseV22_1/mirBaseArms.bed ../../mirBaseV22_1/mirBase.bed EV miRnaAtlas2025EV.bed 2> EV.log
+bedToBigBed -tab -type=bed12+13 -extraIndex=name,accession,hgncSymbol -as=$S/miRnaAtlas2025.as miRnaAtlas2025EV.bed \
+    /hive/data/genomes/hg38/chrom.sizes miRnaAtlas2025EV.bb
+# cell culture EVs: rows = anatomical groups of the tissue tracks, sub rows = cells. Named cell
+# lines via cellLine/cellLineGroups.tsv (Cellosaurus), other cells via anatomyGroups.py, studies whose
+# atlas label is a body fluid via the hand-checked $S/evCultureFixes.tsv
+$PY -I $S/evCulture.py evSourceSamples.tsv ../download/hsa_harmonized_meta_data.parquet \
+    ../enaMeta/hsa_ena.tsv ../enaMeta/hsa_biosample.tsv ../cellLine/cellLineGroups.tsv \
+    $S/anatomyGroups.py $S/evCultureFixes.tsv evCultureSampleGroups.tsv 2> culture.log
+$PY -I $S/miRnaAtlas2025ToHeatmap.py --hgnc $HGNC --samples ../hsa_disease.tsv \
+    --moveSamples sampleMoves.tsv --sampleGroups evCultureSampleGroups.tsv \
+    --rowName "anatomical group" --subName "cell type,cell types" --tissueValues EVCulture.mouseOver.ra \
+    ../download/all_human_miRNA_rpmm_harmonized_meta_data.h5ad \
+    ../../mirBaseV22_1/mirBaseArms.bed ../../mirBaseV22_1/mirBase.bed EV miRnaAtlas2025EVCulture.bed 2> EVCulture.log
+bedToBigBed -tab -type=bed12+13 -extraIndex=name,accession,hgncSymbol -as=$S/miRnaAtlas2025.as miRnaAtlas2025EVCulture.bed \
+    /hive/data/genomes/hg38/chrom.sizes miRnaAtlas2025EVCulture.bb
+# (same steps in $B/ev/build.sh)
+# Results (2026-12-12): 6335 atlas EV samples + 4 cell culture EVs from cellLine/sampleMoves.tsv;
+#   334 moved out by evSampleMoves.tsv (301 to the tissue tracks, 33 dropped); excluded 82
+#   (evOverrides.tsv: PRJNA412363 63 whole-cell mRNA-seq of cell lines, not small RNA-seq;
+#   PRJNA429755 9 embryonic otic vesicles; PRJNA438213 10 exosomes, source fluid not given);
+#   PRJNA880868 (6, cultured renal fibroblasts) to EVCulture.
+#   EV heatmap: 5113 samples, 11 of 11 rows, 41 sub rows (23 distinct names)
+#   EVCulture heatmap: 810 samples, 20 of 20 anatomical groups, 78 cell types (2026-12-15: lt-NES
+#   EVs -> nervous system / neural stem cells; 'amniotic fluid stem cells')
+
+######################################################################
+# gbdb links
+mkdir -p /gbdb/hg38/miRnaAtlas2025
+ln -s $B/anatomy/miRnaAtlas2025Tissue.bb $B/anatomy/miRnaAtlas2025TissueHealthy.bb \
+    $B/anatomy/miRnaAtlas2025TissueCancer.bb $B/cellLine/miRnaAtlas2025CellLine.bb \
+    $B/ev/miRnaAtlas2025EV.bb $B/ev/miRnaAtlas2025EVCulture.bb /gbdb/hg38/miRnaAtlas2025/
+# trackDb: human/hg38/smallRnaExpression.ra (superTrack smallRnaExpression, included from
+# human/hg38/trackDb.ra), description pages human/hg38/smallRnaExpression.html and
+# miRnaAtlas2025*.html
+
+# 2026-12-16 (QA #34891): superTrack hidden by default (superTrack on); searchTable stanza for
+# miRnaAtlas2025Tissue (exact match on name, accession, hgncSymbol); relatedTracks.ra links to
+# mirBaseV22_1, mirGeneDbV3_0 and nonCodingRNAs in both directions.
+# Retired the old miRNA Tissue Atlas track (composite miRnaAtlas, barCharts miRnaAtlasSample1/2, first
+# atlas release, Ludwig et al. 2016): stanza and its two searchTable stanzas removed from
+# human/hg38/trackDb.ra, its two relatedTracks.ra lines replaced. Its files stay in place for archives
+# and old sessions: /gbdb/hg38/bbi/miRnaAtlasSample[12].bb, /gbdb/hgFixed/human/expMatrix/miRnaAtlas*,
+# and the page human/hg38/miRnaAtlas.html.
+
+######################################################################
+# 2026-12-16 (QA #34891): atlas label corrections applied after the marker check (miR-9-5p had a
+# median of 42800 RPMM in the 617 atlas "heart" samples, ~2/3 of them postmortem brain):
+#  - anatomyGroups.CORRECTIONS proposed -> agreed: PRJNA752352 heart/liver/blood -> nervous system
+#    (833), PRJNA834668 skin -> blood (55), PRJNA428991 liver -> immune cells (42), PRJNA393854
+#    salivary glands -> skin (30), PRJNA931358 sperm -> urine (24), PRJNA564073 artery -> heart (24)
+#  - per sample, appended to $S/tissueSampleMoves.tsv (434 rows), from ENA/BioSample metadata:
+#    PRJNA30709 (ENCODE, 251 labelled adrenal gland): 131 tissues to their organ by BioSample tissue,
+#    120 cell lines / primary / in vitro differentiated cells dropped; PRJNA397121 normal lung (7)
+#    and liver (1) to their organ, CRC metastases (74) -> sub row colorectal cancer metastasis (GI
+#    tract); PRJNA565240 mCRPC metastases (52) -> sub row prostate cancer metastasis; PRJNA222811
+#    cutaneous B-cell lymphoma labelled stomach (9) -> immune cells; PRJNA637898 plasma labelled
+#    lung (6) -> blood; PRJNA686442 heart muscle labelled limb muscle (6) -> heart; PRJNA729993 VSMC
+#    (6) and PRJNA192614 IL-27 macrophages (4) -> cell line track; PRJNA556644 hESC-derived cells
+#    labelled heart (6) -> stem cells; PRJNA503395 CSF labelled plasma / spinal cord (12) -> CSF.
+#  All six tracks rebuilt, heatmap.mouseOver lines of Tissue, Healthy, Cancer, CellLine updated.
+#  Results: Tissue 35391 samples, 147 tissues, 28 groups (1384 relabelled by CORRECTIONS);
+#  Healthy 2916 / 42 tissues / 21 groups (adrenal gland had only mislabelled ENCODE healthy samples);
+#  Cancer 3403 / 45 / 20 (the 126 metastases set to status cancer); CellLine 5440 samples, 159 sub rows. miR-9-5p in heart 8640 -> 104 RPMM.
+
+# 2026-12-16 (QA #34891), grouping decisions: cultured cells filed as tissue -> cell line track
+#   (all 83 HUVEC: atlas tissue huvec 73 + PRJNA430260 labelled umbilical cord 10, as HUVEC-C;
+#   PRJNA282001 neural stem cells 3 and lung fibroblasts 4); milk cells labelled breast tissue
+#   (PRJNA305166 45, PRJNA290361 20) -> own sub row milk cells in breast. 153 rows appended to
+#   tissueSampleMoves.tsv; Tissue 35301 samples, CellLine 5530 (160 sub rows).
+
+# 2026-12-16 (QA #34891), review of the 58 studies whose sample metadata names no organ (text check
+#   noInfo, 4716 runs; review table in the project notes), by study title, sample titles and BioSample
+#   source_name / cell_type; 1361 rows appended to tissueSampleMoves.tsv:
+#  - cultures / cell lines -> cell line track: PRJNA352208 LM-MEL lines labelled lung/bone/heart (18),
+#    PRJNA835495 cardiac progenitor cells (48; their 25 EV samples dropped), PRJNA634513 macrophages
+#    (24), PRJNA770435 in vitro erythroid differentiation (12), PRJNA577688 in vitro megakaryocytes and
+#    platelet-like particles (8; blood platelets stay), PRJNA862122 nucleus pulposus cells (8),
+#    PRJNA315017 PANC-1 (3), PRJNA769138 U-87 MG (2), PRJNA667057 TIVE (2), PRJNA321192 single-cell
+#    libraries (glioblastoma cells 168, hESC 194; own sub rows)
+#  - relabelled: glioblastoma labelled astrocyte (PRJNA644920 71, PRJNA764727 29) -> sub row glioblastoma;
+#    PRJNA413777 cervicovaginal self-samples labelled lavage (55) -> female reproductive; PRJNA967639
+#    trabecular meshwork labelled cornea (8); PRJNA862122 sacral chordoma labelled spinal cord (8) -> bone
+#  - dropped: PRJNA429755 inner-ear differentiation time course (18)
+#  - status tumour (cancer) for whole tumour studies without a disease attribute: PRJEB11003 (176),
+#    PRJEB7952 (170), PRJEB25822 benign adrenocortical tumours (138; benign tumours are in the tumour
+#    track), PRJNA901503 (71), PRJNA483061 (45), PRJNA962087 (31), PRJNA360980 (29)
+#  Results: Tissue 34771 samples / 148 tissues; Healthy 2915 / 42 / 21 groups; Tumour 3903 / 46 / 19
+#  groups (heart: its only tumour samples were LM-MEL lines); CellLine 6017 / 169 sub rows.
+
+# 2026-12-16 (QA #34891), marker check of the noInfo studies (skill module 7, 21 markers, lacks / has
+#   test): PRJNA815334 'blood' (8) lacks miR-451a, has miR-150: isolated CLL cells -> immune cells, sub
+#   row CLL cells, status tumour; PRJEB27849 'tonsil' (17) has miR-205 at squamous epithelium level:
+#   head and neck squamous cell carcinoma -> oral cavity, status tumour. Other flags explained by
+#   biology (non-neuronal CNS tumours lack miR-9/124, blood content, epithelial miR-375).
+#   Tissue 34771 samples / 149 tissues; Tumour 3920 / 48 / 19 groups.
+
+# 2026-12-16 (QA #34891), PPMI (4327 samples, Parkinson's Progression Markers Initiative): controlled
+#   access, no sample-level metadata, so the atlas label cannot be checked by text. Kept as blood (whole
+#   blood by study design), status unknown (patients and controls cannot be told apart). Marker check
+#   (median log2(RPMM+1)): miR-451a 17.0, miR-150 10.9, no tissue markers (miR-122 1.1, miR-9 0.2,
+#   miR-205 0.1), as in the RA-MAP whole blood cohort PRJNA381937 (miR-451a 13.2). miR-144-3p and
+#   miR-142-3p are near zero in both cohorts, which points to the atlas quantification of these arms.
+
+# 2026-12-16 (QA #34891), independent audit fixes: the Tissue row 'stem cells' (36, all in vitro:
+#   PRJNA855864 hESC / definitive endoderm / intestinal spheroids and organoids, PRJNA556644 hESC-derived
+#   cardiac progenitors, PRJNA445694 embryonic fibroblasts) -> cell line track, so Tissue has 27 rows;
+#   corrected sub rows named by the specimen (CORRECTIONS 3rd element: postmortem brain, monocytes,
+#   serum (renal cell carcinoma), urine (kidney transplant), ...) instead of '<atlas organ> relabelled
+#   (<study>)'; SUB_LABEL: dura mater, cerebrospinal fluid, CD4+ T cells, CD19+ B cells, CD34+ cells;
+#   evCultureFixes PRJNA326670 one row per cell line (MCF-10A, MCF-7, MDA-MB-231; evCulture.py 'match'
+#   now also on ENA cell_line); trackDb skipFields + precursor (same as name). All tracks rebuilt.
+#   Tissue 34735 samples / 144 tissues / 27 groups; CellLine 6053 / 172 sub rows.
+
+# 2026-12-16 (QA #34891), tumour track and blood / bone marrow (543 rows appended to tissueSampleMoves.tsv):
+#  - the tumour track keeps the body fluids of tumour patients in their rows (page: tissue and body
+#    fluid samples of tumour patients); whole blood of leukaemia studies (PRJNA354349 T-ALL, PRJNA526323
+#    and PRJNA145991 AML; 283) -> sub row blood (leukemia), controls stay blood
+#  - atlas 'bone' that is bone marrow -> bone marrow row: bone marrow (leukemia) (PRJNA354349 80,
+#    PRJNA145991 10, PRJNA658586 2), bone marrow (myeloma) (PRJNA1048444, PRJNA975122), bone marrow CD34+
+#    cells (PRJNA284504), healthy controls bone marrow; PRJNA668113 BM CD138+ cells -> immune cells
+#    (myeloma plasma cells / plasma cells); bone marrow MSC (PRJNA280515, PRJNA792130; 23) -> cell line
+#    BMSC; PRJNA434869 in vitro erythroblasts (24) -> cell line
+#  - PRJNA533139 plasma cells of multiple myeloma labelled plasma (45) -> immune cells, myeloma plasma cells
+#  - PRJNA670802 sorted CD8+ T cells labelled blood (10) -> immune cells, CD8+ T cells; status tumour only
+#    for the T-LGL leukaemia samples ('no leukemia' controls had matched the word leukemia -> unknown)
+#  Tissue 34688 / 151 tissues; Healthy 2915 / 44; Tumour 3917 / 53 / 19 groups; CellLine 6100.
+#  miRnaAtlas2025ToHeatmap.py --groups: sub rows sorted by their display name (spaces, not the atlas
+#  underscores), as readers see them.
+
+# Sample accounting (2026-12-16): every atlas sample is in exactly one of Tissue, CellLine, EV,
+# EVCulture, or skipped. Healthy and Cancer are status subsets of Tissue.
+#
+#   track              atlas input                  shown   skipped
+#   Tissue (all)       35620 (biotype tissue)       34688       164
+#   TissueHealthy      subset of Tissue              2915         -
+#   TissueCancer       subset of Tissue              3917         -
+#   CellLine            5042 (biotype cell_line)     6100         7
+#   EV                  6335 (biotype EV)            5113       115
+#   EVCulture          part of biotype EV             810         0
+#   total              46997                        46711       286
+#
+# Moved between tracks: into Tissue 330 (29 from cell_line, 301 from EV); cell_line -> EVCulture 4;
+# tissue -> CellLine 1098 (tissueSampleMoves.tsv).
+# Skipped: Tissue 164 (1 anatomyGroups.py, 120 ENCODE cell lines and cultured cells, 18 PRJNA429755
+# inner-ear differentiation, 25 PRJNA835495 EVs of cultured cells); CellLine 7
+# (HeLa PRJNA397422, no miRNA signal); EV 115 (17 bulk tissue without organ, 16 EV-depleted
+# follicular fluid, 63 PRJNA412363, 9 PRJNA429755, 10 PRJNA438213).

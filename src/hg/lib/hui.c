@@ -4979,6 +4979,23 @@ puts(" Draw the RNA secondary structure over each item");
 puts("</p>");
 }
 
+void heatmapDenseCfgUi(struct cart *cart, struct trackDb *tdb)
+/* Drop-down for the dense-mode summary of a heatmap track (median/mean/max/off).
+ * Shown only when trackDb sets heatmap.dense, so heatmap tracks that do not
+ * opt in keep their plain dense display and their settings page. */
+{
+char *tdbDefault = trackDbSettingClosestToHome(tdb, "heatmap.dense");
+if (tdbDefault == NULL || !sameWordOk(trackDbSettingClosestToHome(tdb, "style"), "heatmap"))
+    return;
+static char *menu[] = {"median", "mean", "max", "off"};
+char *current = cartUsualStringClosestToHome(cart, tdb, FALSE, "heatmap.dense", tdbDefault);
+char cartVar[1024];
+safef(cartVar, sizeof cartVar, "%s.heatmap.dense", tdb->track);
+puts("<p><b>Dense mode:</b> color each column by the ");
+cgiMakeDropList(cartVar, menu, ArraySize(menu), current);
+puts(" over all rows (off: plain blocks)</p>");
+}
+
 void geneTrackMakeCheckBox(struct cart *cart, struct trackDb *tdb, char *sym, char *desc,
                        boolean defaultOn)
 /* add a checkbox for the user to select a component of a label (e.g. ID, name, other info).

@@ -1,0 +1,68 @@
+# mm39 tracks moved from SQL tables to bigBed, first batch for #38991.  refs #39003
+# The stanzas these override are in ../../trackDb.ra and trackDb.35way.ra.  The type and
+# the data file change, plus what a bigBed needs to look and search like the SQL track:
+# labelFields none (a bigBed labels items with field 4 by default) and searchTrix (bigBed
+# search is exact unless a trix gives prefix matching).  The SQL tables stay in place for now.
+# Built by src/hg/makeDb/scripts/sqlToBig/sqlBedToBigBed.sh, see doc/mm39/sqlToBig.txt
+
+track knownAlt override
+type bigBed 6 .
+bigDataUrl /gbdb/mm39/bbi/knownAlt.bb
+
+track microsat override
+type bigBed 4
+bigDataUrl /gbdb/mm39/bbi/microsat.bb
+
+track nestedRepeats override
+type bigBed 12 +
+bigDataUrl /gbdb/mm39/bbi/nestedRepeats.bb
+
+# Defined at the mm39 level too, so it cannot be an override: the stanza in
+# trackDb.35way.ra is tagged release beta,public and this copy is the alpha one
+# (alpha from the include line in trackDb.ra).
+        track phastConsElements35way
+        subTrack cons35wayViewelements off
+        subGroups view=elements clade=all
+        shortLabel 35 Vert. El
+        longLabel 35 vertebrates Conserved Elements
+        noInherit on
+        color 110,10,40
+        type bigBed 5 .
+        bigDataUrl /gbdb/mm39/bbi/phastConsElements35way.bb
+        priority 23
+
+track tandemDups override
+type bigBed 12 +
+bigDataUrl /gbdb/mm39/bbi/tandemDups.bb
+noScoreFilter on
+
+# trackDb.ra also overrides this track, so that stanza is tagged release beta,public
+# and this one carries its labels too.
+track ucscGenePfam override
+shortLabel Pfam in GENCODE
+longLabel Pfam Domains in GENCODE Genes
+html gencodePfam
+type bigBed 12
+bigDataUrl /gbdb/mm39/bbi/ucscGenePfam.bb
+searchIndex name
+
+track ucscToINSDC override
+type bigBed 4
+bigDataUrl /gbdb/mm39/bbi/ucscToINSDC.bb
+searchIndex name
+searchTrix /gbdb/mm39/bbi/ucscToINSDC.ix
+
+track windowmaskerSdust override
+type bigBed 3 +
+bigDataUrl /gbdb/mm39/bbi/windowmaskerSdust.bb
+labelFields none
+
+searchTable ucscGenePfam
+searchMethod exact
+searchType bigBed
+
+searchTable ucscToINSDC
+searchType bigBed
+shortCircuit 1
+termRegex ^[A-Za-z0-9_]+(\.[0-9]+)?
+searchPriority 10

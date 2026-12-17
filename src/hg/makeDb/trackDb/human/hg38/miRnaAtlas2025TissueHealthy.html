@@ -1,0 +1,53 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small RNA Expression</a>
+collection. It shows the same heatmap as <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA
+Tissue All</a>, computed only from tissue samples of healthy donors and control subjects: about
+2,900 samples from 44 tissues in 21 of the 27 anatomical groups. The rows are the same as in the
+track with all samples, so the heatmaps line up; groups without healthy samples have empty (gray)
+cells.</p>
+
+<h2>Display Conventions</h2>
+<p>
+Colors, mouseover, details page, dense mode and labels are the same as in
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 does not annotate the disease state of its samples. We labeled each
+sample from its NCBI BioSample record, using only the values of disease-related attributes (e.g.
+disease, diagnosis, health state), not the study title, because most studies contain both patients
+and controls. A sample was labeled healthy when such a value names no disease (e.g. healthy,
+control, normal, cancer-free), or when the tissue or sample source is described as healthy (e.g.
+healthy colon). Tissue next to a tumor (adjacent normal tissue) and samples with
+another disease were not counted as healthy. Samples without such an attribute were left out, so
+the track uses only a fraction of the healthy samples in the atlas, but with few wrong labels.
+The 10 healthy controls of the plasma study that the atlas labels as cell lines (see miRNA Tissue
+All) and the keratinocytes from healthy skin of a psoriasis study (GSE129373) were labeled by hand,
+from their GEO sample groups. The 2,915 healthy samples were then processed as described for
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>.</p>
+
+<h2>Data Access</h2>
+<p>
+See <a href="hgTrackUi?db=hg38&g=miRnaAtlas2025Tissue">miRNA Tissue All</a>; the
+file for this track is called <tt>miRnaAtlas2025TissueHealthy.bb</tt>, the API track name is
+<i>miRnaAtlas2025TissueHealthy</i>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>
+

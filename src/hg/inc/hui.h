@@ -1210,6 +1210,10 @@ void dotBracketCfgUi(struct cart *cart, struct trackDb *tdb);
 /* Checkbox to draw or hide the RNA secondary structure, for a track that names a
  * dot-bracket column.  Does nothing for a track that does not. */
 
+void heatmapDenseCfgUi(struct cart *cart, struct trackDb *tdb);
+/* Drop-down for the dense-mode summary of a heatmap track (median/mean/max/off).
+ * Shown only when trackDb sets heatmap.dense. */
+
 void labelCfgUi(char *db, struct cart *cart, struct trackDb *tdb, char *prefix);
 /* Put up a choice for labels. */
 

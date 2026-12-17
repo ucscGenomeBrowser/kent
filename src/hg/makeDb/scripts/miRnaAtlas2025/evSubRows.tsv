@@ -1,0 +1,22 @@
+study	titleMatch	group	sub	status	note
+PRJNA895081	_ascites	other body fluids	ascites	cancer	ovarian cancer patients, spatial EV study
+PRJNA895081	_tumor-fluid	other body fluids	ovarian tumor fluid	cancer	fluid of the ovarian tumor
+PRJNA895081	_serum	serum		cancer	ovarian cancer patients, pre- and post-operative
+PRJNA895081	_saliva	saliva		cancer	ovarian cancer patients, pre- and post-operative
+PRJNA895081	_urine	urine		cancer	ovarian cancer patients, pre- and post-operative
+PRJNA895081	_tumor-surface	tissue surface	ovarian tumor	cancer	EVs collected from the tumor surface at surgery
+PRJNA895081	_omentum	tissue surface	omentum	cancer	EVs collected from the omentum surface at surgery
+PRJNA895081	_pelvis	tissue surface	pelvic peritoneum	cancer	EVs collected from the pelvic surface at surgery
+PRJNA895081	_liver-surface	tissue surface	liver	cancer	EVs collected from the liver surface at surgery
+PRJNA895081	_meta-surface	tissue surface	metastasis	cancer	EVs collected from the surface of a metastasis
+PRJNA895081	_meta-inner	tissue	ovarian cancer metastasis (inner)	cancer	EVs from inside a metastasis
+PRJNA913805		follicular fluid			follicular fluid small EVs
+PRJNA659926		follicular fluid			EVs of pre-ovulatory follicles, PCOS study; atlas ovary
+PRJNA647356		follicular fluid			follicular fluid exosomes; atlas blood
+PRJNA971183		follicular fluid			EV and microparticle fractions, obesity/PCOS study; atlas ovary
+PRJNA934056		other body fluids	fallopian tubal fluid		Fallopian tubal fluid EVs
+PRJNA522921		other body fluids	synovial fluid		synovial fluid EVs, normal and osteoarthritis
+PRJNA943401		other body fluids	aqueous humor		aqueous humor exosomes, central serous chorioretinopathy; atlas blood
+PRJNA847079		tissue	salivary gland tumor (FFPE)		"exosomal RNA" fraction of FFPE pleomorphic adenoma / carcinoma ex PA
+PRJNA882460		tissue	placenta		placenta-derived exosomes, gestational diabetes; atlas label GDM
+PRJNA947967	^TSCEV	tissue	prostate (explant)		EVs in the medium of prostate tissue slice cultures (TSCEV)

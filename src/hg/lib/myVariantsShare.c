@@ -10,10 +10,11 @@
 #include "hdb.h"
 #include "htmshell.h"
 #include "jsonWrite.h"
+#include "sharedAccess.h"
 
 
 
-char *myVariantsShareCommaSepFieldNames = "id,ownerUser,shareToken,projectId,permission,createdAt";
+char *myVariantsShareCommaSepFieldNames = "id,ownerUser,shareToken,projectId,permission,createdAt,restricted";
 
 void myVariantsShareStaticLoad(char **row, struct myVariantsShare *ret)
 /* Load a row from myVariantsShare table into ret.  The contents of ret will
@@ -26,6 +27,7 @@ ret->shareToken = row[2];
 ret->projectId = sqlUnsigned(row[3]);
 ret->permission = sqlUnsigned(row[4]);
 ret->createdAt = row[5];
+ret->restricted = sqlUnsigned(row[6]);
 }
 
 struct myVariantsShare *myVariantsShareLoad(char **row)
@@ -41,16 +43,17 @@ ret->shareToken = cloneString(row[2]);
 ret->projectId = sqlUnsigned(row[3]);
 ret->permission = sqlUnsigned(row[4]);
 ret->createdAt = cloneString(row[5]);
+ret->restricted = sqlUnsigned(row[6]);
 return ret;
 }
 
-struct myVariantsShare *myVariantsShareLoadAll(char *fileName) 
+struct myVariantsShare *myVariantsShareLoadAll(char *fileName)
 /* Load all myVariantsShare from a whitespace-separated file.
  * Dispose of this with myVariantsShareFreeList(). */
 {
 struct myVariantsShare *list = NULL, *el;
 struct lineFile *lf = lineFileOpen(fileName, TRUE);
-char *row[6];
+char *row[7];
 
 while (lineFileRow(lf, row))
     {
@@ -68,7 +71,7 @@ struct myVariantsShare *myVariantsShareLoadAllByChar(char *fileName, char choppe
 {
 struct myVariantsShare *list = NULL, *el;
 struct lineFile *lf = lineFileOpen(fileName, TRUE);
-char *row[6];
+char *row[7];
 
 while (lineFileNextCharRow(lf, chopper, row, ArraySize(row)))
     {
@@ -95,6 +98,7 @@ ret->shareToken = sqlStringComma(&s);
 ret->projectId = sqlUnsignedComma(&s);
 ret->permission = sqlUnsignedComma(&s);
 ret->createdAt = sqlStringComma(&s);
+ret->restricted = sqlUnsignedComma(&s);
 *pS = s;
 return ret;
 }
@@ -145,6 +149,8 @@ fputc(sep,f);
 if (sep == ',') fputc('"',f);
 fprintf(f, "%s", el->createdAt);
 if (sep == ',') fputc('"',f);
+fputc(sep,f);
+fprintf(f, "%u", el->restricted);
 fputc(lastSep,f);
 }
 
@@ -182,37 +188,18 @@ return myVariantsShareLoadByQuery(conn, query);
 }
 
 struct myVariantsShare *myVariantsCreateShare(struct sqlConnection *conn,
-    char *ownerUser, unsigned projectId, int permission)
-/* Create the share link for a project, or return the one it already has with
- * its permission set to the one asked for.  One link per project, so a second
- * call does not mint a second token: the owner flips the permission on the
- * link they already handed out.  Returns NULL on a bad permission.  Free with
+    char *ownerUser, unsigned projectId)
+/* Return the project's share link, creating it if it has none.  A new link is
+ * restricted, so only the owner and the people they add can open it.  Returns
+ * NULL if the project's link belongs to a different owner.  Free with
  * myVariantsShareFree. */
 {
-if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
-    return NULL;
 struct myVariantsShare *existing = myVariantsGetShareForProject(conn, projectId);
 if (existing != NULL)
     {
     if (!sameString(existing->ownerUser, ownerUser))
-        {
         myVariantsShareFreeList(&existing);
-        return NULL;
-        }
-    if (existing->permission != permission)
-        {
-        /* If the row went away between the read and the update, fall through and
-         * mint a new one rather than handing back a token that resolves to
-         * nothing. */
-        if (myVariantsSetSharePermission(conn, existing->shareToken, ownerUser, permission))
-            {
-            existing->permission = permission;
-            return existing;
-            }
-        myVariantsShareFreeList(&existing);
-        }
-    else
-        return existing;
+    return existing;
     }
 
 char *token = makeRandomKey(288);  /* 288 bits -> 48 base64 URL-safe chars */
@@ -221,26 +208,35 @@ char query[1024];
  * beforehand, and only one can insert. */
 sqlSafef(query, sizeof(query),
     "INSERT IGNORE INTO " MYVARIANTS_SHARE_TABLE
-    " (ownerUser, shareToken, projectId, permission)"
-    " VALUES ('%s', '%s', %u, %d)", ownerUser, token, projectId, permission);
+    " (ownerUser, shareToken, projectId, permission, restricted)"
+    " VALUES ('%s', '%s', %u, %d, 1)", ownerUser, token, projectId, MYVAR_PERM_READONLY);
 sqlUpdate(conn, query);
-if (sqlAffectedRows(conn) == 0)
-    {
-    /* Another request created it first; return theirs so both callers show the
-     * same link. */
-    freeMem(token);
-    return myVariantsGetShareForProject(conn, projectId);
-    }
+freeMem(token);
+/* Read the row back, whether this request inserted it or another request got
+ * there first, so both callers show the same link. */
+existing = myVariantsGetShareForProject(conn, projectId);
+if (existing != NULL && !sameString(existing->ownerUser, ownerUser))
+    myVariantsShareFreeList(&existing);
+return existing;
+}
 
-struct myVariantsShare *share;
-AllocVar(share);
-share->id = sqlLastAutoId(conn);
-share->ownerUser = cloneString(ownerUser);
-share->shareToken = token;
-share->projectId = projectId;
-share->permission = permission;
-share->createdAt = cloneString("");
-return share;
+int myVariantsShareAccessFor(struct sqlConnection *conn, struct myVariantsShare *share,
+    char *userName)
+/* Return what userName may do with the share's project once they have opened
+ * its link: MYVAR_PERM_READWRITE, MYVAR_PERM_READONLY or MYVAR_PERM_NONE.
+ * userName may be NULL for a visitor who is not signed in.  Edits also need a
+ * signed-in user; callers check that separately. */
+{
+if (share == NULL)
+    return MYVAR_PERM_NONE;
+if (isNotEmpty(userName) && sameString(userName, share->ownerUser))
+    return MYVAR_PERM_READWRITE;
+char resourceId[32];
+safef(resourceId, sizeof(resourceId), "%u", share->projectId);
+int access = sharedAccessForUser(conn, MYVAR_ACCESS_RESOURCE, resourceId, userName);
+if (!share->restricted && share->permission > access)
+    access = share->permission;
+return access;
 }
 
 boolean myVariantsIsShareToken(char *token)
@@ -295,55 +291,74 @@ sqlSafef(query, sizeof(query),
 return myVariantsShareLoadByQuery(conn, query);
 }
 
+static void revokeAccessForProject(struct sqlConnection *conn, unsigned projectId)
+/* Take away everyone's access to a project. */
+{
+char resourceId[32];
+safef(resourceId, sizeof(resourceId), "%u", projectId);
+sharedAccessRevokeAll(conn, MYVAR_ACCESS_RESOURCE, resourceId);
+}
+
 boolean myVariantsRevokeShare(struct sqlConnection *conn,
     char *shareToken, char *ownerUser)
-/* Delete a share record. ownerUser must match the share's owner.
- * Returns TRUE if a row was deleted, FALSE if not found or not owner. */
+/* Stop sharing a project: delete its link and everyone's access to it.
+ * ownerUser must match the share's owner.  Returns TRUE if the link was
+ * deleted, FALSE if not found or not owner. */
 {
+struct myVariantsShare *share = myVariantsGetShareByToken(conn, shareToken);
+if (share == NULL || !sameString(share->ownerUser, ownerUser))
+    {
+    myVariantsShareFree(&share);
+    return FALSE;
+    }
 char query[512];
 sqlSafef(query, sizeof(query),
-    "DELETE FROM " MYVARIANTS_SHARE_TABLE
-    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", shareToken, ownerUser);
+    "DELETE FROM " MYVARIANTS_SHARE_TABLE " WHERE id=%u", share->id);
 sqlUpdate(conn, query);
-return sqlAffectedRows(conn) > 0;
+revokeAccessForProject(conn, share->projectId);
+myVariantsShareFree(&share);
+return TRUE;
 }
 
 boolean myVariantsRevokeSharesForProject(struct sqlConnection *conn, unsigned projectId)
 /* Delete the share on a project, if it has one, whoever the share row names as
- * owner.  The caller checks that the project is the user's.  Returns TRUE if a
- * row was deleted.  Called when a project is deleted, so the link stops working
- * with the project it pointed at. */
+ * owner, and everyone's access to the project.  The caller checks that the
+ * project is the user's.  Returns TRUE if a link was deleted.  Called when a
+ * project is deleted, so the link stops working with the project it pointed
+ * at. */
 {
 char query[512];
 sqlSafef(query, sizeof(query),
     "DELETE FROM " MYVARIANTS_SHARE_TABLE " WHERE projectId=%u", projectId);
 sqlUpdate(conn, query);
-return sqlAffectedRows(conn) > 0;
+boolean deleted = sqlAffectedRows(conn) > 0;
+revokeAccessForProject(conn, projectId);
+return deleted;
 }
 
-boolean myVariantsSetSharePermission(struct sqlConnection *conn,
-    char *shareToken, char *ownerUser, int permission)
-/* Update a share's permission (0=view, 1=edit). ownerUser must match the
- * share's owner. Returns TRUE if a row was updated, FALSE if not found or not
- * owner.  There is one link per project, so this changes what everyone who
- * already holds that link can do. */
+boolean myVariantsSetShareGeneralAccess(struct sqlConnection *conn,
+    char *shareToken, char *ownerUser, boolean restricted, int permission)
+/* Set what people who are not on the share's list get from its link: nothing
+ * when restricted, otherwise view (0) or edit (1).  ownerUser must match the
+ * share's owner.  Returns TRUE if the share was found, FALSE if not found, not
+ * owner or a bad permission.  This changes what everyone who already holds the
+ * link can do. */
 {
 if (permission != MYVAR_PERM_READONLY && permission != MYVAR_PERM_READWRITE)
     return FALSE;
 char query[512];
 sqlSafef(query, sizeof(query),
-    "UPDATE " MYVARIANTS_SHARE_TABLE " SET permission=%d"
-    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", permission, shareToken,
-    ownerUser);
+    "UPDATE " MYVARIANTS_SHARE_TABLE " SET permission=%d, restricted=%d"
+    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", permission,
+    restricted ? 1 : 0, shareToken, ownerUser);
 sqlUpdate(conn, query);
 if (sqlAffectedRows(conn) > 0)
     return TRUE;
-/* An UPDATE that writes the value already there changes no rows, so check for
- * that before calling it a failure. */
+/* An UPDATE that writes the values already there changes no rows, so check for
+ * the row before calling it a failure. */
 sqlSafef(query, sizeof(query),
     "SELECT count(*) FROM " MYVARIANTS_SHARE_TABLE
-    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s' AND permission=%d",
-    shareToken, ownerUser, permission);
+    " WHERE shareToken=BINARY '%s' AND ownerUser=BINARY '%s'", shareToken, ownerUser);
 return sqlQuickNum(conn, query) != 0;
 }
 

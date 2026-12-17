@@ -3535,11 +3535,12 @@ htmlPrintf("<p>To pick a region, a subset of fields, or another output format, o
 
 static void myVariantsShareUi(char *trackName, char *projectLabel)
 /* Render the share section on hgTrackUi for one of the user's own My
- * Annotations tracks.  One link per track: the owner picks what the link
- * allows, and can change that later without handing out a second link.
- * projectLabel names what the button will share, which matters on the My Data
- * page, where the section is not attached to a track the reader chose.  Emits
- * HTML and calls into hui.js via jsInline to wire up the API calls. */
+ * Annotations tracks.  One link per track, as in Google Docs: the owner adds
+ * people by user name with view or edit, and sets what anyone else who opens
+ * the link gets, nothing (restricted), view or edit.  projectLabel names what
+ * the section shares, which matters on the My Data page, where the section is
+ * not attached to a track the reader chose.  Emits HTML and calls into hui.js
+ * via jsInline, which draws the section and makes the API calls. */
 {
 char *userName = getUserName();
 if (userName == NULL)
@@ -3563,19 +3564,9 @@ if (writeToken != NULL)
     htmlPrintf("<input type=\"hidden\" id=\"shareWriteToken\" value=\"%s|attr|\">\n",
         writeToken);
 freeMem(writeToken);
-/* The track's link, if it has one.  hui.js fills this in and shows either it
- * or the create controls below. */
-printf("<div id=\"shareCurrent\">Loading...</div>\n");
-printf("<div id=\"shareCreateSection\" style=\"display:none\">\n");
-printf("<div>\n");
-printf("<label><input type=\"radio\" name=\"sharePerm\" value=\"0\" checked>"
-    " Anyone with the link can view</label><br>\n");
-printf("<label><input type=\"radio\" name=\"sharePerm\" value=\"1\">"
-    " Anyone with the link can view and edit</label>\n");
-printf("</div>\n");
-printf("<button type=\"button\" id=\"shareCreateBtn\" style=\"margin-top:6px\">"
-    "Create share link</button>\n");
-printf("</div>\n");
+/* hui.js draws the people list, the general access menu and the link here.
+ * The owner's login labels their own row. */
+htmlPrintf("<div id=\"shareBox\" data-owner=\"%s|attr|\">Loading...</div>\n", userName);
 
 jsInline("if (typeof myVariantsShareInit === 'function') myVariantsShareInit();\n");
 }
@@ -3788,6 +3779,7 @@ else if (tdb->type != NULL)
 // "type bigBed", for "bigBed 6", and for anything carrying noScoreFilter, and those land in
 // the labelCfgUi branch above.  A no-op unless the track names a dot-bracket column.
 dotBracketCfgUi(cart, tdb);
+heatmapDenseCfgUi(cart, tdb);   // no-op unless a heatmap track sets heatmap.dense
 
 if (tdbSupportsColorOverride(tdb))
     colorTrackOption(cart, tdb->track, tdb);

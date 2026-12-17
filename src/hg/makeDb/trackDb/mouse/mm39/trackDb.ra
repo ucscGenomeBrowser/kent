@@ -59,6 +59,7 @@ track ucscGenePfam override
 shortLabel Pfam in GENCODE
 longLabel Pfam Domains in GENCODE Genes
 html gencodePfam
+release beta,public
 
 include vgp577way.trackDb.ra alpha
 
@@ -79,3 +80,6 @@ include gpnStar.ra alpha
 include ../nonCodingRNAs.ra
 include ../mirGeneDbV3_0.ra
 include ../mirBaseV22_1.ra
+
+# SQL tables moved to bigBed, refs #39003
+include sqlToBig.ra alpha

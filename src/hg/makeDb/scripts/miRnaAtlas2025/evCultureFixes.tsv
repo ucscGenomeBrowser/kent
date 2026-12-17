@@ -1,0 +1,32 @@
+study	match	group	sub	note
+PRJNA1027783		oral cavity	periodontal ligament cells	cyclic stretch, periodontal ligament cells
+PRJNA301431		immune cells and lymphoid organs	EBV LCL	lymphoblastoid cell lines NA12877-NA12879, exosomes
+PRJNA320743		stem cells	adipose MSC	adipose mesenchymal stem cells, conditioned medium
+PRJNA326271		immune cells and lymphoid organs	MEC-1	MEC-1 chronic lymphocytic leukemia line (CVCL_1870)
+PRJNA326670	MCF10A	breast	MCF-10A	normal mammary epithelium (2026-12-16: one row per line)
+PRJNA326670	MCF7	breast	MCF-7	
+PRJNA326670	MDA-MB-231	breast	MDA-MB-231	
+PRJNA388563		lung and airways	FaDu	FaDu hypopharyngeal carcinoma (CVCL_1218) and SG cells
+PRJNA401758		immune cells and lymphoid organs	Jurkat	Jurkat E6.1 T cells (CVCL_0367)
+PRJNA451104		breast	MDA-MB-231	MDA-MB-231 shMCU (CVCL_0062)
+PRJNA561784		stem cells	MSC	mesenchymal stem cells
+PRJNA577933		pancreas	pancreatic cancer lines	pancreatic cancer cell lines, irradiation
+PRJNA600161		female reproductive	cervical epithelial cells	hCEp human cervical epithelial cells
+PRJNA607447		blood vessels	pulmonary artery SMC	human pulmonary artery smooth muscle cells
+PRJNA627904	cardiomyocyte	heart	iPSC-derived cardiomyocytes	BioSample cell_type, per sample
+PRJNA627904	endothelial	blood vessels	iPSC-derived endothelial cells	BioSample cell_type, per sample
+PRJNA627904	fibroblast	bone and connective tissue	iPSC-derived fibroblasts	BioSample cell_type, per sample
+PRJNA627904	^Induced pluripotent	stem cells	iPSC	BioSample cell_type, per sample
+PRJNA631792		immune cells and lymphoid organs	NK-92	NK-92 natural killer cell line (CVCL_2142)
+PRJNA633887		liver and gallbladder	primary hepatocytes	primary human hepatocytes, supernatant
+PRJNA657635		stem cells	adipose MSC	adipose mesenchymal stem cells
+PRJNA675356		heart	iPSC-derived cardiomyocytes	CCND2-overexpressing hiPSC-derived cardiomyocytes
+PRJNA675360		GI tract	HCT 116	HCT116 colorectal carcinoma (CVCL_0291)
+PRJNA813160		lung and airways	lung cancer cells	tumour-derived exosomes, lung cancer, culture supernatant
+PRJNA814676		GI tract	AGS	AGS gastric adenocarcinoma (CVCL_0139), EBV
+PRJNA896873		nervous system	neural stem cells	neural stem cell exosomes
+PRJNA942910		GI tract	gastric cancer cells	EBV-positive and EBV-negative gastric cancer cells
+PRJNA888211		stem cells	salivary gland MSC	salivary gland mesenchymal stem cells
+PRJNA513070		blood vessels	cord blood EPC	cord blood endothelial progenitor cells (atlas biotype cell_line, sampleMoves.tsv)
+PRJNA880868	cancer-associated	kidney and urinary tract	renal cancer-associated fibroblast	CAF exosomes, renal cell carcinoma
+PRJNA880868	normal fibroblast	kidney and urinary tract	renal fibroblast	normal fibroblast exosomes

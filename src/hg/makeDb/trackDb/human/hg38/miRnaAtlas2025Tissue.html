@@ -1,0 +1,194 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?db=hg38&g=smallRnaExpression">Small
+RNA Expression</a> collection. It shows the expression of mature miRNAs in human tissues from the
+miRNATissueAtlas 2025, summarized per anatomical group. Each miRNA precursor is drawn as a heatmap:
+the columns are its mature miRNAs (5p and 3p arm, or a single mature) at their genomic positions,
+the rows are 27 anatomical groups, such as nervous system, blood or GI tract. A difference in color
+between the two columns of a row shows which arm is preferred in that group, and a change of this
+preference between rows (arm switching) can be seen directly.</p>
+<p>
+The track summarizes about 34,700 small RNA sequencing samples from 151 tissues. Two further tracks
+of the collection show the same heatmap computed only from
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025TissueHealthy">healthy</a> or only from
+<a href="hgTrackUi?db=hg38&g=miRnaAtlas2025TissueCancer">tumor</a> samples.</p>
+
+<h2>Display Conventions</h2>
+<p>
+The color of a cell is the expression of one mature miRNA in one anatomical group, as
+log2(RPMM+1), where RPMM is reads per million mapped reads. It is the mean of the median expression
+of each tissue in the group, so every tissue counts equally, regardless of its number of samples.
+The heatmap is readable when zoomed in to a few hundred bases.</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#ffffff;width:2em">&nbsp;</th><td>0 (not detected)</td></tr>
+  <tr><th style="background-color:#ffffcc;width:2em">&nbsp;</th><td>1 (1 RPMM)</td></tr>
+  <tr><th style="background-color:#a1dab4;width:2em">&nbsp;</th><td>4 (15 RPMM)</td></tr>
+  <tr><th style="background-color:#41b6c4;width:2em">&nbsp;</th><td>8 (255 RPMM)</td></tr>
+  <tr><th style="background-color:#2c7fb8;width:2em">&nbsp;</th><td>12 (about 4,000 RPMM)</td></tr>
+  <tr><th style="background-color:#253494;width:2em">&nbsp;</th>
+    <td>16 or more (about 65,000 RPMM)</td></tr>
+  <tr><th style="background-color:#D9D9D9;width:2em">&nbsp;</th><td>no samples</td></tr>
+</table>
+<p>
+Colors between these values are interpolated.</p>
+<p>
+Hover over a cell to see the mature miRNA, the value of the group in RPMM, the number of tissues,
+samples and studies, and a small table with the median expression of each tissue of the group for
+all mature miRNAs of the precursor. Click a cell to open the details page, which shows the
+miRBase accession with a link to miRBase and a table of all anatomical groups and their tissues.</p>
+<p>
+In <b>dense</b> mode, each mature miRNA is drawn as one box, colored by the median over the
+anatomical groups. The summary (median, mean, maximum, or plain blocks) can be changed with the
+<b>Dense mode</b> menu on the track settings page.</p>
+<p>
+In <b>pack</b> mode, the heatmaps of neighboring miRNAs, for example in a cluster such as miR-17~92,
+are drawn side by side, and row labels that do not fit next to a heatmap are shortened and end in
+"..". Hover over a shortened label to see it in full. In <b>full</b> mode, each heatmap is drawn on
+its own line with its labels on the left.</p>
+
+<h2>Methods</h2>
+<p>
+The miRNATissueAtlas 2025 (Rishik <em>et al.</em>, 2025) collected public small RNA sequencing
+data from the NCBI Sequence Read Archive (query of January 2024: <em>Homo sapiens</em>, strategy
+miRNA-Seq, public, single-end reads). Adapters were detected with findadapt, and samples were
+removed when no adapter was found, when they had fewer than 1 million reads, or when more than 1%
+of reads mapped to exons or the reads covered more than 1% of the genome. Reads were processed with
+miRMaster 2 and quantified against miRBase 22.1 on GRCh38, as reads per million mapped reads
+(RPMM). Sample annotations (biotype, organ, tissue) were curated from SRA, BioSample and GEO
+metadata with keyword mapping, and samples without a complete annotation were left out. The human
+atlas has 46,997 samples, most of them tissues; the others are cell lines and extracellular
+vesicles. See the reference below for details.</p>
+<p>
+We downloaded the per-sample expression matrix of human miRNAs
+(<tt>all_human_miRNA_rpmm_harmonized_meta_data.h5ad</tt>) from the <a
+href="https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/downloads/"
+target="_blank">miRNATissueAtlas 2025 download page</a> and used the 35,620 samples of biotype
+tissue, together with 29 blood plasma samples of one study (PRJNA970242) that the atlas labels as
+cell lines, and 301 samples the atlas labels as extracellular vesicles that are tissue or cells: 263
+lung tissue samples (PRJNA828514), 12 ovarian tumors (PRJNA895081) and 26 granulosa cell samples
+from follicular aspirates (PRJNA971183). We grouped the 151 tissues into 27 anatomical groups. The
+atlas assigns every tissue to an organ, but these organs are partly too fine (e.g. cornea, retina
+and sclera) and partly mix sample types (e.g. serum and urine of kidney patients labeled as kidney).
+Based on their ENA and BioSample records, we moved the samples of 12 studies (1,384 samples) to the
+group of the specimen they come from: serum, blood and urine of kidney patients, postmortem brain
+regions of one study labeled as heart, liver and blood (833 samples), plasma labeled as skin,
+monocytes labeled as liver, skin squamous cell carcinoma labeled as salivary gland, urine labeled as
+sperm, atrial tissue labeled as artery, and a sperm sample labeled H9. The samples of one ENCODE
+study, all 251 labeled as adrenal gland, were assigned one by one from their BioSample records: 131
+tissue samples to their organs, while 120 samples of cell lines and cultured cells were removed.
+Metastases of colorectal and prostate cancer (126 samples) are shown as sub rows of their own in the
+group of the primary tumor. The samples of an inner-ear differentiation time course, extracellular
+vesicles of cultured cells and one further sample (44 samples) were removed.</p>
+<p>
+We then checked the tissue labels against the sample records in GEO and BioSample, the cell line
+knowledge resource <a href="https://www.cellosaurus.org/" target="_blank">Cellosaurus</a> (Bairoch,
+2018), the Uberon anatomy ontology (Mungall <em>et al.</em>, 2012) and the Cell Ontology (Diehl
+<em>et al.</em>, 2016). 1,098 samples labeled as tissue are cultured cells and are shown in <a
+href="hgTrackUi?db=hg38&g=miRnaAtlas2025CellLine">miRNA Cell Line</a>: fibroblasts, melanocytes and
+keratinocytes grown from foreskin and skin biopsies, a panel of 57 melanoma cell lines (LM-MEL)
+labeled as melanocytes, monocyte-derived dendritic cells and expanded T cells labeled as PBMC, HUVEC
+labeled as umbilical cord, neural stem cells, lung fibroblasts, Jurkat cells, vascular smooth muscle
+cells, monocyte-derived macrophages, cardiac progenitor cells, in vitro differentiated erythroid
+cells and megakaryocytes, nucleus pulposus cells, the cancer cell lines PANC-1 and U-87 MG, and
+single-cell libraries of glioblastoma and embryonic stem cells, cells differentiated from embryonic
+stem cells (definitive endoderm, intestinal spheroids and organoids, cardiac progenitors), embryonic
+fibroblasts, bone marrow stromal cells and erythroblasts differentiated in vitro. Cells from breast
+milk, labeled as breast tissue, form a sub row of their own, milk cells. Other labels were corrected
+or made more specific: pharynx to nasopharynx (all samples are nasopharyngeal biopsies), whole blood
+labeled as lymphocytes to blood, sorted B cells labeled as PBMC to B lymphocytes, motile spermatozoa
+labeled as semen to sperm, the primary tumor of a melanoma study, labeled as melanocytes, to
+melanoma, cutaneous B-cell lymphoma labeled as stomach to the immune cells, plasma labeled as lung
+to blood, cerebrospinal fluid labeled as plasma or spinal cord to CSF, heart muscle labeled as
+skeletal muscle to heart, normal lung and liver of a colorectal cancer study to their organs,
+glioblastoma labeled as astrocytes to glioblastoma, cervicovaginal self-samples labeled as lavage to
+female reproductive, trabecular meshwork labeled as cornea, sacral chordoma labeled as spinal cord
+to bone and connective tissue, isolated chronic lymphocytic leukemia cells labeled as blood to the
+immune cells, and head and neck squamous cell carcinomas labeled as tonsil to the oral cavity, bone
+marrow labeled as bone to bone marrow, plasma cells of multiple myeloma labeled as plasma and sorted
+CD8+ T cells labeled as blood to the immune cells. Whole blood and bone marrow of leukemia patients
+and bone marrow of myeloma patients form sub rows of their own. The keratinocytes sorted from
+healthy, non-lesional and lesional skin of one psoriasis study form one sub row, epidermal
+keratinocytes, and PBMC are shown with the immune cells.</p>
+<p>
+For every tissue
+and mature miRNA we computed the median RPMM over the samples, and for every anatomical group the
+mean of these tissue medians. The positions of the 1,918 hg38 miRNA precursors and their 2,883
+mature arms (2,652 distinct mature miRNAs) were taken from miRBase 22.1. All of these mature miRNAs
+are in the atlas; four atlas mature miRNAs without hg38 coordinates were not used. The commands
+are in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/smallRnaExpression.txt"
+target="_blank">makeDoc file</a>, the scripts in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/miRnaAtlas2025"
+target="_blank">miRnaAtlas2025 script directory</a>.</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="hgTables">Table Browser</a> or the
+<a href="hgIntegrator">Data Integrator</a> and exported from there to spreadsheet or
+tab-separated tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu" target="_blank">API</a>,
+track=<i>miRnaAtlas2025Tissue</i>.</p>
+<p>
+For automated download and analysis, the annotation is stored in a bigBed file that can be
+downloaded from <a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/miRnaAtlas2025/"
+target="_blank">our download server</a>. The file for this track is called
+<tt>miRnaAtlas2025Tissue.bb</tt>. Individual regions or the whole file can be obtained with our tool
+<tt>bigBedToBed</tt>, which can be compiled from the source code or downloaded as a precompiled
+binary for your system. Instructions for downloading source code and binaries can be found on
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">our download page</a>. The tool can
+also be used to obtain features within a given range, e.g.
+<tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/miRnaAtlas2025/miRnaAtlas2025Tissue.bb
+-chrom=chr17 -start=59841000 -end=59842000 stdout</tt></p>
+<p>
+The original per-sample data can be downloaded from the
+<a href="https://web.ccb.uni-saarland.de/mirnatissueatlas_2025/downloads/"
+target="_blank">miRNATissueAtlas
+2025 download page</a>.</p>
+
+<h2>Credits</h2>
+<p>
+This track was created by Andrea Tanzer, University of Vienna, and Mark Diekhans, Tricord
+Genomics.</p>
+
+<h2>References</h2>
+
+
+<p>
+Rishik S, Hirsch P, Grandke F, Fehlmann T, Keller A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/39540421/" target="_blank">
+miRNATissueAtlas 2025: an update to the uniformly processed and annotated human and mouse non-coding
+RNA tissue atlas</a>.
+<em>Nucleic Acids Res</em>. 2025 Jan 6;53(D1):D129-D137.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39540421" target="_blank">39540421</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11701691/" target="_blank">PMC11701691</a>
+</p>
+
+<p>
+Bairoch A.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/29805321/" target="_blank">
+The Cellosaurus, a Cell-Line Knowledge Resource</a>.
+<em>J Biomol Tech</em>. 2018 Jul;29(2):25-38.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/29805321" target="_blank">29805321</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5945021/" target="_blank">PMC5945021</a>
+</p>
+
+<p>
+Mungall CJ, Torniai C, Gkoutos GV, Lewis SE, Haendel MA.
+<a href="https://genomebiology.biomedcentral.com/articles/10.1186/gb-2012-13-1-r5" target="_blank">
+Uberon, an integrative multi-species anatomy ontology</a>.
+<em>Genome Biol</em>. 2012 Jan 31;13(1):R5.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/22293552" target="_blank">22293552</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3334586/" target="_blank">PMC3334586</a>
+</p>
+
+<p>
+Diehl AD, Meehan TF, Bradford YM, Brush MH, Dahdul WM, Dougall DS, He Y, Osumi-Sutherland D,
+Ruttenberg A, Sarntivijai S <em>et al</em>.
+<a href="https://jbiomedsem.biomedcentral.com/articles/10.1186/s13326-016-0088-7" target="_blank">
+The Cell Ontology 2016: enhanced content, modularization, and ontology interoperability</a>.
+<em>J Biomed Semantics</em>. 2016 Jul 4;7(1):44.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/27377652" target="_blank">27377652</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4932724/" target="_blank">PMC4932724</a>
+</p>

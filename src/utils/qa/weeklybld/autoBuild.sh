@@ -19,6 +19,8 @@
 #                                        # (ids given here are written fresh to
 #                                        #  CherryPickCommits.conf; with none, the
 #                                        #  existing conf is used and confirmed if stale)
+#   autoBuild.sh beta-arm64              # rebuild + refresh + smoke kent-beta-arm64 on demand
+#   autoBuild.sh markdone <phase> <step> # record a step as done by hand (state file)
 #   autoBuild.sh --dry-run [phase]   # show what would happen
 #
 # BUILD PATCHES -- the `cherrypick` phase (autoBuild.sh cherrypick):
@@ -88,6 +90,7 @@ DRY_RUN=false
 FORCED_PHASE=""
 CHERRYPICK_ARGS=()   # commit ids given on the command line: autoBuild.sh cherrypick <sha>...
 PATCHTICKET_ARGS=()  # ticket ids given on the command line: autoBuild.sh patchtickets <id>...
+MARKDONE_ARGS=()     # <phase> <step> given to: autoBuild.sh markdone
 PATCHTICKETS_ASSUME_YES=false   # --yes: skip the patchtickets go/no-go prompt
 
 ##############################################################################
@@ -805,7 +808,11 @@ smoke_instance() {
     local logf="$LOGDIR/v${BRANCHNN}.smoke-${name}.log"
     local marker; marker="$(smoke_marker "$name")"
     local rc=0
-    if run "$WEEKLYBLD/smoke-instance.sh" "$name" --version "$PHASE_VER" 2>&1 | tee "$logf"; then
+    # A dry run must not truncate the log of a real failure (the v502 arm64
+    # HTTP 000 log was lost that way), so it tees nowhere.
+    local teeto="$logf"
+    $DRY_RUN && teeto=/dev/null
+    if run "$WEEKLYBLD/smoke-instance.sh" "$name" --version "$PHASE_VER" 2>&1 | tee "$teeto"; then
         rc=0
     else
         rc=$?
@@ -1004,6 +1011,86 @@ wrapup_userapps_utils() {
     return 0
 }
 
+# Before tag-beta: check every commit the beta push will carry against origin's
+# file-size hook, by running the hook's own checker read-only in the bare repo.
+# The update hook checks file sizes when an existing branch is UPDATED but not
+# when one is CREATED, so an oversized file rides into v${NN}_branch at final and
+# only fails here, when beta takes the whole release (v504: methbase2-subtracks.ra,
+# 9.2 MB). The hook stops at the first big file; this lists all of them, so one
+# round of pig-exceptions.list edits is enough. Also checks the hook's
+# 1536-commit limit. Read-only: git log, diff-tree and cat-file.
+KENT_ORIGIN_REPO="/data/git/kent.git"
+wrapup_size_scan() {
+    local repo="$KENT_ORIGIN_REPO" range="beta..v${BRANCHNN}_branch"
+    if $DRY_RUN; then
+        log "(dry-run) would check $range in $repo against origin's file-size hook"
+        return 0
+    fi
+    [[ -x "$repo/hooks/files-size-check" ]] || die "size scan: $repo/hooks/files-size-check not found"
+    local commits n limit
+    commits=$(git -C "$repo" log --full-history --pretty=%H "$range") \
+        || die "size scan: git log $range failed in $repo"
+    n=$(grep -c . <<<"$commits" || true)
+    limit=$(git -C "$repo" config hooks.filesizelimit)
+    log "Checking $n commit(s) in $range against origin's file-size hook (limit $limit bytes)..."
+    if (( n > 1536 )); then
+        die "size scan: $range has $n commits; origin's update hook refuses a push of more than 1536. Get help before tag-beta."
+    fi
+    local c out bad=""
+    while read -r c; do
+        [[ -z "$c" ]] && continue
+        if ! out=$(cd "$repo" && hooks/files-size-check "$c^!" 2>&1); then
+            bad+="${c:0:11}: $(tail -1 <<<"$out")"$'\n'
+        fi
+    done <<<"$commits"
+    if [[ -n "$bad" ]]; then
+        log "origin's hook would refuse the beta push for:"
+        while IFS= read -r c; do [[ -n "$c" ]] && log "  $c"; done <<<"$bad"
+        die "size scan: oversized file(s) above. With the user's OK, add each exact path to $repo/hooks/pig-exceptions.list, then re-run (it resumes here)."
+    fi
+    log "No oversized files; the beta push will pass the size check."
+}
+
+# After zip: confirm the GitHub release really has both submodule-complete source
+# archives, at this release's commit. doZip.csh only WARNS when gh fails (the zip
+# is already on hgdownload), so without this a release could ship without its
+# assets while wrap-up reported success. If an asset is missing or its size does
+# not match the local file, upload once more (what doZip does for an existing
+# release) and check again; die only if it is still wrong.
+wrapup_verify_release() {
+    local tag relsha ghsha
+    cd "$WEEKLYBLD"
+    git fetch --tags -q
+    tag=$(git tag | grep "v${BRANCHNN}_branch" | sort -t. -k2 -n | tail -1)  # same as doZip.csh
+    [[ -n "$tag" ]] || die "verify-release: no v${BRANCHNN}_branch.N tag found"
+    if $DRY_RUN; then
+        log "(dry-run) would check GitHub release $tag for kent.src.zip and kent.src.tar.gz"
+        return 0
+    fi
+    relsha=$(git rev-list -n 1 "$tag")
+    ghsha=$(gh api "repos/ucscGenomeBrowser/kent/commits/$tag" --jq .sha 2>/dev/null || true)
+    [[ "$ghsha" == "$relsha" ]] || die "verify-release: GitHub's $tag is at '${ghsha:-nothing}', local is $relsha"
+    local zipdir="$BUILDHOME/zips" try f want have missing
+    for try in 1 2; do
+        missing=""
+        for f in kent.src.zip kent.src.tar.gz; do
+            want=$(stat -c %s "$zipdir/$f" 2>/dev/null) || die "verify-release: $zipdir/$f not found"
+            have=$(gh release view "$tag" --repo ucscGenomeBrowser/kent --json assets \
+                     --jq ".assets[] | select(.name==\"$f\") | .size" 2>/dev/null || true)
+            [[ "$have" == "$want" ]] || missing+=" $f(github:${have:-none} local:$want)"
+        done
+        if [[ -z "$missing" ]]; then
+            log "GitHub release $tag ($relsha) has kent.src.zip and kent.src.tar.gz."
+            return 0
+        fi
+        (( try == 2 )) && break
+        log "GitHub release $tag is missing or has the wrong size for:$missing -- uploading again"
+        gh release upload "$tag" "$zipdir/kent.src.zip" "$zipdir/kent.src.tar.gz" \
+            --repo ucscGenomeBrowser/kent --clobber || log "WARNING: gh release upload failed"
+    done
+    die "verify-release: GitHub release $tag still wrong after a re-upload:$missing. See $LOGDIR/v${BRANCHNN}.doZip.log"
+}
+
 wrapup_tag_beta() {
     log "Tagging beta (dry run first)..."
     local taglog="$LOGDIR/v${BRANCHNN}.tagBeta.log"
@@ -1093,7 +1180,13 @@ wrapup_docker_release() {
     log "Building release Docker images (amd64 beta-overlay + arm64 beta-source)..."
     ensure_binfmt
     local dockerlog="$LOGDIR/v${BRANCHNN}.docker-release.log"
-    run "$WEEKLYBLD/buildReleaseDocker.sh" "v${BRANCHNN}" >& "$dockerlog" || \
+    # The redirect is outside run(), so a dry run would truncate the real build
+    # log (v507's was lost that way). Return before it is opened.
+    if $DRY_RUN; then
+        log "(dry-run) would run $WEEKLYBLD/buildReleaseDocker.sh v${BRANCHNN} >& $dockerlog"
+        return 0
+    fi
+    "$WEEKLYBLD/buildReleaseDocker.sh" "v${BRANCHNN}" >& "$dockerlog" || \
         die "Docker release build failed. See $dockerlog"
     log "Docker release build complete."
     return 0
@@ -1148,6 +1241,10 @@ wrapup_refresh_containers() {
     log "Removing local kent-beta-arm64 container and image (v${BRANCHNN} has shipped)..."
     run "$WEEKLYBLD/remove-instance.sh" beta-arm64 || \
         log "WARNING: kent-beta-arm64 teardown failed; check container/image manually"
+    # The instances are gone, so a smoke failure recorded against them is moot.
+    # Left in place, a marker made every later phase until the next BRANCHNN bump
+    # report the failure again (v502).
+    $DRY_RUN || rm -f "$(smoke_marker beta)" "$(smoke_marker beta-arm64)"
     return 0
 }
 
@@ -1285,12 +1382,14 @@ do_wrapup() {
 
     step hgcentral-sql    wrapup_hgcentral_sql
     step userapps-utils   wrapup_userapps_utils
+    step size-scan        wrapup_size_scan
     step tag-beta         wrapup_tag_beta
     step tag-release      wrapup_tag_release
     # release-markdown must run before zip: doZip.csh attaches the curated
     # markdown notes to the GitHub release it creates, so they must exist first.
     step release-markdown wrapup_release_markdown
     step zip              wrapup_zip
+    step verify-release   wrapup_verify_release
     step userapps-src     wrapup_userapps_src
     step docker-release   wrapup_docker_release
     step refresh-containers wrapup_refresh_containers
@@ -1304,8 +1403,7 @@ do_wrapup() {
     log "Wrap-up complete for v${BRANCHNN}."
     log "Manual steps remaining:"
     log "  - Push to genome browser store: sudo /cluster/bin/scripts/gbib_gbic_push"
-    log "  - Verify the GitHub release doZip.csh created (with submodule-complete"
-    log "    source archives attached): https://github.com/ucscGenomeBrowser/kent/releases"
+    log "  - GitHub release (assets checked by verify-release): https://github.com/ucscGenomeBrowser/kent/releases"
     log "    Edit its notes if needed; source: $STATEDIR/markdownReleaseNotes/v${BRANCHNN}_markdown.txt"
     log "    Note: GitHub's own auto-generated 'Source code' zip/tar.gz omit submodules;"
     log "    users should download the attached kent.src.zip / kent.src.tar.gz instead."
@@ -1338,8 +1436,8 @@ cherrypick_apply_commits() {
     run_tcsh "./cherryPickCommits.csh real >>& $CHERRYPICK_LOG" || \
         die "cherryPickCommits.csh real failed. See $CHERRYPICK_LOG.
     - If it stopped on a CONFLICT: resolve + commit + 'git push origin v${BRANCHNN}_branch'
-      by hand, then (since the pick already landed) mark step 'apply-commits' done by
-      appending it to $STATE_FILE and re-run to resume at the next step.
+      by hand, then (since the pick already landed) run
+      '$SCRIPT_NAME markdone cherrypick apply-commits' and re-run to resume at the next step.
     - If it said 'error updating 64-bit sandbox' and the commit touched inc/common.mk:
       the cherry-pick + push ALREADY SUCCEEDED (only the sandbox refresh failed). Fix in
       the sandbox with: git stash push src/inc/common.mk && git pull --ff-only && git stash
@@ -1509,10 +1607,12 @@ do_cherrypick() {
 
     if $post_rr; then
         # Re-run the relevant wrap-up steps to regenerate already-public artifacts.
+        step size-scan        wrapup_size_scan
         step tag-beta         wrapup_tag_beta
         step tag-subversion   tag_next_subversion
         step release-markdown wrapup_release_markdown
         step zip              wrapup_zip
+        step verify-release   wrapup_verify_release
         step userapps-utils   wrapup_userapps_utils
         step userapps-src     wrapup_userapps_src
         step docker-release   wrapup_docker_release
@@ -1730,7 +1830,7 @@ Ready for verification on beta."
     "$REDMINECLI" comment "$tid" --message "$msg" || \
         die "Failed to comment on #${tid}. The patch is already on the branch and beta -- fix the ticket by hand, or re-run to resume (earlier tickets are recorded as done)."
     "$REDMINECLI" update "$tid" --status Patched || \
-        die "Commented on #${tid} but could not set it to Patched. Set it by hand, then append 'ticket-${tid}' to $STATE_FILE and re-run."
+        die "Commented on #${tid} but could not set it to Patched. Set it by hand, then run '$SCRIPT_NAME markdone patchtickets ticket-${tid}' and re-run."
     log "#${tid}: commented and set to Patched"
     return 0
 }
@@ -1785,6 +1885,92 @@ do_patchtickets() {
 }
 
 ##############################################################################
+# Phase: beta-arm64 (forced-only, repeatable)
+#
+# Rebuild kent-beta-arm64 (:8084) from v${NN}_branch, refresh and smoke it. Build
+# patches deliberately leave it stale (a --no-cache cross-arch compile under QEMU
+# would gate every patch), so run this only when it matters: the patch touches
+# arch-sensitive code, or someone is chasing an arm64 bug on :8084. Uses the same
+# functions as the final build, so the two cannot drift apart.
+##############################################################################
+
+# The arm64 image clones v${NN}_branch from GitHub, not from origin, so wait
+# (up to ~10 min, like doZip.csh) until GitHub's branch tip matches origin's.
+beta_arm64_github_tip() {
+    cd "$WEEKLYBLD"
+    run git fetch -q origin "v${BRANCHNN}_branch"
+    local want have tries=0
+    want=$(git rev-parse "origin/v${BRANCHNN}_branch") || die "no origin/v${BRANCHNN}_branch"
+    if $DRY_RUN; then
+        log "(dry-run) would wait for GitHub's v${BRANCHNN}_branch to reach $want"
+        return 0
+    fi
+    while :; do
+        have=$(git ls-remote https://github.com/ucscGenomeBrowser/kent.git "refs/heads/v${BRANCHNN}_branch" | cut -f1)
+        [[ "$have" == "$want" ]] && { log "GitHub v${BRANCHNN}_branch is at $want"; return 0; }
+        (( ++tries >= 20 )) && die "GitHub v${BRANCHNN}_branch is at '${have:-nothing}', origin at $want, after ~10 min"
+        log "GitHub v${BRANCHNN}_branch at '${have:-nothing}', want $want; waiting 30s [try $tries/20]"
+        sleep 30
+    done
+}
+
+do_beta_arm64() {
+    log "========== PHASE: BETA-ARM64 (on-demand rebuild) =========="
+    read_buildenv
+    PHASE_VER=$BRANCHNN
+    if [[ -e "$STATEDIR/pushedToRR.flag" ]]; then
+        die "v${BRANCHNN} has shipped (pushedToRR.flag); wrap-up tore down the beta instances. Nothing to rebuild until the next final build."
+    fi
+    state_init beta-arm64 "$PHASE_VER"
+    step github-tip          beta_arm64_github_tip
+    step docker-beta-arm64   final_docker_beta_arm64
+    step refresh-beta-arm64  final_refresh_beta_arm64
+    step smoke-beta-arm64    final_smoke_beta_arm64
+    # Repeatable: clear the state on success so the next run rebuilds.
+    $DRY_RUN || rm -f "$STATE_FILE"
+    log "kent-beta-arm64 rebuilt from v${BRANCHNN}_branch."
+}
+
+##############################################################################
+# markdone <phase> <step>: record a step as done by hand
+#
+# For a step that should not run again: a preview2 tables robot that failed only
+# on known soft errors, or a patchtickets ticket whose comment posted but whose
+# status change failed. Checks the step name against the phase's own step list
+# (read from its do_<phase> function), so a typo cannot quietly leave a step to
+# re-run. Writes to the newest state file for that phase, which a failed run
+# leaves behind.
+##############################################################################
+
+do_markdone() {
+    # A typo here is not a build failure: print it, no alert email.
+    md_fail() { log "markdone: $*" >&2; exit 1; }
+    local phase="${MARKDONE_ARGS[0]:-}" id="${MARKDONE_ARGS[1]:-}"
+    [[ -n "$phase" && -n "$id" && ${#MARKDONE_ARGS[@]} -eq 2 ]] \
+        || md_fail "usage: $SCRIPT_NAME markdone <phase> <step>"
+    local fn="do_${phase//-/_}"
+    declare -F "$fn" >/dev/null && [[ "$phase" != markdone ]] || md_fail "unknown phase '$phase'"
+    local steps
+    steps=$(declare -f "$fn" | grep -oP '^\s*step \K[a-z0-9-]+' | sort -u | tr '\n' ' ')
+    if [[ " $steps " != *" $id "* ]] && ! [[ "$phase" == patchtickets && "$id" =~ ^ticket-[0-9]+$ ]]; then
+        md_fail "'$id' is not a step of $phase. Its steps: $steps"
+    fi
+    local sf
+    sf=$(ls -t "$LOGDIR"/.autobuild.state.v*."$phase" 2>/dev/null | head -1 || true)
+    [[ -n "$sf" ]] || md_fail "no state file for $phase in $LOGDIR (nothing to resume)"
+    if grep -qxF "$id" "$sf"; then
+        log "$id is already recorded in $sf"
+        return 0
+    fi
+    if $DRY_RUN; then
+        log "(dry-run) would append '$id' to $sf"
+    else
+        echo "$id" >> "$sf"
+        log "Recorded '$id' as done in $sf. The next '$SCRIPT_NAME $phase' skips it."
+    fi
+}
+
+##############################################################################
 # Main
 ##############################################################################
 
@@ -1797,7 +1983,8 @@ main() {
                 log "DRY RUN MODE - no changes will be made"
                 shift
                 ;;
-            preview1|preview2|final|wrapup|cherrypick|patchtickets)
+            preview1|preview2|final|wrapup|cherrypick|patchtickets|beta-arm64|markdone)
+                [[ "$FORCED_PHASE" == markdone ]] && { MARKDONE_ARGS+=("$1"); shift; continue; }
                 FORCED_PHASE="$1"
                 shift
                 ;;
@@ -1808,6 +1995,8 @@ main() {
             --help|-h)
                 echo "Usage: $SCRIPT_NAME [--dry-run] [preview1|preview2|final|wrapup]"
                 echo "       $SCRIPT_NAME [--dry-run] cherrypick [<sha>...]"
+                echo "       $SCRIPT_NAME [--dry-run] beta-arm64"
+                echo "       $SCRIPT_NAME [--dry-run] markdone <phase> <step>"
                 echo ""
                 echo "Runs the CGI build phase for today's date (per Google Calendar),"
                 echo "or a forced phase if specified. Stops on any error."
@@ -1824,6 +2013,12 @@ main() {
                 echo "sets it to Patched. Name ticket id(s) to restrict it to those; with none it"
                 echo "takes every eligible ticket. It shows the plan and asks y/N before pushing"
                 echo "and deploying to beta -- pass --yes to skip that for a scheduled run."
+                echo ""
+                echo "beta-arm64 rebuilds kent-beta-arm64 (:8084) from v\${NN}_branch, then"
+                echo "refreshes and smoke-tests it. Build patches leave it stale on purpose."
+                echo ""
+                echo "markdone <phase> <step> records a step as done by hand in that phase's"
+                echo "newest state file, after checking <step> is one of the phase's steps."
                 exit 0
                 ;;
             *)
@@ -1834,6 +2029,9 @@ main() {
                     shift
                 elif [[ "$FORCED_PHASE" == "patchtickets" ]]; then
                     PATCHTICKET_ARGS+=("${1#\#}")
+                    shift
+                elif [[ "$FORCED_PHASE" == "markdone" ]]; then
+                    MARKDONE_ARGS+=("$1")
                     shift
                 else
                     die "Unknown argument: $1. Use --help for usage."
@@ -1874,6 +2072,12 @@ main() {
         log "Auto-detected phase: $phase"
     fi
 
+    # markdone only appends to a state file: no pull, no checks, no email.
+    if [[ "$phase" == markdone ]]; then
+        do_markdone
+        exit 0
+    fi
+
     # Ensure clean state (except for wrapup which may run on a branch)
     ensure_master_branch
     ensure_clean_git
@@ -1897,6 +2101,9 @@ main() {
             ;;
         patchtickets)
             do_patchtickets
+            ;;
+        beta-arm64)
+            do_beta_arm64
             ;;
         *)
             die "Unknown phase: $phase"

@@ -2403,6 +2403,92 @@
   format: heatmap.background <color>
   examples:
   - heatmap.background 128,0,128
+- name: heatmap_dense
+  types:
+  - bigBed
+  roles:
+  - leaf
+  category: bigBed - Item or Region Track Settings
+  context: trackDb
+  level: new
+  required: false
+  summary: This setting is for use with the heatmap style for bigBed tracks.
+  description: This setting is for use with the heatmap style for bigBed tracks. In dense mode, a heatmap
+    is drawn by default as plain bigBed blocks. With median , mean or max , each column of the heatmap
+    is drawn instead as one box, colored by that summary of the numeric scores of the column over all
+    rows (cells without a value and cells with an explicit color are skipped). The mouseover of a box
+    shows the summary and the number of rows it is based on. The track settings page offers the summary
+    as a drop-down menu, so users can change it; this setting gives the default. The default is off .
+  format: heatmap.dense <median|mean|max|off>
+  examples:
+  - heatmap.dense median
+- name: heatmap_mouseOver
+  types:
+  - bigBed
+  roles:
+  - leaf
+  category: bigBed - Item or Region Track Settings
+  context: trackDb
+  level: new
+  required: false
+  summary: This setting is for use with the heatmap style for bigBed tracks.
+  description: 'This setting is for use with the heatmap style for bigBed tracks. It replaces the plain-text
+    mouseover of the heatmap cells with a small table that the browser builds from numbers in the item,
+    for example the values of the tissues that make up a heatmap row. The same table, for all rows, is
+    shown on the details page. No HTML is stored in the bigBed: the item holds the numbers, and this setting
+    holds what is the same for every item. The value is a JSON object on one line with these keys:
+
+    - exportFields : list of the bigBed fields the mouseover needs (at most 16).
+
+    - subValues : field with the values of the sub rows, sub row by column in row-major order, comma-separated;
+    an empty value means no data.
+
+    - colNames : field with the column names, comma-separated; without it the columns are called "column
+    1", "column 2" and so on. Also used for the dense mode mouseover ( heatmap.dense ).
+
+    - subLabels : list with the label of each sub row.
+
+    - subRow : list with the index (from 0) of the heatmap row each sub row belongs to.
+
+    - subN (optional): list with a count for each sub row, e.g. the number of samples, shown in parentheses.
+
+    - rowNote (optional): list with one text per heatmap row, added to its summary line.
+
+    - subName (optional): what a sub row is, singular and plural, e.g. ["tissue","tissues"] .
+
+    - scoreTransform (optional): log2p1 if the heatmap scores are log2(value+1); values are then shown
+    untransformed.
+
+    - unit , rowHeader , note (optional): text for the tables.
+
+    The colors of the table cells are taken from the item''s color bounds and color values, as in the
+    track image. To show the table on the details page, also add detailsScript.heatmapTable.<subValues
+    field> .'
+  format: heatmap.mouseOver <JSON>
+  examples:
+  - heatmap.mouseOver {"exportFields":["tissueValues","_scoreArray","_labels","_colorBounds","_colorValues","matures"],"colNames":"matures","subValues":"tissueValues","scoreTransform":"log2p1","unit":"RPMM","subName":["tissue","tissues"],"subLabels":["brain","cerebellum","heart"],"subRow":[0,0,1]}
+- name: heatmap_cropLabels
+  types:
+  - bigBed
+  roles:
+  - leaf
+  category: bigBed - Item or Region Track Settings
+  context: trackDb
+  level: new
+  required: false
+  summary: This setting is for use with the heatmap style for bigBed tracks, in pack mode.
+  description: 'This setting is for use with the heatmap style for bigBed tracks, in pack mode. By default,
+    every heatmap keeps room for its full row labels to its left, so heatmaps that are close together,
+    such as those of a gene or miRNA cluster, are stacked on separate lines. With this setting a heatmap
+    keeps only the given number of pixels for its labels, so close heatmaps can share a line. The row
+    labels and the heatmap title are then drawn next to the heatmap and shortened with ".." where they
+    would reach the heatmap to their left or the left edge of the image; the full label is shown on mouseover.
+    A heatmap with less room than that before the left edge of the image puts its labels into the label
+    area on the left, as without the setting. Full mode is not changed: each heatmap is drawn on its own
+    line with its labels in the label area on the left. The default is off .'
+  format: heatmap.cropLabels <pixels|off>
+  examples:
+  - heatmap.cropLabels 60
 - name: dotBracketField
   types:
   - bigBed

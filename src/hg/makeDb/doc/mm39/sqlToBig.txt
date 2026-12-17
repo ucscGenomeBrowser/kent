@@ -1,0 +1,56 @@
+# Claude braney 2026-12-16
+# mm39: move eight SQL bed tracks to bigBed, first batch of #38991.  refs #39003
+#
+# Tracks: knownAlt microsat nestedRepeats phastConsElements35way tandemDups
+#         ucscGenePfam ucscToINSDC windowmaskerSdust
+# None of them has a track handler in hgTracks or its own code in hgc, so the
+# generic bigBed code draws them and shows their details pages.
+# The SQL tables are not dropped.  The trackDb overrides are in
+# trackDb/mouse/mm39/sqlToBig.ra, included with "alpha".
+
+mkdir -p /hive/data/genomes/mm39/bed/sqlToBig
+cd /hive/data/genomes/mm39/bed/sqlToBig
+
+# One line per table: bedToBigBed type, .as file, extra index, trix, and the
+# field that keeps a score above 1000.  See the usage message of the script.
+~/kent/src/hg/makeDb/scripts/sqlToBig/sqlBedToBigBed.sh mm39 \
+    ~/kent/src/hg/makeDb/scripts/sqlToBig/mm39.batch1.tsv .
+# tandemDups: score capped at 1000 in 394 rows, raw value kept in duplicateSize
+
+# Rows in each table, and items in its bigBed.  The script stops if they differ.
+cat counts.tsv
+# knownAlt                493368    493368
+# microsat                197239    197239
+# nestedRepeats           445605    445605
+# phastConsElements35way  4829247   4829247
+# tandemDups              858983    858983
+# ucscGenePfam            65668     65668
+# ucscToINSDC             61        61
+# windowmaskerSdust       12722762  12722762
+
+# Notes on single tracks:
+# - tandemDups: the score column holds the duplicate size, up to 11014.  A bigBed
+#   score must be 0-1000, so the score is capped and the raw value is the extra
+#   field duplicateSize (hg/lib/tandemDups.as).  Nothing in trackDb uses the score.
+#   trackDb sets noScoreFilter on, which is what makes hgc leave out the capped
+#   Score row (skipFields covers only the extra fields), so the details page shows
+#   the real size once.
+# - windowmaskerSdust: the SQL track is bed 3, but the table has a name column
+#   (chr1.1, chr1.2, ...) that the details page shows.  The bigBed keeps it as an
+#   extra field (bed3+1, scripts/sqlToBig/bed3Name.as), and trackDb sets
+#   labelFields none, because a bigBed labels its items with field 4 by default.
+# - ucscToINSDC: the SQL search matched the start of a name, the bigBed search
+#   is exact.  The trix ucscToINSDC.ix/.ixx gives the prefix match back.
+# - ucscGenePfam and ucscToINSDC are searchable: built with -extraIndex=name.
+# - Each bigBed gets the update time of its table, which hgc prints as
+#   "Data last updated".
+
+# The old and new trackDb were compared on a ticket sandbox, with the same CGIs
+# reading each version in turn.  Same items from hubApi getData, same details
+# pages apart from the tandemDups rows above, same search results.  The images
+# still differ in two ways, both from the browser's bigBed code, not the data:
+# - overlapping items are stacked, or drawn over each other in dense mode, in a
+#   different order, because the SQL code gets them in table index order and the
+#   bigBed code in position order;
+# - when a track would be too tall or has too many items, a bigBed track shows a
+#   density graph, while the SQL track dropped to a lower display mode.

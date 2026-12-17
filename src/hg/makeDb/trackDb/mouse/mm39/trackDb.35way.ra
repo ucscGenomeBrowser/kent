@@ -111,3 +111,4 @@ priority 1
         color 110,10,40
         type bed 5 .
         priority 23
+        release beta,public

@@ -63,7 +63,7 @@ readOnlyKentMirror	/cluster/home/otto/git.fetch.output	6	overwritten every run
 ottoLastLog	/cluster/home/otto/lastLog/log/2???/lastLog.*.gz	12	one dated pair per run, month end only
 ottoGitVsHive	-	6	blind: ottoCrontab.tmp is removed at the end of the run.  Only otto's home dir mtime is left, and that moves for unrelated reasons
 liftRequest	/hive/data/outside/otto/liftRequest/ottoRequest.lock	2	rewritten with the pid every seven minutes
-genArkHgcentral	/hive/data/inside/GenArk/genark.tsv	12	rebuilt every run
+genArkHgcentral	/hive/data/inside/GenArk/history/2???/asmList2???-??-??.log	12	the dated log is written every run; genark.tsv is left alone when nothing changed
 genArkDevList	/hive/data/inside/GenArk/pushRR/logs/2???/??/gbdbGenArk.*.gz	8	the run takes two to three hours
 genArkPushRR	/hive/data/inside/GenArk/pushRR/*.todayList.gz	14	the push to five hosts runs long
 chainTables	/hive/data/inside/GenArk/checkChainTables/liftOverChain.fromDb.toDb.txt	6	rewritten every run

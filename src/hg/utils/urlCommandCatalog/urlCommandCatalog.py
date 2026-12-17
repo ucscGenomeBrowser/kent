@@ -728,6 +728,20 @@ MY_ANNOTATIONS = {
                       "ordinary hgTracks page, and nothing removes it there.",
           note="Project for myVarProjectCmd=renameProject or deleteProject, "
                "and for myVarShareCmd when no track is named.  refs #33808"),
+        c("person", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="<login>", verified=True, leaks=True,
+          partialDrop="Nothing removes it.  The share API answers without "
+                      "saving the cart, so it is stored only when it reaches an "
+                      "ordinary hgTracks page, as with doMyVariants off.",
+          note="Login to add, change or take off a shared track's list, for "
+               "myVarShareCmd=setPerson or removePerson.  refs #33808"),
+        c("restricted", "action", "hg/hgTracks/myVariantsTrack.c",
+          value="0|1", verified=True, leaks=True,
+          partialDrop="Nothing removes it.  The share API answers without "
+                      "saving the cart, so it is stored only when it reaches an "
+                      "ordinary hgTracks page, as with doMyVariants off.",
+          note="For myVarShareCmd=setGeneralAccess: 1 means only the people on "
+               "the list may open the share link.  refs #33808"),
         c("myVarLastProject", "setting", "hg/hgTracks/myVariantsTrack.c",
           value="<n>", persists=True, verified=True,
           note="Id of the project the user last saved into or created.  The "
@@ -794,7 +808,9 @@ HGTRACKS_MISC = {
                "flag. Retirement candidate if that flag is off everywhere."),
         c("myVarShareCmd", "action", "hg/hgTracks/mainMain.c",
           value="<cmd>", verified=True, leaks=True,
-          note="myVariants share API command, same gating."),
+          note="myVariants share API command, same gating: getShare, "
+               "createShare, setGeneralAccess, setPerson, removePerson, "
+               "revokeShare."),
         c("pubsFilterExtId", "action", "hg/hgTracks/pubsTracks.c",
           value="<id>", verified=True, leaks=True,
           note="Restrict the publications track to one article."),

@@ -584,6 +584,9 @@ squishyPackPoint bigBed bigGenePred
 squishyPackLabel bigBed bigGenePred
 stripPrefix bam
 style bigBed
+heatmap.cropLabels bigBed
+heatmap.dense bigBed
+heatmap.mouseOver bigBed
 subGroup1 *
 subGroup2 *
 subGroup3 *

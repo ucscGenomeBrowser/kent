@@ -15,8 +15,12 @@
 hg38 knownGene knownGeneArchive View previous versions of GENCODE Genes
 hg38 knownGeneArchive knownGene View the latest GENCODE Genes version
 
-hg38 miRnaAtlas nonCodingRNAs View associated precursor miRnas
-hg38 nonCodingRNAs miRnaAtlas View expression of cleaved miRnas
+hg38 smallRnaExpression mirBaseV22_1 miRNA precursors and mature arms from miRBase 22.1, the positions of the heatmap columns
+hg38 mirBaseV22_1 smallRnaExpression Expression of the mature miRNAs in tissues, cell lines and extracellular vesicles
+hg38 smallRnaExpression mirGeneDbV3_0 Curated microRNA genes with their dominant and star arms
+hg38 mirGeneDbV3_0 smallRnaExpression Expression of the mature miRNAs in tissues, cell lines and extracellular vesicles
+hg38 smallRnaExpression nonCodingRNAs Non-coding RNA gene annotations
+hg38 nonCodingRNAs smallRnaExpression Expression of the mature miRNAs in tissues, cell lines and extracellular vesicles
 
 # MirGeneDB, miRBase, sno/miRNA
 hg38 mirGeneDbV3_0 mirBaseV22_1 All registered microRNA precursors, including those not in MirGeneDB
