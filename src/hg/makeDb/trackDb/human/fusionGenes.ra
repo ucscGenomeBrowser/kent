@@ -20,6 +20,10 @@ group phenDis
     urls partnerPos="hgTracks?position=$$" pos5="hgTracks?position=$$" pos3="hgTracks?position=$$" accessions="https://www.ncbi.nlm.nih.gov/nuccore/$$" samples="https://www.cbioportal.org/patient?$$"
     url https://ccsm.uth.edu/FusionGDB/gene_search_result.cgi?page=page&type=quick_search&quick_search=$<fusionGdbId>
     urlLabel FusionGDB page for fusion gene $<fusionGdbId>
+    multiRegionField _mrRegions
+    multiRegionFlank 250000
+    multiRegionContext 10000
+    multiRegionLabel Show the $<geneName> fusion gene in the multi-region view
     skipEmptyFields on
     skipFields cdsStartStat,cdsEndStat,exonFrames,type,geneType,fusionGdbId,gene5,gene3
     searchIndex name

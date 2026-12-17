@@ -10,7 +10,7 @@ import sys
 
 barColor = "0,0,0"
 fillColor = "232,89,12,128"   # #e8590c, 50% transparent
-sideCol = 20
+sideCol, orientCol, moCol = 20, 31, 35
 
 def main():
     inFname, outFname = sys.argv[1:]
@@ -19,6 +19,11 @@ def main():
         row = line.rstrip("\n").split("\t")
         chrom, start, end, name, strand = row[0], int(row[1]), int(row[2]), row[3], row[5]
         side = row[sideCol]
+        # When both genes are antisense to the fusion sequence, fusionGdbToBigGenePred.py
+        # swaps the 5'/3' roles for drawing and cuts the transcripts with the swapped roles,
+        # so the breakpoint end follows the role, not the side field.
+        if row[orientCol].startswith("Both genes are antisense"):
+            side = "3'" if side == "5'" else "5'"
         # the 5' partner keeps the transcript up to the breakpoint, the 3' partner from it
         if (side == "5'") == (strand == "+"):
             glyph = "ArrRight"
@@ -27,7 +32,7 @@ def main():
         decoratedItem = "%s:%d-%d:%s" % (chrom, start, end, name)
         rows.append((chrom, start, end, "breakpoint", 0, strand, start, end, barColor,
                      1, end-start, 0, decoratedItem, "glyph", fillColor, glyph,
-                     "Breakpoint of: " + row[-1]))
+                     "Breakpoint of: " + row[moCol]))
     rows.sort(key=lambda r: (r[0], r[1]))
     with open(outFname, "w") as ofh:
         for r in rows:

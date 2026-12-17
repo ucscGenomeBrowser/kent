@@ -30,6 +30,7 @@
 #include "myVariants.h"
 #include "myVariantsShare.h"
 #include "cartJson.h"
+#include "multiRegionSpace.h"
 #include <sys/time.h>
 #include <sys/resource.h>
 
