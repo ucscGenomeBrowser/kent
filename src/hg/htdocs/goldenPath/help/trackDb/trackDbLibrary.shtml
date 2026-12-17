@@ -999,7 +999,9 @@
 <DIV class="multiRegionField"><span class="types bigBed bigGenePred"></span>
 <div class="format">
     <code>multiRegionField &lt;fieldName&gt;</code><BR>
-    <code>multiRegionLabel &lt;label&gt;</code></div>
+    <code>multiRegionLabel &lt;label&gt;</code><BR>
+    <code>multiRegionFlank &lt;bases&gt;</code><BR>
+    <code>multiRegionContext &lt;bases&gt;</code></div>
     <P>Shows a link on the details page of an item that opens the
     <a href="../multiRegionHelp.html">multi-region view</a> with a list of genome regions
     stored in the item, in the order and on the strands given. Use it, for example, to show
@@ -1011,7 +1013,11 @@
     above the region. Strand and label can be left out; the strand is then <code>+</code>. A
     region on the <code>-</code> strand is shown reverse-complemented. A list can have at
     most 100 regions. An item whose field is empty, or has a region that is not on the
-    assembly, gets no link.</P>
+    assembly, gets no link. The regions are highlighted in the multi-region view.</P>
+    <P><code>multiRegionFlank</code> adds this many bases before the first region and after
+    the last one, so the user can scroll into the genome around them. The default is 0.
+    <code>multiRegionContext</code> makes the view open on the regions plus this many bases
+    on each side. Without it, the view opens on everything, flanks included.</P>
     <P><code>multiRegionLabel</code> is the text of the link. It can use the same
     wildcards as <code>urlLabel</code>, for example <code>$&lt;fieldName&gt;</code>. The
     default is "Show in multi-region view".</P>
@@ -1020,9 +1026,12 @@
     <P><B>Example:</B></P>
     <pre>
     multiRegionField fusionRegions
-    multiRegionLabel Show the $&lt;fusionName&gt; fusion gene in the multi-region view</pre>
+    multiRegionLabel Show the $&lt;fusionName&gt; fusion gene in the multi-region view
+    multiRegionFlank 250000
+    multiRegionContext 10000</pre>
     <P>with a field <code>fusionRegions</code> in the item like
-    <code>chr2:41919350-42245687:+:EML4,chr2:28942774-29223528:-:ALK</code>.</P>
+    <code>chr2:42169350-42245687:+:EML4,chr2:29192774-29223528:-:ALK</code>. The view then
+    holds 250 kb before EML4 and after ALK, and opens on the two genes plus 10 kb.</P>
 </DIV>
 
 <DIV class="url_for_hubs"><span class="types all"></span>

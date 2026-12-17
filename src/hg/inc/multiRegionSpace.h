@@ -73,18 +73,49 @@ boolean multiRegionSpacesEnabled();
 boolean multiRegionNewUi();
 /* Is the new multi-region dialog and banner switched on in hg.conf?  refs #38830 */
 
-/* The most segments multiRegionSegmentsToBed() accepts. */
+/* The most segments multiRegionSegmentsParse() accepts. */
 #define MULTI_REGION_FIELD_MAX_SEGMENTS 100
 
-char *multiRegionSegmentsToBed(char *db, char *segments, char *descr);
-/* Turn a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
- * start and end as in the position box, into the BED6 text that the My regions mode of
- * hgTracks reads (cart variable multiRegionsBedInput), regions in the order given.  The
- * text starts with a #database line and, if descr is given, a #shortDesc line.  The list
- * comes from a data file, so it is checked:  returns NULL if it is empty, has more than
- * MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a segment that is not on a sequence of db
- * or does not fit on it.  A chrom name may contain ':', the segment is read from the right.
- * Used by hgc for the trackDb setting multiRegionField, refs #34083. */
+struct multiRegionSegment
+/* One region of a list for the My regions mode, as read from a bigBed field by hgc for the
+ * trackDb setting multiRegionField, refs #34083. */
+    {
+    struct multiRegionSegment *next;
+    char *chrom;	/* Sequence name, as in chromInfo. */
+    int start;		/* Start, 0-based. */
+    int end;		/* End. */
+    char strand;	/* '-' to show the region reverse-complemented, else '+'. */
+    char *label;	/* Name shown above the region, or NULL. */
+    };
+
+struct multiRegionSegment *multiRegionSegmentsParse(char *db, char *segments);
+/* Parse a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
+ * start and end as in the position box.  The list comes from a data file, so it is checked:
+ * returns NULL if it is empty, has more than MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a
+ * segment that is not on a sequence of db or does not fit on it.  A chrom name may contain
+ * ':', the segment is read from the right. */
+
+void multiRegionSegmentFreeList(struct multiRegionSegment **pList);
+/* Free a list of segments. */
+
+void multiRegionSegmentsFlank(char *db, struct multiRegionSegment *list, int flank,
+                              int *retBefore, int *retAfter);
+/* Add flank bases before the first segment and after the last one, as they are drawn:  on
+ * a '-' segment, before is the right side.  Clipped to the chromosome.  Returns the number of
+ * bases added before and after. */
+
+long long multiRegionSegmentsSize(struct multiRegionSegment *list);
+/* The total size of the segments, the size of the multi-region view they make. */
+
+char *multiRegionSegmentsToBed(char *db, struct multiRegionSegment *list, char *descr);
+/* The BED6 text that the My regions mode of hgTracks reads (cart variable
+ * multiRegionsBedInput), regions in list order.  The text starts with a #database line
+ * and, if descr is given, a #shortDesc line.  A segment without a label is named by its
+ * position. */
+
+char *multiRegionSegmentsToHighlight(char *db, struct multiRegionSegment *list, char *color);
+/* The value of the cart variable highlight that marks each segment, in source coordinates,
+ * which hgTracks maps into a multi-region space.  color is a hex color without '#'. */
 
 int multiRegionSpaceMaxRegions();
 /* The most regions a space is built for, hg.conf multiRegionSpaceMaxRegions.  A longer

@@ -37,5 +37,5 @@ table fusionGdbTx
    string sources;        "Sources"
    lstring accessions;    "GenBank transcripts"
    lstring _mouseOver;    "Mouseover text"
-   lstring _mrRegions;    "Both fusion partners and 250 kb beyond them, for the multi-region view"
+   lstring _mrRegions;    "Both parts of the fusion, for the multi-region view"
    )

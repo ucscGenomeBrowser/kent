@@ -77,29 +77,18 @@ for (; *s != 0; s++)
     dyStringAppendC(dy, (isspace(*s) || *s == '#') ? '_' : *s);
 }
 
-char *multiRegionSegmentsToBed(char *db, char *segments, char *descr)
-/* Turn a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
- * start and end as in the position box, into the BED6 text that the My regions mode of
- * hgTracks reads (cart variable multiRegionsBedInput), regions in the order given.  The
- * text starts with a #database line and, if descr is given, a #shortDesc line.  The list
- * comes from a data file, so it is checked:  returns NULL if it is empty, has more than
- * MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a segment that is not on a sequence of db
- * or does not fit on it.  A chrom name may contain ':', the segment is read from the right. */
+struct multiRegionSegment *multiRegionSegmentsParse(char *db, char *segments)
+/* Parse a comma-separated list of segments "chrom:start-end[:strand[:label]]", with 1-based
+ * start and end as in the position box.  The list comes from a data file, so it is checked:
+ * returns NULL if it is empty, has more than MULTI_REGION_FIELD_MAX_SEGMENTS segments, or a
+ * segment that is not on a sequence of db or does not fit on it.  A chrom name may contain
+ * ':', the segment is read from the right. */
 {
 if (isEmpty(segments))
     return NULL;
 char *copy = cloneString(segments);
 struct slName *seg, *segList = slNameListFromComma(copy);
-struct dyString *bed = dyStringNew(0);
-dyStringPrintf(bed, "#database %s\n", db);
-if (isNotEmpty(descr))
-    {
-    dyStringAppend(bed, "#shortDesc ");
-    char *s;
-    for (s = descr; *s != 0; s++)
-        dyStringAppendC(bed, (*s == '\n' || *s == '\r') ? ' ' : *s);
-    dyStringAppendC(bed, '\n');
-    }
+struct multiRegionSegment *mrs, *mrsList = NULL;
 boolean ok = TRUE;
 int count = 0;
 for (seg = segList; seg != NULL && ok; seg = seg->next)
@@ -165,21 +154,121 @@ for (seg = segList; seg != NULL && ok; seg = seg->next)
         ok = FALSE;
         break;
         }
-    dyStringPrintf(bed, "%s\t%u\t%u\t", chrom, start-1, end);
-    if (isNotEmpty(label))
-        bedWordAppend(bed, label);
-    else
-        dyStringPrintf(bed, "%s:%u-%u", chrom, start, end);
-    dyStringPrintf(bed, "\t0\t%c\n", strand);
+    AllocVar(mrs);
+    mrs->chrom = cloneString(chrom);	/* may be the alias cache's own string, never freed */
+    mrs->start = start - 1;
+    mrs->end = end;
+    mrs->strand = strand;
+    mrs->label = isNotEmpty(label) ? cloneString(label) : NULL;
+    slAddHead(&mrsList, mrs);
     }
 slFreeList(&segList);
 freeMem(copy);
-if (!ok || count == 0)
+slReverse(&mrsList);
+if (!ok)
+    multiRegionSegmentFreeList(&mrsList);
+return mrsList;
+}
+
+void multiRegionSegmentFreeList(struct multiRegionSegment **pList)
+/* Free a list of segments. */
+{
+struct multiRegionSegment *mrs, *next;
+for (mrs = *pList; mrs != NULL; mrs = next)
     {
-    dyStringFree(&bed);
-    return NULL;
+    next = mrs->next;
+    freeMem(mrs->chrom);
+    freeMem(mrs->label);
+    freeMem(mrs);
+    }
+*pList = NULL;
+}
+
+static int extendOneSide(char *db, struct multiRegionSegment *mrs, boolean atDrawnStart, int flank)
+/* Extend mrs by flank bases on the side that is drawn first (atDrawnStart) or last, which
+ * for a '-' segment is the other side of the chromosome.  Clipped to the chromosome.
+ * Returns the number of bases added. */
+{
+boolean leftSide = (atDrawnStart == (mrs->strand != '-'));
+int added;
+if (leftSide)
+    {
+    added = min(flank, mrs->start);
+    mrs->start -= added;
+    }
+else
+    {
+    added = min(flank, hChromSize(db, mrs->chrom) - mrs->end);
+    mrs->end += added;
+    }
+return added;
+}
+
+void multiRegionSegmentsFlank(char *db, struct multiRegionSegment *list, int flank,
+                              int *retBefore, int *retAfter)
+/* Add flank bases before the first segment and after the last one, as they are drawn:  on
+ * a '-' segment, before is the right side.  Clipped to the chromosome.  Returns the number of
+ * bases added before and after. */
+{
+*retBefore = *retAfter = 0;
+if (list == NULL || flank <= 0)
+    return;
+*retBefore = extendOneSide(db, list, TRUE, flank);
+*retAfter = extendOneSide(db, slLastEl(list), FALSE, flank);
+}
+
+long long multiRegionSegmentsSize(struct multiRegionSegment *list)
+/* The total size of the segments, the size of the multi-region view they make. */
+{
+long long size = 0;
+struct multiRegionSegment *mrs;
+for (mrs = list; mrs != NULL; mrs = mrs->next)
+    size += mrs->end - mrs->start;
+return size;
+}
+
+char *multiRegionSegmentsToBed(char *db, struct multiRegionSegment *list, char *descr)
+/* The BED6 text that the My regions mode of hgTracks reads (cart variable
+ * multiRegionsBedInput), regions in list order.  The text starts with a #database line
+ * and, if descr is given, a #shortDesc line.  A segment without a label is named by its
+ * position. */
+{
+struct dyString *bed = dyStringNew(0);
+dyStringPrintf(bed, "#database %s\n", db);
+if (isNotEmpty(descr))
+    {
+    dyStringAppend(bed, "#shortDesc ");
+    char *s;
+    for (s = descr; *s != 0; s++)
+        dyStringAppendC(bed, (*s == '\n' || *s == '\r') ? ' ' : *s);
+    dyStringAppendC(bed, '\n');
+    }
+struct multiRegionSegment *mrs;
+for (mrs = list; mrs != NULL; mrs = mrs->next)
+    {
+    dyStringPrintf(bed, "%s\t%d\t%d\t", mrs->chrom, mrs->start, mrs->end);
+    if (isNotEmpty(mrs->label))
+        bedWordAppend(bed, mrs->label);
+    else
+        dyStringPrintf(bed, "%s:%d-%d", mrs->chrom, mrs->start+1, mrs->end);
+    dyStringPrintf(bed, "\t0\t%c\n", mrs->strand);
     }
 return dyStringCannibalize(&bed);
+}
+
+char *multiRegionSegmentsToHighlight(char *db, struct multiRegionSegment *list, char *color)
+/* The value of the cart variable highlight that marks each segment, in source coordinates,
+ * which hgTracks maps into a multi-region space.  color is a hex color without '#'. */
+{
+struct dyString *dy = dyStringNew(0);
+struct multiRegionSegment *mrs;
+for (mrs = list; mrs != NULL; mrs = mrs->next)
+    {
+    if (dy->stringSize > 0)
+        dyStringAppendC(dy, '|');
+    dyStringPrintf(dy, "%s#%s#%d#%d#%s", db, mrs->chrom, mrs->start+1, mrs->end, color);
+    }
+return dyStringCannibalize(&dy);
 }
 
 int multiRegionSpaceMaxRegions()
