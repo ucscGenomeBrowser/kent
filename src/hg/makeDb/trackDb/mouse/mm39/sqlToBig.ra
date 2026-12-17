@@ -4,10 +4,7 @@
 # labelFields none (a bigBed labels items with field 4 by default) and searchTrix (bigBed
 # search is exact unless a trix gives prefix matching).  The SQL tables stay in place for now.
 # Built by src/hg/makeDb/scripts/sqlToBig/sqlBedToBigBed.sh, see doc/mm39/sqlToBig.txt
-
-track knownAlt override
-type bigBed 6 .
-bigDataUrl /gbdb/mm39/bbi/knownAlt.bb
+# knownAlt and ucscGenePfam stay SQL: the knownGene build reloads them every GENCODE release.
 
 track microsat override
 type bigBed 4
@@ -36,16 +33,6 @@ type bigBed 12 +
 bigDataUrl /gbdb/mm39/bbi/tandemDups.bb
 noScoreFilter on
 
-# trackDb.ra also overrides this track, so that stanza is tagged release beta,public
-# and this one carries its labels too.
-track ucscGenePfam override
-shortLabel Pfam in GENCODE
-longLabel Pfam Domains in GENCODE Genes
-html gencodePfam
-type bigBed 12
-bigDataUrl /gbdb/mm39/bbi/ucscGenePfam.bb
-searchIndex name
-
 track ucscToINSDC override
 type bigBed 4
 bigDataUrl /gbdb/mm39/bbi/ucscToINSDC.bb
@@ -56,10 +43,6 @@ track windowmaskerSdust override
 type bigBed 3 +
 bigDataUrl /gbdb/mm39/bbi/windowmaskerSdust.bb
 labelFields none
-
-searchTable ucscGenePfam
-searchMethod exact
-searchType bigBed
 
 searchTable ucscToINSDC
 searchType bigBed

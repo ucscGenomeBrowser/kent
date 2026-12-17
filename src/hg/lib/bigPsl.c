@@ -291,10 +291,11 @@ fputc(lastSep,f);
 struct psl  *pslFromBigPsl( char *chrom, struct bigBedInterval *bb, int seqTypeField,  char **seq, char **cds)
 /* build a psl from a bigPsl */
 {
-char *extra = cloneString(bb->rest);
+int extraSize = strlen(bb->rest) + 1;
+char *extra = cloneMem(bb->rest, extraSize);
 int numCols = 12 + 13 - 3;
 char *row[numCols];
-int wordCount = chopByChar(extra, '\t', row, numCols);
+int wordCount = chopByCharN(extra, extraSize, '\t', row, numCols);
 if (wordCount < numCols - 1)
     errAbort("pslFromBigPsl: expected at least %d columns in `rest' field, found %d columns", numCols, wordCount);
 

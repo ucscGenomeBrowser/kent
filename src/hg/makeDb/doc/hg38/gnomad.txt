@@ -701,6 +701,39 @@ filterValues.FILTER PASS,HIGH_NCR,IGH_MHC_OVERLAP,UNRESOLVED,REFERENCE_ARTIFACT
 filterValuesDefault.FILTER PASS
 filterType.FILTER multipleListAnd
 
+# Update gnomAD Structural Variants v4 - Gerardo
+# Redmine #38957
+# Fixing the non-neuro and controls Allele Count and Allele Number fields, which were reversed
+# (reported in #38896). Also fixing the names of 48 variants, the CNV allele frequencies and color,
+# and the filters.
+
+    cd /hive/data/outside/gnomAD.4/sv
+    cp -p gnomadSvToUcsc_mod.FILTER.awk gnomadSvToUcsc_mod.FILTER.38896.awk
+# Modified gnomadSvToUcsc_mod.FILTER.38896.awk to:
+    # Print the Allele Count before the Allele Number for the non-neuro and controls fields
+    # Keep NA allele frequencies as NA instead of 0
+    # Make the item name by removing "gnomAD-SV_v3_" from the gnomAD name, so names like
+    # GD_1q21.1__DEL are kept
+    # Color CNV items 0,179,179 (the script only had a color for MCNV)
+
+    cp -p gnomadSvMod_FILTER.as gnomadSvMod_FILTER.38896.as
+# Modified gnomadSvMod_FILTER.38896.as to change the format description to bed9+30 and the score
+# description to "Not used, always 0".
+
+# Remade the bed9Plus from the existing bed4Plus_FILTER file, and remade the bigBed:
+    bedClip -truncate gnomad.v4.1.sv.non_neuro_controls.sites.bed4Plus_FILTER /hive/data/genomes/hg38/chrom.sizes stdout | ./gnomadSvToUcsc_mod.FILTER.38896.awk | sort -k1,1 -k2,2n > gnomad.v4.1.sv.non_neuro_controls.sites.bed9Plus_FILTER.38896
+    bedToBigBed -tab -type=bed9+30 -as=gnomadSvMod_FILTER.38896.as -extraIndex=name gnomad.v4.1.sv.non_neuro_controls.sites.bed9Plus_FILTER.38896 /hive/data/genomes/hg38/chrom.sizes gnomad.v4.1.sv.non_neuro_controls.sites.38896.bb
+
+# Changed the name of the previous bigBed and copied the new bigBed in its place:
+    mv -n gnomad.v4.1.sv.non_neuro_controls.sites.bb gnomad.v4.1.sv.non_neuro_controls.sites_old_Dec_17_2026_.bb
+    cp -pn gnomad.v4.1.sv.non_neuro_controls.sites.38896.bb gnomad.v4.1.sv.non_neuro_controls.sites.bb
+
+# Updated the filter trackDb settings in the gnomadStructuralVariants stanza in human/hg38/gnomad.ra:
+filterValues.svtype BND|Breakend,CPX|Complex,CTX|Translocation,DEL|Deletion,DUP|Duplication,INS|Insertion,INV|Inversion,CNV|Multi-allele CNV
+filter.svlen 0:248764673
+filterLimits.svlen 0:248764673
+filterValues.FILTER PASS,HIGH_NCR,IGH_MHC_OVERLAP,UNRESOLVED,REFERENCE_ARTIFACT,LOWQUAL_WHAM_SR_DEL,OUTLIER_SAMPLE_ENRICHED,FAIL_MANUAL_REVIEW
+
 ##############################################################################
 # gnomAD Coverage v3.0.1 - Jan 28, 2026 - max
 ##############################################################################

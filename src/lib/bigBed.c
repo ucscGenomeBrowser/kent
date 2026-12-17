@@ -155,7 +155,8 @@ row[1] = startBuf;
 row[2] = endBuf;
 if (!isEmpty(interval->rest))
     {
-    int wordCount = chopByChar(cloneString(interval->rest), '\t', row+3, rowSize-3);
+    int size = strlen(interval->rest) + 1;
+    int wordCount = chopByCharN(cloneMem(interval->rest, size), size, '\t', row+3, rowSize-3);
     fieldCount += wordCount;
     }
 return fieldCount;

@@ -1,8 +1,12 @@
 # Claude braney 2026-12-16
-# mm39: move eight SQL bed tracks to bigBed, first batch of #38991.  refs #39003
+# mm39: move six SQL bed tracks to bigBed, first batch of #38991.  refs #39003
 #
-# Tracks: knownAlt microsat nestedRepeats phastConsElements35way tandemDups
-#         ucscGenePfam ucscToINSDC windowmaskerSdust
+# Tracks: microsat nestedRepeats phastConsElements35way tandemDups ucscToINSDC
+#         windowmaskerSdust
+# knownAlt and ucscGenePfam were in the first version of this batch and were taken
+# out: the knownGene build (src/hg/utils/otto/knownGene/buildCore.sh and
+# buildPfamScop.sh) reloads both tables every GENCODE release, so a bigBed made once
+# here would go stale.  They stay SQL until that build makes the bigBeds itself.
 # None of them has a track handler in hgTracks or its own code in hgc, so the
 # generic bigBed code draws them and shows their details pages.
 # The SQL tables are not dropped.  The trackDb overrides are in
@@ -17,14 +21,21 @@ cd /hive/data/genomes/mm39/bed/sqlToBig
     ~/kent/src/hg/makeDb/scripts/sqlToBig/mm39.batch1.tsv .
 # tandemDups: score capped at 1000 in 394 rows, raw value kept in duplicateSize
 
+# Link the files into /gbdb, where trackDb looks for them.
+mkdir -p /gbdb/mm39/bbi
+for t in microsat nestedRepeats phastConsElements35way tandemDups ucscToINSDC \
+        windowmaskerSdust; do
+    ln -sf /hive/data/genomes/mm39/bed/sqlToBig/$t.bb /gbdb/mm39/bbi/$t.bb
+done
+ln -sf /hive/data/genomes/mm39/bed/sqlToBig/ucscToINSDC.ix /gbdb/mm39/bbi/ucscToINSDC.ix
+ln -sf /hive/data/genomes/mm39/bed/sqlToBig/ucscToINSDC.ixx /gbdb/mm39/bbi/ucscToINSDC.ixx
+
 # Rows in each table, and items in its bigBed.  The script stops if they differ.
 cat counts.tsv
-# knownAlt                493368    493368
 # microsat                197239    197239
 # nestedRepeats           445605    445605
 # phastConsElements35way  4829247   4829247
 # tandemDups              858983    858983
-# ucscGenePfam            65668     65668
 # ucscToINSDC             61        61
 # windowmaskerSdust       12722762  12722762
 
@@ -41,7 +52,7 @@ cat counts.tsv
 #   labelFields none, because a bigBed labels its items with field 4 by default.
 # - ucscToINSDC: the SQL search matched the start of a name, the bigBed search
 #   is exact.  The trix ucscToINSDC.ix/.ixx gives the prefix match back.
-# - ucscGenePfam and ucscToINSDC are searchable: built with -extraIndex=name.
+# - ucscToINSDC is searchable: built with -extraIndex=name.
 # - Each bigBed gets the update time of its table, which hgc prints as
 #   "Data last updated".
 
