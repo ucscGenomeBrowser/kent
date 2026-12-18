@@ -182,6 +182,10 @@ void dbOverrideFromTable(char buf[256], char **pDb, char **pTable);
 /* If *pTable includes database, overrider *pDb with it, using
  * buf to hold string. */
 
+boolean isCartDatabase(char *db);
+/* Return TRUE if db is the cart's database, or a hub assembly's name without hub_N_
+ * that is not also the name of a MySQL database other than an assembly. */
+
 struct grp *findSelectedGroup(struct grp *groupList, char *cgiVar);
 /* Find user-selected group if possible.  If not then
  * go to various levels of defaults. */

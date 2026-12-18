@@ -322,7 +322,8 @@ if (checked == NULL)
 struct hashEl *hel = hashLookup(checked, db);
 if (hel != NULL)
     return ptToInt(hel->val);
-boolean exists = sqlDatabaseExists(db);
+// a hub assembly has no database of its own, so do not try to connect to one
+boolean exists = !trackHubDatabase(db) && sqlDatabaseExists(db);
 hashAddInt(checked, db, exists);
 return exists;
 }
@@ -1735,6 +1736,19 @@ for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
         return TRUE;
     }
 return FALSE;
+}
+
+boolean isCartDatabase(char *db)
+/* Return TRUE if db is the cart's database.  The schema pages name a hub assembly without
+ * its hub_N_ prefix.  That short name counts only if it is not also the name of a MySQL
+ * database other than an assembly, since a hub may call its genome anything. */
+{
+if (isEmpty(db))
+    return FALSE;
+if (sameString(db, database))
+    return TRUE;
+return trackHubDatabase(database) && sameString(db, trackHubSkipHubName(database))
+       && (!dbNameExists(db) || hDbExists(db));
 }
 
 boolean tableIsDenied(char *db, char *table)
