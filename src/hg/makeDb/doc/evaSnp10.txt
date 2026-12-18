@@ -147,3 +147,30 @@ cd ~/kent/src/hg/makeDb/scripts/evaSnp
 ./evaSnp.py --release 10 check
 #   GenArk hubs checked OK, by release: v10: 199
 #   native dbs with evaSnp10: 51; with only older releases: 0
+
+# --- 2026-12-15: changes from the v507 code review (20f4ab736cc) ---
+# No rebuild: matching rows to hgVai by location and allele changes about 50
+# of danRer10's 17.25 million rows.
+./evaSnp.py --release 10 pages
+#   no page changed
+./evaSnp.py --release 10 deploy contrib
+#   199 updated: evaSnp.trackDb.txt gains incomplete_terminal_codon_variant
+./evaSnp.py --release 10 check
+#   GenArk hubs checked OK, by release: v10: 199; 0 problems
+
+# --- 2026-12-11 to 2026-12-16: GenArk release to beta and the RR ---
+# beta: betaGenArk.txt evaSnp8 -> evaSnp (ef8c9a13bc4)
+~/kent/src/hg/utils/otto/genArk/pushContrib.sh evaSnp 38882 beta
+#   pushed nothing: doTrackDb.bash failed on GCF_000008525.1 and
+#   GCF_000002335.3, whose liftOver/ and quickLift/ only hiram could write.
+#   The nightly quickPush.pl sent the other 197 to hgwbeta on Dec 12. After
+#   hiram made those directories group-writable, both doTrackDb.bash scripts
+#   were run again by hand.
+# public: publicGenArk.txt evaSnp8 -> evaSnp (8912178ddcd)
+./evaSnp.py --release 10 retire-contrib evaSnp8
+#   removed contrib/evaSnp8 on 117 hubs; 0 left alone
+~/kent/src/hg/utils/otto/genArk/pushContrib.sh evaSnp 38882 public
+#   199 hubs rebuilt and pushed to hgwbeta and the RR
+# Then touched the 199 hubs' public.hub.txt and beta.hub.txt, so the nightly
+# push sent them again: rsync -a keeps the hgwdev mtime, and the browser keeps
+# a trackDb cache made during the push unless the hub file is newer.
