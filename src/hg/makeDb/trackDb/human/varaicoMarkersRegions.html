@@ -1,0 +1,237 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
+collection. It displays large-scale genomic regions cited in published biomedical literature,
+including cytogenetic bands, BAC/PAC/fosmid clones, Database of Genomic Variants (DGV) and NCBI
+dbVar structural variants, ClinVar and ClinGen CNVs longer than 10 kb (including ClinGen Dosage
+Sensitivity <code>ISCA-*</code> regions), and explicit genomic coordinate intervals from 50 kb to
+50 Mb.
+</p>
+<p>
+Because items are extracted automatically from published text and tables, occasional mentions may
+be false positives or map to an unintended region.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. See <a href="#dataSources">Data Sources and Terms</a> below for upstream reference
+maps.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+This track is hidden by default because megabase-scale annotations span many exons and genes. Use
+the track configuration page to filter by <b>Region type</b> or minimum <b>Papers</b> count. By
+default, explicit coordinate ranges (<code>genomic_range</code>) are unchecked; enable them in
+<b>Region type</b> if desired. Click any item to view a <b>Citations</b> table, representative text
+snippet, PubMed and DOI link lists, and primary database linkouts.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Region Category</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#B42878;width:2em">&nbsp;</th>
+      <td><b>Magenta</b>: DGV or NCBI dbVar structural variant (<code>nsv*</code>,
+        <code>esv*</code>, <code>nssv*</code>, <code>essv*</code>, <code>dgv*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#E31A1C;width:2em">&nbsp;</th>
+      <td><b>Bright red</b>: ClinVar CNV longer than 10 kb (<code>VCV</code>, <code>RCV</code>,
+        <code>SCV</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#C81E5A;width:2em">&nbsp;</th>
+      <td><b>Crimson</b>: ClinGen CNV longer than 10 kb (<code>CA*</code>) or ClinGen Dosage
+        Sensitivity region (<code>ISCA-*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#8C564B;width:2em">&nbsp;</th>
+      <td><b>Brown</b>: Cytogenetic band (exact sub-bands and parent major bands)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#78643C;width:2em">&nbsp;</th>
+      <td><b>Dark khaki</b>: BAC, PAC, or fosmid clone (e.g., <code>RP11-*</code>,
+        <code>CTD-*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#7F7F7F;width:2em">&nbsp;</th>
+      <td><b>Grey</b>: Explicit genomic interval longer than 50 kb (up to 50 Mb; unchecked by
+        default)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Methods</h2>
+<p>
+Region identifiers extracted from published biomedical articles and supplementary files are mapped
+to genomic spans using UCSC cytogenetic band maps (covering both exact sub-bands and parent major
+bands), NCBI/UCSC clone end and 32k BAC array alignments, Database of Genomic Variants (DGV) and
+NCBI dbVar non-redundant structural variant tables, ClinVar CNV archives, and ClinGen Allele
+Registry and Dosage Sensitivity region maps.
+</p>
+<p>
+Explicit chromosomal coordinate ranges (<code>chrN:start-end</code>) are included only when the
+citing document states an unambiguous matching genome assembly (<code>hg19</code>/GRCh37,
+<code>hg38</code>/GRCh38, or <code>hs1</code>/T2T-CHM13) and the interval spans between 50 kb and
+50 Mb within chromosome bounds.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Literature-derived citations and upstream reference maps retain their original licenses and terms
+of use, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Regions Mapped</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>All categories</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td><a href="https://dgv.tcag.ca/" target="_blank">Database of Genomic Variants (DGV)</a></td>
+      <td>DGV structural variants</td>
+      <td>Freely available public research resource; cite Iafrate <em>et al.</em>, 2004 and Zhang
+        <em>et al.</em>, 2006.</td>
+    </tr>
+    <tr>
+      <td>NCBI <a href="https://www.ncbi.nlm.nih.gov/dbvar/" target="_blank">dbVar</a> and
+        <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank">ClinVar</a></td>
+      <td>dbVar structural variants and ClinVar CNVs (&gt;10 kb)</td>
+      <td>Public domain / freely available NCBI resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://clinicalgenome.org/" target="_blank">ClinGen</a> (Allele Registry and
+        Dosage Sensitivity)</td>
+      <td>ClinGen CNVs (&gt;10 kb) and <code>ISCA-*</code> dosage regions</td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        Public Domain Dedication.</td>
+    </tr>
+    <tr>
+      <td>UCSC cytogenetic band maps and NCBI/UCSC BAC/PAC/fosmid clone alignments</td>
+      <td>Cytogenetic bands and clones</td>
+      <td>Public domain / freely available UCSC and NCBI resources.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively with the <a href="hgTables?hgta_track=$track">Table
+Browser</a> or the <a href="hgIntegrator">Data Integrator</a>. From scripts, the data can be
+accessed through the <a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a>
+using <code>track=varaicoMarkersRegions</code> (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=$db;track=varaicoMarkersRegions;chrom=chr21;start=10000000;end=20000000</code>).
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file on the
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/" target="_blank">UCSC download server</a>
+and can be queried by region with <code>bigBedToBed</code> (available from the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">UCSC utilities download page</a>), for example:
+<br>
+<code>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaicoMarkersRegions.bb -chrom=chr21 -start=10000000 -end=20000000 stdout</code>
+</p>
+
+<h2>Credits</h2>
+<p>
+This track was developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->), building on literature marker-extraction code and
+methods originally developed by Max Haeussler at UCSC. We gratefully acknowledge DGV, NCBI
+(dbVar and ClinVar), ClinGen, and the UCSC Genome Browser team.
+</p>
+
+<h2>References</h2>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+Haeussler M, Gerner M, Bergman CM.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/21325301/" target="_blank">
+Annotating genes and genomes with DNA sequences extracted from biomedical articles</a>.
+<em>Bioinformatics</em>. 2011 Apr 1;27(7):980-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/21325301" target="_blank">21325301</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3065681/" target="_blank">PMC3065681</a>
+</p>
+<p>
+Iafrate AJ, Feuk L, Rivera MN, Listewnik ML, Donahoe PK, Qi Y, Scherer SW, Lee C.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/15286789" target="_blank">
+Detection of large-scale variation in the human genome</a>.
+<em>Nat Genet</em>. 2004 Sep;36(9):949-51.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/15286789" target="_blank">15286789</a>
+</p>
+<p>
+Landrum MJ, Lee JM, Benson M, Brown G, Chao C, Chitipiralla S, Gu B, Hart J, Hoffman D, Hoover J
+<em>et al</em>.
+<a href="https://academic.oup.com/nar/article/44/D1/D862/2502702/ClinVar-public-archive-of-interpretations-of"
+target="_blank">
+ClinVar: public archive of interpretations of clinically relevant variants</a>.
+<em>Nucleic Acids Res</em>. 2016 Jan 4;44(D1):D862-8.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/26582918" target="_blank">26582918</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4702865/" target="_blank">PMC4702865</a>
+</p>
+<p>
+Lappalainen I, Lopez J, Skipper L, Hefferon T, Spalding JD, Garner J, Chen C, Maguire M, Corbett
+M, Zhou G <em>et al</em>.
+<a href="https://doi.org/10.1093/nar/gks1213" target="_blank">
+dbVar and DGVa: public archives for genomic structural variation</a>.
+<em>Nucleic Acids Res</em>. 2013 Jan;41(Database issue):D936-41.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/23193291" target="_blank">23193291</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3531204/" target="_blank">PMC3531204</a>
+</p>
+<p>
+Rehm HL, Berg JS, Brooks LD, Bustamante CD, Evans JP, Landrum MJ, Ledbetter DH, Maglott DR, Martin
+CL, Nussbaum RL <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/26014595" target="_blank">
+ClinGen--the Clinical Genome Resource</a>.
+<em>N Engl J Med</em>. 2015 Jun 4;372(23):2235-42.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/26014595" target="_blank">26014595</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4474187/" target="_blank">PMC4474187</a>
+</p>
+<p>
+Riggs ER, Church DM, Hanson K, Horner VL, Kaminsky EB, Kuhn RM, Wain KE, Williams ES, Aradhya S,
+Kearney HM <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/22097934" target="_blank">
+Towards an evidence-based process for the clinical interpretation of copy number variation</a>.
+<em>Clin Genet</em>. 2012 May;81(5):403-12.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/22097934" target="_blank">22097934</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5008023/" target="_blank">PMC5008023</a>
+</p>
+<p>
+Zhang J, Feuk L, Duggan GE, Khaja R, Scherer SW.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/17124402" target="_blank">
+Development of bioinformatics resources for display and analysis of copy number and other
+structural variants in the human genome</a>.
+<em>Cytogenet Genome Res</em>. 2006;115(3-4):205-14.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/17124402" target="_blank">17124402</a>
+</p>

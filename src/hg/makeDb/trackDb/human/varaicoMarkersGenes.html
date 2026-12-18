@@ -1,0 +1,240 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
+collection. It summarizes literature-cited gene, transcript, protein, and expression-probe
+accessions &mdash; including Ensembl, RefSeq, OMIM, Locus Reference Genomic (LRG), HGNC, NCBI Gene
+(Entrez), UniProt, KEGG, Vega, GenBank, and Affymetrix probe sets &mdash; collapsed into one
+summary bar per gene symbol, alongside individual bars for unlinked accessions and expression array
+probe sets.
+</p>
+<p>
+Because items are extracted automatically from published text and tables, occasional mentions may
+be false positives or map to an unintended gene.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. See <a href="#dataSources">Data Sources and Terms</a> below for upstream reference
+datasets.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+This track is hidden by default to avoid placing whole-gene bars over base-level tracks. On
+collapsed gene bars, the label shows the HGNC gene symbol, number of distinct cited accessions,
+number of databases represented, and the highest single-accession citation count (shown with a
+<code>+</code> suffix because total distinct citing papers across all accessions for that gene are
+at least that count).
+</p>
+<p>
+Use the track configuration page to filter by <b>Contains database</b> or minimum <b>Papers</b>
+count. Click any item to view clickable primary database linkouts for every cited identifier class,
+a <b>Citations</b> table, and PubMed and DOI link lists.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Item Category</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#D62728;width:2em">&nbsp;</th>
+      <td><b>Red</b>: Collapsed gene summary containing OMIM or LRG citations</td>
+    </tr>
+    <tr>
+      <th style="background-color:#1F77B4;width:2em">&nbsp;</th>
+      <td><b>Steel blue</b>: Collapsed gene summary (Ensembl, RefSeq, HGNC, UniProt, Entrez, KEGG,
+        Vega, GenBank)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#9467BD;width:2em">&nbsp;</th>
+      <td><b>Purple</b>: Affymetrix expression array probe set (U133, U133 Plus 2.0, U95)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#005AB5;width:2em">&nbsp;</th>
+      <td><b>Blue</b>: Unlinked RefSeq transcript accession</td>
+    </tr>
+    <tr>
+      <th style="background-color:#0072B2;width:2em">&nbsp;</th>
+      <td><b>Sky blue</b>: Unlinked RefSeq protein accession</td>
+    </tr>
+    <tr>
+      <th style="background-color:#2CA02C;width:2em">&nbsp;</th>
+      <td><b>Green</b>: Unlinked Entrez, HGNC, KEGG, or Vega gene identifier</td>
+    </tr>
+    <tr>
+      <th style="background-color:#17BECF;width:2em">&nbsp;</th>
+      <td><b>Cyan</b>: Unlinked UniProt protein accession</td>
+    </tr>
+    <tr>
+      <th style="background-color:#BCBD22;width:2em">&nbsp;</th>
+      <td><b>Olive</b>: Unlinked GenBank mRNA or clone accession</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Methods</h2>
+<p>
+Gene-centric database accessions extracted from published articles and supplementary files are
+mapped to RefSeq gene and transcript spans using NCBI Gene-to-RefSeq and Gene-to-Ensembl
+cross-references, HGNC gene records, UniProt-to-Entrez mappings, LRG locus definitions, the public
+OMIM gene-to-Entrez index, and UCSC Affymetrix expression array probe alignments (excluding
+repetitive probes mapping to more than five loci). Accessions linked to an HGNC gene symbol are
+collapsed into one concise summary bar per gene on each chromosome so all cited database
+identifiers appear together.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Literature-derived citations and upstream reference tables retain their original licenses and terms
+of use, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Identifiers Mapped</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>All categories</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td>NCBI <a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank">RefSeq</a>,
+        <a href="https://www.ncbi.nlm.nih.gov/gene/" target="_blank">NCBI Gene (Entrez)</a>, and
+        GenBank</td>
+      <td>RefSeq RNA/protein, Entrez Gene, GenBank accessions</td>
+      <td>Public domain / freely available NCBI resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genenames.org/" target="_blank">HGNC</a> (HUGO Gene Nomenclature
+        Committee)</td>
+      <td>HGNC IDs and cross-referenced gene symbols</td>
+      <td>Public domain / openly available without restriction.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.ensembl.org/" target="_blank">Ensembl</a> and Vega (via NCBI
+        cross-references and HGNC)</td>
+      <td><code>ENSG</code>, <code>ENST</code>, <code>ENSP</code>, <code>OTTHUMG</code></td>
+      <td>Freely available open genomic resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.uniprot.org/" target="_blank">UniProt</a></td>
+      <td>UniProtKB protein accessions</td>
+      <td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> with
+        attribution to UniProt.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.lrg-sequence.org/" target="_blank">Locus Reference Genomic
+        (LRG)</a></td>
+      <td><code>LRG_*</code> reference sequences</td>
+      <td>Openly available reference sequences; cite Dalgleish <em>et al.</em>, 2010 and MacArthur
+        <em>et al.</em>, 2014.</td>
+    </tr>
+    <tr>
+      <td><a href="https://omim.org/" target="_blank">OMIM</a> (public gene-to-Entrez identifier
+        index only; no curated OMIM phenotype text)</td>
+      <td>OMIM gene MIM numbers</td>
+      <td>Gene MIM-to-Entrez mapping derived from OMIM's openly distributable
+        <code>mim2gene.txt</code> and HGNC; OMIM is copyright Johns Hopkins University.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genome.jp/kegg/" target="_blank">KEGG</a> (<code>hsa:*</code> human
+        gene IDs mapped via NCBI Gene) and UCSC Affymetrix probe alignments</td>
+      <td>KEGG human gene IDs and Affymetrix probe sets</td>
+      <td>Coordinate mappings derived from public NCBI Gene spans and UCSC Affymetrix probe
+        alignments.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively with the <a href="hgTables?hgta_track=$track">Table
+Browser</a> or the <a href="hgIntegrator">Data Integrator</a>. From scripts, the data can be
+accessed through the <a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a>
+using <code>track=varaicoMarkersGenes</code> (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=$db;track=varaicoMarkersGenes;chrom=chr21;start=10000000;end=20000000</code>).
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file on the
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/" target="_blank">UCSC download server</a>
+and can be queried by region with <code>bigBedToBed</code> (available from the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">UCSC utilities download page</a>), for example:
+<br>
+<code>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaicoMarkersGenes.bb -chrom=chr21 -start=10000000 -end=20000000 stdout</code>
+</p>
+
+<h2>Credits</h2>
+<p>
+This track was developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->), building on literature marker-extraction code and
+methods originally developed by Max Haeussler at UCSC. We gratefully acknowledge NCBI, HGNC,
+Ensembl, UniProt, LRG, OMIM, and the UCSC Genome Browser team.
+</p>
+
+<h2>References</h2>
+<p>
+Amberger J, Bocchini CA, Scott AF, Hamosh A.
+<a href="https://academic.oup.com/nar/article/37/suppl_1/D793/1003813/McKusick-s-Online-Mendelian-Inheritance-in-Man"
+target="_blank">
+McKusick's Online Mendelian Inheritance in Man (OMIM&#174;)</a>.
+<em>Nucleic Acids Res</em>. 2009 Jan;37(Database issue):D793-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/18842627" target="_blank">18842627</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2686440/" target="_blank">PMC2686440</a>
+</p>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+Dalgleish R, Flicek P, Cunningham F, Astashyn A, Tully RE, Proctor G, Chen Y, McLaren WM, Larsson
+P, Vaughan BW <em>et al</em>.
+<a href="https://genomemedicine.biomedcentral.com/articles/10.1186/gm145" target="_blank">
+Locus Reference Genomic sequences: an improved basis for describing human DNA variants</a>.
+<em>Genome Med</em>. 2010 Apr 15;2(4):24.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/20398331" target="_blank">20398331</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2873802/" target="_blank">PMC2873802</a>
+</p>
+<p>
+Haeussler M, Gerner M, Bergman CM.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/21325301/" target="_blank">
+Annotating genes and genomes with DNA sequences extracted from biomedical articles</a>.
+<em>Bioinformatics</em>. 2011 Apr 1;27(7):980-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/21325301" target="_blank">21325301</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3065681/" target="_blank">PMC3065681</a>
+</p>
+<p>
+MacArthur JA, Morales J, Tully RE, Astashyn A, Gil L, Bruford EA, Larsson P, Flicek P, Dalgleish
+R, Maglott DR <em>et al</em>.
+<a href="https://academic.oup.com/nar/article/42/D1/D873/1059919" target="_blank">
+Locus Reference Genomic: reference sequences for the reporting of clinically relevant sequence
+variants</a>.
+<em>Nucleic Acids Res</em>. 2014 Jan;42(Database issue):D873-8.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/24285302" target="_blank">24285302</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3965024/" target="_blank">PMC3965024</a>
+</p>

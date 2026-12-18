@@ -500,10 +500,10 @@ hg38 problematic LCRs Low-complexity regions measured by longdust, another commo
 hg38 LCRs problematic Curated regions that often cause artifacts in sequencing and alignment
 hg38 hg38Patch11 patchesPsl Alignments of the patch and alt sequences to the primary assembly
 hg38 patchesPsl hg38Patch11 The patch and alternate sequences themselves, as placed on the assembly
-hg38 exomeProbesets genotypeArrays Microarray probesets and optical genome mapping sites
+hg38 exomeProbesets genotypeArrays Microarray and MLPA probesets and optical genome mapping sites
 hg38 genotypeArrays exomeProbesets Exome capture kit target regions and probe positions
 
-hg19 exomeProbesets genotypeArrays Microarray probesets and optical genome mapping sites
+hg19 exomeProbesets genotypeArrays Microarray and MLPA probesets and optical genome mapping sites
 hg19 genotypeArrays exomeProbesets Exome capture kit target regions and probe positions
 
 hs1 problematic LCRs Low-complexity regions measured by longdust, another common source of alignment artifacts

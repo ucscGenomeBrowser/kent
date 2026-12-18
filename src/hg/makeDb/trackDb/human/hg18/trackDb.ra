@@ -1071,8 +1071,8 @@ urlLabel Transfac matrix link:
 url http://www.gene-regulation.com/cgi-bin/pub/databases/transfac/getTF.cgi?AC=$$
 
 track genotypeArrays
-shortLabel Agilent Array
-longLabel Agilent Microarray Probesets
+shortLabel Array Probesets
+longLabel Microarray and MLPA probesets
 compositeTrack on
 group varRep
 visibility hide
@@ -1135,7 +1135,7 @@ type bed 6 .
     color 255,128,0
     priority 8
 
-include ../mrcHolland.ra alpha
+include ../mrcHolland.ra
 
 track targetScanS
 shortLabel TS miRNA sites
