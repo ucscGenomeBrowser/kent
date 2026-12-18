@@ -24,6 +24,7 @@ proof:
   - "assertion-only 2026-12-17 -- written from the ticket"
   - "xfail 2026-12-17 -- genome-test: mySQL error 1146: Table 'hg38.mane' doesn't exist, drawn: (none)"
   - "sandbox-ab 2026-12-17 -- ticket sandbox 39016 (rm-39016) passes every check; genome-test fails every check"
+  - "server-flip 2026-12-17 -- failed on genome-test before 455afc91e94, passes after make cgi-alpha (17:32)"
 
 target: genome-test
 db: hg38
