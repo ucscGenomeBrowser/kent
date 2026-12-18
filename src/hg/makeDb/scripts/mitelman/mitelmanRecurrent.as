@@ -1,0 +1,22 @@
+table mitelmanRecurrent
+"Mitelman Database recurrent chromosome aberrations, structural per band, numerical per chromosome"
+   (
+   string chrom;       "Chromosome"
+   uint   chromStart;  "Start position in chromosome"
+   uint   chromEnd;    "End position in chromosome"
+   string name;        "Feature ID"
+   uint score;         "Not used"
+   char[1] strand;     "Not used"
+   uint thickStart;    "Not used"
+   uint thickEnd;      "Not used"
+   uint reserved;      "Color"
+   string aberration;  "Aberration|ISCN notation"
+   string band;        "Band|Or chromosome"
+   string kind;        "Type"
+   uint totalCases;    "Cases"
+   lstring diseaseGroups; "Disease groups"
+   lstring otherBands; "Other bands|Of the same aberration"
+   lstring genes;      "Genes"
+   lstring _jsonDiseases; "Cases per disease"
+   lstring _mouseOver; "Mouseover text"
+   )

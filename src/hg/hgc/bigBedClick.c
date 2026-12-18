@@ -117,15 +117,27 @@ freeMem(highlight);
 multiRegionSegmentFreeList(&segs);
 }
 
-static void bigGenePredLinks(char *track, char *item)
-/* output links to genePred driven sequence dumps */
+static void bigGenePredLinks(struct trackDb *tdb, char *item, boolean nonCoding)
+/* output links to genePred driven sequence dumps.  An item with no coding region
+ * (thickStart == thickEnd) gets a note instead of a protein link, and trackDb
+ * "autoTranslate 0" leaves the protein line out, as the genePred page does. */
 {
+char *track = tdb->track;
 printf("<H3>Links to sequence:</H3>\n");
 printf("<UL>\n");
-puts("<LI>\n");
-hgcAnchorSomewhere("htcTranslatedPredMRna", item, "translate", seqName);
-printf("Translated Protein</A> from genomic DNA\n");
-puts("</LI>\n");
+char *autoTranslate = trackDbSetting(tdb, "autoTranslate");
+if (autoTranslate == NULL || differentString(autoTranslate, "0"))
+    {
+    puts("<LI>\n");
+    if (nonCoding)
+        printf("Non-protein coding gene or gene fragment, no protein prediction available.\n");
+    else
+        {
+        hgcAnchorSomewhere("htcTranslatedPredMRna", item, "translate", seqName);
+        printf("Translated Protein</A> from genomic DNA\n");
+        }
+    puts("</LI>\n");
+    }
 
 puts("<LI>\n");
 hgcAnchorSomewhere("htcGeneMrna", item, track, seqName);
@@ -669,7 +681,11 @@ for (bb = bbList; bb != NULL; bb = bb->next)
                 }
             }
         if (sameString(tdb->type, "bigGenePred"))
-            bigGenePredLinks(tdb->track, item);
+            {
+            // test the source row, a quickLift can squeeze the lifted thick range
+            boolean nonCoding = (bedSize >= 8 && sameString(fields[6], fields[7]));
+            bigGenePredLinks(tdb, item, nonCoding);
+            }
         if (startsWith("hprcDeletions", tdb->track) || startsWith("hprcInserts", tdb->track) || startsWith("hprcArr", tdb->track))
             {
             // the source field, which is the first item after the itemRgb will

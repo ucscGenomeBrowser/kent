@@ -124,3 +124,45 @@ cd /hive/data/genomes/hg38/bed/fusionGdb
 # Mouseover links to the partner as "Fused to: TMPRSS2 (5' partner), chr21 41.5 Mb".
 # skipEmptyFields had to be allowed for bigGenePred in trackDb/tagTypes.tab; hgc already
 # supports it, the bigGenePred details page uses the generic extra field code.
+
+##############################################################################
+# 2026-10-15 Claude/max: Mitelman Database of Chromosome Aberrations and Gene Fusions
+# in Cancer, four tracks in the Fusion Genes collection, hg38 only:
+#   mitelmanFusions    gene fusions, one feature per partner gene (whole gene)
+#   mitelmanGenes      rearranged genes with unknown partner (GENE+), amplified genes (+GENE)
+#   mitelmanRecurrent  recurrent structural aberrations per band, numerical per chromosome
+#   mitelmanCnv        gains and losses per case and clone (CytoConverter output)
+# Scripts: ~/kent/src/hg/makeDb/scripts/mitelman/
+# License CC-BY 4.0 (https://mitelmandatabase.isb-cgc.org/about), so files are public.
+
+mkdir -p /hive/data/genomes/hg38/bed/mitelman/orig
+cd /hive/data/genomes/hg38/bed/mitelman/orig
+wget https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip
+unzip mitelman_db.zip
+# release of July 15, 2026: one tab-sep table per *.TXT.DATA, schema in *.JSON.SCHEMA.
+# CRLF line ends; one MBCA record contains a newline, the reader joins it.
+
+cd /hive/data/genomes/hg38/bed/mitelman
+~/kent/src/hg/makeDb/scripts/mitelman/mitelmanBuild.sh > build.log 2>&1
+# Fusions: 34833 distinct in MBCA (57780 rows), 34833 placed, 69684 features
+# Rearranged/amplified genes: 175 gene/kind pairs, 175 features
+# CNV: 452916 CYTOCONVERTED rows, 452898 features
+# Recurrent: 19585 RECAB rows, 7399 RECABNUM rows, 6925 features
+# Warnings (build.log):
+#   18 CNV rows skipped: end beyond chromosome end. The end is the length of another
+#      chromosome (e.g. chr14 0-181538259 = chr5 length), a CytoConverter error.
+#   94 CNV rows whose case is not in CYTOGEN: kept, disease group "Unknown".
+#   1 case with topography code 0204, not in KODER: shown as the code.
+#
+# Gene symbols are placed with /gbdb/hg38/hgnc/hgnc.bb (HGNC, Ensembl coordinates):
+# symbol, then case-insensitive symbol (Mitelman writes C10ORF67), then a unique previous
+# symbol, then a unique alias. IQCA1, IQCD, PALM2 were renamed after hgnc.bb was built,
+# they are fixed in a table in mitelmanToBed.py (DRC11 and DRC10 coordinates from
+# knownGene). PAR genes are put on chrX. GSTT1 is only on chr22_KI270879v1_alt.
+# build.log lists every renamed symbol.
+# Mitelman notation: A::B fusion (5' gene first), GENE+ rearranged gene with unknown
+# partner, +GENE amplification (hsr, dmin, ring, giant marker), +A::B amplified fusion.
+# Our 34833 fusions vs 34718 on the website: we use all MBCA rows, molecular (M) and
+# clinical association (C).
+# Recurrent: the p10/q10 (centromere) bands are not in CYTOBANDS_HG38, they are placed on
+# the acen bands of hg38.cytoBand.

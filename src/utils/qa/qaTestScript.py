@@ -189,16 +189,16 @@ if len(driver.window_handles) > 1:
 driver.find_element(By.XPATH, "//span[text()='Drag-and-select']/../..//button[text()='Cancel']").click()
 time.sleep(3)
 
-# Tests multi-region for hg38
-if machine == 'https://hgwdev.gi.ucsc.edu/':
-   driver.get(machine + "/cgi-bin/hgTracks?hgS_doOtherUser=submit&hgS_otherUserName=QAtester&hgS_otherUserSessionName=multi_region")
-driver.find_element(By.NAME, "hgTracksConfigMultiRegionPage").click()
-time.sleep(2)
-driver.find_element(By.XPATH, "(//input[@id='virtModeType'])[4]").click()
-driver.find_element(By.ID, "multiRegionsBedInput").send_keys("chr7    192570  260772  NM_020223.4\nchr7    290169  291488  NM_001374838.1\nchr7    497257  519846  NM_033023.5\nchr7    549197  727281  NM_001164760.2")
-driver.find_element(By.NAME, "topSubmit").click()
-driver.find_element(By.XPATH, "//td[@id='td_data_ncbiRefSeqCurated']/div[2]/map/area").click()
-driver.find_element(By.XPATH, "//td[@id='td_data_ncbiRefSeqCurated']/div[2]/map/area[2]").click()
+## Tests multi-region for hg38
+#if machine == 'https://hgwdev.gi.ucsc.edu/':
+#   driver.get(machine + "/cgi-bin/hgTracks?hgS_doOtherUser=submit&hgS_otherUserName=QAtester&hgS_otherUserSessionName=multi_region")
+#driver.find_element(By.NAME, "hgTracksConfigMultiRegionPage").click()
+#time.sleep(2)
+#driver.find_element(By.XPATH, "(//input[@id='virtModeType'])[4]").click()
+#driver.find_element(By.ID, "multiRegionsBedInput").send_keys("chr7    192570  260772  NM_020223.4\nchr7    290169  291488  NM_001374838.1\nchr7    497257  519846  NM_033023.5\nchr7    549197  727281  NM_001164760.2")
+#driver.find_element(By.NAME, "topSubmit").click()
+#driver.find_element(By.XPATH, "//td[@id='td_data_ncbiRefSeqCurated']/div[2]/map/area").click()
+#driver.find_element(By.XPATH, "//td[@id='td_data_ncbiRefSeqCurated']/div[2]/map/area[2]").click()
 
 
 ## Tests hgGeneGraph

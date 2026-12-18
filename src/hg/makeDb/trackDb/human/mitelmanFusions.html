@@ -1,0 +1,121 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=fusionGenes">Fusion Genes</a>
+collection. It shows the gene fusions in the
+<a href="https://mitelmandatabase.isb-cgc.org/" target="_blank">Mitelman Database of
+Chromosome Aberrations and Gene Fusions in Cancer</a>. Since 1983, Felix Mitelman and
+colleagues have collected chromosome aberrations and gene fusions in tumors by hand from
+the published literature. The database lists close to 35,000 distinct gene fusions, from
+cytogenetic studies of single cases as well as from large RNA-seq screens.
+</p>
+<p>
+The database does not record breakpoint positions, only which genes are fused. Each
+partner gene is therefore drawn over its whole length.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each fusion is shown as one feature for each partner gene, labeled with the fusion name in
+Mitelman notation, the 5' gene first, e.g. BCR::ABL1. A few fusions have three
+partners, e.g. BCR::RALGPS1::ABL1, and are shown as three features. Hover over a feature
+for a summary and a link to the other partner. Clicking the link moves the browser to the
+partner gene and highlights it. The details page lists every database entry of the fusion
+with its publication, disease and karyotype.
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#0072B2;width:2em">&nbsp;</th>
+      <td>5' partner gene</td></tr>
+  <tr><th style="background-color:#D55E00;width:2em">&nbsp;</th>
+      <td>3' partner gene</td></tr>
+  <tr><th style="background-color:#009E73;width:2em">&nbsp;</th>
+      <td>Middle partner of a fusion of three genes</td></tr>
+</table>
+<p>
+An entry of the database is one investigation of a case, or of a series of cases, in one
+publication. The number of entries is therefore only a rough measure of how often a fusion
+has been seen. The features can be filtered by the number of entries and by disease group,
+the top level of the Mitelman morphology classification, e.g. "Acute myeloid leukemia".
+Fusion names, gene names written with a dash or an underscore (BCR-ABL1, BCR_ABL1) and
+single genes can be typed into the position box.
+</p>
+
+<h2>Methods</h2>
+<p>
+The Mitelman Database is curated by Felix Mitelman, Bertil Johansson, Fredrik Mertens and
+Kajsa Paulsson from case reports and studies in the literature. Gene fusions are recorded
+in its "Molecular Biology and Clinical Associations" section, with the tumor morphology and
+topography, the karyotype and the reference. Fusions are written with HGNC gene symbols,
+as 5' gene::3' gene. Fusions with a leading "+", e.g. +BCR::ABL1, are amplified fusion
+genes. See the <a href="https://mitelmandatabase.isb-cgc.org/help" target="_blank">user
+guide</a> and Mitelman et al. 2007 for details.
+</p>
+<p>
+We downloaded the database release of July 2026 as tab-separated tables from
+<a href="https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip"
+target="_blank">https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip</a>.
+The 57,780 rows of the table MBCA list 34,833 distinct gene fusions. All rows were used,
+from both the molecular biology and the clinical association sections, so our count is
+slightly higher than the 34,718 fusions on the Mitelman website. Amplified fusions are
+counted together with the fusion itself. Gene symbols were placed on the genome with the
+gene coordinates of the <a href="hgTrackUi?g=hgnc">HGNC</a> track. About 100 symbols written
+in capitals, e.g. C10ORF67, were matched ignoring case, and about 60 outdated symbols were
+matched via the previous symbols or aliases listed by HGNC. For three symbols that HGNC renamed after our HGNC track
+was built, IQCA1, IQCD and PALM2, the new genes DRC11, DRC10 and PALM2AKAP2 were used.
+Genes on chrX and chrY (pseudoautosomal) are shown on chrX. GSTT1 is only annotated on an
+alternate haplotype in hg38 and is shown there. All 34,833 fusions could be placed,
+resulting in 69,684 features. The commands we used are in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/fusionGenes.txt"
+target="_blank">makeDoc file</a>, the scripts are in
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mitelman"
+target="_blank">our source repository</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-sep tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu">API</a>, track=<i>mitelmanFusions</i>.
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file that
+can be downloaded from
+<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/" target="_blank">our download
+server</a>. The file for this track is called <tt>mitelmanFusions.bb</tt>. Individual
+regions or the whole genome annotation can be obtained using our tool <tt>bigBedToBed</tt>,
+which can be compiled from the source code or downloaded as a precompiled binary for your
+system. Instructions for downloading source code and binaries can be found
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads">here</a>. The
+tool can also be used to obtain features within a given range, e.g.
+<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/mitelmanFusions.bb
+-chrom=chr22 -start=0 -end=100000000 stdout</tt>
+</p>
+<p>
+The original data can be downloaded from the
+<a href="https://mitelmandatabase.isb-cgc.org/about" target="_blank">Mitelman Database
+website</a>, and can be queried in Google BigQuery. It is distributed under the
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">Creative Commons
+Attribution 4.0 license</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Felix Mitelman, Bertil Johansson, Fredrik Mertens and Kajsa Paulsson for
+curating the database, and to the ISB Cancer Gateway in the Cloud (ISB-CGC) for hosting
+it. The database asks to be cited as: Mitelman Database of Chromosome Aberrations and Gene
+Fusions in Cancer (2026). Mitelman F, Johansson B, Mertens F and Paulsson K (Eds.),
+https://mitelmandatabase.isb-cgc.org
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Mitelman F, Johansson B, Mertens F.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">
+The impact of translocations and gene fusions on cancer causation</a>.
+<em>Nat Rev Cancer</em>. 2007 Apr;7(4):233-45.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">17361217</a>
+</p>
+

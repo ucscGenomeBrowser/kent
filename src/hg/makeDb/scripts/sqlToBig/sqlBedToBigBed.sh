@@ -49,6 +49,7 @@ grep -v '^#' "$batch" | while IFS=$'\t' read -r table bedType asFile extraIndex 
             | sort -s -k1,1 -k2,2n > "$bed"
         echo "$table: score capped at 1000 in $(cat "$outDir/$table.capped") rows," \
              "raw value kept in $scoreToField" >&2
+        rm -f "$outDir/$table.capped"
     else
         hgsql -N "$db" -e "select $cols from $table" | sort -s -k1,1 -k2,2n > "$bed"
     fi

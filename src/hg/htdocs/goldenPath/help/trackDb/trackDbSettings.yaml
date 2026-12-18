@@ -982,6 +982,47 @@
   format: urls <fieldName1>="<url1>" <fieldName2>="<url2>" ...
   examples:
   - urls pmid="https://www.ncbi.nlm.nih.gov/pubmed/$$" spId="http://www.uniprot.org/uniprot/$$"
+- name: multiRegionField
+  types:
+  - bigBed
+  - bigGenePred
+  roles:
+  - super
+  - composite
+  - view
+  - leaf
+  category: Common Settings - less frequent
+  context: trackDb
+  level: new
+  required: false
+  summary: Shows a link on the details page of an item that opens the multi-region view with a list of
+    genome regions stored in the item, in the order and on the strand...
+  description: 'Shows a link on the details page of an item that opens the multi-region view with a list
+    of genome regions stored in the item, in the order and on the strands given. Use it, for example,
+    to show the two parts of a fusion gene, or the pieces of a rearranged chromosome, side by side. multiRegionField
+    names an extra field of the bigBed that holds the regions, separated by commas. Each region is written
+    as chrom:start-end:strand:label , where start and end are 1-based, as in the position box, the strand
+    is + or - , and the label is shown above the region. Strand and label can be left out; the strand
+    is then + . A region on the - strand is shown reverse-complemented. A list can have at most 100 regions.
+    An item whose field is empty, or has a region that is not on the assembly, gets no link. The regions
+    are highlighted in the multi-region view.
+
+    multiRegionFlank adds this many bases before the first region and after the last one, so the user
+    can scroll into the genome around them. The default is 0. multiRegionContext makes the view open on
+    the regions plus this many bases on each side. Without it, the view opens on everything, flanks included.
+
+    multiRegionLabel is the text of the link. It can use the same wildcards as urlLabel , for example
+    $<fieldName> . The default is "Show in multi-region view".
+
+    The link is shown only on servers where the new multi-region view is switched on (hg.conf settings
+    multiRegionNewUi and multiRegionSpaces ).
+
+    with a field fusionRegions in the item like chr2:42169350-42245687:+:EML4,chr2:29192774-29223528:-:ALK
+    . The view then holds 250 kb before EML4 and after ALK, and opens on the two genes plus 10 kb.'
+  format: multiRegionField <fieldName>
+  examples:
+  - "multiRegionField fusionRegions\n    multiRegionLabel Show the $<fusionName> fusion gene in the multi-region\
+    \ view\n    multiRegionFlank 250000\n    multiRegionContext 10000"
 - name: skipEmptyFields
   types:
   - bigBed
@@ -5823,7 +5864,7 @@
   description: Frequently a facet may have a long list of possible values - too many to display at once
     in the track selection interface. This setting limits the number of facet values displayed on the
     left to the N most common, where N is the value of this setting. The default value is 10. When a facet
-    has more values than that, a "More..." link below them opens a list of every value, where any of them
+    has more values than that, an "All..." link below them opens a list of every value, where any of them
     can be selected.
   format: maxCheckboxes <integer>
   examples: []

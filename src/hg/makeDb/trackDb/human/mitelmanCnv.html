@@ -1,0 +1,116 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=fusionGenes">Fusion Genes</a>
+collection. It shows the gains and losses of chromosome material in the tumor karyotypes
+of the <a href="https://mitelmandatabase.isb-cgc.org/" target="_blank">Mitelman Database of
+Chromosome Aberrations and Gene Fusions in Cancer</a>. The Mitelman team converted the
+karyotypes, written in ISCN notation, to genome coordinates with the tool CytoConverter.
+The track has 450,000 gains and losses from 80,000 tumor clones.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each feature is one gain or loss in one clone of one tumor, so a single karyotype usually
+has several features. As the resolution of a karyotype is a chromosome band, most features
+are many megabases long, and in most windows there are thousands of them. The browser then
+shows a graph of the number of features instead. To see individual cases, filter the track
+by disease group and gain or loss, or zoom in. Hover over a feature for the disease and the
+publication, the details page shows the karyotype.
+</p>
+<table class="stdTbl">
+  <tr><th style="background-color:#0072B2;width:2em">&nbsp;</th>
+      <td>Gain</td></tr>
+  <tr><th style="background-color:#D55E00;width:2em">&nbsp;</th>
+      <td>Loss</td></tr>
+</table>
+<p>
+The feature name has the form reference/case/investigation/clone, these are the numbers
+used in the Mitelman Database.
+</p>
+
+<h2>Methods</h2>
+<p>
+The Mitelman Database checks every karyotype with a syntax checker. Karyotypes that span
+more than one ploidy level or have an unknown chromosome number are excluded, as are
+aberrations with missing or uncertain breakpoints and aberrations that violate the ISCN
+rules. The remaining karyotypes were converted by CytoConverter (Wang and LaFramboise
+2019), which derives the net gains and losses of each clone from the karyotype and
+places them on hg38 with the coordinates of the chromosome bands. Balanced rearrangements
+such as reciprocal translocations do not change the copy number and are not included.
+</p>
+<p>
+We downloaded the database release of July 2026 from
+<a href="https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip"
+target="_blank">https://storage.googleapis.com/mitelman-data-files/prod/mitelman_db.zip</a>.
+The table CYTOCONVERTED has 452,916 gains and losses (288,388 gains, 164,528 losses). We
+added the disease from the table CYTOGEN and the karyotype that was the input to
+CytoConverter from the table CYTOVAL. 18 rows end beyond the end of their chromosome, at a
+position that is the length of a different chromosome (e.g. chr14:0-181,538,259, where
+181,538,259 is the length of chr5), so these are errors of the conversion and were not
+included. 94 rows belong to cases that are not in CYTOGEN and have no disease, they are
+in the disease group "Unknown". This resulted in 452,898 features. The commands we used are
+in our
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/fusionGenes.txt"
+target="_blank">makeDoc file</a>, the scripts are in
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mitelman"
+target="_blank">our source repository</a>.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="../cgi-bin/hgTables">Table Browser</a> or the
+<a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
+spreadsheet or tab-sep tables. From scripts, the data can be accessed through our
+<a href="https://api.genome.ucsc.edu">API</a>, track=<i>mitelmanCnv</i>.
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file that
+can be downloaded from
+<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/" target="_blank">our download
+server</a>. The file for this track is called <tt>mitelmanCnv.bb</tt>. Individual
+regions or the whole genome annotation can be obtained using our tool <tt>bigBedToBed</tt>,
+which can be compiled from the source code or downloaded as a precompiled binary for your
+system. Instructions for downloading source code and binaries can be found
+<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads">here</a>. The
+tool can also be used to obtain features within a given range, e.g.
+<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitelman/mitelmanCnv.bb
+-chrom=chr21 -start=0 -end=100000000 stdout</tt>
+</p>
+<p>
+The original data can be downloaded from the
+<a href="https://mitelmandatabase.isb-cgc.org/about" target="_blank">Mitelman Database
+website</a>. It is distributed under the
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">Creative Commons
+Attribution 4.0 license</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Felix Mitelman, Bertil Johansson, Fredrik Mertens and Kajsa Paulsson for
+curating the database, to the ISB Cancer Gateway in the Cloud (ISB-CGC) for hosting it,
+and to the authors of CytoConverter.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+Mitelman F, Johansson B, Mertens F.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">
+The impact of translocations and gene fusions on cancer causation</a>.
+<em>Nat Rev Cancer</em>. 2007 Apr;7(4):233-45.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/17361217" target="_blank">17361217</a>
+</p>
+
+
+
+<p>
+Wang J, LaFramboise T.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/31510921" target="_blank">
+CytoConverter: a web-based tool to convert karyotypes to genomic coordinates</a>.
+<em>BMC Bioinformatics</em>. 2019 Sep 11;20(1):467.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31510921" target="_blank">31510921</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6739950/" target="_blank">PMC6739950</a>
+</p>
+

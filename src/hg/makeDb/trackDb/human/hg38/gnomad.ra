@@ -243,12 +243,13 @@ filterByRange.af_controls on
 filterLimits.af_controls 0:1
 filterLabel.af_controls Filter by common disease control allele frequency
 filterLabel.svtype Type of Variation
-filterValues.svtype BND|Breakend,CPX|Complex,CTX|Translocation,DEL|Deletion,DUP|Duplication,INS|Insertion,INV|Inversion,MCNV|Multi-allele CNV
-filter.svlen 50:199840172
+filterValues.svtype BND|Breakend,CPX|Complex,CTX|Translocation,DEL|Deletion,DUP|Duplication,INS|Insertion,INV|Inversion,CNV|Multi-allele CNV
+filter.svlen 0:248764673
 filterByRange.svlen on
+filterLimits.svlen 0:248764673
 filterLabel.svlen Filter by Variant Size
 mouseOverField _mouseOver
-filterValues.FILTER PASS,HIGH_NCR,IGH_MHC_OVERLAP,UNRESOLVED,REFERENCE_ARTIFACT
+filterValues.FILTER PASS,HIGH_NCR,IGH_MHC_OVERLAP,UNRESOLVED,REFERENCE_ARTIFACT,LOWQUAL_WHAM_SR_DEL,OUTLIER_SAMPLE_ENRICHED,FAIL_MANUAL_REVIEW
 filterValuesDefault.FILTER PASS
 filterType.FILTER multipleListAnd
 html gnomadSv.html
