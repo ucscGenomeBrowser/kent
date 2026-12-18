@@ -4241,6 +4241,90 @@ gene->exonEnds[0] = gene->exonEnds[gene->exonCount - 1];
 gene->exonCount = 1;
 }
 
+static struct trackDb *bigGenePredTdb(char *track);
+
+static char *emGeneBigFile(char *table)
+/* The bigGenePred file to read for the exon view's gene track table, or NULL to read the
+ * SQL genePred table.  The table wins while it exists:  hg38 knownGene is a bigGenePred
+ * in trackDb and keeps its table, which the view and its filters have always read.  So
+ * the file is read only for a bigGenePred track that has no table.  emGeneTrack says
+ * whether the track is a bigGenePred once it is set;  before that, its trackDb row does.
+ * Kept.  refs #39016 */
+{
+static char *askedFor = NULL;
+static char *fileName = NULL;
+if (isEmpty(table))
+    return NULL;
+if (askedFor != NULL && sameString(askedFor, table))
+    return fileName;
+fileName = NULL;
+if (!hTableExists(database, table))
+    {
+    struct trackDb *tdb = NULL;
+    if (emGeneTrack != NULL && sameString(emGeneTrack->table, table))
+        tdb = startsWith("bigGenePred", emGeneTrack->tdb->type) ? emGeneTrack->tdb : NULL;
+    else
+        tdb = bigGenePredTdb(table);
+    if (tdb != NULL)
+        fileName = hReplaceGbdb(trackDbSetting(tdb, "bigDataUrl"));
+    }
+freeMem(askedFor);
+askedFor = cloneString(table);
+return fileName;
+}
+
+static struct genePred *emGeneLoadBig(char *fileName, char *kgnf)
+/* The transcripts of the bigGenePred file on chromName, in order of start, as genePreds.
+ * With kgnf, a comma-separated list of names, only those, with case ignored as the SQL
+ * query's "name in" does.  refs #39016 */
+{
+if (!udcExists(fileName))
+    errAbort("Cannot find the gene track file %s", fileName);
+struct hash *nameHash = NULL;
+if (kgnf)
+    {
+    nameHash = hashNew(0);
+    struct slName *id, *list = slNameListFromCommaEscaped(kgnf);
+    for (id = list;  id != NULL;  id = id->next)
+        {
+        char *name = cloneString(trimSpaces(id->name));
+        tolowers(name);
+        hashStore(nameHash, name);
+        freeMem(name);
+        }
+    slNameFreeList(&list);
+    }
+struct bbiFile *bbi = bigBedFileOpenAlias(fileName, chromAliasFindAliases);
+if (bbi->fieldCount < 20)
+    errAbort("%s does not have the columns of a bigGenePred", fileName);
+struct lm *lm = lmInit(0);
+struct bigBedInterval *bb, *bbList = bigBedIntervalQuery(bbi, chromName, 0,
+                                         hChromSize(database, chromName), 0, lm);
+struct genePred *geneList = NULL;
+for (bb = bbList;  bb != NULL;  bb = bb->next)
+    {
+    struct genePred *gp = (struct genePred *)genePredFromBigGenePred(cloneString(chromName), bb);
+    if (nameHash != NULL)
+        {
+        char *name = cloneString(gp->name);
+        tolowers(name);
+        boolean wanted = (hashLookup(nameHash, name) != NULL);
+        freeMem(name);
+        if (!wanted)
+            {
+            genePredFree(&gp);
+            continue;
+            }
+        }
+    slAddHead(&geneList, gp);
+    }
+lmCleanup(&lm);
+bigBedFileClose(&bbi);
+hashFree(&nameHash);
+slReverse(&geneList);   // the file is in order of start, as the SQL query asks
+return geneList;
+}
+
 void initVirtRegionsFromEMGeneTableExons(boolean showPseudo, boolean showNoncoding, char *knownCanonical,
  char *knownToTag, boolean geneMostly, char *kgnf)
 /* Create a regionlist from knownGene exons. */
@@ -4331,35 +4415,43 @@ if (knownToTag) // filter out all but Basic or Mane
 setEMGeneTrack();
 if (!emGeneTable)
     errAbort("Unexpected error, emGeneTable=NULL in initVirtRegionsFromEMGeneTableExons");
-if (hIsBinned(database, emGeneTable)) // skip first bin column if any
-    ++rowOffset;
-query = sqlDyStringCreate("select * from %s", emGeneTable);
-if (virtualSingleChrom() || kgnf)
-    sqlDyStringPrintf(query, " where");
-if (virtualSingleChrom())
-    sqlDyStringPrintf(query, " chrom='%s'", chromName);
-if (virtualSingleChrom() && kgnf)
-    sqlDyStringPrintf(query, " and");
-if (kgnf)
+char *bigFile = emGeneBigFile(emGeneTable);
+struct genePred *bigGeneList = NULL;
+sr = NULL;
+if (bigFile != NULL)
+    bigGeneList = emGeneLoadBig(bigFile, kgnf);
+else
     {
-    sqlDyStringPrintf(query, " name in (");
-    struct slName *id, *list = slNameListFromCommaEscaped(kgnf);
-    for (id=list; id; id=id->next)
-	{
-        if (id != list)
-	    sqlDyStringPrintf(query, ",");
-	sqlDyStringPrintf(query, "'%s'", trimSpaces(id->name));
-	}
-    sqlDyStringPrintf(query, ")");
-    slNameFreeList(&list);
-    }
+    if (hIsBinned(database, emGeneTable)) // skip first bin column if any
+        ++rowOffset;
+    query = sqlDyStringCreate("select * from %s", emGeneTable);
+    if (virtualSingleChrom() || kgnf)
+        sqlDyStringPrintf(query, " where");
+    if (virtualSingleChrom())
+        sqlDyStringPrintf(query, " chrom='%s'", chromName);
+    if (virtualSingleChrom() && kgnf)
+        sqlDyStringPrintf(query, " and");
+    if (kgnf)
+        {
+        sqlDyStringPrintf(query, " name in (");
+        struct slName *id, *list = slNameListFromCommaEscaped(kgnf);
+        for (id=list; id; id=id->next)
+            {
+            if (id != list)
+                sqlDyStringPrintf(query, ",");
+            sqlDyStringPrintf(query, "'%s'", trimSpaces(id->name));
+            }
+        sqlDyStringPrintf(query, ")");
+        slNameFreeList(&list);
+        }
 
-// TODO GALT may have to change this to in-memory sorting?
-// refGene is out of order because of genbank continuous loading
-// also, using where chrom= causes it to use indexes which disturb order returned.
-sqlDyStringPrintf(query, " order by chrom, txStart");
-sr = sqlGetResult(conn, dyStringContents(query));
-dyStringFree(&query);
+    // TODO GALT may have to change this to in-memory sorting?
+    // refGene is out of order because of genbank continuous loading
+    // also, using where chrom= causes it to use indexes which disturb order returned.
+    sqlDyStringPrintf(query, " order by chrom, txStart");
+    sr = sqlGetResult(conn, dyStringContents(query));
+    dyStringFree(&query);
+    }
 
 char chrom[256] = "";
 int start = -1;
@@ -4386,10 +4478,16 @@ while (1)
 	    readIt = FALSE;
 	if (readIt)
 	    {
-	    row = sqlNextRow(sr);
-	    if (row)
+	    if (bigFile != NULL)
+		gene = slPopHead(&bigGeneList);
+	    else
 		{
-		gene = genePredLoad(row+rowOffset);
+		row = sqlNextRow(sr);
+		if (row)
+		    gene = genePredLoad(row+rowOffset);
+		}
+	    if (gene)
+		{
 		if (geneMostly)
 		    convertGenePredGeneToExon(gene);
 		if (!sameString(lastChromSizeChrom, gene->chrom))
@@ -5069,7 +5167,12 @@ if (sameString(mode, "maneExons"))
 else if (sameString(mode, "exonMostly"))
     {
     char *table = isNotEmpty(emGeneTable) ? emGeneTable : cartOptionalString(cart, "emGeneTable");
-    if (isEmpty(table) || trackHubDatabase(database) || !hTableExists(database, table))
+    if (isEmpty(table) || trackHubDatabase(database))
+        return NULL;
+    char *bigFile = emGeneBigFile(table);
+    if (bigFile != NULL)
+        return exonNumLoadBigGenePred(bigFile, chrom, start, end, FALSE);
+    if (!hTableExists(database, table))
         return NULL;
     struct sqlConnection *conn = hAllocConn(database);
     struct genePredReader *gpr = genePredReaderRangeQuery(conn, table, chrom, start, end, NULL);
@@ -6291,31 +6394,50 @@ if (hgFindMatches == NULL || hgFindMatches->elCount == 0)
     return TRUE;
 if (hgFindMatches->elCount > MULTI_REGION_MAX_MATCHES)
     return FALSE;
-struct dyString *query = sqlDyStringCreate("select distinct name from %s where chrom='%s' "
-                                           "and name in (", emGeneTable, chromName);
-struct hashEl *el, *elList = hashElListHash(hgFindMatches);
-for (el = elList;  el != NULL;  el = el->next)
-    {
-    if (el != elList)
-        sqlDyStringPrintf(query, ",");
-    sqlDyStringPrintf(query, "'%s'", el->name);
-    }
-sqlDyStringPrintf(query, ")");
-hashElFreeList(&elList);
-
 struct slName *matchList = NULL;
-struct sqlConnection *conn = hAllocConn(database);
-struct sqlResult *sr = sqlGetResult(conn, query->string);
-char **row;
-while ((row = sqlNextRow(sr)) != NULL)
+char *bigFile = emGeneBigFile(emGeneTable);
+if (bigFile != NULL)
     {
-    /* MySQL compares without case;  the whitelist is an exact hash lookup. */
-    if (hashLookup(hgFindMatches, row[0]))
-        slNameAddHead(&matchList, row[0]);
+    struct genePred *gp, *geneList = emGeneLoadBig(bigFile, NULL);
+    struct hash *seen = hashNew(0);
+    for (gp = geneList;  gp != NULL;  gp = gp->next)
+        {
+        if (hashLookup(hgFindMatches, gp->name) && !hashLookup(seen, gp->name))
+            {
+            hashStore(seen, gp->name);
+            slNameAddHead(&matchList, gp->name);
+            }
+        }
+    hashFree(&seen);
+    genePredFreeList(&geneList);
     }
-sqlFreeResult(&sr);
-hFreeConn(&conn);
-dyStringFree(&query);
+else
+    {
+    struct dyString *query = sqlDyStringCreate("select distinct name from %s where chrom='%s' "
+                                               "and name in (", emGeneTable, chromName);
+    struct hashEl *el, *elList = hashElListHash(hgFindMatches);
+    for (el = elList;  el != NULL;  el = el->next)
+        {
+        if (el != elList)
+            sqlDyStringPrintf(query, ",");
+        sqlDyStringPrintf(query, "'%s'", el->name);
+        }
+    sqlDyStringPrintf(query, ")");
+    hashElFreeList(&elList);
+
+    struct sqlConnection *conn = hAllocConn(database);
+    struct sqlResult *sr = sqlGetResult(conn, query->string);
+    char **row;
+    while ((row = sqlNextRow(sr)) != NULL)
+        {
+        /* MySQL compares without case;  the whitelist is an exact hash lookup. */
+        if (hashLookup(hgFindMatches, row[0]))
+            slNameAddHead(&matchList, row[0]);
+        }
+    sqlFreeResult(&sr);
+    hFreeConn(&conn);
+    dyStringFree(&query);
+    }
 
 if (matchList != NULL)
     {
@@ -6538,7 +6660,16 @@ if (!addGeneFilterConditions(dy) || !addSearchMatchConditions(dy))
     dyStringFree(&dy);
     return NULL;
     }
-dyStringPrintf(dy, "|loaded=%ld", geneTableLoadTime(emGeneTable));
+char *bigFile = emGeneBigFile(emGeneTable);
+if (bigFile != NULL)
+    {
+    /* a bigGenePred track has no table to ask, so its file says when it was made */
+    addCondition(dy, "file", bigFile);
+    long loaded = fileExists(bigFile) ? (long)fileModTime(bigFile) : 0;
+    dyStringPrintf(dy, "|loaded=%ld", loaded);
+    }
+else
+    dyStringPrintf(dy, "|loaded=%ld", geneTableLoadTime(emGeneTable));
 if (measureTiming)
     measureTime("multiRegion: describe the view, including when %s was loaded", emGeneTable);
 conditions = conditionsOrNull(&dy);
@@ -11948,7 +12079,8 @@ if ((track != NULL) && (track->nextPrevItem != NULL))
 void findBestEMGeneTable(struct track *myTrackList)
 /* Find the best gene table to use for exonMostly and geneMostly. */
 {
-// TODO add support for choosing any gene table of type genePred, genePreExt, bigGenePred
+// TODO add support for choosing any gene table of type genePred, genePreExt, bigGenePred.
+// A track in this list may be a bigGenePred;  emGeneBigFile() then gives its file, refs #39016
 
 // TODO add support for assembly hubs
 if (trackHubDatabase(database)) // assembly hub? not supported yet
@@ -12522,7 +12654,10 @@ if (isBigGeneMultiRegionMode(mode) && maneExonsTdb() != NULL)
     safef(current, sizeof current, "B|%s", maneExonsTdb()->track);
 else if ((sameString(mode, "exonMostly") || sameString(mode, "geneMostly")) &&
          isNotEmpty(cartOptionalString(cart, "emGeneTable")))
-    safef(current, sizeof current, "T|%s", cartString(cart, "emGeneTable"));
+    /* no prefix:  the gene track menu lists a bigGenePred track as B| even while
+     * exonMostly reads its table, and a track with no table is read from its file.
+     * refs #39016 */
+    safef(current, sizeof current, "%s", cartString(cart, "emGeneTable"));
 else if (sameString(mode, "singleTrans") &&
          isNotEmpty(cartOptionalString(cart, SINGLE_TRANS_TABLE_VAR)))
     safef(current, sizeof current, "%s", cartString(cart, SINGLE_TRANS_TABLE_VAR));
