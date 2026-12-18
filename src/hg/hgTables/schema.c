@@ -827,6 +827,7 @@ void doTableSchema(char *db, char *table, struct sqlConnection *conn)
 {
 struct trackDb *tdb = NULL;
 char parseBuf[256];
+checkDbTableAllowed(db, table);
 dbOverrideFromTable(parseBuf, &db, &table);
 htmlOpen("Schema for %s", table);
 printBackToTrackUi();
