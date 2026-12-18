@@ -849,3 +849,7 @@ include psychEncode.ra alpha
 include vgVariant.ra alpha
 
 include smallRnaExpression.ra alpha
+
+include varaicoAcmg.ra alpha
+
+include ../varaicoPubscan.ra alpha

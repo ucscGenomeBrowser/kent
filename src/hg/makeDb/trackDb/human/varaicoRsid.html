@@ -1,0 +1,179 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
+collection. It displays genomic variants corresponding to dbSNP rsIDs cited in published biomedical
+articles and supplementary files, complementing HGVS-based literature variant tracks with GWAS,
+association, and non-coding variants reported by rsID.
+</p>
+<p>
+Because mentions are extracted automatically from published text and tables, occasional rsIDs may
+be false positives or reflect an allele different from the one studied by the authors.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. See <a href="#dataSources">Data Sources and Terms</a> below for upstream reference
+datasets.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each cited rsID locus is displayed as one deduplicated item labeled with the overlapping gene
+symbol (when genic), rsID, and allele change (or <code>(N alleles)</code> when multiple alternate
+alleles apply at a multiallelic site). When a citing article specifies a particular allele, only
+matching dbSNP alleles are included; otherwise all dbSNP alternate alleles at that rsID are
+grouped on the item. Hover over an item to view the gene, latest citing article, citation count,
+and document section. Click an item to view text snippets and access PubMed, dbSNP, RefSeq, and
+DOI links.
+</p>
+<p>
+Item colors follow a blue-to-red gradient reflecting the number of citing articles:
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Level of Literature Support</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#3A4CC0;width:2em">&nbsp;</th>
+      <td><b>Blue</b>: 1 citing article</td>
+    </tr>
+    <tr>
+      <th style="background-color:#7EA1F9;width:2em">&nbsp;</th>
+      <td><b>Light blue</b>: 5 citing articles</td>
+    </tr>
+    <tr>
+      <th style="background-color:#D6DBE4;width:2em">&nbsp;</th>
+      <td><b>Light grey</b>: 10 citing articles</td>
+    </tr>
+    <tr>
+      <th style="background-color:#F59E7F;width:2em">&nbsp;</th>
+      <td><b>Salmon</b>: 15 citing articles</td>
+    </tr>
+    <tr>
+      <th style="background-color:#B30326;width:2em">&nbsp;</th>
+      <td><b>Dark red</b>: 20 or more citing articles</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Methods</h2>
+<p>
+dbSNP rsID mentions and optional allele annotations are extracted from published article text,
+tables, and supplementary files using pattern matching with guards against catalog numbers and
+release tags. Extracted rsIDs are resolved against NCBI dbSNP 155 coordinates, deduplicated per
+rsID and genomic interval, and annotated with overlapping RefSeq transcripts and HGNC gene
+symbols.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Literature-derived citations and upstream reference databases retain their original licenses and
+terms of use, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Usage</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>Cited rsIDs, snippets, and publication links</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td>NCBI <a href="https://www.ncbi.nlm.nih.gov/snp/" target="_blank">dbSNP 155</a> and
+        <a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank">RefSeq</a></td>
+      <td>rsID genomic coordinates, alleles, and transcript annotations</td>
+      <td>Public domain / freely available NCBI resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genenames.org/" target="_blank">HGNC</a> (HUGO Gene Nomenclature
+        Committee)</td>
+      <td>Overlapping gene symbols</td>
+      <td>Public domain / openly available without restriction.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively with the <a href="hgTables?hgta_track=$track">Table
+Browser</a> or the <a href="hgIntegrator">Data Integrator</a>. From scripts, the data can be
+accessed through the <a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a>
+using <code>track=varaicoRsid</code> (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=$db;track=varaicoRsid;chrom=chr21;start=10000000;end=20000000</code>).
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file on the
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/" target="_blank">UCSC download server</a>
+and can be queried by region with <code>bigBedToBed</code> (available from the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">UCSC utilities download page</a>), for example:
+<br>
+<code>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaicoRsid.bb -chrom=chr21 -start=10000000 -end=20000000 stdout</code>
+</p>
+
+<h2>Credits</h2>
+<p>
+This track was developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->). We gratefully acknowledge NCBI (dbSNP and RefSeq),
+HGNC, and the UCSC Genome Browser team.
+</p>
+
+<h2>References</h2>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+Holmes JB, Moyer E, Phan L, Maglott D, Kattman B.
+<a href="https://academic.oup.com/bioinformatics/article-lookup/doi/10.1093/bioinformatics/btz856"
+target="_blank">
+SPDI: Data Model for Variants and Applications at NCBI</a>.
+<em>Bioinformatics</em>. 2020 Mar 1;36(6):1902-1907.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31738401" target="_blank">31738401</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7523648/" target="_blank">PMC7523648</a>
+</p>
+<p>
+Sayers EW, Agarwala R, Bolton EE, Brister JR, Canese K, Clark K, Connor R, Fiorini N, Funk K,
+Hefferon T <em>et al</em>.
+<a href="https://academic.oup.com/nar/article-lookup/doi/10.1093/nar/gky1069" target="_blank">
+Database resources of the National Center for Biotechnology Information</a>.
+<em>Nucleic Acids Res</em>. 2019 Jan 8;47(D1):D23-D28.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/30395293" target="_blank">30395293</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6323993/" target="_blank">PMC6323993</a>
+</p>
+<p>
+Sherry ST, Ward MH, Kholodov M, Baker J, Phan L, Smigielski EM, Sirotkin K.
+<a href="https://academic.oup.com/nar/article/29/1/308/1116004/dbSNP-the-NCBI-database-of-genetic-variation"
+target="_blank">
+dbSNP: the NCBI database of genetic variation</a>.
+<em>Nucleic Acids Res</em>. 2001 Jan 1;29(1):308-11.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/11125122" target="_blank">11125122</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC29783/" target="_blank">PMC29783</a>
+</p>

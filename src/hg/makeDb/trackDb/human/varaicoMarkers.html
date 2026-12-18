@@ -1,0 +1,271 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
+collection. It displays pinpoint epigenetic, regulatory, non-coding RNA, sequence-tagged site
+(STS), and clinical variant identifiers cited in published biomedical literature, including Illumina
+450K/EPIC CpG methylation probes, ENCODE candidate cis-regulatory elements (cCREs), GeneHancer
+elements, VISTA enhancers, miRBase microRNAs, UniSTS markers, ClinVar and ClinGen Allele Registry
+identifiers up to 10 kb, and explicit genomic coordinate ranges up to 50 kb.
+</p>
+<p>
+Because items are extracted automatically from published text and tables, occasional mentions may
+be false positives or map to an unintended locus.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. See <a href="#dataSources">Data Sources and Terms</a> below for upstream reference
+maps.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each item is labeled with its accession, associated gene symbol (when available), and citing paper
+count. Hover over an item to inspect its marker category, gene symbol, citation counts, publication
+year span, and top citing titles. Click any item to open the details page with a <b>Citations</b>
+table, representative text snippet, PubMed and DOI link lists, and primary database linkouts.
+</p>
+<p>
+Use the track configuration page to filter by <b>Marker type</b> or citing <b>Papers</b> count. By
+default, explicit genomic coordinate ranges (<code>genomic_range</code>) are unchecked to keep
+dense loci readable; enable them in <b>Marker type</b> if desired.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Marker Category</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#E31A1C;width:2em">&nbsp;</th>
+      <td><b>Bright red</b>: ClinVar variant identifier (<code>VCV</code>, <code>RCV</code>,
+        <code>SCV</code>; up to 10 kb)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#C81E5A;width:2em">&nbsp;</th>
+      <td><b>Crimson</b>: ClinGen Allele Registry identifier (<code>CA</code>; up to 10 kb)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#009E73;width:2em">&nbsp;</th>
+      <td><b>Teal</b>: Illumina 450K/EPIC CpG methylation probe (<code>cg*</code>,
+        <code>ch.*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#E69F00;width:2em">&nbsp;</th>
+      <td><b>Amber</b>: ENCODE SCREEN candidate cis-regulatory element (<code>EH38E*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#F08C00;width:2em">&nbsp;</th>
+      <td><b>Gold-orange</b>: GeneHancer regulatory element (<code>GH*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#D55E00;width:2em">&nbsp;</th>
+      <td><b>Vermilion</b>: VISTA enhancer element (<code>hs*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#CC79A7;width:2em">&nbsp;</th>
+      <td><b>Orchid</b>: miRBase microRNA hairpin or mature arm (<code>MI*</code>,
+        <code>MIMAT*</code>, <code>hsa-miR-*</code>)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#FF7F0E;width:2em">&nbsp;</th>
+      <td><b>Orange</b>: UniSTS sequence-tagged site marker</td>
+    </tr>
+    <tr>
+      <th style="background-color:#7F7F7F;width:2em">&nbsp;</th>
+      <td><b>Grey</b>: Explicit genomic coordinate range (10 bp to 50 kb; unchecked by default)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Methods</h2>
+<p>
+Biological accessions are extracted from published biomedical articles and supplementary files
+using category-specific regular expressions with context guards, then resolved to genomic
+coordinates against primary public reference maps: Illumina Infinium 450K and EPIC 850K
+methylation probe manifests, ENCODE SCREEN cCRE registries (v3/v4), GeneHancer element maps, VISTA
+Enhancer Browser elements, miRBase v23.1 hairpin and mature microRNA coordinates, UCSC STS marker
+maps (UniSTS), ClinVar variation archives, and the ClinGen Allele Registry.
+</p>
+<p>
+Explicit chromosomal coordinate ranges (<code>chrN:start-end</code>) are included only when the
+citing document states an unambiguous matching genome assembly (<code>hg19</code>/GRCh37,
+<code>hg38</code>/GRCh38, or <code>hs1</code>/T2T-CHM13) and the interval falls within chromosome
+bounds (10 bp to 50 kb).
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Literature-derived citations and upstream reference maps retain their original licenses and terms
+of use, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Markers Mapped</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>All categories</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genecards.org/Guide/GeneCard#enhancers"
+        target="_blank">GeneHancer</a> (Fishilevich <em>et al.</em>, 2017)</td>
+      <td><code>GH*</code> regulatory elements</td>
+      <td>Property of the
+        <a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute of
+        Science</a> (GeneCards); not available for download or mirroring by any third party without
+        permission from the Weizmann Institute.</td>
+    </tr>
+    <tr>
+      <td><a href="https://screen.wenglab.org/" target="_blank">ENCODE SCREEN cCREs</a> (v3/v4)</td>
+      <td><code>EH38E*</code> candidate cis-regulatory elements</td>
+      <td>Open ENCODE Consortium data release; cite the ENCODE Project Consortium.</td>
+    </tr>
+    <tr>
+      <td><a href="https://enhancer.lbl.gov/" target="_blank">VISTA Enhancer Browser</a> (LBNL)</td>
+      <td><code>hs*</code> enhancers</td>
+      <td>Freely available public research resource; cite Pennacchio <em>et al.</em>, 2006.</td>
+    </tr>
+    <tr>
+      <td><a href="https://mirbase.org/" target="_blank">miRBase v23.1</a></td>
+      <td><code>MI*</code>, <code>MIMAT*</code>, <code>hsa-miR-*</code> microRNAs</td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        Public Domain Dedication; cite Kozomara <em>et al.</em>, 2019.</td>
+    </tr>
+    <tr>
+      <td>Illumina Infinium HumanMethylation450 and MethylationEPIC manifests (via UCSC)</td>
+      <td><code>cg*</code>, <code>ch.*</code> CpG methylation probes</td>
+      <td>Probe coordinate annotations distributed via UCSC Genome Browser reference files.</td>
+    </tr>
+    <tr>
+      <td>NCBI <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank">ClinVar</a> and
+        UniSTS (via UCSC STS map)</td>
+      <td><code>VCV</code>, <code>RCV</code>, <code>SCV</code>, and UniSTS markers</td>
+      <td>Public domain / freely available NCBI and UCSC resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://reg.clinicalgenome.org/" target="_blank">ClinGen Allele Registry</a></td>
+      <td><code>CA*</code> canonical allele identifiers</td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        Public Domain Dedication.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively with the <a href="hgTables?hgta_track=$track">Table
+Browser</a> or the <a href="hgIntegrator">Data Integrator</a>. From scripts, the data can be
+accessed through the <a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a>
+using <code>track=varaicoMarkers</code> (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=$db;track=varaicoMarkers;chrom=chr21;start=10000000;end=20000000</code>).
+</p>
+<p>
+For automated download and analysis, the genome annotation is stored in a bigBed file on the
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/" target="_blank">UCSC download server</a>
+and can be queried by region with <code>bigBedToBed</code> (available from the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">UCSC utilities download page</a>), for example:
+<br>
+<code>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/bbi/varaicoMarkers.bb -chrom=chr21 -start=10000000 -end=20000000 stdout</code>
+</p>
+
+<h2>Credits</h2>
+<p>
+This track was developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->), building on literature marker-extraction code and
+methods originally developed by Max Haeussler at UCSC. We gratefully acknowledge the ENCODE
+Project Consortium, VISTA Enhancer Browser, miRBase, ClinVar, ClinGen, GeneCards/GeneHancer, and
+UCSC Genome Browser teams.
+</p>
+
+<h2>References</h2>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+ENCODE Project Consortium.
+<a href="https://doi.org/10.1038/s41586-020-2493-4" target="_blank">
+Expanded encyclopaedias of DNA elements in the human and mouse genomes</a>.
+<em>Nature</em>. 2020 Jul;583(7818):699-710.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/32728249" target="_blank">32728249</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7410828/" target="_blank">PMC7410828</a>
+</p>
+<p>
+Fishilevich S, Nudel R, Rappaport N, Hadar R, Plaschkes I, Iny Stein T, Rosen N, Kohn A, Twik M,
+Safran M <em>et al</em>.
+<a href="https://doi.org/10.1093/database/bax028" target="_blank">
+GeneHancer: genome-wide integration of enhancers and target genes in GeneCards</a>.
+<em>Database (Oxford)</em>. 2017 Jan 1;2017:bax028.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28605766" target="_blank">28605766</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5467550/" target="_blank">PMC5467550</a>
+</p>
+<p>
+Haeussler M, Gerner M, Bergman CM.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/21325301/" target="_blank">
+Annotating genes and genomes with DNA sequences extracted from biomedical articles</a>.
+<em>Bioinformatics</em>. 2011 Apr 1;27(7):980-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/21325301" target="_blank">21325301</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3065681/" target="_blank">PMC3065681</a>
+</p>
+<p>
+Kozomara A, Birgaoanu M, Griffiths-Jones S.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/30423142" target="_blank">
+miRBase: from microRNA sequences to function</a>.
+<em>Nucleic Acids Res</em>. 2019 Jan 8;47(D1):D155-D162.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/30423142" target="_blank">30423142</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6323917/" target="_blank">PMC6323917</a>
+</p>
+<p>
+Landrum MJ, Lee JM, Benson M, Brown G, Chao C, Chitipiralla S, Gu B, Hart J, Hoffman D, Hoover J
+<em>et al</em>.
+<a href="https://academic.oup.com/nar/article/44/D1/D862/2502702/ClinVar-public-archive-of-interpretations-of"
+target="_blank">
+ClinVar: public archive of interpretations of clinically relevant variants</a>.
+<em>Nucleic Acids Res</em>. 2016 Jan 4;44(D1):D862-8.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/26582918" target="_blank">26582918</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4702865/" target="_blank">PMC4702865</a>
+</p>
+<p>
+Pennacchio LA, Ahituv N, Moses AM, Prabhakar S, Nobrega MA, Shoukry M, Minovitsky S, Dubchak I,
+Holt A, Lewis KD <em>et al</em>.
+<a href="https://www.nature.com/articles/nature05295" target="_blank">
+In vivo enhancer analysis of human conserved non-coding sequences</a>.
+<em>Nature</em>. 2006 Nov 23;444(7118):499-502.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/17086198" target="_blank">17086198</a>
+</p>
+<p>
+Rehm HL, Berg JS, Brooks LD, Bustamante CD, Evans JP, Landrum MJ, Ledbetter DH, Maglott DR, Martin
+CL, Nussbaum RL <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/26014595" target="_blank">
+ClinGen--the Clinical Genome Resource</a>.
+<em>N Engl J Med</em>. 2015 Jun 4;372(23):2235-42.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/26014595" target="_blank">26014595</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4474187/" target="_blank">PMC4474187</a>
+</p>

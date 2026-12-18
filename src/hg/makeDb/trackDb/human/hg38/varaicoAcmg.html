@@ -1,0 +1,430 @@
+<h2>Description</h2>
+<p>
+This track collection displays single-variant (patient-independent) American College of Medical
+Genetics and Genomics and Association for Molecular Pathology (ACMG/AMP) evidence criteria
+(Richards, <em>et al.</em>, 2015), alongside ClinGen Evidence Repository (ERepo) expert-panel
+assertions and position-level reference intervals for nonsense-mediated decay (NMD) escape exons,
+coding repeat stretches, and established pathogenic or likely pathogenic reference residues.
+</p>
+<div class="warn-note" style="border: 2px solid #c70039; padding: 5px 20px; background-color: #fadbd8;">
+<p>
+<span style="font-weight: bold; color: #c70000;">Disclaimer:</span>
+All computed ACMG/AMP marks in this collection are automated machine heuristics derived from
+single-variant public annotations. They are not clinical variant classifications and exclude
+patient-dependent evidence (de novo status, cis/trans phasing, family co-segregation, and patient
+phenotype). Upstream datasets carry their own licenses and terms of use; see
+<a href="#dataSources">Data Sources and Terms</a> below.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<ul>
+  <li><b>ACMG Points Skyline:</b> Signed overlay wiggle summarizing the Tavtigian 2020 Bayesian
+    point sum at each genomic position (Tavtigian, <em>et al.</em>, 2020). Red bars pointing upward
+    show the highest positive (pathogenic) score; blue bars pointing downward show the lowest
+    negative (benign) score (BA1 stand-alone is plotted at -8).</li>
+  <li><b>ACMG Points Lollipops:</b> Per-variant lollipop plot where stem height reflects the
+    absolute point magnitude (|points|, or 8 for BA1) and color encodes the Tavtigian point tier.
+    Click any item to inspect the <b>ACMG/AMP Criteria Breakdown</b> table with plain-language
+    evidence and sources, or filter by <b>Tavtigian point band</b>, <b>Net ACMG points</b>, or
+    <b>ACMG criterion code</b> on the track configuration page.</li>
+  <li><b>ClinGen ERepo:</b> Expert-panel curated ACMG/AMP assertions from the ClinGen Evidence
+    Repository (CC0 1.0).</li>
+  <li><b>Detail subtracks (hidden by default):</b> Combined and family-grouped variant tracks
+    (Frequency, Null/Domain, Residue, Computational, Functional) and interval/reference tracks
+    (NMD Escape, Repeat Regions, Reference Residues) can be enabled on the track collection
+    configuration page. Use <b>squish</b> or <b>pack</b> mode on interval tracks to keep mouseover
+    tooltips and click-through details active.</li>
+</ul>
+
+<p>Color legend for allele-level items (Tavtigian Bayesian point sum):</p>
+<table class="stdTbl">
+  <tr>
+    <th style="background-color:#b91c1c;width:2em">&nbsp;</th>
+    <td><b>Dark red</b>: Pathogenic tier (&ge; +10 pts, or &ge; +8 in family tracks)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#dc2626;width:2em">&nbsp;</th>
+    <td><b>Red</b>: Likely pathogenic tier (+6 to +9 pts, or +4 to +7 in family tracks)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#ea580c;width:2em">&nbsp;</th>
+    <td><b>Orange</b>: Moderate pathogenic (+2 to +3 pts in family tracks)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#d97706;width:2em">&nbsp;</th>
+    <td><b>Amber</b>: Supporting / low positive (+1 to +5 pts)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#6b7280;width:2em">&nbsp;</th>
+    <td><b>Grey</b>: Balanced / conflicting (0 pts)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#38bdf8;width:2em">&nbsp;</th>
+    <td><b>Light blue</b>: Likely benign / supporting benign (-1 to -5 pts)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#2563eb;width:2em">&nbsp;</th>
+    <td><b>Blue</b>: Benign tier (&le; -6 pts)</td>
+  </tr>
+  <tr>
+    <th style="background-color:#1e3a8a;width:2em">&nbsp;</th>
+    <td><b>Navy</b>: BA1 stand-alone benign</td>
+  </tr>
+</table>
+
+<h2>Methods</h2>
+<p>
+Precomputed variant tracks score a genome-wide hg38 variant universe comprising all normalized
+ClinVar (including chrM) and ClinGen ERepo variants, all canonical +/-1/2 splice-site SNVs across
+RefSeq protein-coding genes, and all RefSeq-gene SNVs with SpliceAI &ge; 0.2 (Illumina SpliceAI
+v1.3 raw, plus distance-500 SpliceAI for LCA/eoRD VCEP genes) across exonic, splice-region, and
+intronic sites.
+</p>
+<p>
+Computed subtracks evaluate 17 single-variant ACMG/AMP criteria (<code>BA1</code>,
+<code>BS1</code>, <code>BS2</code>, <code>PM2</code>, <code>PVS1</code>, <code>PM1</code>,
+<code>PM4</code>, <code>BP3</code>, <code>PS1</code>, <code>PM5</code>, <code>PP3</code>,
+<code>BP4</code>, <code>BP7</code>, <code>PP2</code>, <code>BP1</code>, <code>PS3</code>,
+<code>BS3</code>) using ClinGen Variant Curation Expert Panel (VCEP) gene-specific specifications,
+Abou Tayoun 2018 PVS1 decision trees (Abou Tayoun, <em>et al.</em>, 2018), Pejaver 2022 and
+Bergquist 2025 missense computational calibrations (Pejaver, <em>et al.</em>, 2022; Bergquist,
+<em>et al.</em>, 2025), and Walker 2023 splicing guidelines (Walker, <em>et al.</em>, 2023). Net
+point sums follow Tavtigian 2020 with published double-count caps.
+</p>
+<p>
+Nine patient-dependent criteria (<code>PS2</code>, <code>PM6</code>, <code>PM3</code>,
+<code>BP2</code>, <code>PP1</code>, <code>BS4</code>, <code>PP4</code>, <code>PS4</code>,
+<code>BP5</code>) are not evaluated because they require patient- or family-level information.
+</p>
+<p>
+Build documentation, upstream database versions, and track configuration are maintained in the UCSC
+Genome Browser source repository:
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/varaicoAcmg.txt"
+target="_blank">hg38 makedoc</a> and
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/trackDb/human/hg38/varaicoAcmg.ra"
+target="_blank">trackDb configuration</a>.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Upstream datasets used to build this track collection retain their original licenses and terms of
+use, including several non-commercial or academic-use restrictions, as summarized below.
+</p>
+
+<h3>Non-commercial and academic-restricted inputs</h3>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Criteria Used</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://sites.google.com/site/revelgenomics/" target="_blank">REVEL</a></td>
+      <td><code>PP3</code>, <code>BP4</code> (missense)</td>
+      <td>Freely available for non-commercial academic use; commercial use requires a separate
+        license from the REVEL authors.</td>
+    </tr>
+    <tr>
+      <td><a href="https://basespace.illumina.com/s/otSPW8hnhaZR" target="_blank">SpliceAI</a>
+        (Illumina v1.3 precomputed raw/masked;
+        <a href="https://github.com/Illumina/SpliceAI" target="_blank">SpliceAI 1.3.1</a> for
+        distance-500 LCA/eoRD and indels)</td>
+      <td><code>PP3</code>, <code>BP4</code>, <code>BP7</code>, <code>PVS1</code> cryptic-site
+        check</td>
+      <td>Academic and not-for-profit research use per Illumina terms; commercial use requires a
+        license from Illumina, Inc. (SpliceAI 1.3.1 software/models: GPLv3).</td>
+    </tr>
+    <tr>
+      <td><a href="https://cadd.gs.washington.edu/" target="_blank">CADD v1.7</a> (GRCh38)</td>
+      <td><code>PP3</code>, <code>BP4</code> (genes whose ClinGen VCEP specification uses CADD)</td>
+      <td>Freely available for non-commercial applications; commercial use requires a license from
+        the University of Washington
+        (<a href="https://cadd.gs.washington.edu/contact" target="_blank">CADD license
+        instructions</a>).</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.dbnsfp.org/" target="_blank">dbNSFP 5.4a academic</a> &amp;
+        BayesDel (<code>BayesDel_noAF</code>)</td>
+      <td><code>PP3</code>, <code>BP4</code> (<code>TP53</code> and genes whose ClinGen VCEP specification uses BayesDel)</td>
+      <td>dbNSFP academic branch is licensed under
+        <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank">CC BY-NC-ND
+        4.0</a>; BayesDel (Feng lab) and constituent predictors retain their respective
+        academic/non-commercial terms.</td>
+    </tr>
+    <tr>
+      <td><a href="https://tp53.cancer.gov/" target="_blank">Align-GVGD (NCI TP53 Database)</a>
+        (formerly IARC)</td>
+      <td><code>PP3</code>, <code>BP4</code> (<code>TP53</code>)</td>
+      <td>Free public resource for scientific and medical research with attribution; direct or
+        indirect monetization is strictly prohibited.</td>
+    </tr>
+    <tr>
+      <td><a href="https://mitimpact.css-mendel.it/" target="_blank">APOGEE 1 (MitImpact 4
+        v0.59)</a></td>
+      <td><code>PP3</code>, <code>BP4</code> (<code>chrM</code> GN015)</td>
+      <td><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC
+        4.0</a>; non-commercial research use with attribution.</td>
+    </tr>
+    <tr>
+      <td><a href="https://hgdownload.soe.ucsc.edu/hubs/insight/" target="_blank">UCSC InSiGHT
+        HCI Priors</a> (University of Utah MAPP-MMR / PolyPhen-2)</td>
+      <td><code>PP3</code>, <code>BP4</code> (<code>MLH1</code>, <code>MSH2</code>,
+        <code>MSH6</code>, <code>PMS2</code>)</td>
+      <td>Research purposes only (non-commercial).</td>
+    </tr>
+    <tr>
+      <td>ClinGen VCEP functional-assay tables (<code>TP53</code> GN009 Table S3;
+        <code>BRCA1</code>/<code>BRCA2</code> GN092/GN097 Table 9; <code>OTC</code> GN156 Lo 2023
+        MaveDB <code>urn:mavedb:00000112-a-1</code>; InSiGHT MMR CIMRA / Rath 2022)</td>
+      <td><code>PS3</code>, <code>BS3</code></td>
+      <td>Mixed non-commercial / academic research terms (ClinGen CSpec attachments, Lo 2023 CC
+        BY-NC-SA 4.0, Drost 2020 CC BY-NC-ND, Rayner 2022 CC BY 4.0, and published assay tables);
+        non-commercial research use only.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Open and attribution-requiring inputs</h3>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Criteria Used</th>
+      <th>License / Attribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://gnomad.broadinstitute.org/" target="_blank">gnomAD v4.1 and v3.1
+        mtDNA</a></td>
+      <td><code>BA1</code>, <code>BS1</code>, <code>BS2</code>, <code>PM2</code>,
+        <code>PP2</code>, <code>BP7</code></td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        Public Domain Dedication per
+        <a href="https://gnomad.broadinstitute.org/policies" target="_blank">gnomAD policies</a>;
+        users are requested to attribute gnomAD and must not attempt participant
+        re-identification.</td>
+    </tr>
+    <tr>
+      <td><a href="https://console.cloud.google.com/storage/browser/dm_alphamissense"
+        target="_blank">AlphaMissense hg38</a> (Google DeepMind, 2023)</td>
+      <td><code>PP3</code>, <code>BP4</code> (genes whose ClinGen VCEP specification uses AlphaMissense)</td>
+      <td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>
+        (updated March 2024; attribution: Cheng <em>et al.</em>, <em>Science</em> 2023).</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.mitomap.org/" target="_blank">MITOMAP</a> (MitoTIP, HmtVar, GenBank
+        &amp; haplogroup counts)</td>
+      <td><code>PP3</code>, <code>BP4</code>, frequency (<code>chrM</code> GN015)</td>
+      <td><a href="https://creativecommons.org/licenses/by/3.0/" target="_blank">CC BY 3.0</a>
+        with attribution to MITOMAP.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.mavedb.org/" target="_blank">MaveDB</a> (20 calibrated score sets
+        plus PTEN <code>urn:mavedb:00000054-a-1</code>)</td>
+      <td><code>PS3</code>, <code>BS3</code></td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        for 19 score sets;
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> for 2
+        score sets requiring attribution:
+        <a href="https://www.mavedb.org/score-sets/urn:mavedb:00001197-a-5"
+        target="_blank"><code>urn:mavedb:00001197-a-5</code></a> (<em>FKRP variants effects on
+        alpha-DG glycosylation</em>) and
+        <a href="https://www.mavedb.org/score-sets/urn:mavedb:00001254-a-1"
+        target="_blank"><code>urn:mavedb:00001254-a-1</code></a> (<em>LARGE1 variants effects on
+        alpha-DG glycosylation</em>), Ma <em>et al.</em>, <em>Cell</em> 2024 (PMID 39326416), with
+        ClinGen/IGVF Coding Variant Focus Group calibrations.</td>
+    </tr>
+    <tr>
+      <td><a href="https://clinicalgenome.org/" target="_blank">ClinGen ERepo &amp; CSpec
+        Registry</a></td>
+      <td><code>acmgErepo</code>, <code>PS1</code>, <code>PM5</code>, VCEP rules</td>
+      <td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank">CC0 1.0</a>
+        Public Domain Dedication.</td>
+    </tr>
+    <tr>
+      <td>ClinVar, NCBI RefSeq, UCSC <code>phyloP100way</code>, Zoonomia
+        <code>cactus241way</code>, <code>phastCons100way</code>, RepeatMasker</td>
+      <td>Variant universe, <code>PVS1</code>, <code>PM4</code>/<code>BP3</code>,
+        <code>PS1</code>/<code>PM5</code>, <code>BP7</code></td>
+      <td>Public Domain / freely available UCSC and NCBI resources.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively in table format with the
+<a href="hgTables?hgta_track=$track">Table Browser</a> or the
+<a href="hgIntegrator">Data Integrator</a> and exported to spreadsheet or tab-separated tables.
+From scripts, individual subtracks can be accessed through the
+<a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a> using each child track
+name (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=hg38;track=acmgAll;chrom=chr17;start=7668400;end=7687550</code>,
+or <code>track=acmgPointsLolly</code> / <code>track=acmgErepo</code>; the parent collection name
+<code>varaicoAcmg</code> does not hold data directly).
+</p>
+<p>
+For automated download and analysis, the annotations are stored in bigBed and bigWig files that can
+be queried by genomic range with <code>bigBedToBed</code> or <code>bigWigToBedGraph</code> from
+the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads" target="_blank">UCSC
+utilities download page</a>, for example:
+<br>
+<code>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/varaicoAcmg/acmgAll.bb -chrom=chr17 -start=7668400 -end=7687550 stdout</code>
+</p>
+
+<h2>Credits</h2>
+<p>
+These tracks are produced by the <a href="https://varaico.com/" target="_blank">Varaico</a>
+project (Johannes Birgmeier). We gratefully acknowledge the ClinGen Consortium and Variant Curation
+Expert Panels, gnomAD Consortium, MaveDB and SMuRF contributors, Google DeepMind (AlphaMissense),
+MITOMAP, NCBI (ClinVar/RefSeq), UCSC Genome Browser, and the REVEL, SpliceAI (Illumina), CADD,
+dbNSFP, BayesDel, NCI TP53 Database, MitImpact/APOGEE, and InSiGHT/University of Utah teams for
+making their data and methods available. For data questions, contact
+<a href="mailto:&#106;&#98;&#105;&#114;&#103;m&#101;i&#64;&#103;&#109;&#97;i&#108;.&#99;&#111;&#109;">&#106;&#98;&#105;&#114;&#103;m&#101;i&#64;&#103;&#109;&#97;i&#108;.&#99;&#111;&#109;</a>.
+<!-- above address is jbirgmei at gmail.com -->
+</p>
+
+<h2>References</h2>
+<p>
+Abou Tayoun AN, Pesaran T, DiStefano MT, Oza A, Rehm HL, Biesecker LG, Harrison SM, ClinGen Sequence
+Variant Interpretation Working Group (ClinGen SVI).
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/30192042/" target="_blank">
+Recommendations for interpreting the loss of function PVS1 ACMG/AMP variant criterion</a>.
+<em>Hum Mutat</em>. 2018 Nov;39(11):1517-1524.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/30192042" target="_blank">30192042</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6185798/" target="_blank">PMC6185798</a>
+</p>
+
+<p>
+Bergquist T, Stenton SL, Nadeau EAW, Byrne AB, Greenblatt MS, Harrison SM, Tavtigian SV,
+O&#x27;Donnell-Luria A, Biesecker LG, Radivojac P <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(25)00049-8" target="_blank">
+Calibration of additional computational tools expands ClinGen recommendation options for variant
+classification with PP3/BP4 criteria</a>.
+<em>Genet Med</em>. 2025 Jun;27(6):101402.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/40084623" target="_blank">40084623</a>
+</p>
+
+<p>
+Castellana S, Fusilli C, Mazzoccoli G, Biagini T, Capocefalo D, Carella M, Vescovi AL, Mazza T.
+<a href="https://doi.org/10.1371/journal.pcbi.1005628" target="_blank">
+High-confidence assessment of functional impact of human mitochondrial non-synonymous genome
+variations by APOGEE</a>.
+<em>PLoS Comput Biol</em>. 2017 Jun;13(6):e1005628.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28640805" target="_blank">28640805</a>
+</p>
+
+<p>
+Chen S, Francioli LC, Goodrich JK, Collins RL, Kanai M, Wang Q, Alf&#246;ldi J, Watts NA, Vittal C,
+Gauthier LD <em>et al</em>.
+<a href="https://doi.org/10.1038/s41586-023-06045-0" target="_blank">
+A genomic mutational constraint map using variation in 76,156 human genomes</a>.
+<em>Nature</em>. 2024 Jan;625(7993):92-100.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/38057664" target="_blank">38057664</a>
+</p>
+
+<p>
+Cheng J, Novati G, Pan J, Bycroft C, &#381;emgulyt&#279; A, Applebaum T, Pritzel A, Wong LH,
+Zielinski M, Sargeant T <em>et al</em>.
+<a href="https://www.science.org/doi/abs/10.1126/science.adg7492" target="_blank">
+Accurate proteome-wide missense variant effect prediction with AlphaMissense</a>.
+<em>Science</em>. 2023 Sep 22;381(6664):eadg7492.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/37733863" target="_blank">37733863</a>
+</p>
+
+<p>
+Ioannidis NM, Rothstein JH, Pejaver V, Middha S, McDonnell SK, Baheti S, Musolf A, Li Q, Holzinger
+E, Karyadi D <em>et al</em>.
+<a href="https://doi.org/10.1016/j.ajhg.2016.08.016" target="_blank">
+REVEL: An Ensemble Method for Predicting the Pathogenicity of Rare Missense Variants</a>.
+<em>Am J Hum Genet</em>. 2016 Oct 6;99(4):877-885.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/27666373" target="_blank">27666373</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5065685/" target="_blank">PMC5065685</a>
+</p>
+
+<p>
+Jaganathan K, Kyriazopoulou Panagiotopoulou S, McRae JF, Darbandi SF, Knowles D, Li YI, Kosmicki
+JA, Arbelaez J, Cui W, Schwartz GB <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S0092-8674(18)31629-5" target="_blank">
+Predicting Splicing from Primary Sequence with Deep Learning</a>.
+<em>Cell</em>. 2019 Jan 24;176(3):535-548.e24.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/30661751" target="_blank">30661751</a>
+</p>
+
+<p>
+Ma K, Huang S, <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/39326416" target="_blank">
+Saturation mutagenesis-reinforced functional assays for disease-related genes</a>.
+<em>Cell</em>. 2024 Nov 14;187(23):6707-6724.e22.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39326416" target="_blank">39326416</a>
+</p>
+
+<p>
+Pejaver V, Byrne AB, Feng BJ, Pagel KA, Mooney SD, Karchin R, O&#x27;Donnell-Luria A, Harrison SM,
+Tavtigian SV, Greenblatt MS <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S0002-9297(22)00461-X" target="_blank">
+Calibration of computational tools for missense variant pathogenicity classification and ClinGen
+recommendations for PP3/BP4 criteria</a>.
+<em>Am J Hum Genet</em>. 2022 Dec 1;109(12):2163-2177.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/36413997" target="_blank">36413997</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9748256/" target="_blank">PMC9748256</a>
+</p>
+
+<p>
+Richards S, Aziz N, Bale S, Bick D, Das S, Gastier-Foster J, Grody WW, Hegde M, Lyon E, Spector E
+<em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)03031-8" target="_blank">
+Standards and guidelines for the interpretation of sequence variants: a joint consensus
+recommendation of the American College of Medical Genetics and Genomics and the Association for
+Molecular Pathology</a>.
+<em>Genet Med</em>. 2015 May;17(5):405-24.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/25741868" target="_blank">25741868</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4544753/" target="_blank">PMC4544753</a>
+</p>
+
+<p>
+Rubin AF, Stone J, Bianchi AH, Capodanno BJ, Da EY, Dias M, Esposito D, Frazer J, Fu Y, Grindstaff
+SB <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/39838450" target="_blank">
+MaveDB 2024: a curated community database with over seven million variant effects from multiplexed
+functional assays</a>.
+<em>Genome Biol</em>. 2025 Jan 21;26(1):13.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/39838450" target="_blank">39838450</a>
+</p>
+
+<p>
+Schubach M, Maass T, Nazaretyan L, R&#246;ner S, Kircher M.
+<a href="https://academic.oup.com/nar/article-lookup/doi/10.1093/nar/gkad989" target="_blank">
+CADD v1.7: using protein language models, regulatory CNNs and other nucleotide-level scores to
+improve genome-wide variant predictions</a>.
+<em>Nucleic Acids Res</em>. 2024 Jan 5;52(D1):D1143-D1154.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/38183205" target="_blank">38183205</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10767851/" target="_blank">PMC10767851</a>
+</p>
+
+<p>
+Tavtigian SV, Harrison SM, Boucher KM, Biesecker LG.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/32720330/" target="_blank">
+Fitting a naturally scaled point system to the ACMG/AMP variant classification guidelines</a>.
+<em>Hum Mutat</em>. 2020 Oct;41(10):1734-1737.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/32720330" target="_blank">32720330</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8011844/" target="_blank">PMC8011844</a>
+</p>
+
+<p>
+Walker LC, Hoya M, Wiggins GAR, Lindy A, Vincent LM, Parsons MT, Canson DM, Bis-Brewer D, Cass A,
+Tchourbanov A <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S0002-9297(23)00203-3" target="_blank">
+Using the ACMG/AMP framework to capture evidence related to predicted and observed impact on
+splicing: Recommendations from the ClinGen SVI Splicing Subgroup</a>.
+<em>Am J Hum Genet</em>. 2023 Jul 6;110(7):1046-1067.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/37352859" target="_blank">37352859</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10357475/" target="_blank">PMC10357475</a>
+</p>
