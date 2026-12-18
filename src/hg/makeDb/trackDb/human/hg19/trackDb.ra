@@ -2348,3 +2348,5 @@ parent jaspar on
 include tad.ra
 
 include ../fusionGenes.ra alpha
+
+include ../varaicoPubscan.ra alpha
