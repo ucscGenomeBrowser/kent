@@ -26,6 +26,7 @@ proof:
   - "xfail 2026-12-19 -- fails on genome-test (master with a15e7acedf3) at the first expect: 'select at least one field', no #chrom header or transcript id"
   - "sandbox-ab 2026-12-19 -- all five expects pass on hgwdev-braney built from branch fixGencodeArchive39004; genome-test fails at the first"
   - "sandbox-ab 2026-12-19 -- step 4 (central table with its linked box) fails on hgwdev-braney built with prefixedTableIsDenied() returning FALSE: no #name header or transcript id; passes again with the real build"
+  - "server-flip 2026-12-19 -- passes all five expects on genome-test after 0d419895f58 was installed at 10:03, where it had failed at the first expect that morning"
 
 target: genome-test
 db: hg38
