@@ -1883,27 +1883,48 @@ freeMem(prefix);
 return denied;
 }
 
-static boolean prefixedTableIsDenied(char *varName, int prefixSize)
-/* Return TRUE if a variable named <prefix><db>.<table>.<rest> names a table that may not be
- * used in the Table Browser.  The code that reads the linked table names takes the table
- * as everything after the database, so a table part that is itself a database name is
- * refused.  The rest is field names, which may be anything. */
+static boolean prefixedTableIsDenied(char *varName, char *prefix)
+/* Return TRUE if a cart variable whose name starts with prefix names a table that may not
+ * be used in the Table Browser.  The rest of the name is split as the code that reads it
+ * splits it: <db>.<table> for a linked table, where the table runs to the end,
+ * <db>.<table>.<field>.<type> for a filter, and <db>.<table>.<field> for a field checkbox,
+ * where the table runs to the last dot and so may itself start with "db.". */
 {
-char *dbTable = cloneString(varName + prefixSize);
-char *table = strchr(dbTable, '.');
-if (table == NULL)
+char *dbTableField = varName + strlen(prefix);
+char *db = NULL, *table = NULL;
+if (endsWith(prefix, "check."))
     {
-    freeMem(dbTable);
-    return FALSE;
+    struct joinerDtf *dtf = joinerDtfFromDottedTripleMaybe(dbTableField);
+    if (dtf == NULL)
+        return FALSE;
+    db = cloneString(dtf->database);
+    table = cloneString(dtf->table);
+    joinerDtfFree(&dtf);
     }
-*table++ = 0;
-char *end = strchr(table, '.');
-if (end != NULL)
-    *end = 0;
-boolean denied = dbNameExists(table)
-              || (dbNameExists(dbTable) && !dbIsAllowed(dbTable, table))
-              || (hDbExists(dbTable) && tableIsDenied(dbTable, table));
-freeMem(dbTable);
+else
+    {
+    db = cloneString(dbTableField);
+    table = strchr(db, '.');
+    if (table == NULL)
+        {
+        freeMem(db);
+        return FALSE;
+        }
+    *table++ = 0;
+    if (!endsWith(prefix, "linked."))
+        {
+        char *end = strchr(table, '.');
+        if (end != NULL)
+            *end = 0;
+        }
+    table = cloneString(table);
+    }
+// a "db." at the start of the table is checked even when the database part is not a database
+boolean denied = dottedNameIsDenied(table)
+              || (dbNameExists(db) && !dbIsAllowed(db, table))
+              || (hDbExists(db) && tableIsDenied(db, table));
+freeMem(db);
+freeMem(table);
 return denied;
 }
 
@@ -1959,7 +1980,7 @@ for (i = 0; i < ArraySize(prefixes); i++)
     {
     struct hashEl *var, *varList = cartFindPrefix(cart, prefixes[i]);
     for (var = varList; var != NULL; var = var->next)
-        if (prefixedTableIsDenied(var->name, strlen(prefixes[i])))
+        if (prefixedTableIsDenied(var->name, prefixes[i]))
             cartRemove(cart, var->name);
     hashElFreeList(&varList);
     }
@@ -1991,7 +2012,7 @@ if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
 // filters name their tables in the variable name: <prefix><db>.<table>.<field>
 struct hashEl *var, *varList = cartFindPrefix(cart, hgtaFilterVarPrefix);
 for (var = varList; var != NULL; var = var->next)
-    if (prefixedTableIsDenied(var->name, strlen(hgtaFilterVarPrefix)))
+    if (prefixedTableIsDenied(var->name, hgtaFilterVarPrefix))
         errAbort("Sorry, a table in %s is not available in the Table Browser. To remove it "
                  "from your filter, use the clear button on the main Table Browser page.",
                  var->name);
