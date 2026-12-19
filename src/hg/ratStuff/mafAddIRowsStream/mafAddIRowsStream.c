@@ -2,14 +2,16 @@
  *
  * Memory-efficient rewrite of mafAddIRows.c.  Two passes over the MAF:
  *   Pass 1: reads each block, extracts status metadata into a compact
- *           flat array (~12 bytes/component), builds linkBlock chains,
- *           then frees the mafAli immediately.  Runs chainStrands on
- *           linkBlocks and bridgeSpecies on the compact array.
+ *           flat array (12 bytes/component) and frees the mafAli
+ *           immediately.  The i-row status between consecutive links of
+ *           each strand chain is set as each component is read, keeping
+ *           only the last link of each chain.  Then bridgeSpecies runs on
+ *           the compact array.
  *   Pass 2: re-reads the MAF one block at a time, applies pre-computed
  *           statuses, runs fillHoles logic, writes and frees each block.
  *
- * Peak memory: ~40GB for 900M components (vs ~157GB with lightweight list
- * approach, vs entire-file-in-RAM for the original).
+ * Peak memory: 12 bytes/component plus 12 bytes/block, about 13GB for
+ * 1.07G components, plus up to twice the component array while it grows.
  */
 
 /* Copyright (C) 2011 The Regents of the University of California
@@ -24,6 +26,7 @@
 #include "bed.h"
 #include "twoBit.h"
 #include "binRange.h"
+#include "memalloc.h"
 
 
 char *masterSpecies;
@@ -83,7 +86,7 @@ struct compInfo
 /* Block boundary tracking for the compInfo flat array. */
 struct blockIndex
 {
-    int nBlocks;
+    long nBlocks;
     long totalComps;
     int *compCounts;      /* number of components per block */
     long *offsets;        /* offsets[i] = cumulative comp count before block i */
@@ -119,15 +122,9 @@ struct subSpecies
     struct mafComp *blockMc;
 };
 
-struct linkBlock
-{
-    struct linkBlock *next;
-    struct cBlock cb;
-    long compIdx;            /* index into compInfo array (not a pointer,
-                              * survives realloc) */
-};
-
 struct strandHead
+/* One strand chain: the components of one species on one query sequence
+ * and strand, in file order.  Only the last link read is kept. */
 {
     struct strandHead *next;
     char strand;
@@ -135,7 +132,12 @@ struct strandHead
     char *qName;
     int qSize;
     char *species;
-    struct linkBlock *links;
+    struct bedHead *bedHead;  /* N locations on qName, or NULL */
+    boolean hasLast;          /* a link has been read */
+    long lastCompIdx;         /* index into compInfo array of the last link
+                               * (not a pointer, survives realloc) */
+    int lastQEnd;             /* query end of the last link */
+    int lastTEnd;             /* target end of the last link */
 };
 
 static char *chromFromSrc(char *src)
@@ -174,21 +176,6 @@ bs->rightLen = mc->rightLen;
 bs->active = TRUE;
 }
 
-static void freeAllLinkBlocks(struct strandHead *sh)
-/* Free all linkBlock chains from strandHeads. */
-{
-for (; sh; sh = sh->next)
-    {
-    struct linkBlock *lb, *next;
-    for (lb = sh->links; lb; lb = next)
-	{
-	next = lb->next;
-	freeMem(lb);
-	}
-    sh->links = NULL;
-    }
-}
-
 static void freeBlockIndex(struct blockIndex *bi)
 {
 freeMem(bi->compCounts);
@@ -197,17 +184,116 @@ freeMem(bi->offsets);
 
 /* ---- Pass 1: compact read ---- */
 
+static void linkComponent(struct strandHead *strandHead, struct compInfo *compArray,
+    long compIdx, int qStart, int qEnd, int tStart, int tEnd)
+/* Add the component at compIdx to the end of its strand chain.  Set the
+ * i-row status between it and the link before it, which is the last one
+ * read for this chain, then make it the last link. */
+{
+if (!strandHead->hasLast)
+    compArray[compIdx].leftStatus = MAF_NEW_STATUS;
+else
+    {
+    struct compInfo *prev = &compArray[strandHead->lastCompIdx];
+    struct compInfo *cur = &compArray[compIdx];
+    struct bedHead *bedHead = strandHead->bedHead;
+    int tDiff = tStart - strandHead->lastTEnd;
+    int qDiff = qStart - strandHead->lastQEnd;
+    int nCount = 0;
+    int nStart, nEnd;
+    struct bed *bed;
+
+    if (strandHead->strand == '+')
+	{
+	nStart = strandHead->lastQEnd;
+	nEnd = qStart;
+	}
+    else
+	{
+	nEnd = strandHead->qSize - strandHead->lastQEnd;
+	nStart = strandHead->qSize - qStart;
+	}
+
+    /* a very inefficient search for an N bed */
+    if ((nEnd - nStart > 0) && (bedHead))
+	{
+	for(bed = bedHead->list; bed; bed = bed->next)
+	    {
+	    if (bed->chromStart >= nEnd)
+		break;
+
+	    if ( bed->chromEnd > nStart)
+		{
+		nCount += positiveRangeIntersection(nStart, nEnd,
+		    bed->chromStart, bed->chromEnd);
+		}
+	    }
+	}
+
+    if ((qDiff && (100 * nCount / qDiff > 95))
+	    && (tDiff && (100 * nCount / tDiff > 10)))
+	{
+	prev->rightStatus = MAF_MISSING_STATUS;
+	prev->rightLen = nCount;
+	cur->leftStatus = MAF_MISSING_STATUS;
+	cur->leftLen = nCount;
+	}
+    else if  ((tDiff > 100000) ||
+	      (qDiff > 100000) || (qDiff < -100000))
+	{
+	prev->rightStatus = MAF_NEW_STATUS;
+	prev->rightLen = 0;
+	cur->leftStatus = MAF_NEW_STATUS;
+	cur->leftLen = 0;
+	}
+    else if  (qDiff < 0)
+	{
+	prev->rightStatus = MAF_TANDEM_STATUS;
+	prev->rightLen = -qDiff;
+	cur->leftStatus = MAF_TANDEM_STATUS;
+	cur->leftLen = -qDiff;
+	}
+    else if (qDiff == 0)
+	{
+	prev->rightStatus = MAF_CONTIG_STATUS;
+	prev->rightLen = 0;
+	cur->leftStatus = MAF_CONTIG_STATUS;
+	cur->leftLen = 0;
+	}
+    else
+	{
+	prev->rightStatus = MAF_INSERT_STATUS;
+	prev->rightLen = qDiff;
+	cur->leftStatus = MAF_INSERT_STATUS;
+	cur->leftLen = qDiff;
+	}
+    }
+strandHead->hasLast = TRUE;
+strandHead->lastCompIdx = compIdx;
+strandHead->lastQEnd = qEnd;
+strandHead->lastTEnd = tEnd;
+}
+
+static void finishStrands(struct strandHead *strandHead, struct compInfo *compArray)
+/* The last link of each strand chain has nothing after it. */
+{
+for(; strandHead ; strandHead = strandHead->next)
+    if (strandHead->hasLast)
+	compArray[strandHead->lastCompIdx].rightStatus = MAF_NEW_STATUS;
+}
+
 static int nextSpeciesIdx = 0;
 static struct subSpecies **speciesByIdx = NULL;
 static int speciesByIdxCapacity = 0;
 
-void readMafsCompact(struct mafFile *mf,
+void readMafsCompact(struct mafFile *mf, struct hash *bedHash,
     struct compInfo **retCompArray, long *retCompCount,
     struct blockIndex *blockIdx)
 /* Read all maf blocks.  For each block, extract component metadata into
- * the compInfo flat array, build linkBlock chains for strandHeads, then
- * free the mafAli immediately.  No mafComp structs are kept in memory.
- * Peak memory: compInfo array (~12 bytes/comp) + linkBlocks (~32 bytes/comp). */
+ * the compInfo flat array, set the i-row statuses between each component
+ * and the one before it on its strand chain, then free the mafAli
+ * immediately.  No mafComp structs are kept in memory.
+ * Peak memory: compInfo array (12 bytes/comp) + block index (12 bytes/block). */
 {
 struct mafAli *maf;
 char buffer[2048];
@@ -221,10 +307,10 @@ struct compInfo *compArray = needLargeMem(compCapacity * sizeof(struct compInfo)
 long compCount = 0;
 
 /* Dynamic block index arrays */
-int blockCapacity = 1024 * 1024;
+long blockCapacity = 1024 * 1024;
 int *blockCompCounts = needLargeMem(blockCapacity * sizeof(int));
 long *blockOffsets = needLargeMem(blockCapacity * sizeof(long));
-int nBlocks = 0;
+long nBlocks = 0;
 
 /* Species by index array */
 speciesByIdxCapacity = 256;
@@ -245,7 +331,7 @@ while((maf = mafNext(mf)) != NULL)
 		"Use mafSplit -byTarget -useFullSequenceName to split maf");
 	}
 
-    safecpy(species, sizeof(species), masterMc->src);
+    safecpy(species, sizeof(buffer), masterMc->src);
     chrom = mafSplitSrcGetChrom(species, NULL);
     if (chrom == species)
 	errAbort("reference species has no chrom name.  Expected a [|.] separator in %s\n", species);
@@ -271,7 +357,7 @@ while((maf = mafNext(mf)) != NULL)
 	    blockCapacity * sizeof(long));
 	}
     blockOffsets[nBlocks] = compCount;
-    int blockCompStart = compCount;
+    long blockCompStart = compCount;
 
     /* Store master component in compInfo (speciesIdx = -1) */
     if (compCount >= compCapacity)
@@ -289,10 +375,9 @@ while((maf = mafNext(mf)) != NULL)
 
     for(mc = masterMc->next; mc; mc = mc->next)
 	{
-	struct linkBlock *linkBlock;
 	struct subSpecies *subSpecies = NULL;
 
-	safecpy(species, sizeof(species), mc->src);
+	safecpy(species, sizeof(buffer), mc->src);
         chrom = mafSplitSrcGetChrom(species, NULL);
 
 	if ((subSpecies = hashFindVal(speciesHash, species)) == NULL)
@@ -325,6 +410,9 @@ while((maf = mafNext(mf)) != NULL)
 	    strandHead->qName = cloneString(chrom);
 	    strandHead->qSize = mc->srcSize;
 	    strandHead->strand = mc->strand;
+	    struct hash *chromHash = hashFindVal(bedHash, species);
+	    if (chromHash != NULL)
+		strandHead->bedHead = hashFindVal(chromHash, strandHead->qName);
 	    slAddHead(&strandHeads, strandHead);
 	    }
 
@@ -341,14 +429,9 @@ while((maf = mafNext(mf)) != NULL)
 	compArray[compCount].rightLen = 0;
 	compArray[compCount].speciesIdx = subSpecies->idx;
 
-	/* Build linkBlock with index into compArray (not mc pointer) */
-	AllocVar(linkBlock);
-	linkBlock->compIdx = compCount;
-	linkBlock->cb.qStart = mc->start;
-	linkBlock->cb.qEnd = mc->start + mc->size;
-	linkBlock->cb.tStart = masterMc->start;
-	linkBlock->cb.tEnd = masterMc->start + masterMc->size;
-	slAddHead(&strandHead->links, linkBlock);
+	linkComponent(strandHead, compArray, compCount,
+	    mc->start, mc->start + mc->size,
+	    masterMc->start, masterMc->start + masterMc->size);
 
 	compCount++;
 	}
@@ -357,7 +440,7 @@ while((maf = mafNext(mf)) != NULL)
     nBlocks++;
 
     /* Free the entire mafAli immediately -- we've extracted everything
-     * we need into compInfo and linkBlocks. */
+     * we need into compInfo and the strand chains. */
     mafAliFree(&maf);
     }
 
@@ -375,108 +458,13 @@ blockIdx->offsets = blockOffsets;
 }
 
 
-void chainStrands(struct strandHead *strandHead, struct hash *bedHash,
-    struct compInfo *compArray)
-/* Compute i-row statuses by walking consecutive link pairs per strand chain.
- * Writes statuses into compArray via linkBlock->compIdx. */
-{
-for(; strandHead ; strandHead = strandHead->next)
-    {
-    struct linkBlock *link, *prevLink;
-    struct hashEl *hel = hashLookup(bedHash, strandHead->species);
-    struct hash *chromHash = (hel != NULL) ? hel->val : NULL;
-    struct bedHead *bedHead = (chromHash != NULL) ?
-	hashFindVal(chromHash, strandHead->qName): NULL;
-
-    slReverse(&strandHead->links);
-
-    prevLink = strandHead->links;
-    compArray[prevLink->compIdx].leftStatus = MAF_NEW_STATUS;
-    for(link = prevLink->next; link; prevLink = link, link = link->next)
-	{
-	int tDiff = link->cb.tStart - prevLink->cb.tEnd;
-	int qDiff = link->cb.qStart - prevLink->cb.qEnd;
-	int nCount = 0;
-	int nStart, nEnd;
-	struct bed *bed;
-
-	if (strandHead->strand == '+')
-	    {
-	    nStart = prevLink->cb.qEnd;
-	    nEnd = link->cb.qStart;
-	    }
-	else
-	    {
-	    nEnd = strandHead->qSize - prevLink->cb.qEnd;
-	    nStart = strandHead->qSize - link->cb.qStart;
-	    }
-
-	/* a very inefficient search for an N bed */
-	if ((nEnd - nStart > 0) && (bedHead))
-	    {
-	    for(bed = bedHead->list; bed; bed = bed->next)
-		{
-		if (bed->chromStart >= nEnd)
-		    break;
-
-		if ( bed->chromEnd > nStart)
-		    {
-		    nCount += positiveRangeIntersection(nStart, nEnd,
-			bed->chromStart, bed->chromEnd);
-		    }
-		}
-	    }
-
-
-	if ((qDiff && (100 * nCount / qDiff > 95))
-		&& (tDiff && (100 * nCount / tDiff > 10)))
-	    {
-	    compArray[prevLink->compIdx].rightStatus = MAF_MISSING_STATUS;
-	    compArray[prevLink->compIdx].rightLen = nCount;
-	    compArray[link->compIdx].leftStatus = MAF_MISSING_STATUS;
-	    compArray[link->compIdx].leftLen = nCount;
-	    }
-	else if  ((tDiff > 100000) ||
-		  (qDiff > 100000) || (qDiff < -100000))
-	    {
-	    compArray[prevLink->compIdx].rightStatus = MAF_NEW_STATUS;
-	    compArray[prevLink->compIdx].rightLen = 0;
-	    compArray[link->compIdx].leftStatus = MAF_NEW_STATUS;
-	    compArray[link->compIdx].leftLen = 0;
-	    }
-	else if  (qDiff < 0)
-	    {
-	    compArray[prevLink->compIdx].rightStatus = MAF_TANDEM_STATUS;
-	    compArray[prevLink->compIdx].rightLen = -qDiff;
-	    compArray[link->compIdx].leftStatus = MAF_TANDEM_STATUS;
-	    compArray[link->compIdx].leftLen = -qDiff;
-	    }
-	else if (qDiff == 0)
-	    {
-	    compArray[prevLink->compIdx].rightStatus = MAF_CONTIG_STATUS;
-	    compArray[prevLink->compIdx].rightLen = 0;
-	    compArray[link->compIdx].leftStatus = MAF_CONTIG_STATUS;
-	    compArray[link->compIdx].leftLen = 0;
-	    }
-	else
-	    {
-	    compArray[prevLink->compIdx].rightStatus = MAF_INSERT_STATUS;
-	    compArray[prevLink->compIdx].rightLen = qDiff;
-	    compArray[link->compIdx].leftStatus = MAF_INSERT_STATUS;
-	    compArray[link->compIdx].leftLen = qDiff;
-	    }
-	}
-    compArray[prevLink->compIdx].rightStatus = MAF_NEW_STATUS;
-    }
-}
-
 void bridgeSpecies(struct compInfo *compArray, struct blockIndex *blockIdx,
     struct subSpecies *speciesListHead)
 /* Block-major bridgeSpecies.  Iterates compArray using block offsets.
  * Uses speciesIdx for O(1) species lookup. */
 {
 struct subSpecies *sp;
-int bi;
+long bi;
 
 for (sp = speciesListHead; sp; sp = sp->next)
     {
@@ -507,7 +495,7 @@ for (bi = 0; bi < blockIdx->nBlocks; bi++)
 	sub->seenInBlock = TRUE;
 
 	if (ci->leftStatus == 0)
-	    errAbort("zero left status in block %d, component %d\n", bi, i);
+	    errAbort("zero left status in block %ld, component %d\n", bi, i);
 
 	if (ci->leftStatus == MAF_NEW_STATUS)
 	    {
@@ -521,7 +509,7 @@ for (bi = 0; bi < blockIdx->nBlocks; bi++)
 
 	if (ci->rightStatus == 0)
 	    {
-	    errAbort("zero right status in block %d, component %d\n", bi, i);
+	    errAbort("zero right status in block %ld, component %d\n", bi, i);
 	    }
 	else if (isContigOrTandem(ci->rightStatus) || (ci->rightStatus == MAF_INSERT_STATUS))
 	    sub->bridgeLeftLen = ci->rightLen;
@@ -542,7 +530,7 @@ for (bi = 0; bi < blockIdx->nBlocks; bi++)
 /* ---- Pass 2: re-read, apply statuses, fill holes, write ---- */
 
 static void applyStatuses(struct compInfo *compArray, struct blockIndex *blockIdx,
-    int blockNum, struct mafAli *maf)
+    long blockNum, struct mafAli *maf)
 /* Copy pre-computed statuses from compArray onto freshly-read maf block. */
 {
 long offset = blockIdx->offsets[blockNum];
@@ -568,7 +556,7 @@ struct mafFile *mf2 = mafOpen(mafIn);
 struct mafAli *maf;
 int lastEnd = 100000000;
 struct subSpecies *species;
-int blockNum = 0;
+long blockNum = 0;
 
 while ((maf = mafNext(mf2)) != NULL)
     {
@@ -866,21 +854,15 @@ if (nBedFile != NULL)
 
 speciesHash = newHash(6);
 
-/* Pass 1: compact read into flat compInfo array + linkBlock chains */
-readMafsCompact(mf, &compArray, &compCount, &blockIdx);
+/* Pass 1: compact read into flat compInfo array, with i-row statuses
+ * set along each strand chain as it is read */
+readMafsCompact(mf, bedHash, &compArray, &compCount, &blockIdx);
+finishStrands(strandHeads, compArray);
 scoring = cloneString(mf->scoring);
 mafFileFree(&mf);
 
-verbose(1, "# pass 1 read: %d blocks, %ld components, %d species\n",
+verbose(1, "# pass 1 read: %ld blocks, %ld components, %d species\n",
     blockIdx.nBlocks, compCount, nextSpeciesIdx);
-
-/* Compute i-row statuses on compArray via linkBlock chain walks */
-chainStrands(strandHeads, bedHash, compArray);
-
-/* Free linkBlocks -- no longer needed.  Reclaims ~32 bytes/component. */
-freeAllLinkBlocks(strandHeads);
-
-verbose(1, "# chainStrands done, linkBlocks freed\n");
 
 /* Compute bridge/nested statuses directly on compArray */
 bridgeSpecies(compArray, &blockIdx, speciesList);
@@ -904,6 +886,11 @@ char *nBedFile;
 optionInit(&argc, argv, options);
 if (argc != 4)
     usage();
+
+/* The component array is 12 bytes per component and doubles as it grows:
+ * past 1.07G components it asks for 24GB, more than the default 16GB
+ * needLargeMem limit. */
+setMaxAlloc((size_t)1024*1024*1024*1024);
 
 nBedFile = optionVal("nBeds", NULL);
 addN = optionExists("addN");

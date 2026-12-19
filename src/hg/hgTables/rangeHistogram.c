@@ -100,6 +100,7 @@ void doValueHistogram(char *field)
 {
 char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaHistoTable);
+checkDbTableAllowed(db, table);
 if (myVariantsIsHiddenField(table, field))
     errAbort("No histogram available for field %s", field);
 /* A My Annotations table is in the custom track database, which is not one the
@@ -141,6 +142,7 @@ void doValueRange(char *field)
 {
 char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaHistoTable);
+checkDbTableAllowed(db, table);
 boolean showItemRgb = FALSE;
 
 if (myVariantsIsHiddenField(table, field))

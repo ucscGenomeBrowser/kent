@@ -755,7 +755,6 @@
 
     <P><B>Example:</B></P>
     <pre>   iframeOptions width='800' height='800' scrolling='yes'</pre>
-    </pre>
     <P>This example fixes the size to 800x800 pixels and activates scrollbars.</P>
 </DIV>
 
@@ -1455,7 +1454,7 @@ There are no extra options that can appear on the type hic line.
     <P>Plus strand alignments will be colored red, and minus
     strand alignments will be blue. This setting is incompatible with <code>spectrum</code>, 
     and therefore all items on the same strand will have the same color, regardless of the item's
-    <code>score</score>.</P>
+    <code>score</code>.</P>
 </DIV>
 
 <DIV class="compareGenomeLinks"><span class="types bed"></span>
@@ -2626,7 +2625,6 @@ There are no extra options that can appear on the type hic line.
     taken to avoid having the background color match actual heatmap values.</p>
     <p><b>Example:</b></p>
     <pre>   heatmap.background 128,0,128</pre>
-</div>
 </DIV>
 
 <DIV class="heatmap_dense"><span class="types bigBed"></span>
