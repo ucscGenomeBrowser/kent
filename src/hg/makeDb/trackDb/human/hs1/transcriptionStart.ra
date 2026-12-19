@@ -5,7 +5,7 @@ track transcriptionStart
 superTrack on
 group rna
 shortLabel Transcription Initiation (TSS)
-longLabel Transcription initiation (TSS)
+longLabel Transcription initiation from ProCapNet
 
 track proCapNet
 parent transcriptionStart
