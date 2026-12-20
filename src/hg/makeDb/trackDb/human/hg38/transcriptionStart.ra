@@ -5,7 +5,7 @@ track transcriptionStart
 superTrack on
 group rna
 shortLabel Transcription Initiation (TSS)
-longLabel Transcription initiation (TSS)
+longLabel Transcription initiation from PRO-cap and ProCapNet
 
 track encode4ProCap
 parent transcriptionStart
@@ -224,7 +224,7 @@ parent transcriptionStart
 compositeTrack on
 type bigWig
 shortLabel ProCapNet
-longLabel ProCapNet predicted PRO-cap
+longLabel ProCapNet predicted PRO-cap and sequence contribution scores
 subGroup1 cellLine Cell_line A673=A673 Caco2=Caco-2 Calu3=Calu3 HUVEC=HUVEC K562=K562 MCF10A=MCF10A
 subGroup2 dataType Data_type pred=Predicted contrib=Contribution_scores
 subGroup3 sampleClass Sample_class Cancer=Cancer Noncancer=Non-cancer
@@ -440,7 +440,7 @@ priority 2
     logo on
     color 0,114,178
     shortLabel A673 Contribution
-    longLabel A673 (ENCSR072YCM) ProCapNet sequence-contribution scores
+    longLabel A673 (ENCSR072YCM) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 11
 
@@ -452,7 +452,7 @@ priority 2
     logo on
     color 213,94,0
     shortLabel Caco-2 Contribution
-    longLabel Caco-2 (ENCSR182QNJ) ProCapNet sequence-contribution scores
+    longLabel Caco-2 (ENCSR182QNJ) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 12
 
@@ -464,7 +464,7 @@ priority 2
     logo on
     color 0,158,115
     shortLabel Calu3 Contribution
-    longLabel Calu3 (ENCSR797DEF) ProCapNet sequence-contribution scores
+    longLabel Calu3 (ENCSR797DEF) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 13
 
@@ -476,7 +476,7 @@ priority 2
     logo on
     color 204,121,167
     shortLabel HUVEC Contribution
-    longLabel HUVEC (ENCSR801ECP) ProCapNet sequence-contribution scores
+    longLabel HUVEC (ENCSR801ECP) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 14
 
@@ -488,7 +488,7 @@ priority 2
     logo on
     color 230,159,0
     shortLabel K562 Contribution
-    longLabel K562 (ENCSR740IPL) ProCapNet sequence-contribution scores
+    longLabel K562 (ENCSR740IPL) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 15
 
@@ -500,7 +500,7 @@ priority 2
     logo on
     color 86,180,233
     shortLabel MCF10A Contribution
-    longLabel MCF10A (ENCSR860TYZ) ProCapNet sequence-contribution scores
+    longLabel MCF10A (ENCSR860TYZ) ProCapNet sequence contribution scores
     onlyVisibility full
     priority 16
 

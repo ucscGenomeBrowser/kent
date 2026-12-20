@@ -2600,10 +2600,25 @@ const T_START = Date.now();
         // With no pick: the menu is left open, for a shot: of it or an expect: on its text.
         if (!arg || typeof arg !== 'object' || !arg.track)
           throw new Error('rightClick: takes {track: <name>, item:|title:|at:|frac:|x:, pick: <menu text>}');
+        // The mouse can only reach what is inside the viewport, and itemXY/posXY return
+        // viewport coordinates. A row further down a tall page (rm38273's phyloP point sat at
+        // y=2726 in a 2400px viewport once hg19 gained the tall varaico tracks) gives a point
+        // off the screen, the right click lands on nothing, and no menu comes up. So when the
+        // point is off the screen, scroll the page until it is in the middle and ask again.
+        // Test the point, not the row: a row taller than the viewport is never wholly on
+        // screen, and centering it can push the item itself off (rm38490.trackUi).
         const named = arg.item ?? arg.title;
-        const it = (named != null)
-          ? await itemXY(arg.track, named, arg.title != null && arg.item == null, false)
-          : await posXY(arg.track, arg);
+        const where = () => (named != null)
+          ? itemXY(arg.track, named, arg.title != null && arg.item == null, false)
+          : posXY(arg.track, arg);
+        let it = await where();
+        const off = await page.evaluate(y => (y < 0 || y >= window.innerHeight)
+          ? y - window.innerHeight / 2 : 0, it.y);
+        if (off) {
+          await page.evaluate(dy => window.scrollBy(0, dy), off);
+          await sleep(200);
+          it = await where();
+        }
         await glide(it.x, it.y); await sleep(200);
         await page.mouse.click(it.x, it.y, { button: 'right' });
         const menuUp = await page.waitForSelector('.context-menu:visible', { timeout: 8000 }).then(() => true).catch(() => false);
