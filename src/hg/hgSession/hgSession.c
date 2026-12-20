@@ -2589,6 +2589,13 @@ if (loggedIn)
             if (isNotEmpty(description))
                 jsonWriteString(jw, "description", description);
             jsonWriteString(jw, "shareUrl", dyUrl->string);
+            /* For a plain click on the name, which appends this tab's hgsid.  The short link
+             * /s/user/name cannot take CGI variables, so this is always the long form. */
+            dyStringClear(dyUrl);
+            dyStringPrintf(dyUrl, "../cgi-bin/hgTracks?" hgsDoOtherUser "=submit&"
+                           hgsOtherUserName "=%s&" hgsOtherUserSessionName "=%s",
+                           encUserName, encSessionName);
+            jsonWriteString(jw, "loadUrl", dyUrl->string);
             jsonWriteObjectEnd(jw);
 
             dyStringFree(&dyUrl);

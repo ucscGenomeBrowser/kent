@@ -1065,7 +1065,8 @@ function sessBuildTable() {
         var row = sessByKey(this.getAttribute('data-key'));
         if (!row || row.remote) { return true; }   // another server's session, our hgsid is no use
         ev.preventDefault();
-        window.location.href = row.shareUrl + '&' + encodeURIComponent(sessData.config.cartVar) +
+        // shareUrl can be the short /s/user/name link, which takes no CGI variables: use loadUrl.
+        window.location.href = row.loadUrl + '&' + encodeURIComponent(sessData.config.cartVar) +
             '=' + encodeURIComponent(sessData.config.hgsid);
         return false;
     });
