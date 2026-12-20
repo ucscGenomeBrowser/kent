@@ -1,20 +1,35 @@
 import sys
 from collections import defaultdict
-import matplotlib.pyplot as plt
+
+# 20-step matplotlib "coolwarm" colormap (blue -> red), matching
+# [int(255 * v) for v in plt.get_cmap("coolwarm")(i / 19)[:3]] for i in range(20).
+COOLWARM_20: tuple[tuple[int, int, int], ...] = (
+    (58, 76, 192),
+    (73, 98, 211),
+    (90, 120, 227),
+    (108, 142, 241),
+    (126, 161, 249),
+    (145, 179, 254),
+    (163, 193, 254),
+    (182, 206, 249),
+    (198, 214, 241),
+    (214, 219, 228),
+    (227, 217, 211),
+    (238, 207, 190),
+    (244, 194, 170),
+    (247, 177, 148),
+    (245, 158, 127),
+    (238, 135, 106),
+    (229, 112, 87),
+    (215, 84, 68),
+    (198, 53, 52),
+    (179, 3, 38),
+)
 
 
 def get_color_gradient(num_items: int) -> tuple[int, int, int]:
-    cmap = plt.get_cmap(
-        "coolwarm"
-    )  # Use 'coolwarm' colormap which transitions from blue to red
-    normalized_value = min(
-        max((num_items - 1) / 19, 0), 1
-    )  # Normalize num_items to [0, 1] range
-    rgba = cmap(normalized_value)
-    r, g, b, _ = [
-        int(255 * v) for v in rgba
-    ]  # Convert to 0-255 range and ignore the alpha value
-    return r, g, b
+    idx = min(max(num_items - 1, 0), len(COOLWARM_20) - 1)
+    return COOLWARM_20[idx]
 
 
 def main() -> None:

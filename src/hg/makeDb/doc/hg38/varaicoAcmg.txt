@@ -69,10 +69,14 @@
 #    Variant universe: 23,344,128 unique hg38 variants across 246 disjoint genomic shards
 #      (ClinVar 4,122,946 + ERepo 13,363 -> 4,123,334 base; +2,109,022 canonical +/-1/2 splice SNVs;
 #       +17,110,855 SpliceAI raw >= 0.2 RefSeq SNVs; +917 LCA/eoRD d=500 SNVs).
-#    Wall time: 18m 13s with 24 workers (~22,734 var/s).
+#      Of these, 23,028,714 variants met at least one single-variant criterion and were emitted;
+#      the remaining 315,414 variants had zero met single-variant criteria and were omitted.
+#    Wall time: 18m 13s (1,093 s) with 24 workers (~21,358 var/s).
+#    Reproducible builder script archived in /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py
+#    (from amelie2 src/scripts/build_acmg_genomewide_tracks.py).
 export AMELIE2_CONFIG_JSON=/hive/users/jbirgmei/amelie2/src/scripts/config.json
 /cluster/home/jbirgmei/miniconda3/envs/amelie2/bin/python3 -u \
-    /scratch/jbirgmei/acmg_genomewide_v2/build_genomewide_tracks.py \
+    /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py \
     --work-dir /scratch/jbirgmei/acmg_genomewide_v2 \
     --workers 24 \
     --track-version 20261218
@@ -136,3 +140,42 @@ EOF
 #   acmgErepo.bb                 904 K      13,363 items
 #   acmgFunc.bb                  526 K      13,290 items
 #   (*.as, acmgVersion.txt, acmg_tracks_metadata.json: ~18 K total)
+
+##############################################################################
+# Build 20261220 (hg38) - 2026-12-20 (DONE - jbirgmei)
+#
+# Review fixes applied to Build 20261218:
+#   1. Fixed Tavtigian 2020 Benign threshold off-by-one: Likely Benign is now
+#      -1 to -6 pts and Benign is <= -7 pts (31,222 netPoints = -6 variants in
+#      acmgPoints and acmgAll relabeled from Benign to Likely Benign and
+#      recolored to light blue 56,189,248).
+#   2. Aligned acmgAll itemRgb colors to the Tavtigian 2020 point tier palette
+#      (matching acmgPoints), keeping the rescaled per-family strength palette
+#      on the five family subtracks (acmgFreq, acmgComp, acmgNull, acmgResidue,
+#      acmgFunc).
+#   3. Recompiled all 11 production bigBed files with standard UCSC Kent
+#      /cluster/bin/x86_64/bedToBigBed (replacing bedToBigBed_fast) and verified
+#      every file with /cluster/bin/x86_64/bigBedInfo.
+#   4. Archived the reproducible genome-wide builder script in
+#      /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py
+#      (also committed in amelie2 at src/scripts/build_acmg_genomewide_tracks.py).
+#
+#   Total apparent size (du -sh --apparent-size): 3.3 GiB
+#   Total /hive-allocated size (du -sh):          6.5 GiB
+#
+#   File                      Apparent  Items / Bases Covered
+#   ------------------------  --------  ---------------------------
+#   acmgPoints.bb                1003 M  23,028,714 items
+#   acmgAll.bb                   1000 M  23,028,714 items
+#   acmgComp.bb                   647 M  19,550,462 items
+#   acmgFreq.bb                   534 M  21,568,289 items
+#   acmgPointsPos.bw               75 M  13,917,168 basesCovered
+#   acmgNull.bb                    34 M     644,819 items
+#   acmgPointsNeg.bw               19 M   2,006,158 basesCovered
+#   acmgResidue.bb                2.6 M      44,502 items
+#   acmgNmdEscape.bb              1.9 M      36,463 items
+#   acmgRefResidues.bb            1.4 M      22,216 items
+#   acmgRepeatRegions.bb          1.1 M      13,472 items
+#   acmgErepo.bb                  889 K      13,363 items
+#   acmgFunc.bb                   509 K      13,290 items
+#   (*.as, acmgVersion.txt, acmg_tracks_metadata.json, build_acmg_genomewide_tracks.py: ~45 K)

@@ -37,40 +37,63 @@ phenotype). Upstream datasets carry their own licenses and terms of use; see
     tooltips and click-through details active.</li>
 </ul>
 
-<p>Color legend for allele-level items (Tavtigian Bayesian point sum):</p>
+<p>
+Color legend for allele-level items. Combined tracks (<b>ACMG Points Lollipops</b> and
+<b>ACMG All Variants</b>) are colored by their Tavtigian 2020 Table 1 point tier. The five
+per-family tracks (<b>Frequency</b>, <b>Null/Domain</b>, <b>Residue</b>, <b>Computational</b>, and
+<b>Functional</b>) use a rescaled per-family point-strength palette rather than the Tavtigian
+classification band, because a single evidence family rarely reaches &plusmn;10 points on its own:
+</p>
 <table class="stdTbl">
-  <tr>
-    <th style="background-color:#b91c1c;width:2em">&nbsp;</th>
-    <td><b>Dark red</b>: Pathogenic tier (&ge; +10 pts, or &ge; +8 in family tracks)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#dc2626;width:2em">&nbsp;</th>
-    <td><b>Red</b>: Likely pathogenic tier (+6 to +9 pts, or +4 to +7 in family tracks)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#ea580c;width:2em">&nbsp;</th>
-    <td><b>Orange</b>: Moderate pathogenic (+2 to +3 pts in family tracks)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#d97706;width:2em">&nbsp;</th>
-    <td><b>Amber</b>: Supporting / low positive (+1 to +5 pts)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#6b7280;width:2em">&nbsp;</th>
-    <td><b>Grey</b>: Balanced / conflicting (0 pts)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#38bdf8;width:2em">&nbsp;</th>
-    <td><b>Light blue</b>: Likely benign / supporting benign (-1 to -5 pts)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#2563eb;width:2em">&nbsp;</th>
-    <td><b>Blue</b>: Benign tier (&le; -6 pts)</td>
-  </tr>
-  <tr>
-    <th style="background-color:#1e3a8a;width:2em">&nbsp;</th>
-    <td><b>Navy</b>: BA1 stand-alone benign</td>
-  </tr>
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Combined Tracks (Tavtigian 2020 Point Tier)</th>
+      <th>Family Tracks (Rescaled Point Strength)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#b91c1c;width:2em">&nbsp;</th>
+      <td><b>Dark red</b>: Pathogenic tier (&ge; +10 pts)</td>
+      <td>Very strong pathogenic (&ge; +8 pts)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#dc2626;width:2em">&nbsp;</th>
+      <td><b>Red</b>: Likely pathogenic tier (+6 to +9 pts)</td>
+      <td>Strong pathogenic (+4 to +7 pts)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#ea580c;width:2em">&nbsp;</th>
+      <td><b>Orange</b>: <em>Not used in combined tracks</em></td>
+      <td>Moderate pathogenic (+2 to +3 pts)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#d97706;width:2em">&nbsp;</th>
+      <td><b>Amber</b>: Uncertain, net positive (+1 to +5 pts)</td>
+      <td>Supporting pathogenic (+1 pt)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#6b7280;width:2em">&nbsp;</th>
+      <td><b>Grey</b>: Uncertain, balanced / conflicting (0 pts)</td>
+      <td>Balanced / conflicting (0 pts)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#38bdf8;width:2em">&nbsp;</th>
+      <td><b>Light blue</b>: Likely benign tier (-1 to -6 pts)</td>
+      <td>Supporting benign (-1 pt)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#2563eb;width:2em">&nbsp;</th>
+      <td><b>Blue</b>: Benign tier (&le; -7 pts)</td>
+      <td>Moderate to strong benign (-2 to -7 pts)</td>
+    </tr>
+    <tr>
+      <th style="background-color:#1e3a8a;width:2em">&nbsp;</th>
+      <td><b>Navy</b>: Stand-alone benign (<code>BA1</code>)</td>
+      <td>Very strong benign (&le; -8 pts) or stand-alone benign (<code>BA1</code>)</td>
+    </tr>
+  </tbody>
 </table>
 
 <h2>Methods</h2>

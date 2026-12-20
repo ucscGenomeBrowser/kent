@@ -3,9 +3,11 @@
 This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
 collection. It displays pinpoint epigenetic, regulatory, non-coding RNA, sequence-tagged site
 (STS), and clinical variant identifiers cited in published biomedical literature, including Illumina
-450K/EPIC CpG methylation probes, ENCODE candidate cis-regulatory elements (cCREs), GeneHancer
-elements, VISTA enhancers, miRBase microRNAs, UniSTS markers, ClinVar and ClinGen Allele Registry
-identifiers up to 10 kb, and explicit genomic coordinate ranges up to 50 kb.
+450K/EPIC CpG methylation probes, ENCODE candidate cis-regulatory elements (cCREs), VISTA
+enhancers, miRBase microRNAs, UniSTS markers, ClinVar and ClinGen Allele Registry identifiers up to
+10 kb, and explicit genomic coordinate ranges up to 50 kb. Literature-cited GeneHancer elements
+(<code>GH*</code>) are displayed in the companion
+<a href="hgTrackUi?g=varaicoMarkersGeneHancer">Varaico GeneHancer</a> subtrack.
 </p>
 <p>
 Because items are extracted automatically from published text and tables, occasional mentions may
@@ -62,10 +64,6 @@ dense loci readable; enable them in <b>Marker type</b> if desired.
       <td><b>Amber</b>: ENCODE SCREEN candidate cis-regulatory element (<code>EH38E*</code>)</td>
     </tr>
     <tr>
-      <th style="background-color:#F08C00;width:2em">&nbsp;</th>
-      <td><b>Gold-orange</b>: GeneHancer regulatory element (<code>GH*</code>)</td>
-    </tr>
-    <tr>
       <th style="background-color:#D55E00;width:2em">&nbsp;</th>
       <td><b>Vermilion</b>: VISTA enhancer element (<code>hs*</code>)</td>
     </tr>
@@ -90,9 +88,9 @@ dense loci readable; enable them in <b>Marker type</b> if desired.
 Biological accessions are extracted from published biomedical articles and supplementary files
 using category-specific regular expressions with context guards, then resolved to genomic
 coordinates against primary public reference maps: Illumina Infinium 450K and EPIC 850K
-methylation probe manifests, ENCODE SCREEN cCRE registries (v3/v4), GeneHancer element maps, VISTA
-Enhancer Browser elements, miRBase v23.1 hairpin and mature microRNA coordinates, UCSC STS marker
-maps (UniSTS), ClinVar variation archives, and the ClinGen Allele Registry.
+methylation probe manifests, ENCODE SCREEN cCRE registries (v3/v4), VISTA Enhancer Browser
+elements, miRBase v23.1 hairpin and mature microRNA coordinates, UCSC STS marker maps (UniSTS),
+ClinVar variation archives, and the ClinGen Allele Registry.
 </p>
 <p>
 Explicit chromosomal coordinate ranges (<code>chrN:start-end</code>) are included only when the
@@ -123,15 +121,6 @@ of use, as summarized below.
       <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
         in any medium, provided the original author and source are credited; cite the original
         authors and source publications linked by DOI and PMID.</td>
-    </tr>
-    <tr>
-      <td><a href="https://www.genecards.org/Guide/GeneCard#enhancers"
-        target="_blank">GeneHancer</a> (Fishilevich <em>et al.</em>, 2017)</td>
-      <td><code>GH*</code> regulatory elements</td>
-      <td>Property of the
-        <a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute of
-        Science</a> (GeneCards); not available for download or mirroring by any third party without
-        permission from the Weizmann Institute.</td>
     </tr>
     <tr>
       <td><a href="https://screen.wenglab.org/" target="_blank">ENCODE SCREEN cCREs</a> (v3/v4)</td>
@@ -194,8 +183,8 @@ This track was developed as part of the
 href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
 above address is jbirgmei at ucsc.edu -->), building on literature marker-extraction code and
 methods originally developed by Max Haeussler at UCSC. We gratefully acknowledge the ENCODE
-Project Consortium, VISTA Enhancer Browser, miRBase, ClinVar, ClinGen, GeneCards/GeneHancer, and
-UCSC Genome Browser teams.
+Project Consortium, VISTA Enhancer Browser, miRBase, ClinVar, ClinGen, and UCSC Genome Browser
+teams.
 </p>
 
 <h2>References</h2>
@@ -216,15 +205,6 @@ Expanded encyclopaedias of DNA elements in the human and mouse genomes</a>.
 <em>Nature</em>. 2020 Jul;583(7818):699-710.
 PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/32728249" target="_blank">32728249</a>; PMC: <a
 href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7410828/" target="_blank">PMC7410828</a>
-</p>
-<p>
-Fishilevich S, Nudel R, Rappaport N, Hadar R, Plaschkes I, Iny Stein T, Rosen N, Kohn A, Twik M,
-Safran M <em>et al</em>.
-<a href="https://doi.org/10.1093/database/bax028" target="_blank">
-GeneHancer: genome-wide integration of enhancers and target genes in GeneCards</a>.
-<em>Database (Oxford)</em>. 2017 Jan 1;2017:bax028.
-PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28605766" target="_blank">28605766</a>; PMC: <a
-href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5467550/" target="_blank">PMC5467550</a>
 </p>
 <p>
 Haeussler M, Gerner M, Bergman CM.
