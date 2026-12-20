@@ -8,47 +8,55 @@
 <h1>Genome Browser Conditions of Use</h1>
 
 <p>
-The UCSC Genome Browser was created by the <a href="staff.html">UCSC Genome Browser Group</a> 
-of UC Santa Cruz. Software Copyright (c) The Regents of the University of California. All 
-rights reserved. The software is made available with the following conditions:</p>
-<ul>
-  <li>
-  The Genome Browser and Blat software are free for academic, nonprofit, and personal use. A 
-  <a href="license/">license</a> is required for commercial download and installation of most Genome Browser binaries and source code, with some exceptions as detailed on the <a href="license/">license</a> page.</li> 
-  <li>
-  Please <a href="cite.html">cite</a> us if you use the Genome Browser software or data in a 
-  publication or web page.</li>
-  <li>
-  Program-driven use of this software is limited to a maximum of one hit every 15 seconds and no 
-  more than 5,000 hits per day.</li>
-</ul>
+The UCSC Genome Browser was created by the <a href="staff.html">UCSC Genome Browser Group</a>
+of UC Santa Cruz. Software Copyright (c) The Regents of the University of California.
+All rights reserved.</p>
+
+<h2>License</h2>
 <p>
-The sequence and annotation data displayed in the Genome Browser are freely available for any use 
-with the following conditions:</p>
-<ul>
-  <li>
-  Usage restrictions for genome sequence data are noted within the species sections on the 
-  <a href="goldenPath/credits.html">Credits</a> page.</li>
-  <li>
-  Some annotation tracks contributed by external collaborators contain data that have specific use 
-  restrictions. To check for restrictions associated with a particular annotation data set, review 
-  the Genome Browser description page associated with the track. To display the description page, 
-  click on the track's name in the section below the Genome Browser tracks image.</li>
-  <li>
-  Please credit the data contributor when using Genome Browser data in a publication or web page. 
-  In most cases, this information can be found on the <a href="goldenPath/credits.html">Credits</a> 
-  page (for genome assemblies) or in the &quot;Credits&quot; section on the track description page 
-  (for annotation tracks).</li>
-</ul>
+The website and nearly all data, viewed or downloaded, are free for any use, including
+commercial use. A license is needed only for a commercial local installation of most of the
+software, that is, when a company installs the Genome Browser software on its own servers.
+A few data sets have restrictions set by their source.
+The <a href="license/">license page</a> explains which conditions apply to the website, the data
+and the software.</p>
+
+<h2>Usage limits</h2>
 <p>
-<b style="color: red;">Note:</b> Data on the Genome Browser is meant for research purposes only. All clinical
-data should be interpreted by qualified professionals. No treatment protocols should 
-be developed or patient advice given on the basis of these data without careful consideration 
-of all possible sources of information.</p>
-<p>No attempt to identify individuals in these data should be 
-undertaken.</p>
+All data shown in the Genome Browser can be <a href="https://hgdownload.gi.ucsc.edu/downloads.html">downloaded in bulk</a>,
+so most projects do not need to send many requests to the website. If you write a program that
+queries the website, please use our <a href="goldenPath/help/api.html">REST API</a>.
+A reasonable limit is no more than one request every 15 seconds and no more than 5,000 requests
+per day. Our servers slow down clients that send requests
+too quickly, and heavy use can lead to a block. If you are writing a web crawler or bot, please
+<a href="contacts.html">contact us</a> first.
+Please also contact us if you are not sure how to answer your question with the
+<a href="goldenPath/help/api.html">API</a>, the <a href="cgi-bin/hgTables">Table Browser</a>,
+the <a href="https://hgdownload.gi.ucsc.edu/downloads.html">download files</a> or our
+<a href="https://hgdownload.gi.ucsc.edu/downloads.html#utilities_downloads">command-line tools</a>, and you think that it needs
+a web bot. Usually there is easier way than writing a bot, which is also faster, and we are happy to help and improve our documentation.</p>
+
+<h2>Citation and credits</h2>
 <p>
-For assistance with questions or problems regarding the UCSC Genome Browser software, database, 
-genome assemblies, or release cycles, click <a href="contacts.html">here</a>.</p>
-      
+Please <a href="cite.html">cite</a> us if you use the Genome Browser software or data in a
+publication or web page. Please also credit the data contributor: see the
+<a href="goldenPath/credits.html">Credits</a> page (for genome assemblies) or the
+&quot;Credits&quot; section of the track description page (for annotation tracks).</p>
+
+<h2>Medical disclaimer</h2>
+<p>
+The Genome Browser is a research tool. It is not a medical device and is not approved for
+clinical diagnosis. Clinical data shown in the Genome Browser should be interpreted by qualified
+professionals. Do not develop treatment protocols or give patient advice based on these data
+without careful consideration of all available sources of information.
+This disclaimer does not limit how you may use or redistribute the data; see the
+<a href="license/">license page</a> for that.</p>
+<p>
+Do not attempt to identify individuals in these data.</p>
+
+<h2>Contact</h2>
+<p>
+For questions about the Genome Browser software, data, genome assemblies or release cycles,
+see our <a href="contacts.html">contact page</a>.</p>
+
 <!--#include virtual="$ROOT/inc/gbPageEnd.html" -->
