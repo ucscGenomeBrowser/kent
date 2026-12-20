@@ -22,7 +22,6 @@ function on_error {
   [[ -n "$jobdir" ]] && rm -rf "$jobdir" || true
   [[ -n "$out_dir" ]] && rm -rf "$out_dir" || true
   [[ -n "$splits" ]] && rm -rf "$splits" || true
-  [[ -n "$VENV_DIR" ]] && rm -rf "$VENV_DIR" || true
 
   exit 1
 }
@@ -53,15 +52,7 @@ else
   exit 0
 fi
 
-VENV_DIR=$(mktemp -d venv_XXXXXX)
-/cluster/home/jbirgmei/opt/miniconda3/bin/python3 -m venv $VENV_DIR
-source $VENV_DIR/bin/activate
-$VENV_DIR/bin/python3 -m pip install nltk==3.8.1 sqlitedict==2.1.0 sumy==0.11.0 matplotlib==3.8.3
-
-zcat mutation2pubtator3.gz | awk '$3 ~ /^rs[0-9]+$/' | cut -f 1,3 | uniq | sort -u | $VENV_DIR/bin/python3 ./datamash_collapse.py > rs_to_pmid.tsv
-
-deactivate
-rm -rf $VENV_DIR
+zcat mutation2pubtator3.gz | awk '$3 ~ /^rs[0-9]+$/' | cut -f 1,3 | uniq | sort -u | /usr/bin/python3 ./datamash_collapse.py > rs_to_pmid.tsv
 
 # remove temp dirs and files:
 
