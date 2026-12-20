@@ -14,6 +14,9 @@ provides direct links to PubMed, DOIs, and primary genomic databases.
   <li><a href="hgTrackUi?g=varaicoMarkers"><b>Varaico Markers</b></a>: Pinpoint epigenetic,
     regulatory, microRNA, sequence-tagged site (STS), and short clinical variant identifiers cited
     in publications.</li>
+  <li><a href="hgTrackUi?g=varaicoMarkersGeneHancer"><b>Varaico GeneHancer</b></a>: Literature-cited
+    GeneHancer regulatory element identifiers (<code>GH*</code>), provided in a separate subtrack
+    because GeneHancer coordinates carry download restrictions from the Weizmann Institute.</li>
   <li><a href="hgTrackUi?g=varaicoMarkersGenes"><b>Varaico Gene IDs</b></a> (hidden by default):
     Gene, transcript, protein, and expression-probe database accessions summarized per gene.</li>
   <li><a href="hgTrackUi?g=varaicoMarkersRegions"><b>Varaico Regions</b></a> (hidden by default):
@@ -45,8 +48,9 @@ citing paper count, and top citing article. Click an item to open the details pa
 database linkouts.
 </p>
 <p>
-Identifiers in <b>Varaico rsIDs</b>, <b>Varaico Markers</b>, <b>Varaico Gene IDs</b>, and
-<b>Varaico Regions</b> are indexed for direct lookup in the Genome Browser position search box.
+Identifiers in <b>Varaico rsIDs</b>, <b>Varaico Markers</b>, <b>Varaico GeneHancer</b>,
+<b>Varaico Gene IDs</b>, and <b>Varaico Regions</b> are indexed for direct lookup in the Genome
+Browser position search box.
 </p>
 
 <h2>Methods</h2>
@@ -86,7 +90,7 @@ and resolves them using public and institutional reference datasets, as summariz
     <tr>
       <td><a href="https://www.genecards.org/Guide/GeneCard#enhancers"
         target="_blank">GeneHancer</a> (Fishilevich <em>et al.</em>, 2017)</td>
-      <td><code>varaicoMarkers</code></td>
+      <td><code>varaicoMarkersGeneHancer</code></td>
       <td>GeneHancer element coordinates are the property of the
         <a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute of
         Science</a> (GeneCards) and are not available for download or mirroring by any third party
@@ -133,7 +137,8 @@ the parent collection name <code>varaicoPubscan</code> does not hold data direct
 </p>
 <p>
 See the individual subtrack description pages linked above for bulk bigBed download and
-<code>bigBedToBed</code> query examples.
+<code>bigBedToBed</code> query examples (note that <b>Varaico GeneHancer</b> does not permit bulk
+downloads or full-genome Table Browser queries under Weizmann Institute terms).
 </p>
 
 <h2>Credits</h2>

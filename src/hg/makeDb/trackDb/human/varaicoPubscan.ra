@@ -1,5 +1,5 @@
 track varaicoPubscan
-superTrack on show
+superTrack on
 shortLabel Varaico DNA & Markers
 longLabel Varaico rsIDs, DNA sequences, and genomic markers
 group phenDis
@@ -9,7 +9,7 @@ group phenDis
     shortLabel Varaico rsIDs
     longLabel Varaico dbSNP rsIDs mentioned in scientific publications
     type bigBed 9 + 23
-    bigDataUrl /hive/users/jbirgmei/pubscan_browser_tracks_alpha/$D/normalized_variants_rsids.$D.bb
+    bigDataUrl /gbdb/$D/bbi/varaicoRsid.bb
     itemRgb on
     noScoreFilter on
     exonNumbers off
@@ -27,7 +27,7 @@ group phenDis
     shortLabel Varaico DNA
     longLabel Varaico DNA/RNA sequences aligned from scientific publications
     type bigBed 9 + 16
-    bigDataUrl /hive/users/jbirgmei/pubscan_browser_tracks_alpha/$D/normalized_dna_sequences.$D.bb
+    bigDataUrl /gbdb/$D/bbi/varaicoDna.bb
     itemRgb on
     noScoreFilter on
     exonNumbers off
@@ -43,9 +43,9 @@ group phenDis
     filterValues.sourceSection main,supplement,main+supplement
     filterType.sourceSection multipleListOr
     filterLabel.sourceSection Document section
-    filter.paperCount 1:5000
+    filter.paperCount 1:10000
     filterByRange.paperCount on
-    filterLimits.paperCount 1:5000
+    filterLimits.paperCount 1:10000
     skipFields score,thickStart,thickEnd,reserved,topTitles,topJournals,topAuthors
     skipEmptyFields on
 
@@ -54,7 +54,7 @@ group phenDis
     shortLabel Varaico Markers
     longLabel Varaico regulatory, epigenetic, and clinical markers in publications
     type bigBed 9 + 16
-    bigDataUrl /hive/users/jbirgmei/pubscan_browser_tracks_alpha/$D/normalized_markers.$D.bb
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkers.bb
     itemRgb on
     noScoreFilter on
     exonNumbers off
@@ -65,8 +65,8 @@ group phenDis
     urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
     detailsDynamicTable _jsonPapers|Citations
     mouseOver <b>${accession}</b> [${markerType}] ${geneSymbol}<br><b>Papers:</b> ${paperCount} (${pmidCount} PubMed, ${firstYear}-${lastYear})<br>${topTitles}
-    filterValues.markerType methyl_cpg,mirbase,encode_ccre,genehancer,vista,unists,clinvar,clingen_ca,genomic_range
-    filterValuesDefault.markerType methyl_cpg,mirbase,encode_ccre,genehancer,vista,unists,clinvar,clingen_ca
+    filterValues.markerType methyl_cpg,mirbase,encode_ccre,vista,unists,clinvar,clingen_ca,genomic_range
+    filterValuesDefault.markerType methyl_cpg,mirbase,encode_ccre,vista,unists,clinvar,clingen_ca
     filterType.markerType multipleListOr
     filterLabel.markerType Marker type
     filter.paperCount 1:20000
@@ -75,17 +75,40 @@ group phenDis
     skipFields score,thickStart,thickEnd,reserved,accession,topTitles,topJournals,topAuthors
     skipEmptyFields on
 
+    track varaicoMarkersGeneHancer
+    parent varaicoPubscan squish
+    shortLabel Varaico GeneHancer
+    longLabel Varaico GeneHancer regulatory elements in publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/varaicoGeneHancer/varaicoMarkersGeneHancer.bb
+    tableBrowser noGenome
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    maxWindowCoverage 200000
+    priority 4
+    searchIndex accession
+    urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${accession}</b> [GeneHancer] ${geneSymbol}<br><b>Papers:</b> ${paperCount} (${pmidCount} PubMed, ${firstYear}-${lastYear})<br>${topTitles}
+    filter.paperCount 1:500
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:500
+    skipFields score,thickStart,thickEnd,reserved,markerType,accession,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
     track varaicoMarkersGenes
     parent varaicoPubscan hide
     shortLabel Varaico Gene IDs
     longLabel Varaico gene and transcript accessions in publications
     type bigBed 9 + 16
-    bigDataUrl /hive/users/jbirgmei/pubscan_browser_tracks_alpha/$D/normalized_markers_genes.$D.bb
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkersGenes.bb
     itemRgb on
     noScoreFilter on
     exonNumbers off
     maxItems 100000
-    priority 4
+    priority 5
     searchIndex geneSymbol
     urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
     detailsDynamicTable _jsonPapers|Citations
@@ -104,12 +127,12 @@ group phenDis
     shortLabel Varaico Regions
     longLabel Varaico cytogenetic bands, clones, and structural variants in publications
     type bigBed 9 + 16
-    bigDataUrl /hive/users/jbirgmei/pubscan_browser_tracks_alpha/$D/normalized_markers_regions.$D.bb
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkersRegions.bb
     itemRgb on
     noScoreFilter on
     exonNumbers off
     maxItems 100000
-    priority 5
+    priority 6
     searchIndex accession
     urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
     detailsDynamicTable _jsonPapers|Citations
@@ -134,12 +157,17 @@ searchType bigBed
 searchDescription Varaico literature-cited genomic markers
 searchPriority 51
 
+searchTable varaicoMarkersGeneHancer
+searchType bigBed
+searchDescription Varaico literature-cited GeneHancer regulatory elements
+searchPriority 52
+
 searchTable varaicoMarkersGenes
 searchType bigBed
 searchDescription Varaico literature-cited gene identifiers
-searchPriority 52
+searchPriority 53
 
 searchTable varaicoMarkersRegions
 searchType bigBed
 searchDescription Varaico literature-cited cytogenetic bands, clones, and regions
-searchPriority 53
+searchPriority 54
