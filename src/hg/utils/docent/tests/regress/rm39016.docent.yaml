@@ -1,0 +1,44 @@
+# #39016 -- the multi-region exon view (virtModeType=exonMostly) read its gene track only as
+# a SQL genePred table.  #39015 converts augustusGene and genscan to bigGenePred files on
+# 123 assemblies and drops their tables, and the view would then stop with a MySQL error.
+# The fix (hg/hgTracks/hgTracks.c, emGeneBigFile() and emGeneLoadBig()) reads the
+# track's bigGenePred file when the track has no table.  A track that still has its
+# table, such as hg38 knownGene, is read from the table as before.
+#
+# Those assemblies still have their tables today, so this script uses the one track in
+# hg38 that is already a bigGenePred with no table:  mane.  emGeneTable=mane is the state
+# a converted genscan will be in.  Without the fix the page stops with
+#     mySQL error 1146: Table 'hg38.mane' doesn't exist
+# and draws no image.
+#
+# Checks, TP53 (chr17:7668402-7687550), mane in pack, exon view on mane:
+#   * no "hg38.mane" error;
+#   * the multi-region button is pressed;
+#   * the regions of the first and last TP53 exons are there, by their map boxes'
+#     ranges (5 bases of padding each side);
+#   * the exon number label over the regions names exon 11 of 11 of the MANE transcript,
+#     which comes from the same file (exonNumGenesLoad()).
+# The table path is watched by the other exon view scripts (rm16891, rm37060, rm37175,
+# rm38608 and more), which all read tables.
+proof:
+  - "assertion-only 2026-12-17 -- written from the ticket"
+  - "xfail 2026-12-17 -- genome-test: mySQL error 1146: Table 'hg38.mane' doesn't exist, drawn: (none)"
+  - "sandbox-ab 2026-12-17 -- ticket sandbox 39016 (rm-39016) passes every check; genome-test fails every check"
+  - "server-flip 2026-12-17 -- failed on genome-test before 455afc91e94, passes after make cgi-alpha (17:32)"
+
+target: genome-test
+db: hg38
+position: chr17:7668402-7687550
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr17%3A7668402-7687550&pix=1100&hideTracks=1&mane=pack&virtModeType=exonMostly&emGeneTable=mane"
+  - expect:
+      rows: [ruler, mane]
+      exact: true
+      noText: "hg38.mane"
+      has:
+        - '#hgTracksConfigMultiRegionPage.pressed'
+        - 'area[data-tooltip="chr17:7668415-7669696"]'
+        - 'area[data-tooltip="chr17:7687371-7687496"]'
+        - 'area[data-tooltip^="TP53 exon 11 of 11"]'

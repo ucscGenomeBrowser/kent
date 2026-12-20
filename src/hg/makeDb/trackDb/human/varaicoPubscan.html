@@ -1,0 +1,174 @@
+<h2>Description</h2>
+<p>
+The <b>Varaico DNA &amp; Markers</b> track collection displays literature-cited dbSNP rsIDs, aligned
+DNA and RNA oligonucleotide sequences, and mapped genomic identifiers extracted from published
+biomedical articles and supplementary files. Each subtrack aggregates citations across papers and
+provides direct links to PubMed, DOIs, and primary genomic databases.
+</p>
+<ul>
+  <li><a href="hgTrackUi?g=varaicoRsid"><b>Varaico rsIDs</b></a>: dbSNP rsIDs cited in publications
+    and mapped to genomic alleles.</li>
+  <li><a href="hgTrackUi?g=varaicoDna"><b>Varaico DNA</b></a>: Short DNA and RNA sequences (PCR
+    primers, probes, CRISPR guide RNAs, and siRNAs) aligned to the genome and grouped by locus and
+    strand.</li>
+  <li><a href="hgTrackUi?g=varaicoMarkers"><b>Varaico Markers</b></a>: Pinpoint epigenetic,
+    regulatory, microRNA, sequence-tagged site (STS), and short clinical variant identifiers cited
+    in publications.</li>
+  <li><a href="hgTrackUi?g=varaicoMarkersGeneHancer"><b>Varaico GeneHancer</b></a>: Literature-cited
+    GeneHancer regulatory element identifiers (<code>GH*</code>), provided in a separate subtrack
+    because GeneHancer coordinates carry download restrictions from the Weizmann Institute.</li>
+  <li><a href="hgTrackUi?g=varaicoMarkersGenes"><b>Varaico Gene IDs</b></a> (hidden by default):
+    Gene, transcript, protein, and expression-probe database accessions summarized per gene.</li>
+  <li><a href="hgTrackUi?g=varaicoMarkersRegions"><b>Varaico Regions</b></a> (hidden by default):
+    Cytogenetic bands, BAC/PAC/fosmid clones, structural variants, and large cited genomic
+    intervals.</li>
+</ul>
+<p>
+Because items are extracted automatically from published text and tables, occasional mentions may
+be false positives or map to an unintended genomic locus.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. See <a href="#dataSources">Data Sources and Terms</a> below for upstream reference
+datasets.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Click any subtrack link above to configure visibility, category filters, minimum citing paper
+filters, and color legends. Hover over any item to inspect its identifier, associated gene symbol,
+citing paper count, and top citing article. Click an item to open the details page with a
+<b>Citations</b> table, representative text snippets, PubMed and DOI link lists, and primary
+database linkouts.
+</p>
+<p>
+Identifiers in <b>Varaico rsIDs</b>, <b>Varaico Markers</b>, <b>Varaico GeneHancer</b>,
+<b>Varaico Gene IDs</b>, and <b>Varaico Regions</b> are indexed for direct lookup in the Genome
+Browser position search box.
+</p>
+
+<h2>Methods</h2>
+<p>
+Full-text biomedical articles and supplementary files are scanned using category-specific pattern
+matchers with context guards to extract dbSNP rsIDs, nucleotide sequences (at least 17 bp), and
+biological database accessions. Extracted sequences are aligned to human genomic DNA, curated
+RefSeq transcripts, and five model-organism genomes (with non-overlapping model-organism hits
+lifted to human via UCSC <code>liftOver</code>), while biological identifiers are resolved against
+public genomic reference maps and aggregated per locus across citing publications. See each
+subtrack description page for detailed methods.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+This collection aggregates text-mined facts and short snippets from published biomedical articles
+and resolves them using public and institutional reference datasets, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Subtracks</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>All subtracks</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genecards.org/Guide/GeneCard#enhancers"
+        target="_blank">GeneHancer</a> (Fishilevich <em>et al.</em>, 2017)</td>
+      <td><code>varaicoMarkersGeneHancer</code></td>
+      <td>GeneHancer element coordinates are the property of the
+        <a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute of
+        Science</a> (GeneCards) and are not available for download or mirroring by any third party
+        without permission from the Weizmann Institute.</td>
+    </tr>
+    <tr>
+      <td>NCBI <a href="https://www.ncbi.nlm.nih.gov/snp/" target="_blank">dbSNP 155</a>,
+        <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank">ClinVar</a>,
+        <a href="https://www.ncbi.nlm.nih.gov/dbvar/" target="_blank">dbVar</a>,
+        <a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank">RefSeq</a>, NCBI Gene,
+        GenBank, and UniSTS</td>
+      <td><code>varaicoRsid</code>, <code>varaicoDna</code>, <code>varaicoMarkers</code>,
+        <code>varaicoMarkersGenes</code>, <code>varaicoMarkersRegions</code></td>
+      <td>Public domain / freely available NCBI resources.</td>
+    </tr>
+    <tr>
+      <td><a href="https://clinicalgenome.org/" target="_blank">ClinGen</a> (Allele Registry and
+        Dosage Sensitivity), <a href="https://screen.wenglab.org/" target="_blank">ENCODE SCREEN
+        cCREs</a>, <a href="https://enhancer.lbl.gov/" target="_blank">VISTA Enhancer Browser</a>,
+        <a href="https://mirbase.org/" target="_blank">miRBase</a>,
+        <a href="https://dgv.tcag.ca/" target="_blank">DGV</a>,
+        <a href="https://www.genenames.org/" target="_blank">HGNC</a>,
+        <a href="https://www.ensembl.org/" target="_blank">Ensembl</a>,
+        <a href="https://www.uniprot.org/" target="_blank">UniProt</a>,
+        <a href="https://www.lrg-sequence.org/" target="_blank">LRG</a>,
+        <a href="https://omim.org/" target="_blank">OMIM</a> (public gene-to-Entrez index),
+        Illumina 450K/EPIC manifests, and UCSC genome/annotation maps</td>
+      <td><code>varaicoDna</code>, <code>varaicoMarkers</code>, <code>varaicoMarkersGenes</code>,
+        <code>varaicoMarkersRegions</code></td>
+      <td>Open / public research resources; see individual subtrack pages for source-specific
+        attribution and terms.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+The data can be explored interactively with the <a href="hgTables?hgta_track=$track">Table
+Browser</a> or the <a href="hgIntegrator">Data Integrator</a>. From scripts, individual subtracks
+can be accessed through the <a href="https://api.genome.ucsc.edu" target="_blank">UCSC REST API</a>
+using each child track name (for example,
+<code>https://api.genome.ucsc.edu/getData/track?genome=$db;track=varaicoMarkers;chrom=chr21;start=10000000;end=20000000</code>;
+the parent collection name <code>varaicoPubscan</code> does not hold data directly).
+</p>
+<p>
+See the individual subtrack description pages linked above for bulk bigBed download and
+<code>bigBedToBed</code> query examples (note that <b>Varaico GeneHancer</b> does not permit bulk
+downloads or full-genome Table Browser queries under Weizmann Institute terms).
+</p>
+
+<h2>Credits</h2>
+<p>
+These tracks were developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->), with the DNA sequence and genomic marker tracks
+building on earlier literature-mining code and methods developed by Max Haeussler at UCSC. We
+gratefully acknowledge NCBI, ClinGen, ENCODE, VISTA, miRBase, DGV, HGNC, Ensembl, UniProt, LRG,
+OMIM, GeneCards/GeneHancer, and the UCSC Genome Browser team for maintaining the underlying
+genomic reference maps.
+</p>
+
+<h2>References</h2>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+Haeussler M, Gerner M, Bergman CM.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/21325301/" target="_blank">
+Annotating genes and genomes with DNA sequences extracted from biomedical articles</a>.
+<em>Bioinformatics</em>. 2011 Apr 1;27(7):980-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/21325301" target="_blank">21325301</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3065681/" target="_blank">PMC3065681</a>
+</p>

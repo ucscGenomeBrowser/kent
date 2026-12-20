@@ -124,6 +124,11 @@ for (var = varList; var != NULL; var = var->next)
 	if (table == NULL)
 	    internalErr();
 	*table++ = 0;
+	if (dbTableIsDenied(db, table))
+	    {
+	    freez(&dbTab);
+	    continue;
+	    }
 
 	dt = dbTableNew(db, table);
 	slAddHead(&dtList, dt);
@@ -499,7 +504,6 @@ showLinkedTables(db, table, joiner, dtList, selFieldLinkedTablePrefix(),
 hPrintf("</FORM>");
 cgiDown(0.9);
 htmlClose();
-joinerFree(&joiner);
 }
 
 void doSelectFieldsMore()
@@ -507,6 +511,7 @@ void doSelectFieldsMore()
 {
 char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaTable);
+checkDbTableAllowed(db, table);
 doBigSelectPage(db, table);
 }
 
@@ -577,6 +582,7 @@ void doPrintSelectedFields()
 {
 char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaTable);
+checkDbTableAllowed(db, table);
 char *varPrefix = checkVarPrefix();
 int varPrefixSize = strlen(varPrefix);
 struct hashEl *varList = NULL, *var;
@@ -1333,6 +1339,7 @@ void doFilterMore(struct sqlConnection *conn)
 {
 char *db = cartString(cart, hgtaDatabase);
 char *table = cartString(cart, hgtaTable);
+checkDbTableAllowed(db, table);
 doBigFilterPage(conn, db, table);
 }
 

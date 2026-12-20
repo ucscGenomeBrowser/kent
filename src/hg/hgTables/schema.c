@@ -417,7 +417,9 @@ if (tdb != NULL)
 static void showSchemaDb(char *db, struct trackDb *tdb, char *table)
 /* Show schema to open html page. */
 {
-struct trackDb *tdbForConn = tdb ? tdb : curTrack;
+struct trackDb *tdbForConn = tdb;
+if (tdbForConn == NULL && isCartDatabase(db))
+    tdbForConn = curTrack;
 struct sqlConnection *conn;
 if (tdbForConn == NULL)
     conn = hAllocConn(db);
@@ -757,12 +759,35 @@ showSchemaDb(wikiDbName(), tdb, table);
 printTrackHtml(tdb);
 }
 
+static boolean isTableWithoutTrack(char *db, char *table)
+/* Return TRUE if table is a SQL table in db that is not the table of any track
+ * of the cart's assembly.  Such a table is reached from a link under "Connected
+ * Tables", or from a track's table menu through all.joiner.  The file type checks
+ * in showSchema() give a table they cannot find the type of curTrack, so without
+ * this test a bigBed, VCF or hic current track sent kgXref or hgFixed.refLink down
+ * that file type's path, where the page aborted. */
+{
+if (isCustomTrack(table) || isMyVariantsTrack(table) || sameWord(table, WIKI_TRACK_TABLE))
+    return FALSE;
+// The file type checks below look at the cart's assembly, so they say nothing
+// about a table in another database.  doTableSchema() has checked that it exists.
+if (!isCartDatabase(db))
+    return TRUE;
+if (hashLookup(fullTableToTdbHash, table))
+    return FALSE;
+// hTableOrSplitExists() finds split tables, but only in an assembly listed in
+// dbDb, so it misses hgFixed, visiGene and uniProt.
+return hTableExists(db, table) || hTableOrSplitExists(db, table);
+}
+
 static void showSchema(char *db, struct trackDb *tdb, char *table)
 /* Show schema to open html page. */
 {
 boolean isTabix = FALSE;
 if (isHubTrack(table))
     showSchemaHub(db, table);
+else if (isTableWithoutTrack(db, table))
+    showSchemaDb(db, tdb, table);
 else if (isBigBed(database, table, curTrack, ctLookupName))
     showSchemaBigBed(table, tdb);
 else if (isLongTabixTable(table))
@@ -802,15 +827,23 @@ void doTableSchema(char *db, char *table, struct sqlConnection *conn)
 {
 struct trackDb *tdb = NULL;
 char parseBuf[256];
+checkDbTableAllowed(db, table);
 dbOverrideFromTable(parseBuf, &db, &table);
 htmlOpen("Schema for %s", table);
 printBackToTrackUi();
-char *decoratedTable = decoratorTableParent(table);
-if (decoratedTable != NULL)
-    tdb = hashFindVal(fullTableToTdbHash, table);  // not in trackDb, see decoratorTableTdb
-freeMem(decoratedTable);
-if (tdb == NULL)
-    tdb = hTrackDbForTrack(database, table);
+// A track of the cart's assembly does not describe a table in another database,
+// even when the names are the same (mm8.knownGene seen from hg38).
+if (isCartDatabase(db))
+    {
+    char *decoratedTable = decoratorTableParent(table);
+    if (decoratedTable != NULL)
+        tdb = hashFindVal(fullTableToTdbHash, table);  // not in trackDb, see decoratorTableTdb
+    freeMem(decoratedTable);
+    if (tdb == NULL)
+        tdb = hTrackDbForTrack(database, table);
+    }
+else if (!hTableExists(db, table) && !hTableOrSplitExists(db, table))
+    errAbort("Table %s not found in database %s.", table, db);
 showSchema(db, tdb, table);
 htmlClose();
 }

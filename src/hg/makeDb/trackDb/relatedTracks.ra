@@ -500,10 +500,10 @@ hg38 problematic LCRs Low-complexity regions measured by longdust, another commo
 hg38 LCRs problematic Curated regions that often cause artifacts in sequencing and alignment
 hg38 hg38Patch11 patchesPsl Alignments of the patch and alt sequences to the primary assembly
 hg38 patchesPsl hg38Patch11 The patch and alternate sequences themselves, as placed on the assembly
-hg38 exomeProbesets genotypeArrays Microarray probesets and optical genome mapping sites
+hg38 exomeProbesets genotypeArrays Microarray and MLPA probesets and optical genome mapping sites
 hg38 genotypeArrays exomeProbesets Exome capture kit target regions and probe positions
 
-hg19 exomeProbesets genotypeArrays Microarray probesets and optical genome mapping sites
+hg19 exomeProbesets genotypeArrays Microarray and MLPA probesets and optical genome mapping sites
 hg19 genotypeArrays exomeProbesets Exome capture kit target regions and probe positions
 
 hs1 problematic LCRs Low-complexity regions measured by longdust, another common source of alignment artifacts
@@ -740,3 +740,19 @@ dm6 >gpnStarLlr cons124way Conservation scores from the same alignment
 dm6 >gpnStarLogo cons124way Conservation scores from the same alignment
 ce11 >gpnStarLlr cons135way Conservation scores from the same alignment
 ce11 >gpnStarLogo cons135way Conservation scores from the same alignment
+
+# Varaico single-variant ACMG/AMP marks:
+hg38 varaicoAcmg varaico Literature-mined variants and citing publications from full-text biomedical articles
+hg38 varaico varaicoAcmg Automated single-variant ACMG/AMP evidence criteria and ClinGen ERepo expert assertions
+hg38 varaicoAcmg clinvar Variant interpretations submitted by clinical laboratories, with review status and conflicts
+hg38 clinvar varaicoAcmg Automated single-variant ACMG/AMP criteria breakdown and Tavtigian Bayesian point sums
+hg38 varaicoAcmg gnomadVariants Population allele frequencies and homozygote counts used for BA1, BS1, BS2, and PM2
+hg38 gnomadVariants varaicoAcmg Automated single-variant ACMG/AMP criteria integrating gnomAD frequency thresholds
+hg38 varaicoAcmg spliceAI Precomputed splicing delta scores underlying splicing PP3, BP4, BP7, and PVS1 cryptic checks
+hg38 spliceAI varaicoAcmg Automated single-variant ACMG/AMP criteria applying Walker 2023 splicing guidelines
+hg38 varaicoAcmg revel Ensemble missense pathogenicity scores calibrated for PP3 and BP4 strength tiers
+hg38 revel varaicoAcmg Automated single-variant ACMG/AMP criteria applying Pejaver 2022 and Bergquist 2025 cutoffs
+hg38 varaicoAcmg alphaMissense Deep-learning missense pathogenicity scores used by ClinGen VCEP panel rules
+hg38 alphaMissense varaicoAcmg Automated single-variant ACMG/AMP criteria integrating panel-specific missense predictors
+hg38 varaicoAcmg caddSuper1_7 Genome-wide deleteriousness scores used by ClinGen VCEP non-missense PP3/BP4 rules
+hg38 caddSuper1_7 varaicoAcmg Automated single-variant ACMG/AMP criteria integrating panel-specific deleteriousness scores

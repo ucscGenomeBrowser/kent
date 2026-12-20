@@ -1,0 +1,173 @@
+track varaicoPubscan
+superTrack on
+shortLabel Varaico DNA & Markers
+longLabel Varaico rsIDs, DNA sequences, and genomic markers
+group phenDis
+
+    track varaicoRsid
+    parent varaicoPubscan squish
+    shortLabel Varaico rsIDs
+    longLabel Varaico dbSNP rsIDs mentioned in scientific publications
+    type bigBed 9 + 23
+    bigDataUrl /gbdb/$D/bbi/varaicoRsid.bb
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    maxWindowCoverage 200000
+    priority 1
+    searchIndex rsid
+    urls selectedPmid="https://pubmed.ncbi.nlm.nih.gov/$$/" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" rsid="https://www.ncbi.nlm.nih.gov/snp/$$" doi="https://doi.org/$$" rgene="https://www.ncbi.nlm.nih.gov/nuccore/$$" outlink="$$"
+    mouseOver <b>${name}</b> (${hgncSymbol})<br>${author} (${journal}, ${year}) - ${title}<br><b>Papers:</b> ${articlesCount} | <b>Section:</b> ${textSection}
+    skipFields score,strand,thickStart,thickEnd,reserved
+    skipEmptyFields on
+
+    track varaicoDna
+    parent varaicoPubscan squish
+    shortLabel Varaico DNA
+    longLabel Varaico DNA/RNA sequences aligned from scientific publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/bbi/varaicoDna.bb
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    maxWindowCoverage 200000
+    priority 2
+    urls topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" origSpeciesCoords="$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${name}</b> (${genes})<br><b>Origin:</b> ${alignmentOrigin} | <b>Papers:</b> ${paperCount} (${firstYear}-${lastYear}) | <b>Section:</b> ${sourceSection}<br>${topTitles}
+    filterValues.alignmentOrigin human_genomic,human_cdna,human_sirna_tt,human_genomic+cdna,human_genomic+sirna_tt,human_cdna+sirna_tt,human_genomic+cdna+sirna_tt,lifted_from_mm39,lifted_from_rn7,lifted_from_danRer11,lifted_from_dm6,lifted_from_ce11
+    filterType.alignmentOrigin multipleListOr
+    filterLabel.alignmentOrigin Alignment origin
+    filterValues.sourceSection main,supplement,main+supplement
+    filterType.sourceSection multipleListOr
+    filterLabel.sourceSection Document section
+    filter.paperCount 1:10000
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:10000
+    skipFields score,thickStart,thickEnd,reserved,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
+    track varaicoMarkers
+    parent varaicoPubscan squish
+    shortLabel Varaico Markers
+    longLabel Varaico regulatory, epigenetic, and clinical markers in publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkers.bb
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    maxWindowCoverage 200000
+    priority 3
+    searchIndex accession
+    urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${accession}</b> [${markerType}] ${geneSymbol}<br><b>Papers:</b> ${paperCount} (${pmidCount} PubMed, ${firstYear}-${lastYear})<br>${topTitles}
+    filterValues.markerType methyl_cpg,mirbase,encode_ccre,vista,unists,clinvar,clingen_ca,genomic_range
+    filterValuesDefault.markerType methyl_cpg,mirbase,encode_ccre,vista,unists,clinvar,clingen_ca
+    filterType.markerType multipleListOr
+    filterLabel.markerType Marker type
+    filter.paperCount 1:20000
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:20000
+    skipFields score,thickStart,thickEnd,reserved,accession,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
+    track varaicoMarkersGeneHancer
+    parent varaicoPubscan squish
+    shortLabel Varaico GeneHancer
+    longLabel Varaico GeneHancer regulatory elements in publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/varaicoGeneHancer/varaicoMarkersGeneHancer.bb
+    tableBrowser noGenome
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    maxWindowCoverage 200000
+    priority 4
+    searchIndex accession
+    urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${accession}</b> [GeneHancer] ${geneSymbol}<br><b>Papers:</b> ${paperCount} (${pmidCount} PubMed, ${firstYear}-${lastYear})<br>${topTitles}
+    filter.paperCount 1:500
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:500
+    skipFields score,thickStart,thickEnd,reserved,markerType,accession,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
+    track varaicoMarkersGenes
+    parent varaicoPubscan hide
+    shortLabel Varaico Gene IDs
+    longLabel Varaico gene and transcript accessions in publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkersGenes.bb
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    priority 5
+    searchIndex geneSymbol
+    urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${name}</b><br><b>Accessions:</b> ${accession}<br><b>DBs:</b> ${markerType}<br><b>Papers:</b> ${paperCount}+ (${firstYear}-${lastYear})<br>${topTitles}
+    filterValues.markerType ensembl,refseq,refseq_prot,omim,lrg,hgnc,entrez,uniprot,kegg,vega,affymetrix,genbank
+    filterType.markerType multipleListOr
+    filterLabel.markerType Contains database
+    filter.paperCount 1:20000
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:20000
+    skipFields score,thickStart,thickEnd,reserved,accession,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
+    track varaicoMarkersRegions
+    parent varaicoPubscan hide
+    shortLabel Varaico Regions
+    longLabel Varaico cytogenetic bands, clones, and structural variants in publications
+    type bigBed 9 + 16
+    bigDataUrl /gbdb/$D/bbi/varaicoMarkersRegions.bb
+    itemRgb on
+    noScoreFilter on
+    exonNumbers off
+    maxItems 100000
+    priority 6
+    searchIndex accession
+    urls accessionLinks="$$" topPmids="https://pubmed.ncbi.nlm.nih.gov/$$/" topDois="https://doi.org/$$" varaicoOutlink="$$"
+    detailsDynamicTable _jsonPapers|Citations
+    mouseOver <b>${accession}</b> [${markerType}] ${geneSymbol}<br><b>Papers:</b> ${paperCount} (${pmidCount} PubMed, ${firstYear}-${lastYear})<br>${topTitles}
+    filterValues.markerType cytoband,bac_clone,dbvar,clinvar,clingen_ca,genomic_range
+    filterValuesDefault.markerType cytoband,bac_clone,dbvar,clinvar,clingen_ca
+    filterType.markerType multipleListOr
+    filterLabel.markerType Region type
+    filter.paperCount 1:20000
+    filterByRange.paperCount on
+    filterLimits.paperCount 1:20000
+    skipFields score,thickStart,thickEnd,reserved,accession,topTitles,topJournals,topAuthors
+    skipEmptyFields on
+
+searchTable varaicoRsid
+searchType bigBed
+searchDescription Varaico literature-cited dbSNP rsIDs
+searchPriority 50
+
+searchTable varaicoMarkers
+searchType bigBed
+searchDescription Varaico literature-cited genomic markers
+searchPriority 51
+
+searchTable varaicoMarkersGeneHancer
+searchType bigBed
+searchDescription Varaico literature-cited GeneHancer regulatory elements
+searchPriority 52
+
+searchTable varaicoMarkersGenes
+searchType bigBed
+searchDescription Varaico literature-cited gene identifiers
+searchPriority 53
+
+searchTable varaicoMarkersRegions
+searchType bigBed
+searchDescription Varaico literature-cited cytogenetic bands, clones, and regions
+searchPriority 54

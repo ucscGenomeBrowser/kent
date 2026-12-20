@@ -1,0 +1,148 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
+collection. It displays GeneHancer regulatory element identifiers (<code>GH*</code>) cited in
+published biomedical articles and supplementary files, mapped to GeneHancer genomic coordinates
+and aggregated across citing publications. GeneHancer items are provided in a separate subtrack
+from <a href="hgTrackUi?g=varaicoMarkers">Varaico Markers</a> so that download and Table Browser
+restrictions required under the Weizmann Institute agreement apply only to GeneHancer coordinates.
+</p>
+<p>
+Because items are extracted automatically from published text and tables, occasional mentions may
+be false positives or map to an unintended locus.
+</p>
+<div style="border: 1px solid #cccccc; padding: 6px 16px; background-color: #f9f9f9;">
+<p>
+Some rights reserved. This work permits non-commercial use, distribution and reproduction in any
+medium, provided the original author and source are credited. Because these tracks aggregate
+text-mined facts and short snippets from publications across multiple publishers (including
+Elsevier text and data mining content), reuse is restricted to non-commercial research and users
+should cite the original authors and source publications linked by DOI and PMID on each item's
+details page. GeneHancer coordinates are the property of the Weizmann Institute of Science and are
+not available for bulk download or mirroring; see <a href="#dataSources">Data Sources and Terms</a>
+below.
+</p>
+</div>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Each item is labeled with its GeneHancer identifier (<code>GH*</code>), associated gene symbol
+(when available), and citing paper count, and drawn in gold-orange (<code>#F08C00</code>). Hover
+over an item to inspect its identifier, gene symbol, citation counts, publication year span, and
+top citing titles. Click any item to open the details page with a <b>Citations</b> table,
+representative text snippet, PubMed and DOI link lists, and GeneCards linkouts.
+</p>
+<p>
+Use the track configuration page to filter by citing <b>Papers</b> count. GeneHancer identifiers
+are indexed for direct lookup in the Genome Browser position search box.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Color</th>
+      <th>Marker Category</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th style="background-color:#F08C00;width:2em">&nbsp;</th>
+      <td><b>Gold-orange</b>: GeneHancer regulatory element (<code>GH*</code>)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Methods</h2>
+<p>
+GeneHancer identifiers matching <code>GH*</code> accession patterns are extracted from published
+biomedical articles and supplementary files with context guards, then resolved to genomic
+coordinates against the GeneHancer regulatory element map hosted at UCSC (with hg19 coordinates
+lifted from hg38 via UCSC <code>liftOver</code>) and aggregated across citing publications.
+</p>
+
+<a name="dataSources"></a>
+<h2>Data Sources and Terms</h2>
+<p>
+Literature-derived citations and upstream reference maps retain their original licenses and terms
+of use, as summarized below.
+</p>
+<table class="stdTbl">
+  <thead>
+    <tr>
+      <th>Data Source</th>
+      <th>Markers Mapped</th>
+      <th>License / Terms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Literature text-mined citations and snippets (multiple publishers, including Elsevier text
+        and data mining content)</td>
+      <td>Cited GeneHancer identifiers and snippets</td>
+      <td>Some rights reserved. This work permits non-commercial use, distribution and reproduction
+        in any medium, provided the original author and source are credited; cite the original
+        authors and source publications linked by DOI and PMID.</td>
+    </tr>
+    <tr>
+      <td><a href="https://www.genecards.org/Guide/GeneCard#enhancers"
+        target="_blank">GeneHancer</a> (Fishilevich <em>et al.</em>, 2017)</td>
+      <td><code>GH*</code> regulatory elements</td>
+      <td>Property of the
+        <a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute of
+        Science</a> (GeneCards); not available for download or mirroring by any third party without
+        permission from the Weizmann Institute.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Data Access</h2>
+<p>
+Due to our agreement with the Weizmann Institute, we cannot allow full genome queries from the
+Table Browser or share download files for GeneHancer coordinates. You can still access data for
+individual chromosomes or positional queries from the
+<a href="hgTables?hgta_track=$track">Table Browser</a>.
+</p>
+<p>
+GeneHancer is the property of the Weizmann Institute of Science and is not available for download
+or mirroring by any third party without permission. Please contact the
+<a href="https://www.weizmann.ac.il/pages/contact" target="_blank">Weizmann Institute</a> directly
+for data inquiries.
+</p>
+
+<h2>Credits</h2>
+<p>
+This track was developed as part of the
+<a href="https://varaico.com/" target="_blank">Varaico</a> project by Johannes Birgmeier (<a
+href="mailto:&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;">&#106;b&#105;&#114;&#103;&#109;&#101;i&#64;&#117;c&#115;&#99;.&#101;d&#117;</a><!--
+above address is jbirgmei at ucsc.edu -->), building on literature marker-extraction code and
+methods originally developed by Max Haeussler at UCSC. We gratefully acknowledge the
+GeneCards/GeneHancer group at the Weizmann Institute of Science and the UCSC Genome Browser team.
+</p>
+
+<h2>References</h2>
+<p>
+Birgmeier J, Deisseroth CA, Hayward LE, Galhardo LMT, Tierno AP, Jagadeesh KA, Stenson PD, Cooper
+DN, Bernstein JA, Haeussler M <em>et al</em>.
+<a href="https://linkinghub.elsevier.com/retrieve/pii/S1098-3600(21)01282-X" target="_blank">
+AVADA: toward automated pathogenic variant evidence retrieval directly from the full-text
+literature</a>.
+<em>Genet Med</em>. 2020 Feb;22(2):362-370.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/31467448" target="_blank">31467448</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7301356/" target="_blank">PMC7301356</a>
+</p>
+<p>
+Fishilevich S, Nudel R, Rappaport N, Hadar R, Plaschkes I, Iny Stein T, Rosen N, Kohn A, Twik M,
+Safran M <em>et al</em>.
+<a href="https://doi.org/10.1093/database/bax028" target="_blank">
+GeneHancer: genome-wide integration of enhancers and target genes in GeneCards</a>.
+<em>Database (Oxford)</em>. 2017 Jan 1;2017:bax028.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28605766" target="_blank">28605766</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5467550/" target="_blank">PMC5467550</a>
+</p>
+<p>
+Haeussler M, Gerner M, Bergman CM.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/21325301/" target="_blank">
+Annotating genes and genomes with DNA sequences extracted from biomedical articles</a>.
+<em>Bioinformatics</em>. 2011 Apr 1;27(7):980-6.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/21325301" target="_blank">21325301</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3065681/" target="_blank">PMC3065681</a>
+</p>

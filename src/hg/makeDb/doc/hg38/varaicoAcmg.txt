@@ -1,0 +1,181 @@
+# Varaico single-variant ACMG/AMP tracks (superTrack varaicoAcmg) on hg38
+# Johannes Birgmeier (jbirgmei@ucsc.edu)
+#
+# Builds are versioned by YYYYMMDD (stored in /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+# and referenced via trackDb dataVersion). Engine package versions are never written
+# into track files.
+#
+# Non-commercial notice: the canonical profile build incorporates non-commercial /
+# academic-restricted predictors (Illumina SpliceAI, REVEL, CADD v1.7, dbNSFP 5.4a
+# academic / BayesDel, NCI TP53 Database Align-GVGD, MitImpact APOGEE 1, UCSC InSiGHT
+# HCI Priors, and ClinGen VCEP functional-assay tables).
+
+##############################################################################
+# Build 20261218 (hg38) - 2026-12-18 (DONE - jbirgmei)
+
+# 1. Upstream database versions used in build 20261218:
+#
+#   ClinVar (hg38 + chrM, normalized):
+#     clinvar_20251103.NORM.with_chrM.hg38.vcf.gz (2025-11-03; 4,122,946 raw alleles)
+#   ClinGen Evidence Repository (ERepo):
+#     erepo_classifications.tsv (2026-11-13; 13,363 hg38 expert assertions, CC0 1.0)
+#   ClinGen Criteria Specification (CSpec) Registry:
+#     cspec_api svis.json (219 docs: 216 live + 3 departed, refreshed 2026-12-17, CC0 1.0)
+#   ClinGen Dosage Sensitivity & Gene-Disease Validity:
+#     1,520 dosage genes, 3,027 gene-disease validity genes (CC0 1.0)
+#   RefSeq transcript CDS model & NMD/repeat projections:
+#     refseq_for_csq.gff.gz (19,369 CDS model genes, 19,394 NMD/repeat genes; Public Domain)
+#   gnomAD v4.1 (joint Grpmax FAF + exome/genome failed-QC) & gnomAD v3.1 mtDNA:
+#     gnomad.joint.v4.1.sites.*.vcf.bgz (119,779,263 rows >= 1e-4),
+#     gnomad.{exomes,genomes}.v4.1.sites.*.vcf.bgz (49,675,041 failed-QC rows),
+#     v3.1 mtDNA (CC0 1.0)
+#   REVEL:
+#     REVEL v1.3 lifted hg38 (non-commercial academic)
+#   SpliceAI:
+#     Illumina SpliceAI v1.3 raw (fileDate 20191004, GENCODE v24 canonical, d=50;
+#       395,273,249 rows >= 0.05; 11,874,916 canonical +/-1/2 cryptic-gain rows)
+#     Illumina SpliceAI v1.3 masked MMR genes (29,241 rows in MLH1/MSH2/MSH6/PMS2)
+#     SpliceAI 1.3.1 (GPLv3) d=500 LCA/eoRD genes (430,590 alleles in CEP290/GUCY2D/AIPL1/RPE65)
+#     SpliceAI 1.3.1 (GPLv3) computed indels (11,290 alleles)
+#     (Illumina precomputed scores: academic & not-for-profit research use only)
+#   CADD v1.7 GRCh38:
+#     whole_genome_SNVs.tsv.gz (Last-Modified 2024-01-29; 2,035,452 rows across 10 panel genes;
+#       non-commercial, UW license required for commercial use)
+#   dbNSFP 5.4a academic (BayesDel_noAF + panel predictors):
+#     dbNSFP5.4a_grch38.gz (91,570,934 nonsynonymous SNV rows; CC BY-NC-ND 4.0)
+#   AlphaMissense hg38 (Google DeepMind, 2023):
+#     AlphaMissense_hg38.tsv.gz (71,697,556 alleles; CC BY 4.0)
+#   Align-GVGD (NCI TP53 Database, formerly IARC):
+#     tp53_align_gvgd.hg38.sqlite3 (free scientific/medical use, no monetization)
+#   MitImpact 4 v0.59 (APOGEE 1) & MITOMAP (MitoTIP, HmtVar, GenBank 66,802 sequences):
+#     mtdna_gn015.rCRS.json.gz (38,547 rCRS alleles; APOGEE 1 CC BY-NC 4.0, MITOMAP CC BY 3.0)
+#   MaveDB (fetched 2026-11-10, built 2026-11-11):
+#     mavedb_functional.hg38.json.gz (217,719 rows across 20 score sets: 18 CC0 1.0,
+#       2 CC BY 4.0: urn:mavedb:00001197-a-5 FKRP and urn:mavedb:00001254-a-1 LARGE1, PMID 39326416)
+#   ClinGen VCEP functional-assay tables (built 2026-11-12):
+#     panel_functional_assays.hg38.json.gz (48,049 rows: TP53 GN009 v2.4 Table S3,
+#       ENIGMA BRCA1/2 GN092/GN097 v1.2 Table 9, PTEN Mighell 2018 MaveDB CC0,
+#       OTC GN156 v1.0 Lo 2023 CC BY-NC-SA 4.0, InSiGHT MMR CIMRA Drost 2019/2020 /
+#       Rayner 2022 / Rath 2022; mixed non-commercial / research use)
+#   UCSC InSiGHT HCI Priors:
+#     InSiGHTHCIPriorsHg38.bb (Last-Modified 2025-12-11; 20,511 MLH1/MSH2/MSH6/PMS2 SNVs;
+#       research use only)
+#   Conservation & repeat masks:
+#     UCSC hg38.phyloP100way.bw (149,095 pos in GCK/HNF1A/HNF4A),
+#     Zoonomia cactus241way.phyloP.bw (6,050,453 pos across 74 panel genes),
+#     UCSC hg38.phastCons100way.bw & multiz100way, RepeatMasker (Public Domain / freely available)
+
+# 2. Precompute genome-wide hg38 BED9+ and bedGraph tracks on hgcompute-04
+#    Variant universe: 23,344,128 unique hg38 variants across 246 disjoint genomic shards
+#      (ClinVar 4,122,946 + ERepo 13,363 -> 4,123,334 base; +2,109,022 canonical +/-1/2 splice SNVs;
+#       +17,110,855 SpliceAI raw >= 0.2 RefSeq SNVs; +917 LCA/eoRD d=500 SNVs).
+#      Of these, 23,028,714 variants met at least one single-variant criterion and were emitted;
+#      the remaining 315,414 variants had zero met single-variant criteria and were omitted.
+#    Wall time: 18m 13s (1,093 s) with 24 workers (~21,358 var/s).
+#    Reproducible builder script archived in /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py
+#    (from amelie2 src/scripts/build_acmg_genomewide_tracks.py).
+export AMELIE2_CONFIG_JSON=/hive/users/jbirgmei/amelie2/src/scripts/config.json
+/cluster/home/jbirgmei/miniconda3/envs/amelie2/bin/python3 -u \
+    /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py \
+    --work-dir /scratch/jbirgmei/acmg_genomewide_v2 \
+    --workers 24 \
+    --track-version 20261218
+
+# 3. Compile bigBed (.bb) and bigWig (.bw) files and verify with bigBedInfo / bigWigInfo
+#    (bedToBigBed_fast v4-compatible parallel builder, libdeflate level 6; 73.4s total):
+OUT=/scratch/jbirgmei/acmg_genomewide_v2/out/hg38
+CS=/cluster/data/hg38/chrom.sizes
+BB=/cluster/home/jbirgmei/opt_rocky9/bin/bedToBigBed_fast
+BW=/cluster/bin/x86_64/bedGraphToBigWig
+
+$BB -as=$OUT/acmgPoints.as        -type=bed9+12 -tab -threads=16 $OUT/acmgPoints.bed        $CS $OUT/acmgPoints.bb
+$BB -as=$OUT/acmgAll.as           -type=bed9+10 -tab -threads=16 $OUT/acmgAll.bed           $CS $OUT/acmgAll.bb
+$BB -as=$OUT/acmgFreq.as          -type=bed9+10 -tab -threads=16 $OUT/acmgFreq.bed          $CS $OUT/acmgFreq.bb
+$BB -as=$OUT/acmgComp.as          -type=bed9+10 -tab -threads=16 $OUT/acmgComp.bed          $CS $OUT/acmgComp.bb
+$BB -as=$OUT/acmgNull.as          -type=bed9+10 -tab -threads=16 $OUT/acmgNull.bed          $CS $OUT/acmgNull.bb
+$BB -as=$OUT/acmgResidue.as       -type=bed9+10 -tab -threads=16 $OUT/acmgResidue.bed       $CS $OUT/acmgResidue.bb
+$BB -as=$OUT/acmgFunc.as          -type=bed9+10 -tab -threads=16 $OUT/acmgFunc.bed          $CS $OUT/acmgFunc.bb
+$BB -as=$OUT/acmgErepo.as         -type=bed9+7  -tab -threads=16 $OUT/acmgErepo.bed         $CS $OUT/acmgErepo.bb
+$BB -as=$OUT/acmgNmdEscape.as     -type=bed9+5  -tab -threads=16 $OUT/acmgNmdEscape.bed     $CS $OUT/acmgNmdEscape.bb
+$BB -as=$OUT/acmgRepeatRegions.as -type=bed9+4  -tab -threads=16 $OUT/acmgRepeatRegions.bed $CS $OUT/acmgRepeatRegions.bb
+$BB -as=$OUT/acmgRefResidues.as   -type=bed9+6  -tab -threads=16 $OUT/acmgRefResidues.bed   $CS $OUT/acmgRefResidues.bb
+$BW $OUT/acmgPointsPos.bedGraph $CS $OUT/acmgPointsPos.bw
+$BW $OUT/acmgPointsNeg.bedGraph $CS $OUT/acmgPointsNeg.bw
+
+# 4. Stage world-readable production files under /hive/data/genomes/hg38/bed/varaicoAcmg/
+mkdir -p /hive/data/genomes/hg38/bed/varaicoAcmg
+chmod 775 /hive/data/genomes/hg38/bed/varaicoAcmg
+cp -p $OUT/*.bb $OUT/*.bw $OUT/*.as $OUT/acmgVersion.txt $OUT/acmg_tracks_metadata.json \
+    /hive/data/genomes/hg38/bed/varaicoAcmg/
+chmod 644 /hive/data/genomes/hg38/bed/varaicoAcmg/*
+
+# 5. Create /gbdb/hg38/varaicoAcmg/ symlinks on hgwdev:
+ssh hgwdev 'bash -s' <<'EOF'
+set -euo pipefail
+mkdir -p /gbdb/hg38/varaicoAcmg
+chmod 775 /gbdb/hg38/varaicoAcmg
+for f in /hive/data/genomes/hg38/bed/varaicoAcmg/*; do
+    ln -sfn "$f" "/gbdb/hg38/varaicoAcmg/$(basename "$f")"
+done
+EOF
+
+# 6. Build 20261218 verified counts and disk footprint:
+#
+#   Total apparent size (du -sh --apparent-size): 3.2 GiB
+#   Total /hive-allocated size (du -sh):          5.2 GiB
+#
+#   File                      Apparent  Items / Bases Covered
+#   ------------------------  --------  ---------------------------
+#   acmgAll.bb                   975 M  23,028,714 items
+#   acmgPoints.bb                973 M  23,028,714 items
+#   acmgComp.bb                  625 M  19,550,462 items
+#   acmgFreq.bb                  513 M  21,568,289 items
+#   acmgPointsPos.bw              75 M  13,917,168 basesCovered
+#   acmgNull.bb                   32 M     644,819 items
+#   acmgPointsNeg.bw              19 M   2,006,158 basesCovered
+#   acmgResidue.bb               2.6 M      44,502 items
+#   acmgNmdEscape.bb             1.9 M      36,463 items
+#   acmgRefResidues.bb           1.4 M      22,216 items
+#   acmgRepeatRegions.bb         1.1 M      13,472 items
+#   acmgErepo.bb                 904 K      13,363 items
+#   acmgFunc.bb                  526 K      13,290 items
+#   (*.as, acmgVersion.txt, acmg_tracks_metadata.json: ~18 K total)
+
+##############################################################################
+# Build 20261220 (hg38) - 2026-12-20 (DONE - jbirgmei)
+#
+# Review fixes applied to Build 20261218:
+#   1. Fixed Tavtigian 2020 Benign threshold off-by-one: Likely Benign is now
+#      -1 to -6 pts and Benign is <= -7 pts (31,222 netPoints = -6 variants in
+#      acmgPoints and acmgAll relabeled from Benign to Likely Benign and
+#      recolored to light blue 56,189,248).
+#   2. Aligned acmgAll itemRgb colors to the Tavtigian 2020 point tier palette
+#      (matching acmgPoints), keeping the rescaled per-family strength palette
+#      on the five family subtracks (acmgFreq, acmgComp, acmgNull, acmgResidue,
+#      acmgFunc).
+#   3. Recompiled all 11 production bigBed files with standard UCSC Kent
+#      /cluster/bin/x86_64/bedToBigBed (replacing bedToBigBed_fast) and verified
+#      every file with /cluster/bin/x86_64/bigBedInfo.
+#   4. Archived the reproducible genome-wide builder script in
+#      /hive/data/genomes/hg38/bed/varaicoAcmg/build_acmg_genomewide_tracks.py
+#      (also committed in amelie2 at src/scripts/build_acmg_genomewide_tracks.py).
+#
+#   Total apparent size (du -sh --apparent-size): 3.3 GiB
+#   Total /hive-allocated size (du -sh):          6.5 GiB
+#
+#   File                      Apparent  Items / Bases Covered
+#   ------------------------  --------  ---------------------------
+#   acmgPoints.bb                1003 M  23,028,714 items
+#   acmgAll.bb                   1000 M  23,028,714 items
+#   acmgComp.bb                   647 M  19,550,462 items
+#   acmgFreq.bb                   534 M  21,568,289 items
+#   acmgPointsPos.bw               75 M  13,917,168 basesCovered
+#   acmgNull.bb                    34 M     644,819 items
+#   acmgPointsNeg.bw               19 M   2,006,158 basesCovered
+#   acmgResidue.bb                2.6 M      44,502 items
+#   acmgNmdEscape.bb              1.9 M      36,463 items
+#   acmgRefResidues.bb            1.4 M      22,216 items
+#   acmgRepeatRegions.bb          1.1 M      13,472 items
+#   acmgErepo.bb                  889 K      13,363 items
+#   acmgFunc.bb                   509 K      13,290 items
+#   (*.as, acmgVersion.txt, acmg_tracks_metadata.json, build_acmg_genomewide_tracks.py: ~45 K)

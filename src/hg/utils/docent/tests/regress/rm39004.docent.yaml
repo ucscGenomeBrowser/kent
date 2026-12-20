@@ -1,0 +1,69 @@
+# #39004 -- a15e7acedf3 made the Table Browser refuse a table named in a checkbox or filter
+# variable (hgta_fs.check.<db>.<table>.<field>, hgta_fil.v.<db>.<table>.<field>.<type>)
+# whenever the table part was also the name of a database.  The GENCODE Archive tracks
+# have exactly such names: hg38 knownGeneV39 is a track and also the externalDb database
+# of the same name, and so are knownGeneV36/V38/V43-V50 and hg19's knownGeneV*lift37.
+# On those tracks, "selected fields" output said "Please go back and select at least one
+# field", because every ticked box was removed, and a filter on one of them made every
+# Table Browser page stop with "is not available in the Table Browser" until the filter
+# was cleared.
+#
+# The follow-up fix splits each variable name the way the code that reads it does: a field
+# checkbox as joinerDtfFromDottedTriple() does (the table runs to the last dot, so a
+# "<db>.<table>" there is still refused by dottedNameIsDenied()), a filter variable into
+# its four parts, a linked-table box as extraTableList() does.
+#
+# Checks.  Steps 1-3 are the bug: each asserts real output (a transcript id, the Summary
+# Statistics title) and has the ticket's error strings in noText.  Steps 4-5 make sure the
+# fix did not reopen what a15e7acedf3 closed: a checkbox and linked box naming a
+# central-database table are still dropped, and a filter on one still stops the page.  Step 5 leaves
+# its refused filter in the cart, so it has to stay last.
+#
+# Not asserted: joining kgXref to knownGeneV39 through hgta_fs.linked.  That stops with
+# "DESCRIBE chr1_knownGeneV39" on the RR too, before and after a15e7acedf3.
+proof:
+  - "assertion-only 2026-12-19 -- written from the 2026-12-19 daily code review of a15e7acedf3"
+  - "xfail 2026-12-19 -- fails on genome-test (master with a15e7acedf3) at the first expect: 'select at least one field', no #chrom header or transcript id"
+  - "sandbox-ab 2026-12-19 -- all five expects pass on hgwdev-braney built from branch fixGencodeArchive39004; genome-test fails at the first"
+  - "sandbox-ab 2026-12-19 -- step 4 (central table with its linked box) fails on hgwdev-braney built with prefixedTableIsDenied() returning FALSE: no #name header or transcript id; passes again with the real build"
+  - "server-flip 2026-12-19 -- passes all five expects on genome-test after 0d419895f58 was installed at 10:03, where it had failed at the first expect that morning"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  # Selected fields from the GENCODE V39 archive track.  The review's first trigger.
+  - goto: "/cgi-bin/hgTables?db=hg38&hgta_database=hg38&hgta_group=genes&hgta_track=knownGeneV39&hgta_table=knownGeneV39&hgta_fieldSelectTable=hg38.knownGeneV39&hgta_regionType=range&position=chr1:11000-20000&hgta_fs.check.hg38.knownGeneV39.chrom=on&hgta_fs.check.hg38.knownGeneV39.name=on&hgta_doPrintSelectedFields=get+output"
+  - expect:
+      text: ["#chrom", "ENST00000456328.2"]
+      noText: ["select at least one field", "is not available"]
+
+  # The same on hg19, where the archive tracks are the lifted ones.
+  - goto: "/cgi-bin/hgTables?db=hg19&hgta_database=hg19&hgta_group=genes&hgta_track=knownGeneV45lift37&hgta_table=knownGeneV45lift37&hgta_fieldSelectTable=hg19.knownGeneV45lift37&hgta_regionType=range&position=chr1:11000-20000&hgta_fs.check.hg19.knownGeneV45lift37.name=on&hgta_doPrintSelectedFields=get+output"
+  - expect:
+      text: "ENST00000456328.2_1"
+      noText: ["select at least one field", "is not available"]
+
+  # A filter on the archive track, then a page for another track.  The review's second
+  # trigger: every page used to stop while such a filter was in the cart.
+  - goto: "/cgi-bin/hgTables?db=hg38&hgta_database=hg38&hgta_group=genes&hgta_track=refSeqComposite&hgta_table=ncbiRefSeq&hgta_regionType=range&position=chr1:11000-20000&hgta_fil.v.hg38.knownGeneV39.chrom.pat=chr1&hgta_doSummaryStats=summary"
+  - expect:
+      text: "Summary Statistics"
+      noText: "is not available"
+
+  # Still refused: a checkbox and a linked-table box whose table part names a
+  # central-database table.  The linked box matters: primaryOrLinked() drops any checkbox
+  # whose table is neither the primary table nor linked, so without it this step would
+  # pass with no refusal at all.  With it, only the refusal keeps the email field out,
+  # and the ticked archive field is still printed.
+  - goto: "/cgi-bin/hgTables?db=hg38&hgta_database=hg38&hgta_group=genes&hgta_track=knownGeneV39&hgta_table=knownGeneV39&hgta_fieldSelectTable=hg38.knownGeneV39&hgta_regionType=range&position=chr1:11000-20000&hgta_fs.check.hg38.knownGeneV39.name=on&hgta_fs.check.hg38.hgcentraltest.gbMembers.email=on&hgta_fs.linked.hg38.hgcentraltest.gbMembers=on&hgta_doPrintSelectedFields=get+output"
+  - expect:
+      text: ["#name", "ENST00000456328.2"]
+      noText: ["email", "select at least one field"]
+
+  # Still refused: a filter on a central-database table stops the page.
+  - goto: "/cgi-bin/hgTables?db=hg38&hgta_database=hg38&hgta_group=genes&hgta_track=refSeqComposite&hgta_table=ncbiRefSeq&hgta_regionType=range&position=chr1:11000-20000&hgta_fil.v.hgcentraltest.gbMembers.email.pat=x&hgta_doSummaryStats=summary"
+  - expect:
+      text: "is not available in the Table Browser"
+      noText: "Summary Statistics"

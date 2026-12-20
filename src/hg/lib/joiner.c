@@ -985,27 +985,36 @@ static void notTriple(char *s)
 errAbort("%s not a dotted triple", s);
 }
 
-struct joinerDtf *joinerDtfFromDottedTriple(char *triple)
-/* Get joinerDtf from something in db.table.field format. */
+struct joinerDtf *joinerDtfFromDottedTripleMaybe(char *triple)
+/* Get joinerDtf from something in db.table.field format, or NULL if triple is not in
+ * that format.  The table is everything between the database and the last dot. */
 {
-char *s, *e;
-struct joinerDtf *dtf;
-AllocVar(dtf);
-s = triple;
-e = strstr(s, ".hub_");
+char *s = triple;
+char *e = strstr(s, ".hub_");
 if (e == NULL)
     e = strstr(s, ".ct_");
 if (e == NULL)
     e = strchr(s, '.');
 if (e == NULL)
-   notTriple(triple);
+    return NULL;
+char *lastDot = strrchr(e+1, '.');
+if (lastDot == NULL)
+    return NULL;
+struct joinerDtf *dtf;
+AllocVar(dtf);
 dtf->database = cloneStringZ(s, e-s);
 s = e+1;
-e = strrchr(s, '.');
-if (e == NULL)
-   notTriple(triple);
-dtf->table = cloneStringZ(s, e-s);
-dtf->field = cloneString(e+1);
+dtf->table = cloneStringZ(s, lastDot-s);
+dtf->field = cloneString(lastDot+1);
+return dtf;
+}
+
+struct joinerDtf *joinerDtfFromDottedTriple(char *triple)
+/* Get joinerDtf from something in db.table.field format. */
+{
+struct joinerDtf *dtf = joinerDtfFromDottedTripleMaybe(triple);
+if (dtf == NULL)
+    notTriple(triple);
 return dtf;
 }
 

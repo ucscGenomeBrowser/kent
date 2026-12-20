@@ -180,7 +180,21 @@ struct sqlResult *regionQuery(struct sqlConnection *conn, char *table,
 
 void dbOverrideFromTable(char buf[256], char **pDb, char **pTable);
 /* If *pTable includes database, overrider *pDb with it, using
- * buf to hold string. */
+ * buf to hold string.  errAborts if *pTable names a database that may not be read.
+ * A bare *pTable is not checked: see checkDbTableAllowed. */
+
+boolean isCartDatabase(char *db);
+/* Return TRUE if db is the cart's database, or a hub assembly's name without hub_N_
+ * that is not also the name of a MySQL database other than an assembly. */
+
+boolean dbIsAllowed(char *db, char *table);
+/* Return TRUE if the Table Browser may read table in db. */
+
+boolean dbTableIsDenied(char *db, char *table);
+/* Return TRUE if the Table Browser may not read table, which may start with "db.", in db. */
+
+void checkDbTableAllowed(char *db, char *table);
+/* errAbort unless the Table Browser may read table, which may start with "db.", in db. */
 
 struct grp *findSelectedGroup(struct grp *groupList, char *cgiVar);
 /* Find user-selected group if possible.  If not then

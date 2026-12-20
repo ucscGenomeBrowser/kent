@@ -1,0 +1,247 @@
+track varaicoAcmg
+superTrack on
+shortLabel Varaico ACMG Marks
+longLabel Varaico single-variant (patient-independent) ACMG/AMP criteria
+group varRep
+
+    track acmgPointsLolly
+    parent varaicoAcmg full
+    shortLabel ACMG Points Lollipops
+    longLabel Tavtigian 2020 ACMG point sum (height = |points|, color = tier)
+    type bigLolly 9 + 12
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgPoints.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    lollyField lollyHeight
+    viewLimits 0:17
+    maxHeightPixels 180:95:24
+    maxWindowToDraw 2000000
+    priority 2
+    itemRgb on
+    noScoreFilter on
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: <b>${netPoints} pts</b> (${tavtigianBand})<br>Criteria: ${criteriaCodes}<br>Caps: ${capsApplied}
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,lollyHeight,criteriaList,basisDetails
+    skipEmptyFields on
+    filterValues.tavtigianBand Pathogenic,Likely Pathogenic,Uncertain,Likely Benign,Benign,Benign (BA1)
+    filterLabel.tavtigianBand Tavtigian point band
+    filterValues.criteriaList BA1,BS1,BS2,PM2,PVS1,PM1,PM4,BP3,PS1,PM5,PP3,BP4,BP7,PP2,BP1,PS3,BS3
+    filterType.criteriaList multipleListOr
+    filterLabel.criteriaList ACMG criterion code
+    filterByRange.netPoints on
+    filter.netPoints -12:20
+    filterLimits.netPoints -12:20
+    html varaicoAcmg
+
+    track acmgErepo
+    parent varaicoAcmg squish
+    shortLabel ClinGen ERepo
+    longLabel ClinGen Evidence Repository expert-panel ACMG/AMP assertions (CC0)
+    type bigBed 9 + 7
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgErepo.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 3
+    urls erepoUrl="$$"
+    mouseOver <b>${refAllele}&gt;${altAllele} (${classification})</b><br>${disease} | ${expertPanel}<br>Met: ${criteriaCodes}
+    skipFields score,strand,thickStart,thickEnd,reserved
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgAll
+    parent varaicoAcmg hide
+    shortLabel ACMG All Variants
+    longLabel Combined single-variant ACMG/AMP criteria (17 patient-independent codes)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgAll.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 4
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: <b>${netPoints} pts</b> (${tavtigianBand})<br>Criteria: ${criteriaCodes}
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    filterValues.tavtigianBand Pathogenic,Likely Pathogenic,Uncertain,Likely Benign,Benign,Benign (BA1)
+    filterLabel.tavtigianBand Tavtigian point band
+    filterValues.criteriaList BA1,BS1,BS2,PM2,PVS1,PM1,PM4,BP3,PS1,PM5,PP3,BP4,BP7,PP2,BP1,PS3,BS3
+    filterType.criteriaList multipleListOr
+    filterLabel.criteriaList ACMG criterion code
+    filterByRange.netPoints on
+    filter.netPoints -12:20
+    filterLimits.netPoints -12:20
+    html varaicoAcmg
+
+    track acmgFreq
+    parent varaicoAcmg hide
+    shortLabel ACMG Frequency
+    longLabel Population frequency and healthy-adult zygosity criteria (BA1, BS1, BS2, PM2)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgFreq.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 5
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: ${criteriaCodes} (net ${netPoints} pts)
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgNull
+    parent varaicoAcmg hide
+    shortLabel ACMG Null/Domain
+    longLabel Null, hotspot, domain, and repeat criteria (PVS1, PM1, PM4, BP3)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgNull.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 6
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: ${criteriaCodes} (net ${netPoints} pts)
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgResidue
+    parent varaicoAcmg hide
+    shortLabel ACMG Residue
+    longLabel Same-codon and same-amino-acid criteria (PS1, PM5)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgResidue.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 7
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: ${criteriaCodes} (net ${netPoints} pts)
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgComp
+    parent varaicoAcmg hide
+    shortLabel ACMG Computational
+    longLabel Computational and conservation criteria (PP3, BP4, BP7, PP2, BP1)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgComp.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 8
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: ${criteriaCodes} (net ${netPoints} pts)
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgFunc
+    parent varaicoAcmg hide
+    shortLabel ACMG Functional
+    longLabel Public functional assay criteria (PS3, BS3)
+    type bigBed 9 + 10
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgFunc.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 9
+    mouseOver <b>${gene} ${refAllele}&gt;${altAllele}</b>: ${criteriaCodes} (net ${netPoints} pts)
+    detailsDynamicTable _jsonCriteria|ACMG/AMP Criteria Breakdown
+    skipFields score,strand,thickStart,thickEnd,reserved,criteriaList,basisDetails
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgNmdEscape
+    parent varaicoAcmg hide
+    shortLabel ACMG NMD Escape
+    longLabel PVS1 NMD-escape exon regions (last exon and last 50 bp of penultimate exon)
+    type bigBed 9 + 5
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgNmdEscape.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    priority 10
+    urls transcript="https://www.ncbi.nlm.nih.gov/nuccore/$$" entrezGene="https://www.ncbi.nlm.nih.gov/gene/$$"
+    mouseOver <b>${transcript}</b> NMD escape from c.${nmdEscapeCdsOffset}..${cdsLength} (MANE: ${maneSelect})
+    skipFields score,thickStart,thickEnd,reserved
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgRepeatRegions
+    parent varaicoAcmg hide
+    shortLabel ACMG Repeat Regions
+    longLabel BP3/PM4 tandem and low-complexity coding repeat regions
+    type bigBed 9 + 4
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgRepeatRegions.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    priority 11
+    urls transcript="https://www.ncbi.nlm.nih.gov/nuccore/$$" entrezGene="https://www.ncbi.nlm.nih.gov/gene/$$"
+    mouseOver <b>${transcript}</b> repeat aa ${aaRange}: ${detail}
+    skipFields score,thickStart,thickEnd,reserved
+    skipEmptyFields on
+    html varaicoAcmg
+
+    track acmgRefResidues
+    parent varaicoAcmg hide
+    shortLabel ACMG Ref Residues
+    longLabel ClinGen ERepo and ClinVar pathogenic/LP reference missense residues (PS1/PM5)
+    type bigBed 9 + 6
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgRefResidues.bb
+    dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+    itemRgb on
+    noScoreFilter on
+    maxWindowCoverage 200000
+    priority 12
+    urls referenceUrl="$$"
+    mouseOver <b>${geneSymbol} ${referenceHgvs}</b> (${assertion}, ${source})
+    skipFields score,strand,thickStart,thickEnd,reserved
+    skipEmptyFields on
+    html varaicoAcmg
+
+track acmgPointsWig
+superTrack varaicoAcmg full
+container multiWig
+aggregate transparentOverlay
+showSubtrackColorOnUi on
+shortLabel ACMG Points Skyline
+longLabel Tavtigian 2020 ACMG points: red max pathogenic (+), blue min benign (-)
+type bigWig -12 17
+viewLimits -12:17
+autoScale off
+alwaysZero on
+yLineOnOff on
+yLineMark 0
+maxHeightPixels 140:70:24
+configurable on
+dataVersion /gbdb/hg38/varaicoAcmg/acmgVersion.txt
+priority 1
+html varaicoAcmg
+
+    track acmgPointsPos
+    parent acmgPointsWig
+    shortLabel Pathogenic Points (+)
+    longLabel Maximum positive Tavtigian ACMG point sum at position
+    type bigWig 0 17
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgPointsPos.bw
+    color 200,30,30
+    windowingFunction maximum
+
+    track acmgPointsNeg
+    parent acmgPointsWig
+    shortLabel Benign Points (-)
+    longLabel Minimum negative Tavtigian ACMG point sum at position (BA1 = -8)
+    type bigWig -12 0
+    bigDataUrl /gbdb/hg38/varaicoAcmg/acmgPointsNeg.bw
+    color 37,99,235
+    altColor 37,99,235
+    windowingFunction minimum

@@ -322,7 +322,8 @@ if (checked == NULL)
 struct hashEl *hel = hashLookup(checked, db);
 if (hel != NULL)
     return ptToInt(hel->val);
-boolean exists = sqlDatabaseExists(db);
+// a hub assembly has no database of its own, so do not try to connect to one
+boolean exists = !trackHubDatabase(db) && sqlDatabaseExists(db);
 hashAddInt(checked, db, exists);
 return exists;
 }
@@ -343,11 +344,15 @@ safencpy(db, sizeof(db), table, dot - table);
 return dbNameExists(db);
 }
 
+static boolean dottedNameIsDenied(char *dbTable);
+
 void dbOverrideFromTable(char buf[256], char **pDb, char **pTable)
 /* If *pTable includes database, overrider *pDb with it, using
- * buf to hold string. */
+ * buf to hold string.  errAborts if *pTable names a database that may not be read. */
 {
 char *s;
+if (dottedNameIsDenied(*pTable))
+    errAbort("Sorry, the table %s is not available in the Table Browser.", *pTable);
 if (!tableHasDbPrefix(*pTable))
     return;
 safef(buf, 256, "%s", *pTable);
@@ -358,6 +363,17 @@ if (s != NULL)
     *s++ = 0;
     *pTable = s;
     }
+if (!dbIsAllowed(*pDb, *pTable))
+    errAbort("Sorry, the table %s.%s is not available in the Table Browser.", *pDb, *pTable);
+}
+
+void checkDbTableAllowed(char *db, char *table)
+/* errAbort unless the Table Browser may read table, which may start with "db.", in db. */
+{
+char buf[256];
+dbOverrideFromTable(buf, &db, &table);
+if (!dbIsAllowed(db, table))
+    errAbort("Sorry, the table %s.%s is not available in the Table Browser.", db, table);
 }
 
 boolean fullGenomeRegion()
@@ -683,11 +699,18 @@ if (isHubTrack(table))
     return cloneString(table);
 else
     {
-    char *chrom = hDefaultChrom(database);
     if (sqlTableExists(conn, table))
 	return cloneString(table);
     else
 	{
+	// A split table is named for a chrom of the database it is in, which on a
+	// schema page is not always the cart's (sacCer2's tables are chrI_intronEst).
+	char *db = sqlGetDatabase(conn);
+	if (sameOk(db, CUSTOM_TRASH))
+	    return cloneString(table);
+	char *chrom = hDefaultChrom(db != NULL ? db : database);
+	if (chrom == NULL)
+	    return cloneString(table);
 	char buf[256];
 	safef(buf, sizeof(buf), "%s_%s", chrom, table);
 	return cloneString(buf);
@@ -1737,44 +1760,172 @@ for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
 return FALSE;
 }
 
+static boolean ctTableIsMine(char *db, char *table)
+/* TRUE if table in db is the database table of one of this user's custom tracks.  That
+ * name is a bare table in customTrash, or "db.table" once a saved session has moved the
+ * table to a sessionDataDbPrefix database. */
+{
+char dbTable[512];
+safef(dbTable, sizeof(dbTable), "%s.%s", db, table);
+struct customTrack *ct;
+for (ct = getCustomTracks(); ct != NULL; ct = ct->next)
+    if (sameOk(ct->dbTableName, table) || sameOk(ct->dbTableName, dbTable))
+        return TRUE;
+return FALSE;
+}
+
+static boolean isSessionDataDb(char *db)
+/* TRUE if db is one of the databases saved sessions move custom track tables to. */
+{
+char *prefix = cfgOption("sessionDataDbPrefix");
+return isNotEmpty(prefix) && startsWith(prefix, db);
+}
+
+boolean isCartDatabase(char *db)
+/* Return TRUE if db is the cart's database.  The schema pages name a hub assembly without
+ * its hub_N_ prefix.  That short name counts only if it is not also the name of a MySQL
+ * database other than an assembly, since a hub may call its genome anything. */
+{
+if (isEmpty(db))
+    return FALSE;
+if (sameString(db, database))
+    return TRUE;
+return trackHubDatabase(database) && sameString(db, trackHubSkipHubName(database))
+       && (!dbNameExists(db) || hDbExists(db));
+}
+
+boolean dbIsAllowed(char *db, char *table)
+/* Return TRUE if the Table Browser may read table in db.  That is any table of the cart's
+ * assembly, of another assembly, of a database that all.joiner links to, of an older
+ * knownGene archive or of ultra; the user's own custom track and My Annotations tables;
+ * and the wiki track's table, which is in the central database. */
+{
+if (isEmpty(db))
+    return FALSE;
+if (isCartDatabase(db))
+    return TRUE;
+if (trackHubDatabase(db) || hDbExists(db))
+    return TRUE;
+if (allJoiner != NULL && hashLookup(allJoiner->databasesChecked, db) != NULL)
+    return TRUE;
+// older knownGene archives, and the database the All Tables menu offers on some mirrors
+if (startsWith("knownGeneV", db) || sameString(db, "ultra"))
+    return TRUE;
+if (isEmpty(table))
+    return FALSE;
+if (isMyVariantsTrack(table) && (sameString(db, CUSTOM_TRASH) || isSessionDataDb(db)))
+    return myVariantsTableIsMine(table);
+if (sameString(db, CUSTOM_TRASH) || isSessionDataDb(db))
+    return ctTableIsMine(db, table);
+char *wikiDb = wikiDbName();
+return wikiDb != NULL && sameString(db, wikiDb) && sameWord(table, WIKI_TRACK_TABLE);
+}
+
+static boolean dottedNameIsDenied(char *dbTable)
+/* Return TRUE if dbTable starts with "name." and name is a database the Table Browser may
+ * not read, or if a second database name follows.  A dot followed by a digit is an
+ * assembly accession version (chainLiftOverGCA_018466835.2), not a database.  A prefix
+ * MySQL does not know is refused too, since a failed connection looks the same. */
+{
+char *name = dbTable;
+for (;;)
+    {
+    char *dot = strchr(name, '.');
+    if (dot == NULL || dot == name || isHubTrack(name) || isCustomTrack(name))
+        return FALSE;
+    char *rest = dot + 1;
+    char *prefix = cloneStringZ(name, dot - name);
+    boolean denied = !dbIsAllowed(prefix, rest)
+                     && (dbNameExists(prefix) || !isdigit((unsigned char)rest[0]));
+    freeMem(prefix);
+    if (denied || tableHasDbPrefix(rest))
+        return TRUE;
+    name = rest;
+    }
+}
+
+boolean dbTableIsDenied(char *db, char *table)
+/* Return TRUE if the Table Browser may not read table, which may start with "db.", in db. */
+{
+return dottedNameIsDenied(table) || (!tableHasDbPrefix(table) && !dbIsAllowed(db, table));
+}
+
 boolean tableIsDenied(char *db, char *table)
 /* Return TRUE if table in db, or in the database named by a "db." prefix of table,
  * may not be used in the Table Browser. */
 {
-if (isEmpty(table) || isEmpty(db) || isCustomTrack(table))
+if (isEmpty(table) || isCustomTrack(table))
     return FALSE;
+if (isEmpty(db))
+    db = database;
 /* A My Annotations table holds one user's own data, and its name can reach other
  * people, so it is readable only through the custom tracks the user has. */
 char *bareTable = strrchr(table, '.');
 if (isMyVariantsTrack((bareTable != NULL) ? bareTable + 1 : table))
     return !myVariantsTableIsMine(table);
 char *dot = strchr(table, '.');
-if (dot != NULL && !trackHubDatabase(db) && !isHubTrack(table))
+char *prefix = NULL;
+if (dot != NULL && !isHubTrack(table))
     {
-    char *prefix = cloneStringZ(table, dot - table);
+    if (dottedNameIsDenied(table))
+        return TRUE;
+    // the "db." prefix names the database whatever the cart's database is, a hub included
+    prefix = cloneStringZ(table, dot - table);
     if (hDbExists(prefix))
         {
         db = prefix;
         table = dot + 1;
         }
     }
-return cartTrackDbIsAccessDenied(db, table) ||
-       cartTrackDbIsAccessDenied(db, unsplitTableName(table));
+boolean denied = !dbIsAllowed(db, table) || cartTrackDbIsAccessDenied(db, table) ||
+                 cartTrackDbIsAccessDenied(db, unsplitTableName(table));
+freeMem(prefix);
+return denied;
 }
 
-static boolean prefixedTableIsDenied(char *varName, int prefixSize)
-/* Return TRUE if a variable named <prefix><db>.<table>.<rest> names a table that may not be
- * used in the Table Browser. */
+static boolean prefixedTableIsDenied(char *varName, char *prefix)
+/* Return TRUE if a cart variable whose name starts with prefix names a table that may not
+ * be used in the Table Browser.  The rest of the name is split as the code that reads it
+ * splits it: <db>.<table> for a linked table, where the table runs to the end,
+ * <db>.<table>.<field>.<type> for a filter, and <db>.<table>.<field> for a field checkbox,
+ * where the table runs to the last dot and so may itself start with "db.". */
 {
-char *dbTable = cloneString(varName + prefixSize);
-char *table = strchr(dbTable, '.');
-if (table == NULL)
-    return FALSE;
-*table++ = 0;
-char *end = strchr(table, '.');
-if (end != NULL)
-    *end = 0;
-return hDbExists(dbTable) && tableIsDenied(dbTable, table);
+char *dbTableField = varName + strlen(prefix);
+char *db = NULL, *table = NULL;
+if (endsWith(prefix, "check."))
+    {
+    struct joinerDtf *dtf = joinerDtfFromDottedTripleMaybe(dbTableField);
+    if (dtf == NULL)
+        return FALSE;
+    db = cloneString(dtf->database);
+    table = cloneString(dtf->table);
+    joinerDtfFree(&dtf);
+    }
+else
+    {
+    db = cloneString(dbTableField);
+    table = strchr(db, '.');
+    if (table == NULL)
+        {
+        freeMem(db);
+        return FALSE;
+        }
+    *table++ = 0;
+    if (!endsWith(prefix, "linked."))
+        {
+        char *end = strchr(table, '.');
+        if (end != NULL)
+            *end = 0;
+        }
+    table = cloneString(table);
+    }
+// a "db." at the start of the table is checked even when the database part is not a database
+boolean denied = dottedNameIsDenied(table)
+              || (dbNameExists(db) && !dbIsAllowed(db, table))
+              || (hDbExists(db) && tableIsDenied(db, table));
+freeMem(db);
+freeMem(table);
+return denied;
 }
 
 static char *selectedDb()
@@ -1817,13 +1968,19 @@ for (i = 0; i < ArraySize(menuVars); i++)
                  cartString(cart, menuVars[i]));
     cartRemove(cart, menuVars[i]);
     }
+/* The value and range links set hgta_histoTable.  Only those two pages read it, and they
+ * check the table themselves, so on any other page a refused one is only removed. */
+if (!cartVarExists(cart, hgtaDoValueHistogram) && !cartVarExists(cart, hgtaDoValueRange)
+    && tableVarIsDenied(hgtaHistoTable))
+    cartRemove(cart, hgtaHistoTable);
 // selected fields name their tables in the variable name: <prefix><db>.<table>.<field>
-char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked."};
+char *prefixes[] = {hgtaFieldSelectPrefix "check.", hgtaFieldSelectPrefix "linked.",
+                    hgtaFilterPrefix "linked."};
 for (i = 0; i < ArraySize(prefixes); i++)
     {
     struct hashEl *var, *varList = cartFindPrefix(cart, prefixes[i]);
     for (var = varList; var != NULL; var = var->next)
-        if (prefixedTableIsDenied(var->name, strlen(prefixes[i])))
+        if (prefixedTableIsDenied(var->name, prefixes[i]))
             cartRemove(cart, var->name);
     hashElFreeList(&varList);
     }
@@ -1855,7 +2012,7 @@ if (tableIsDenied(cartUsualString(cart, hgtaDoSchemaDb, database), schemaTable))
 // filters name their tables in the variable name: <prefix><db>.<table>.<field>
 struct hashEl *var, *varList = cartFindPrefix(cart, hgtaFilterVarPrefix);
 for (var = varList; var != NULL; var = var->next)
-    if (prefixedTableIsDenied(var->name, strlen(hgtaFilterVarPrefix)))
+    if (prefixedTableIsDenied(var->name, hgtaFilterVarPrefix))
         errAbort("Sorry, a table in %s is not available in the Table Browser. To remove it "
                  "from your filter, use the clear button on the main Table Browser page.",
                  var->name);

@@ -149,6 +149,10 @@ void joinerDtfFree(struct joinerDtf **pDtf);
 void joinerDtfFreeList(struct joinerDtf **pList);
 /* Free up memory associated with list of joinerDtfs. */
 
+struct joinerDtf *joinerDtfFromDottedTripleMaybe(char *triple);
+/* Get joinerDtf from something in db.table.field format, or NULL if triple is not in
+ * that format.  The table is everything between the database and the last dot. */
+
 struct joinerDtf *joinerDtfFromDottedTriple(char *triple);
 /* Get joinerDtf from something in db.table.field format. */
 
