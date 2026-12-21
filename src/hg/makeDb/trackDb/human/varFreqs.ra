@@ -1978,6 +1978,7 @@ pennantIcon New red ../goldenPath/newsarch.html#070126 "Released Jul. 1, 2026"
 
 
 include agb.ra alpha
+include allofusVat.ra alpha
 include bipex.ra alpha
 include epi25.ra alpha
 include ibdseq.ra alpha
