@@ -65,13 +65,15 @@ def writeRa(db, outDir, track, contents):
         print("# Do not edit by hand, edit the script and regenerate.\n", file=fh)
         fh.write(contents)
 
-def superStanza():
+def superStanza(db):
+    "The longLabel names the data sources in the container; PRO-cap is hg38 only."
+    sources = "PRO-cap and ProCapNet" if db == "hg38" else "ProCapNet"
     return stanza(0, [
         "track transcriptionStart",
         "superTrack on",
         "group rna",
         "shortLabel Transcription Initiation (TSS)",
-        "longLabel Transcription initiation (TSS)",
+        f"longLabel Transcription initiation from {sources}",
     ])
 
 def subGroupsSetting(exp, dataType):
@@ -195,7 +197,7 @@ def contribStanza(db, exp, priority):
         "logo on",
         f"color {exp.color}",
         f"shortLabel {exp.cell} Contribution",
-        f"longLabel {exp.cell} ({exp.modelAcc}) ProCapNet sequence-contribution scores",
+        f"longLabel {exp.cell} ({exp.modelAcc}) ProCapNet sequence contribution scores",
         "onlyVisibility full",
         f"priority {priority}",
     ])
@@ -206,11 +208,12 @@ def proCapNetComposite(db, experiments):
     if db == "hg38":
         dataTypes = [("pred", "Predicted"), ("contrib", "Contribution_scores")]
         subGroupType = "pred"
+        longLabel = "ProCapNet predicted PRO-cap and sequence contribution scores"
     else:
         dataTypes = []
         subGroupType = None
-    out = compositeStanza("proCapNet", "ProCapNet",
-                          "ProCapNet predicted PRO-cap",
+        longLabel = "ProCapNet predicted PRO-cap"
+    out = compositeStanza("proCapNet", "ProCapNet", longLabel,
                           experiments, dataTypes, 2)
     for priority, exp in enumerate(experiments, 1):
         out += strandOverlay(db, "proCapNet", exp, "pred", subGroupType, "/pred",
@@ -335,7 +338,7 @@ def proCapNetTrackDb(opts, args):
     #38441 is fixed.  transcriptionStartPublic.ra is the shape already released,
     each data source a top level superTrack holding its overlays."""
     experiments = list(TsvReader(args.experimentsTsv))
-    alpha = superStanza()
+    alpha = superStanza(args.db)
     released = ""
     if args.db == "hg38":
         alpha += encode4ProCapComposite(args.db, experiments)
