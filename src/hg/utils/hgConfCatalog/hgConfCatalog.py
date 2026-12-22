@@ -277,7 +277,9 @@ RELEASE_GATES = {
           note="BAM color mode 'Molecular annotations from the Ma tag' "
                "(bamColorMode=molAnnot): nucleosomes, MSPs and FIREs of Fiber-seq reads, "
                "ported from IGV (igvteam/igv#1851).  Adds the radio button on the BAM "
-               "settings page and the annotation table on the hgc read page.  Off: "
+               "settings page with a checkbox per annotation type (bamMaShow_<type>, "
+               "footprints and trackDb bamMaTypes included) and the mismatch overlay "
+               "checkbox (bamMaMismatch), and the annotation table on the hgc read page.  Off: "
                "molAnnot from a cart or trackDb reads as the default, strand.  Read in "
                "bamMaEnabled() and bamColorModeGet()."),
         h("bamTagGroupColor", "flag", "hg/lib/hui.c", default="FALSE",
