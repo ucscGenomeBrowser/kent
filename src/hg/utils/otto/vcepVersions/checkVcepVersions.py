@@ -57,9 +57,12 @@ def fetchUrl(url):
     blip does not turn into a false alarm, then raises."""
     attempts = 5
     lastErr = None
+    # cspec.genome.network is behind Cloudflare, which answers 403 (error 1010) to
+    # the default Python-urllib User-Agent.
+    req = urllib.request.Request(url, headers={"User-Agent": "otto-version-check"})
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(url, timeout=120) as resp:
+            with urllib.request.urlopen(req, timeout=120) as resp:
                 return resp.read().decode("utf-8", "replace")
         except (urllib.error.URLError, OSError) as e:
             lastErr = e
