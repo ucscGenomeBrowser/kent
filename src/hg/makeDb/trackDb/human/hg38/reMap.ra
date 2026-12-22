@@ -1992,7 +1992,7 @@ noParentConfig on
     itemRgb on
     denseCoverage 100
     maxItems 10000
-    maxWindowCoverage 20000
+    maxWindowCoverage 100000
     html ../reMap
     bigDataUrl /gbdb/hg38/reMap/reMap2022.bb
     showCfg on
