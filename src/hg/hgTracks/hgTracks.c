@@ -16853,6 +16853,8 @@ if(!trackImgOnly)
         jsIncludeFile("selectize-0.15.2.min.js", NULL);
         jsIncludeFile("hgTablesDropdowns.js", NULL);
         }
+    else
+        searchableFiltersIncludes();  // long filter menus in the track settings popup
     jsIncludeFile("hgTracks.js", NULL);
     if (trackFinderEnabled())
         {

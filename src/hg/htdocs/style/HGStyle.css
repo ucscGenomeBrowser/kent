@@ -1546,3 +1546,46 @@ font-size: 1rem;
 .mvNoFrames .blockFrameSpan {
     display: none;
 }
+
+/* Searchable filter menus (hg.conf searchableFilters, ddcl.js setupSearchable): Selectize in
+ * the browser's own look, square and flat, chosen values in the browser's blue */
+.selectize-control.multi.searchableFilter .selectize-input,
+.selectize-control.multi.searchableFilter .selectize-input.focus,
+.selectize-control.multi.searchableFilter .selectize-input.dropdown-active {
+    border: 1px solid #99a7b5;
+    border-radius: 0;
+    box-shadow: none;
+    background: #fff;
+}
+.selectize-control.multi.searchableFilter .selectize-input [data-value] {
+    background: #4c759c;
+    background-image: none;
+    border: 1px solid #4c759c;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+    color: #fff;
+}
+.selectize-control.multi.searchableFilter .selectize-input [data-value].active {
+    background: #0a2b6b;
+    background-image: none;
+    border-color: #0a2b6b;
+}
+.selectize-control.multi.searchableFilter.plugin-remove_button .item .remove {
+    border-left: 1px solid #fff;
+    border-radius: 0;
+}
+.selectize-dropdown.multi.searchableFilterDrop {
+    border: 1px solid #99a7b5;
+    border-radius: 0;
+    box-shadow: none;
+}
+.selectize-dropdown.multi.searchableFilterDrop .option.active {
+    background: #0a2b6b;
+    color: #fff;
+}
+.selectize-dropdown.multi.searchableFilterDrop [data-selectable] .highlight {
+    background: none;
+    border-radius: 0;
+    font-weight: bold;
+}

@@ -1487,6 +1487,16 @@ void filterBySetCfgUi(struct cart *cart, struct trackDb *tdb,
                       filterBy_t *filterBySet, boolean onOneLine, char *prefix);
 // Does the UI for a list of filterBy structure
 
+#define SEARCHABLE_FILTER_MIN 50
+// A multiple-choice filterBy menu with more values than this gets a search box
+
+boolean searchableFiltersOn();
+// Return TRUE if hg.conf searchableFilters is on: long multiple-choice filterBy menus are
+// drawn with Selectize, which can be searched, instead of the dropdown checklist (ddcl.js)
+
+void searchableFiltersIncludes();
+// Include the Selectize files that the searchable filter menus need, if searchableFilters is on
+
 char *filterByClause(filterBy_t *filterBy);
 // returns the SQL where clause for a single filterBy struct: "column in (...)"
 

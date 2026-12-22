@@ -276,9 +276,105 @@ var ddcl = {
         });
     },
 
+    searchables: [],    // the Selectize objects made by setupSearchable
+
+    setupSearchable: function (obj) {
+        // Turn a long filterBy multiselect into a Selectize menu that can be searched
+        // (hg.conf searchableFilters).  The chosen values show as chips with an x to remove
+        // them; with none chosen the menu means "All".  The server still gets the original
+        // select: Selectize keeps the chosen values selected in it, and when there are none,
+        // we put the All option back in and select it, as the checklist does.
+        if (obj.selectize)    // don't set up twice
+            return;
+        // The open list lives under <body>, outside the hgTracks settings popup.  Closing the
+        // popup throws away its menus but not their lists, so drop those here.
+        ddcl.searchables = ddcl.searchables.filter(function (old) {
+            if (document.body.contains(old.$input[0]))
+                return true;
+            old.$dropdown.remove();
+            return false;
+        });
+        var $sel = $(obj);
+        var allLabel = 'All';
+        var allChosen = false;
+        $sel.find('option[value="All"]').each(function () {
+            allLabel = $(this).text();
+            allChosen = this.selected;
+            $(this).remove();
+        });
+        // The server matches the cart's "All" case-insensitively, so a value named ALL (a
+        // ReMap biotype) comes selected along with it.  All means no filter: start empty.
+        if (allChosen)
+            $sel.find('option').prop('selected', false);
+        var optionCount = obj.options.length;
+        function selectAllIfEmpty(ss) {
+            // All must not stay selected next to real values: the server would ignore them
+            $sel.find('option[value="All"]').remove();
+            if (ss.items.length === 0)
+                $sel.append($('<option>', {value: 'All', selected: true}).text(allLabel));
+        }
+        var query = '';    // what the user typed, kept after a pick to make the next one easy
+        $sel.selectize({
+            plugins: ['remove_button'],
+            dropdownClass: 'selectize-dropdown searchableFilterDrop',
+            maxOptions: optionCount + 1,   // the default 1000 would hide the rest of a long list
+            hideSelected: true,
+            closeAfterSelect: false,
+            dropdownParent: 'body',
+            placeholder: allLabel + ' (type to search, Enter or click to add)',
+            onChange: function () {
+                selectAllIfEmpty(this);
+            },
+            onType: function (str) {
+                query = str;
+            },
+            onItemAdd: function () {
+                // Selectize empties the search box on a pick: put the search back and keep the
+                // list open, so the next match can be added right away
+                if (query.length > 0) {
+                    this.setTextboxValue(query);
+                    this.refreshOptions(true);
+                    var first = this.$dropdown_content.find('[data-selectable]').first();
+                    if (first.length > 0)    // so that Enter adds the next match
+                        this.setActiveOption(first);
+                    // a mouse pick leaves the focus on the box, where typing goes nowhere
+                    this.$control_input[0].focus();
+                }
+            },
+            onBlur: function () {
+                query = '';
+            },
+            onInitialize: function () {
+                selectAllIfEmpty(this);
+            }
+        });
+        var ss = obj.selectize;
+        ddcl.searchables.push(ss);
+        // Enter with no match highlighted would submit the page: never let it through
+        ss.$control_input.on('keydown', function (ev) {
+            if (ev.key === 'Enter')
+                ev.preventDefault();
+        });
+        ss.$wrapper.css({display: 'inline-block', width: '22em', verticalAlign: 'middle'});
+        ss.$wrapper.attr('title', 'Type part of a name, then press Enter or click a match to add it. ' +
+                         'Add as many values as you like; x removes one.');
+        ss.$dropdown.css({zIndex: 20000});   // above the hgTracks settings popup
+        // one click back to All: clear every chosen value
+        var allButton = $('<button>', {type: 'button', title: 'Clear the selection: no filter'})
+            .text(allLabel).css({marginLeft: '4px', verticalAlign: 'middle'});
+        allButton.on('click', function () { ss.clear(); });
+        ss.$wrapper.after(allButton);
+    },
+
     setup: function (obj) {
         // Initialize the multiselect as a DDCL (drop-down checkbox-list)
         //mySelf = this; // There is no need for a "mySelf" unless this object is being instantiated
+
+        // a long list gets a search box instead, if the page has Selectize (hg.conf searchableFilters)
+        if ($(obj).hasClass('searchableFilter') && typeof $.fn.selectize !== 'undefined') {
+            ddcl.setupSearchable(obj);
+            return;
+        }
 
         // Defaults
         var myFirstIsAll = true;

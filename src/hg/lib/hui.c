@@ -4571,6 +4571,22 @@ if (!tdbIsBigBed(tdb))
 return  sameString(setting, FILTERBY_MULTIPLE_LIST_OR) || sameString(setting, FILTERBY_MULTIPLE_LIST_AND);
 }
 
+boolean searchableFiltersOn()
+// Return TRUE if hg.conf searchableFilters is on: long multiple-choice filterBy menus are
+// drawn with Selectize, which can be searched, instead of the dropdown checklist (ddcl.js)
+{
+return cfgOptionBooleanDefault("searchableFilters", FALSE);
+}
+
+void searchableFiltersIncludes()
+// Include the Selectize files that the searchable filter menus need, if searchableFilters is on
+{
+if (!searchableFiltersOn())
+    return;
+webIncludeResourceFile("selectize-0.15.2.default.min.css");
+jsIncludeFile("selectize-0.15.2.min.js", NULL);
+}
+
 void filterBySetCfgUiGuts(struct cart *cart, struct trackDb *tdb,
 		      filterBy_t *filterBySet, boolean onOneLine,
 		      char *filterTypeTitle, char *selectIdPrefix, char *allLabel, char *prefix, boolean isHighlight)
@@ -4616,6 +4632,7 @@ if (cartOptionalString(cart, "ajax") == NULL)
     webIncludeResourceFile("ui.dropdownchecklist.css");
     jsIncludeFile("ui.dropdownchecklist.js",NULL);
     jsIncludeFile("ddcl.js",NULL);
+    searchableFiltersIncludes();
     }
 
 // TODO: columnCount (Number of filterBoxes per row) should be configurable through tdb setting
@@ -4676,8 +4693,11 @@ for (filterBy = filterBySet;  filterBy != NULL;  filterBy = filterBy->next, ix++
     // value is always "All", even if label is different, to simplify javascript code
     int valIx = 1;
     // htmlName holds the field name, which for a hub bigBed comes from the hub's autoSql
+    // ddcl.js turns a long list into a searchable Selectize menu instead of a checklist
+    boolean searchable = (searchableFiltersOn()
+                          && slCount(filterBy->slValues) > SEARCHABLE_FILTER_MIN);
     if (filterByColumnIsMultiple(cart, tdb, setting))
-        printf( "<SELECT id='%s%d' name='%s' multiple style='display: none; font-size:.9em;' class='filterBy'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName));
+        printf( "<SELECT id='%s%d' name='%s' multiple style='display: none; font-size:.9em;' class='filterBy%s'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName), searchable ? " searchableFilter" : "");
     else
         printf( "<SELECT id='%s%d' name='%s' style='font-size:.9em;'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName));
 
@@ -10139,6 +10159,7 @@ if (primarySubtrack == NULL && !cartVarExists(cart, "ajax"))
     jsIncludeFile("ddcl.js", NULL);
     webIncludeResourceFile("ui.dropdownchecklist.css");
     jsIncludeFile("ui.dropdownchecklist.js",NULL);
+    searchableFiltersIncludes();  // subtrack settings come by ajax, without their own includes
     }
 cgiDown(0.3);
 

@@ -1998,8 +1998,6 @@ noParentConfig on
     showCfg on
     filterType.TF multipleListOnlyOr
     filterType.Biotypes multipleListOnlyOr
-    filterText.TF *
-    filterText.Biotypes *
     filterLabel.TF Transcriptional regulators
     filterLabel.Biotypes Biotypes (cell lines, tissues...)
     labelFields name, TF, Biotypes

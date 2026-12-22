@@ -335,6 +335,13 @@ RELEASE_GATES = {
                "hgTables?hgta_doTableList for the tables that match what the user types.  "
                "Read in searchableDropdowns() (mainPage.c); hgTables.c only answers "
                "hgta_doTableList when it is on."),
+        h("searchableFilters", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True,
+          note="A multiple-choice filterBy/filterValues menu with more than 50 values "
+               "(SEARCHABLE_FILTER_MIN) is drawn with Selectize instead of the dropdown "
+               "checklist: typing searches the values, chosen values show as chips, and an "
+               "All button clears them.  On the track settings page and the hgTracks "
+               "settings popup.  Read in searchableFiltersOn() (hui.c); ddcl.js does the rest."),
         h("showTxCodonNumbers", "flag", "hg/hgTracks/cds.c", default="FALSE",
           role="gate", verified=True, ticket="38298",
           note="A second codon number in the gene-track codon mouseover, counted in the "
