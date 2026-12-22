@@ -55,6 +55,7 @@ import re
 import subprocess
 import sys
 import time
+import zlib
 from datetime import datetime, timedelta
 
 selfDir = os.path.dirname(os.path.abspath(__file__))
@@ -91,6 +92,10 @@ liftOverLagDays = 7
 
 # A list older than this says nothing about today.
 liftOverListMaxHours = 48
+
+# The hgwdev list is reported as incomplete when it has less than this share of
+# the paths it had on the last run.
+liftOverMinShare = 0.9
 
 # Pause between page fetches, so a daily run of thirty pages stays well clear of
 # the RR's bot delay.
@@ -579,14 +584,15 @@ def checkPublic(row, entry, now):
 
 def readLiftOverList(host, now):
     """The /gbdb paths in one host's daily liftOver list, as (set, None), or
-    (None, reason) when the list is missing, stale or empty."""
+    (None, reason) when the list is missing, damaged, stale or empty."""
     path = liftOverListPath % host
     try:
         age = now - datetime.fromtimestamp(os.path.getmtime(path))
         with gzip.open(path, "rt") as fh:
             paths = set("%s/%s" % (gbdbDir, line.rstrip("\n").split("\t", 1)[1])
                         for line in fh if "\t" in line)
-    except (OSError, EOFError) as err:
+    except (OSError, EOFError, ValueError, zlib.error) as err:
+        # a damaged gzip file gives zlib.error, or bytes that are not text (ValueError)
         return(None, "cannot read %s: %s" % (path, err))
     if age > timedelta(hours=liftOverListMaxHours):
         return(None, "%s is %d hours old" % (path, age.total_seconds() // 3600))
@@ -601,7 +607,9 @@ def checkLiftOver(entry, now):
     nothing else.  entry is the _liftOver slot in state.json and is updated in
     place: for each host, when each missing file was first seen missing.  The
     clock starts at the first sighting and not at the file's own date, because a
-    chain can be built long before it is linked into /gbdb.  Returns a dict."""
+    chain can be built long before it is linked into /gbdb.  A clock stops only when
+    the file reaches the host or leaves liftOverChain, so an incomplete hgwdev list
+    does not reset it.  Returns a dict."""
     result = {"job": liftOverJob, "name": "liftOver files", "counts": {}}
     problems = []
     query = "select distinct path from liftOverChain"
@@ -618,7 +626,16 @@ def checkLiftOver(entry, now):
         result["detail"] = "; ".join(problems)
         return(result)
 
-    expected = inTable & onDev
+    lastCount = entry.get("devCount", 0)
+    if len(onDev) < lastCount * liftOverMinShare:
+        problems.append("%s has %d paths, the last run saw %d" % (
+            liftOverListPath % "dev", len(onDev), lastCount))
+    entry["devCount"] = len(onDev)
+
+    tracked = set()
+    for host in liftOverHosts:
+        tracked.update(entry.get(host, {}))
+    expected = inTable & (onDev | tracked)
     result["expected"] = len(expected)
     nowText = now.strftime("%Y-%m-%d %H:%M")
     overdue = []

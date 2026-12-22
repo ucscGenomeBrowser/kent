@@ -92,8 +92,11 @@ the daily lists for hgwbeta and hgw1 in /hive/data/inside/GenArk/pushRR.  It
 reports a file once it has been missing for 7 days.  The clock starts when the
 monitor first sees the file missing, so a --no-state run never reports one, and
 -v prints the counts.  A list that is unreadable or more than 48 hours old is
-reported at once.  Only presence is checked, not whether an existing copy is out
-of date.  --no-public skips this check too.
+reported at once.  So is an hgwdev list with less than 90% of the paths it had
+on the last run, but only on the first run that sees the drop.  A clock stops
+when the file reaches the host or leaves liftOverChain, and not when the file
+disappears from the hgwdev list.  Only presence is checked, not whether an
+existing copy is out of date.  --no-public skips this check too.
 
 THE SURVEYS BEHIND IT
 
