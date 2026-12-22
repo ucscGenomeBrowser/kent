@@ -1,6 +1,6 @@
 track mitImpact
-shortLabel APOGEE 2
-longLabel MitImpact: APOGEE 2 and nAPOGEE scores and classes for chrM single-nucleotide variants
+shortLabel APOGEE 2 / nAPOGEE
+longLabel APOGEE 2 and nAPOGEE scores and classes for chrM single-nucleotide variants
 type bigBed 9 + 44
 bigDataUrl /gbdb/$D/mitImpact/mitImpact.bb
 dataVersion /gbdb/$D/mitImpact/version.txt
@@ -15,11 +15,15 @@ mouseOverField _mouseOver
 url https://mitimpact.mcb2lab.org/search?q=$<_mitImpactQuery>
 urlLabel MitImpact page of this variant
 urls dbSnp="https://www.ncbi.nlm.nih.gov/snp/$$" uniprotId="https://www.uniprot.org/uniprotkb/$$/entry" omimId="https://www.omim.org/entry/$$" ensTranscript="https://www.ensembl.org/Homo_sapiens/Transcript/Summary?t=$$"
-skipFields _mouseOver,_mitImpactQuery,csvChrom,csvPos,ref,alt,hgvs,geneStart,geneEnd,geneStrand,effect,refAa,altAa,aaPos,ensGene,ensProtein,uniprotName,ncbiGene,ncbiProtein,hgncId,apogee2Prob,apogee2Class,napogeeProb,napogeeClass
+skipFields _mouseOver,_mitImpactQuery,csvChrom,csvPos,ref,alt,hgvs,geneStart,geneEnd,geneStrand,effect,refAa,altAa,aaPos,ensGene,ensProtein,uniprotName,ncbiGene,ncbiProtein,hgncId,apogee2Score,apogee2Prob,apogee2Class,napogeeScore,napogeeProb,napogeeClass
 filterValues.acmgClass Benign,Likely benign,VUS-,VUS,VUS+,Likely pathogenic,Pathogenic
 filterLabel.acmgClass APOGEE 2 or nAPOGEE class
 filterValues.apogeeModel APOGEE 2,nAPOGEE
 filterLabel.apogeeModel Model (APOGEE 2 for missense, nAPOGEE for rRNA/tRNA variants)
+filterByRange.apogeeScore on
+filter.apogeeScore 0:1
+filterLimits.apogeeScore 0:1
+filterLabel.apogeeScore APOGEE 2 or nAPOGEE score
 filterByRange.apogeeProb on
 filter.apogeeProb 0:1
 filterLimits.apogeeProb 0:1

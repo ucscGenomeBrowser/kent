@@ -15,8 +15,9 @@ Writes into cacheDir:
     failed.txt          score sets that failed in the last run
 A score set is fetched when its fingerprint differs from fetched.tsv or a cached file is
 missing. One that fails keeps its old files and old fetched.tsv row, so the next run tries
-again. The run fails when more than 5% of the score sets it tried fail, not counting those
-that already failed last run. --adopt seeds a cache from an earlier download: score sets that already have a CSV
+again; a variants CSV that has lost most of MaveDB's mapped terms against the cached copy
+counts as failed (mappedTermsLost()). The run fails when more than 5% of the score sets it
+tried fail, not counting those that already failed last run. --adopt seeds a cache from an earlier download: score sets that already have a CSV
 are recorded at their fingerprint in the catalogue that download was made from, so only
 those changed since are fetched. --refetch fetches everything.
 
@@ -29,6 +30,7 @@ import argparse
 import concurrent.futures
 import csv
 import http.client
+import io
 import json
 import os
 import re
@@ -54,6 +56,18 @@ USER_AGENT = 'UCSC-Genome-Browser-otto/mavedb (genome-www@soe.ucsc.edu)'
 
 HUMAN_ACCESSION = re.compile(r'^(NC_0000|NM_|NP_|ENST|ENSG|ENSP)')
 FINGERPRINT_FIELDS = ('urn', 'modificationDate', 'numVariants', 'experimentModificationDate')
+
+# MaveDB's own mapping of each variant to the reference. After their December 2026 release
+# these came back empty on about 170 score sets and were filled in again days later with no
+# change to the fingerprint, so the gaps stayed in the cache and nine regulatory score sets
+# (TERT promoter among them) dropped out of the track. A download that keeps less than
+# MIN_MAPPED_KEPT of any of these, against the cached copy, is treated as a failed one.
+# Columns with fewer than MIN_MAPPED_TERMS values are not judged: score sets MaveDB cannot
+# map often have one or two stray terms, and losing those must not block the score set.
+MAPPED_COLUMNS = ('mavedb.post_mapped_hgvs_g', 'mavedb.post_mapped_hgvs_c',
+                  'mavedb.post_mapped_hgvs_p')
+MIN_MAPPED_KEPT = 0.5
+MIN_MAPPED_TERMS = 10
 
 
 class FetchError(Exception):
@@ -234,12 +248,38 @@ def fetchScoreSetRecord(api, urn, path):
     writeAtomic(path, body)
 
 
+def mappedCounts(text):
+    """{column: rows with a value} for each of MAPPED_COLUMNS in CSV text."""
+    counts = dict.fromkeys(MAPPED_COLUMNS, 0)
+    for row in csv.DictReader(io.StringIO(text)):
+        for col in MAPPED_COLUMNS:
+            if row.get(col) not in (None, '', 'NA'):
+                counts[col] += 1
+    return counts
+
+
+def mappedTermsLost(oldPath, data):
+    """What the downloaded CSV data has lost of MaveDB's mapped terms against the cached
+    copy at oldPath, as text, or None if nothing much (or there is no cached copy)."""
+    if not os.path.exists(oldPath):
+        return None
+    with open(oldPath, encoding='utf-8', errors='replace', newline='') as fh:
+        old = mappedCounts(fh.read())
+    new = mappedCounts(data.decode('utf-8', errors='replace'))
+    lost = ['%s %d -> %d' % (col.split('.')[-1], old[col], new[col])
+            for col in MAPPED_COLUMNS
+            if old[col] >= MIN_MAPPED_TERMS and new[col] < MIN_MAPPED_KEPT * old[col]]
+    return ', '.join(lost) or None
+
+
 def fetchVariants(api, urn, path, expected=None):
     """All variant rows of a score set, paged, as one CSV.
 
     The file is only written when it starts with the CSV header and, given expected (the
     catalogue's numVariants), has that many rows: a short page would otherwise end the
     paging early and leave a truncated file that every build reads until the next refetch.
+    Nor is it written over a cached copy that held far more of MaveDB's mapped terms
+    (mappedTermsLost()).
     """
     ns = '&'.join('namespaces=' + n for n in NAMESPACES)
     chunks, offset = [], 0
@@ -258,6 +298,11 @@ def fetchVariants(api, urn, path, expected=None):
     rows = sum(1 for l in data.split(b'\n')[1:] if l.strip())
     if expected is not None and rows != expected:
         raise FetchError('%s variants: %d rows, the catalogue says %d' % (urn, rows, expected))
+    lost = mappedTermsLost(path, data)
+    if lost:
+        raise FetchError('%s variants: MaveDB mapped terms missing (%s), keeping the cached '
+                         'copy; if MaveDB removed them on purpose, delete %s and run again'
+                         % (urn, lost, path))
     writeAtomic(path, data)
 
 

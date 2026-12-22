@@ -12,7 +12,7 @@ table mitImpact
     uint reserved; "RGB color, from the APOGEE class"
     string acmgClass; "APOGEE class|APOGEE 2 or nAPOGEE"
     string apogeeModel; "APOGEE model"
-    string apogeeProb; "APOGEE probability|of pathogenicity"
+    float apogeeProb; "APOGEE probability|of pathogenicity"
     float apogeeScore; "APOGEE score|APOGEE 2 or nAPOGEE"
     string aaChange; "Amino acid change"
     string overlap; "Overlapping genes|variant is listed once per gene"
