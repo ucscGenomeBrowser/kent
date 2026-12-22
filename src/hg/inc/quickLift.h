@@ -161,6 +161,11 @@ struct psl *quickLiftPsl(struct hash *chainHash, struct hash **pMapPsls, struct 
 // NULL if the alignment doesn't map.  pMapPsls points at a hash of mapping alignments the
 // caller keeps across a run of items; point it at a NULL hash to start.
 
+struct mafAli *quickLiftDropMafsBefore(struct mafAli *mafList, int prevEnd);
+// Free and drop the blocks whose first row starts before prevEnd.  Use this when reading
+// blocks for sorted ranges that do not overlap, with prevEnd the end of the range before on
+// the same sequence:  a block that crosses from one range into the next is returned by both.
+
 struct mafAli *quickLiftMafs(struct hash *chainHash, struct mafAli *mafList,
     char *sourceDb, char *refDb, char *refChrom, char *refSrc, int refSrcSize);
 // Map MAF blocks from the other assembly onto our current reference.  A block is cut at
