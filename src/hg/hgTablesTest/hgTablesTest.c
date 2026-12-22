@@ -44,6 +44,10 @@
  * to report, not a page we want to finish parsing. */
 #define MAX_RESPONSE_BYTES 100000000
 
+/* What hgTables (mainPage.c) prints on the main page when the table picked is one
+ * whose track says 'tableBrowser off'. */
+#define TABLE_DENIED_NOTE "This table cannot be downloaded from the Table Browser."
+
 
 /* Command line variables. */
 char *clOrg = NULL;	/* Organism from command line. */
@@ -840,7 +844,19 @@ if (!hashLookup(uniqHash, fullName))
     verbose(1, "Testing %s %s %s %s %s\n", naForNull(org), db, group, track, table);
     tablePage = quickSubmit(trackPage, org, db, group, 
 	    track, table, "selectTable", hgtaTable, table);
-    if (!isObsolete(table) && tablePage != NULL)
+    /* A table whose track says 'tableBrowser off' is listed in the table menu on
+     * purpose when hgta.searchableDropdowns is on (84a8e80b827, refs #38856):
+     * picking it shows a restriction note, and every page past this one answers
+     * "Sorry, the table ... is not available in the Table Browser."  That is a
+     * table this robot cannot test, not an error, so skip it the way an oversized
+     * table is skipped. */
+    if (tablePage != NULL && tablePage->htmlText != NULL
+        && stringIn(TABLE_DENIED_NOTE, tablePage->htmlText))
+	{
+	verbose(1, "%s.%s cannot be downloaded from the Table Browser, skipping.\n", db, table);
+	fprintf(logFile, "%s.%s cannot be downloaded from the Table Browser, skipping.\n", db, table);
+	}
+    else if (!isObsolete(table) && tablePage != NULL)
 	{
 	if ((mainForm = htmlFormGet(tablePage, "mainForm")) == NULL)
 	    {
@@ -907,8 +923,8 @@ if (!hashLookup(uniqHash, fullName))
 		    }
 		}
 	    }
-	htmlPageFree(&tablePage);
 	}
+    htmlPageFree(&tablePage);
     carefulCheckHeap();
     }
 }
