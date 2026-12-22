@@ -17192,6 +17192,10 @@ else if (tg->visReducedByHeight && tg->limitedVis != tvHide)
     safef(note, sizeof note, "%s mode: too many items, zoom in", hStringFromTv(tg->limitedVis));
     tg->longLabel = labelAddNote(tg->longLabel, note);
     }
+// a bigBed with filters and too many items shows the summary of all items, refs #29129
+if (trackDbSetting(tg->tdb, "bigBedFiltersNotApplied") != NULL)
+    tg->longLabel = labelAddNote(tg->longLabel,
+        "filters not applied: too many items, zoom in");
 }
 
 
