@@ -97,15 +97,17 @@ if (list == NULL)
     }
 slSort(&list, bamMaIntervalCmp);
 printf("<BR>\n<TABLE class='stdTbl'><TR><TH>Type</TH><TH>Position</TH><TH>Length</TH>"
-       "<TH>FIRE quality</TH></TR>\n");
+       "<TH>Quality</TH></TR>\n");
 struct bamMaInterval *iv;
 for (iv = list; iv != NULL; iv = iv->next)
     {
-    char *type = "Nucleosome";
-    if (iv->type == BAM_MA_MSP)
+    char *type = iv->type;      // as written in the tag, so it is encoded below
+    if (sameString(iv->type, BAM_MA_NUC))
+        type = "Nucleosome";
+    else if (sameString(iv->type, BAM_MA_MSP))
         type = (iv->qual > 0) ? "FIRE" : "MSP";
-    printf("<TR><TD>%s</TD><TD>%s:%d-%d</TD><TD>%d</TD><TD>", type, seqName, iv->start + 1,
-           iv->end, iv->end - iv->start);
+    htmlPrintf("<TR><TD>%s</TD><TD>%s:%d-%d</TD><TD>%d</TD><TD>", type, seqName,
+               iv->start + 1, iv->end, iv->end - iv->start);
     if (iv->qual > 0)
         printf("%d", iv->qual);
     printf("</TD></TR>\n");

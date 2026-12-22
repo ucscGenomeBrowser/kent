@@ -12,6 +12,8 @@ ok   maReadLengthIsTheFrameWithoutSequence
 ok   staleMaReadLengthIsIgnored
 ok   fireQualityOverlaysMatchingMsp
 ok   qualitiesAreConsumedAcrossAllSections
+ok   otherTypeKept
+ok   otherTypeReverse
 ok   wellFormed
 ok   malformed ''
 ok   malformed 'x;msp.:11-5'

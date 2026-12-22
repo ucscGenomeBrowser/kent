@@ -12,15 +12,23 @@ static int failCount = 0;
 static struct bamMaBlock full[] = {{100, 0, 20}};
 
 static char *fmt(struct bamMaInterval *list)
-/* Format a list as type:start-end:qual,... for comparison.  NULL is "NULL". */
+/* Format a list as type:start-end:qual,... for comparison, with n for nuc and m for msp.  NULL
+ * is "NULL". */
 {
 if (list == NULL)
     return cloneString("NULL");
 struct dyString *dy = dyStringNew(0);
 struct bamMaInterval *iv;
 for (iv = list; iv != NULL; iv = iv->next)
-    dyStringPrintf(dy, "%s%c:%d-%d:%d", (iv == list ? "" : ","), iv->type, iv->start, iv->end,
+    {
+    char *type = iv->type;
+    if (sameString(type, BAM_MA_NUC))
+        type = "n";
+    else if (sameString(type, BAM_MA_MSP))
+        type = "m";
+    dyStringPrintf(dy, "%s%s:%d-%d:%d", (iv == list ? "" : ","), type, iv->start, iv->end,
                    iv->qual);
+    }
 return dyStringCannibalize(&dy);
 }
 
@@ -66,7 +74,7 @@ while (sam_read1(sf, hdr, bam) >= 0)
     struct dyString *fires = dyStringNew(0);
     for (iv = list; iv != NULL; iv = iv->next)
         {
-        if (iv->type == BAM_MA_NUC)
+        if (sameString(iv->type, BAM_MA_NUC))
             {
             nucCount++;
             if (firstNuc == NULL)
@@ -167,7 +175,16 @@ int aq5[] = {1, 2, 3, 4, 77};
 check("qualitiesAreConsumedAcrossAllSections",
       ma("20;ctcf+PQ:1-2,5-2;fiberseq_callable.:1-20;msp.Q:11-5;nuc-:3-2;nuc+:15-2", aq5, 5,
          20, FALSE),
-      "n:102-104:0,n:114-116:0,m:110-115:77");
+      "n:102-104:0,n:114-116:0,m:110-115:77,ctcf:100-102:1,ctcf:104-106:3,"
+      "fiberseq_callable:100-120:0");
+
+/* Types other than nuc, msp and fire keep their name and first quality, after nucleosomes and
+ * MSPs, and are flipped on the reverse strand like the others. */
+int aqFp[] = {50, 60, 70};
+check("otherTypeKept", ma("20;footprint+Q:3-2,8-1;nuc.:11-5;msp.Q:1-2", aqFp, 3, 20, FALSE),
+      "n:110-115:0,m:100-102:70,footprint:102-104:50,footprint:107-108:60");
+check("otherTypeReverse", ma("20;footprint+Q:3-2,8-1;nuc.:11-5;msp.Q:1-2", aqFp, 3, 20, TRUE),
+      "n:105-110:0,m:118-120:70,footprint:116-118:50,footprint:112-113:60");
 
 int aq10[] = {10};
 check("wellFormed", ma("20;msp.:11-5", aq10, 1, 20, FALSE), "m:110-115:0");

@@ -692,6 +692,15 @@ enum wiggleAggregateFunctionEnum wiggleAggregateFunctionStringToEnum(char *strin
 
 /* hg.conf gate for the molecular annotation color mode */
 #define BAM_MA_CFG "bamMolecularAnnotations"
+/* Molecular annotation types offered on the settings page; trackDb can add more */
+#define BAM_MA_TYPES "bamMaTypes"
+#define BAM_MA_TYPES_DEFAULT "nuc,msp,fire,footprint"
+/* Cart/trackDb on|off per type: <track>.bamMaShow_<type>, default on */
+#define BAM_MA_SHOW_PREFIX "bamMaShow_"
+/* trackDb: colors per type, e.g. "footprint=230,159,0 nuc=180,170,150" */
+#define BAM_MA_COLORS "bamMaColors"
+/* Cart/trackDb on|off: draw mismatches over the annotations, default on */
+#define BAM_MA_MISMATCH "bamMaMismatch"
 
 #define BAM_GRAY_MODE "bamGrayMode"
 #define BAM_GRAY_MODE_ALI_QUAL "aliQual"
@@ -1371,6 +1380,17 @@ boolean bamMaEnabled();
 char *bamColorModeGet(struct cart *cart, struct trackDb *tdb);
 /* Return the BAM color mode from the cart or trackDb.  The molecular annotation mode reads as
  * the default while it is switched off in hg.conf. */
+
+struct slName *bamMaTypeList(struct trackDb *tdb);
+/* Return the molecular annotation types offered for display: BAM_MA_TYPES_DEFAULT, then any
+ * others named in the trackDb setting BAM_MA_TYPES.  Names that are not [A-Za-z0-9_]+ are
+ * skipped.  "fire" stands for MSPs with a FIRE quality. */
+
+boolean bamMaTypeShown(struct cart *cart, struct trackDb *tdb, char *type);
+/* Return TRUE if the user has not unticked this molecular annotation type. */
+
+boolean bamMaMismatchShown(struct cart *cart, struct trackDb *tdb);
+/* Return TRUE if mismatches are drawn over the molecular annotations. */
 /* BAM: short-read-oriented alignment file format. */
 
 
