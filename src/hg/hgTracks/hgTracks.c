@@ -7592,11 +7592,15 @@ return cfgOptionBooleanDefault("browser.heightCapBeforeFetch", FALSE);
 
 static void hideHubLink(struct dyString *dy, char *trackName)
 /* If trackName is from a track hub, append to dy a link that reloads the page with every
- * track of that hub hidden.  The result is HTML, already encoded: pass it to warn() with
- * %s|none|.  refs #38918 */
+ * track of that hub hidden.  Append nothing if the assembly itself comes from that hub, since
+ * the link would hide its genes and every other track too.  The result is HTML, already
+ * encoded: pass it to warn() with %s|none|.  refs #38918 */
 {
 unsigned hubId;
 if (!hubIdFromTrackNameNoAbort(trackName, &hubId))
+    return;
+unsigned dbHubId;
+if (hubIdFromTrackNameNoAbort(database, &dbHubId) && dbHubId == hubId)
     return;
 // The hubs already connected for this page: no fetch, no hgcentral query.
 char *label = "this hub";
@@ -7689,6 +7693,10 @@ struct track *track;
 for (track = trackList; track != NULL; track = track->next)
     {
     if (track->visibility == tvHide)
+        continue;
+    // Already hidden, by the chromosomes setting.  limitedVis alone does not say so: it is
+    // tvHide on every track until the track is loaded.
+    if (track->limitedVisSet && track->limitedVis == tvHide)
         continue;
     if (tdbIsComposite(track->tdb) && !isCompositeInAggregate(track))
         {

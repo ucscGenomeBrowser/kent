@@ -1,0 +1,61 @@
+# #38966 -- follow-up to #38918, from the v508 Preview I code review.  Two problems when
+# hgTracks leaves tracks unloaded because the image height limit is sure to hide them:
+#   * A track hidden by the trackDb "chromosomes" setting was still added to the height, so
+#     the tracks after it were left out of an image that had room for them.
+#   * On an assembly hub the warning's "Hide all tracks from <hub>" link hid every track of
+#     the assembly, genes included.  The link is now left out there.
+#
+# GATED.  Everything here is behind the hg.conf setting browser.heightCapBeforeFetch, off
+# by default.  A cart variable of the same name overrides hg.conf, and this script sets it
+# on the URL, so the result does not depend on the server's hg.conf:
+#     grep heightCapBeforeFetch /usr/local/apache/cgi-bin*/hg.conf
+#
+# The fixtures are in ~braney/public_html/docentFixtures/rm38966 and use the bigWigs of
+# rm38918.  hub.txt is a composite of 1,500 bigWigs with "chromosomes chr2", then one more
+# bigWig, rm38966after.  asmHub.txt is an assembly hub on the hg38 2bit file with 1,500
+# bigWigs on.
+#
+# What is asserted, and why:
+#   * On chr1 the composite is hidden, so rm38966after must be drawn and no height warning
+#     shown.  On chr2 the composite is over the limit, so the warning and link are there:
+#     the hub really loaded, and the limit still works on it.
+#   * On the assembly hub the height warning is there and the link is not.
+#
+# NOT asserted: the number of tracks left unloaded, which moves with the font.
+proof:
+  - "assertion-only 2026-12-22 -- written with the fix"
+  - "sandbox-ab 2026-12-22 -- fails on genome-test (master without the fix) at step 7: rm38966after is not drawn and the height warning shows on chr1; passes on hgwdev-braney built with the fix"
+  - "xfail 2026-12-22 -- red on genome-test at step 7 until the fix reaches it"
+
+target: genome-test
+db: hg38
+position: chr1:1000000-1100000
+reset: true
+fast: true
+steps:
+  - hub: {url: "https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm38966/hub.txt", db: hg38}
+
+  # chr2: the composite is drawn and passes the limit.
+  - goto: "/cgi-bin/hgTracks?position=chr2:1000000-1100000&browser.heightCapBeforeFetch=on&measureTiming=1&pix=1100"
+  - wait: "#imgTbl"
+  - expect:
+      text: ["tracks unloaded past the image height limit", "Hide all tracks from rm38966chrom many bigWigs"]
+      has: '[id$="_rm38966chromw0"]'
+
+  # chr1: the composite is hidden and must not count.
+  - goto: "/cgi-bin/hgTracks?position=chr1:1000000-1100000&browser.heightCapBeforeFetch=on&measureTiming=1&pix=1100"
+  - wait: "#imgTbl"
+  - expect:
+      text: "Left 0 tracks unloaded past the image height limit"
+      has: 'tr[id$="_rm38966after"]'
+      noHas: '[id$="_rm38966chromw0"]'
+      noText: ["32,000 pixels high", "Hide all tracks from"]
+
+  # An assembly hub: the warning, without the link.
+  - goto: "/cgi-bin/hgTracks?genome=rm38966asm&hubUrl=https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/rm38966/asmHub.txt&position=chr1:1000000-1100000&browser.heightCapBeforeFetch=on&measureTiming=1&pix=1100"
+  - wait: "#imgTbl"
+  - expect:
+      text: ["32,000 pixels high", "tracks unloaded past the image height limit"]
+      has: '[id$="_rm38966asmw0"]'
+      noHas: 'a[href*="hgt.hideHub=hub_"]'
+      noText: "Hide all tracks from"
