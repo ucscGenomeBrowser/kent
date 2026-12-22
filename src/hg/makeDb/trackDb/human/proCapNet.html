@@ -57,6 +57,17 @@ which is what makes two cell lines comparable at a glance.
 </p>
 
 <p>
+The configuration page has three graph configuration sections on hg38: one at the top for
+the track as a whole, then one for the <b>Predicted</b> view and one for the
+<b>Contribution scores</b> view. Use the two view sections. Each covers data on one scale,
+so a vertical range or a scaling mode set there means something for every track it governs.
+The section at the top is drawn for any composite track built this way, not because the two
+views share a scale, and a setting made there applies to both views at once and replaces
+what the view sections were set to. Where the two differ, the view section is the one the
+browser draws from.
+</p>
+
+<p>
 Each predicted PRO-cap track is an overlay of the two strands: plus strand
 predictions are drawn upward and minus strand predictions downward. The y axis
 is the predicted number of PRO-cap reads at that base.
