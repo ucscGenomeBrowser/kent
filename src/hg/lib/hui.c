@@ -8868,7 +8868,31 @@ char *bamColorModeGet(struct cart *cart, struct trackDb *tdb)
 char *mode = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
 if (sameString(mode, BAM_COLOR_MODE_MA) && !bamMaEnabled())
     mode = BAM_COLOR_MODE_DEFAULT;
+if (sameString(mode, BAM_COLOR_MODE_TAGVAL) && !bamTagEnabled())
+    mode = BAM_COLOR_MODE_DEFAULT;
 return mode;
+}
+
+boolean bamTagEnabled()
+/* Return TRUE if coloring and grouping reads by a tag value is switched on in hg.conf. */
+{
+return cfgOptionBooleanDefault(BAM_TAG_CFG, FALSE);
+}
+
+boolean bamTagNameOk(char *tag)
+/* Return TRUE if tag is a valid SAM tag name: a letter, then a letter or digit. */
+{
+return tag != NULL && isalpha(tag[0]) && isalnum(tag[1]) && tag[2] == 0;
+}
+
+char *bamGroupTagGet(struct cart *cart, struct trackDb *tdb)
+/* Return the tag to group reads by, or NULL if reads are not grouped (also while the feature is
+ * switched off in hg.conf, or the tag name is not valid). */
+{
+if (!bamTagEnabled())
+    return NULL;
+char *tag = cartOrTdbString(cart, tdb, BAM_GROUP_TAG, NULL);
+return bamTagNameOk(tag) ? tag : NULL;
 }
 
 static boolean bamMaTypeNameOk(char *name)
@@ -9037,8 +9061,28 @@ if (bamMaEnabled())
            "TARGET=_BLANK>help</A>)<BR>\n");
     bamMaOptions(cart, tdb, name);
     }
+if (bamTagEnabled())
+    {
+    cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_TAGVAL,
+                       sameString(selected, BAM_COLOR_MODE_TAGVAL));
+    printf("Color by the value of tag ");
+    safef(cartVarName2, sizeof(cartVarName2), "%s." BAM_COLOR_TAGVAL, name);
+    sel2 = cartOrTdbString(cart, tdb, BAM_COLOR_TAGVAL, BAM_COLOR_TAGVAL_DEFAULT);
+    safef(onChange, sizeof(onChange), UPDATE_RADIO_FORMAT_JS,
+	  cartVarName, BAM_COLOR_MODE_TAGVAL);
+    cgiMakeTextVarWithJs(cartVarName2, sel2, 4, "keypress", onChange);
+    printf(" (e.g. HP for the haplotype: 1 blue, 2 red; reads without the tag gray)<BR>\n");
+    }
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_OFF, sameString(selected, BAM_COLOR_MODE_OFF));
 printf("No additional coloring");
+if (bamTagEnabled())
+    {
+    printf("<BR><BR><B>Group reads by tag:</B> ");
+    safef(cartVarName2, sizeof(cartVarName2), "%s." BAM_GROUP_TAG, name);
+    cgiMakeTextVar(cartVarName2, cartOrTdbString(cart, tdb, BAM_GROUP_TAG, ""), 4);
+    printf(" (e.g. HP to show each haplotype in its own block; empty for no grouping. "
+           "Not done when paired reads are joined.)\n");
+    }
 
 // let the user choose to see the track in wiggle mode
 wigOption(cart, name, title, tdb);

@@ -477,6 +477,8 @@ struct linkedFeatures
                                          * the reference.  0 when it is drawn whole. */
     struct bamMaInterval *maList;       /* BAM molecular annotations (Ma tag) in the window,
                                          * only loaded in that color mode. */
+    char *bamGroup;                     /* BAM: value of the tag reads are grouped by, NULL if
+                                         * the read has none or reads are not grouped. */
     };
 
 struct linkedFeaturesSeries

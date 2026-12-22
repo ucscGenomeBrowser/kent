@@ -702,6 +702,13 @@ enum wiggleAggregateFunctionEnum wiggleAggregateFunctionStringToEnum(char *strin
 /* Cart/trackDb on|off: draw mismatches over the annotations, default on */
 #define BAM_MA_MISMATCH "bamMaMismatch"
 
+/* hg.conf gate for coloring and grouping reads by the value of a tag, e.g. HP */
+#define BAM_TAG_CFG "bamTagGroupColor"
+#define BAM_COLOR_MODE_TAGVAL "tagValue"   /* color by the value of BAM_COLOR_TAGVAL */
+#define BAM_COLOR_TAGVAL "bamColorTagValue"
+#define BAM_COLOR_TAGVAL_DEFAULT "HP"
+#define BAM_GROUP_TAG "bamGroupTag"         /* group reads by this tag, empty: no grouping */
+
 #define BAM_GRAY_MODE "bamGrayMode"
 #define BAM_GRAY_MODE_ALI_QUAL "aliQual"
 #define BAM_GRAY_MODE_BASE_QUAL "baseQual"
@@ -1391,6 +1398,16 @@ boolean bamMaTypeShown(struct cart *cart, struct trackDb *tdb, char *type);
 
 boolean bamMaMismatchShown(struct cart *cart, struct trackDb *tdb);
 /* Return TRUE if mismatches are drawn over the molecular annotations. */
+
+boolean bamTagEnabled();
+/* Return TRUE if coloring and grouping reads by a tag value is switched on in hg.conf. */
+
+boolean bamTagNameOk(char *tag);
+/* Return TRUE if tag is a valid SAM tag name: a letter, then a letter or digit. */
+
+char *bamGroupTagGet(struct cart *cart, struct trackDb *tdb);
+/* Return the tag to group reads by, or NULL if reads are not grouped (also while the feature is
+ * switched off in hg.conf, or the tag name is not valid). */
 /* BAM: short-read-oriented alignment file format. */
 
 

@@ -280,6 +280,13 @@ RELEASE_GATES = {
                "settings page and the annotation table on the hgc read page.  Off: "
                "molAnnot from a cart or trackDb reads as the default, strand.  Read in "
                "bamMaEnabled() and bamColorModeGet()."),
+        h("bamTagGroupColor", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="38982",
+          note="BAM: color reads by the value of a tag (bamColorMode=tagValue, tag in "
+               "bamColorTagValue, default HP) and group reads by a tag (bamGroupTag), one "
+               "labeled block of rows per value.  Requested by Andrew Stergachis for "
+               "haplotypes of Fiber-seq reads.  Off: the controls are hidden, tagValue reads "
+               "as strand and bamGroupTag is ignored.  Read in bamTagEnabled()."),
         h("sessionLoad.keepUserPrefs", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="38616",
           note="A session load keeps the user's own display preferences and tool forms "

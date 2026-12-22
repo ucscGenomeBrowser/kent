@@ -22,7 +22,11 @@ applyMinQual vcf vcfTabix
 autoScale *
 autoTranslate genePred bigGenePred
 bamColorMode bam
+bamColorTagValue bam
 bamGrayMode bam
+bamGroupTag bam
+bamMaColors bam
+bamMaTypes bam
 bamSkipPrintQualScore bam
 barChartBars barChart bigBarChart
 barChartBarMinWidth barChart bigBarChart
