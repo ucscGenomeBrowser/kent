@@ -7802,7 +7802,10 @@ var multiRegionDialog = {
 
     viewPosition: function ()
     {   // the part of the genome in view, as chrom:start-end
-        return $('#positionDisplay').text().replace(/,/g, '').trim();
+        var pos = $('#positionDisplay').text().replace(/,/g, '').trim();
+        if (pos.startsWith("multi:") && hgTracks.nonVirtPosition)
+            return hgTracks.nonVirtPosition;    // the server wants a real chromosome
+        return pos;
     },
 
     loadTranscripts: function ()
@@ -8396,6 +8399,11 @@ function zoomTo(zoomSize) {
     var mid = pos.start+(Math.floor((pos.end-pos.start)/2));
     var newStart = Math.max(mid - flankSize, 0);
     var newEnd = mid + flankSize - 1;
+    if (pos.chrom === "multi") {
+        // hgTracks does not accept a range that ends past the end of the regions
+        newStart = Math.max(newStart, 1);
+        newEnd = Math.min(newEnd, hgTracks.chromEnd);
+    }
     var newPos = genomePos.setByCoordinates(pos.chrom, newStart, newEnd);
     if (hgTracks.virtualSingleChrom && (newPos.search("multi:")===0))
         newPos = genomePos.disguisePosition(newPosition); // DISGUISE?

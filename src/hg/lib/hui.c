@@ -682,6 +682,9 @@ if (genome != NULL)
 igvUrlAddParam(igvUrl, "name", tdb->shortLabel);
 
 char *position = cartOptionalString(cart, "position");
+if (position != NULL && (startsWith(MULTI_REGION_CHROM, position) ||
+                         startsWith(OLD_MULTI_REGION_CHROM, position)))
+    position = cartOptionalString(cart, "nonVirtPosition");  // IGV knows no multi-region view
 char *chrom = NULL;
 int start = 0, end = 0;
 // hgParseChromRange accepts an alias like chr1 on a GenArk assembly only if the alias table
