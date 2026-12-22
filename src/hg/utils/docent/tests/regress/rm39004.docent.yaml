@@ -51,8 +51,6 @@ steps:
       noText: "is not available"
 
   # A checkbox and a linked-table box for a table in a database that does not exist.
-  # The linked box matters: primaryOrLinked() drops any checkbox whose table is neither
-  # the primary table nor linked, so without it this step would pass in any case.
   - goto: "/cgi-bin/hgTables?db=hg38&hgta_database=hg38&hgta_group=genes&hgta_track=knownGeneV39&hgta_table=knownGeneV39&hgta_fieldSelectTable=hg38.knownGeneV39&hgta_regionType=range&position=chr1:11000-20000&hgta_fs.check.hg38.knownGeneV39.name=on&hgta_fs.check.hg38.noSuchDb.someTable.name=on&hgta_fs.linked.hg38.noSuchDb.someTable=on&hgta_doPrintSelectedFields=get+output"
   - expect:
       text: ["#name", "ENST00000456328.2"]
