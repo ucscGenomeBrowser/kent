@@ -173,5 +173,5 @@ cd /hive/data/genomes/hg38/bed/mitelman
 cd /hive/data/genomes/hg38/bed/mitelman
 sed -n '/^# search index/,$p' ~/kent/src/hg/makeDb/scripts/mitelman/mitelmanBuild.sh | bash -e
 # The Mitelman stanzas moved to trackDb/human/hg38/mitelman.ra and the description pages
-# to trackDb/human/hg38/, so hg19 (no Mitelman data) does not list them; hg38 has its own
-# fusionGenes.html.
+# to trackDb/human/hg38/, so hg19 (no Mitelman data) does not load them. The shared
+# fusionGenes.html lists every track with its assemblies; the hg38-only links use db=hg38.
