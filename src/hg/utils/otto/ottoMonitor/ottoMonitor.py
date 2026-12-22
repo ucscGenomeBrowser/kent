@@ -36,6 +36,11 @@ second check compares the "Data last updated" date that hgTrackUi shows on
 hgwdev with the one on genome.ucsc.edu, and reports a track whose public copy
 has stayed behind for longer than its lagDays.
 
+A liftOver chain is not a track, so neither check sees one that never leaves
+hgwdev (#39038).  A third check compares the liftOverChain table with the lists
+of /gbdb/<db>/liftOver files that genArkPushRR keeps for hgwdev, hgwbeta and
+hgw1, and reports the files that have been missing for a week.
+
 Silent when everything is on time, so cron mails nothing.  Filing tickets is off
 unless --file is given.
 """
@@ -43,6 +48,7 @@ unless --file is given.
 import argparse
 import fnmatch
 import glob
+import gzip
 import json
 import os
 import re
@@ -72,6 +78,19 @@ hgsql = "/cluster/bin/x86_64/hgsql"
 # pushes for otto jobs run weekly or more often, but a push can be held for a
 # release or a QA check, so wait a month before complaining.
 defaultLagDays = 30.0
+
+# The daily lists of /gbdb/<db>/liftOver files on each host, two columns, mtime
+# and path below /gbdb.  devList.sh and gbDbGenArkList.sh write them for the job
+# named here, which is the one that pushes the files.
+liftOverListPath = "/hive/data/inside/GenArk/pushRR/%s.today.liftOverList.gz"
+liftOverJob = "genArkPushRR"
+liftOverHosts = ["hgwbeta", "hgw1"]
+
+# A new file takes a day to reach hgwbeta and at least another to reach the RR.
+liftOverLagDays = 7
+
+# A list older than this says nothing about today.
+liftOverListMaxHours = 48
 
 # Pause between page fetches, so a daily run of thirty pages stays well clear of
 # the RR's bot delay.
@@ -558,6 +577,81 @@ def checkPublic(row, entry, now):
     return(result)
 
 
+def readLiftOverList(host, now):
+    """The /gbdb paths in one host's daily liftOver list, as (set, None), or
+    (None, reason) when the list is missing, stale or empty."""
+    path = liftOverListPath % host
+    try:
+        age = now - datetime.fromtimestamp(os.path.getmtime(path))
+        with gzip.open(path, "rt") as fh:
+            paths = set("%s/%s" % (gbdbDir, line.rstrip("\n").split("\t", 1)[1])
+                        for line in fh if "\t" in line)
+    except (OSError, EOFError) as err:
+        return(None, "cannot read %s: %s" % (path, err))
+    if age > timedelta(hours=liftOverListMaxHours):
+        return(None, "%s is %d hours old" % (path, age.total_seconds() // 3600))
+    if not paths:
+        return(None, "%s is empty" % path)
+    return(paths, None)
+
+
+def checkLiftOver(entry, now):
+    """Compare the liftOver files hgwdev has with those on hgwbeta and the RR.
+    Only files named in liftOverChain count, because the Convert page offers
+    nothing else.  entry is the _liftOver slot in state.json and is updated in
+    place: for each host, when each missing file was first seen missing.  The
+    clock starts at the first sighting and not at the file's own date, because a
+    chain can be built long before it is linked into /gbdb.  Returns a dict."""
+    result = {"job": liftOverJob, "name": "liftOver files", "counts": {}}
+    problems = []
+    query = "select distinct path from liftOverChain"
+    done = subprocess.run([hgsql, "-N", "hgcentraltest", "-e", query],
+                          capture_output=True, text=True, errors="replace")
+    inTable = set(done.stdout.split("\n")) - {""}
+    if done.returncode != 0 or not inTable:
+        problems.append("cannot read hgcentraltest.liftOverChain")
+    onDev, reason = readLiftOverList("dev", now)
+    if reason:
+        problems.append(reason)
+    if problems:
+        result["verdict"] = "liftOverUnknown"
+        result["detail"] = "; ".join(problems)
+        return(result)
+
+    expected = inTable & onDev
+    result["expected"] = len(expected)
+    nowText = now.strftime("%Y-%m-%d %H:%M")
+    overdue = []
+    for host in liftOverHosts:
+        onHost, reason = readLiftOverList(host, now)
+        if reason:
+            # leave this host's clocks alone, the files may still be missing
+            problems.append(reason)
+            continue
+        old = entry.get(host, {})
+        missing = {path: old.get(path, nowText) for path in sorted(expected - onHost)}
+        entry[host] = missing
+        result["counts"][host] = len(missing)
+        late = [path for path, since in missing.items()
+                if now - datetime.strptime(since, "%Y-%m-%d %H:%M")
+                >= timedelta(days=liftOverLagDays)]
+        if late:
+            oldest = min(late, key=lambda path: missing[path])
+            overdue.append("%s lacks %d of %d for %d days or more, such as %s, "
+                           "missing since %s" % (host, len(late), len(expected),
+                                                 liftOverLagDays, oldest, missing[oldest]))
+    if overdue:
+        result["verdict"] = "notPushed"
+        result["overdue"] = overdue
+        result["detail"] = "; ".join(overdue + problems)
+    elif problems:
+        result["verdict"] = "liftOverUnknown"
+        result["detail"] = "; ".join(problems)
+    else:
+        result["verdict"] = "ok"
+    return(result)
+
+
 def fileTicket(result, onDuty, watchers, dryRun):
     """One GB Bug per failing job, to whoever is running otto, with the job's
     owner and the ottoWatchers people as watchers, and the owner named in the
@@ -566,6 +660,9 @@ def fileTicket(result, onDuty, watchers, dryRun):
     if result["verdict"] == "notPublic":
         subject = "otto job %s: %s on genome.ucsc.edu is older than on hgwdev" % (
             result["job"], result["name"])
+    elif result["verdict"] == "notPushed":
+        subject = "otto job %s: liftOver files on hgwdev are missing on hgwbeta or the RR" % (
+            result["job"])
     else:
         subject = "otto job %s has not run since %s" % (result["job"], result["lastRun"])
     if result.get("ownerIsOnDuty"):
@@ -587,6 +684,15 @@ def fileTicket(result, onDuty, watchers, dryRun):
             "Data date on genome.ucsc.edu: %s" % result["public"],
             "Behind since: %s" % result["behindSince"],
         ])
+    elif result["verdict"] == "notPushed":
+        body = "\n".join([
+            "The otto failure monitor found files that are in the liftOverChain "
+            "table and on hgwdev but have not been pushed. The Convert page does "
+            "not offer an assembly whose file is missing. Refs #38101.",
+            "",
+            ownerLine,
+            "",
+        ] + result["overdue"])
     else:
         body = "\n".join([
             "The otto failure monitor found this job late. Refs #38101.",
@@ -635,7 +741,7 @@ def main():
                         help="do not read or write state.json")
     parser.add_argument("--public", default=defaultPublic, help="ottoMonitorPublic.tsv")
     parser.add_argument("--no-public", action="store_true",
-                        help="skip the comparison of hgwdev with genome.ucsc.edu")
+                        help="skip the comparisons of hgwdev with genome.ucsc.edu")
     args = parser.parse_args()
 
     owners, comments = readTable(args.owners, 10)
@@ -732,6 +838,28 @@ def main():
         if ticketId:
             entry["ticket"] = ticketId
 
+    # The liftOver check.  Like the public-site check, its state has a key of its own.
+    liftOver = None
+    if not args.no_public and liftOverJob in watched:
+        entry = state.setdefault("_liftOver", {})
+        liftOver = checkLiftOver(entry, now)
+        entry["checked"] = now.strftime("%Y-%m-%d %H:%M")
+        if liftOver["verdict"] == "ok":
+            entry.pop("ticket", None)
+        else:
+            print("%s: %s: %s" % (liftOver["job"], liftOver["name"], liftOver["detail"]))
+        if liftOver["verdict"] == "notPushed":
+            owner = owners[liftOverJob][1]
+            liftOver["ownerIsOnDuty"] = owner == onDutyOwner
+            liftOver["owner"] = (onDuty or "?") if liftOver["ownerIsOnDuty"] else owner
+            print("    owner: %s" % liftOver["owner"])
+            if entry.get("ticket"):
+                print("    ticket #%s is already open" % entry["ticket"])
+            else:
+                ticketId = fileTicket(liftOver, onDuty, watchers, dryRun=not args.file)
+                if ticketId:
+                    entry["ticket"] = ticketId
+
     if args.verbose:
         print("\nblind, cannot tell whether these ran (%d):" % len(blind))
         for result in blind:
@@ -753,6 +881,10 @@ def main():
             print("\non hgwdev only, not checked (%d):" % len(publicAbsent))
             for result in publicAbsent:
                 print("  %-20s %s" % (result["job"], result["name"]))
+        if liftOver and liftOver["counts"]:
+            print("\nliftOver files on hgwdev and in liftOverChain: %d" % liftOver["expected"])
+            for host, count in liftOver["counts"].items():
+                print("  missing on %-9s %d" % (host, count))
 
     if not args.no_state:
         saveState(args.state, state)

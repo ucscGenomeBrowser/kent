@@ -67,7 +67,7 @@ ottoGitVsHive	weekdays 01:00	dirMtime	~otto/ottoCrontab.tmp is written then remo
 liftRequest	every 7 minutes	perRunFile	ottoRequest.lock, rewritten with the pid every run	a row in the ottoRequest table	prints "hgsql update error" or "sendmail failed" to stderr
 genArkHgcentral	weekly Tue 10:37	perRunFile	genark.tsv, newGenark.tsv, beforeSort.asmList	rows in hgcentraltest.genark	builds a mail file and sends it; each section says SUCCESSFUL or FAILED
 genArkDevList	daily 18:58	perRunFile	pushRR/logs/<YYYY>/<MM>/gbdbGenArk.<host>.<date>.gz	same	set -o errexit; the run takes two to three hours
-genArkPushRR	daily 01:03	perRunFile	pushRR/<host>.todayList.gz and the dated logs beside them	same	a lock file guards against overrunning itself and mails when it trips
+genArkPushRR	daily 01:03	perRunFile	pushRR/logs/<YYYY>/<MM>/rsync.pushRR.<date>.gz; the <host>.todayList.gz files are its input, written by other jobs	same	a lock file guards against overrunning itself and mails when it trips
 chainTables	daily 03:11	perRunFile	liftOverChain.fromDb.toDb.txt and quickLiftChain.fromDb.toDb.txt	none, it is a checker not a builder	prints both comm diffs to stderr and exits 255
 sessionThumbnails	weekly Thu 01:11	perRunFile	htdocs/thumbNailLinks.html and the fetched images	same	
 tipOfDay	weekdays 05:05	perRunFile	htdocs/tipOfDay.html, and a line appended to tipsDone.txt	same	
