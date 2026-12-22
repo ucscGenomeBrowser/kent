@@ -19,13 +19,18 @@ printf "### count of common files between hgwbeta and hgwdev,\nnot counting /con
 zegrep -v "${doNotCount}" dev.today.liftOverList.gz | cut -f2 | sort \
   | join -t$'\t' - <(zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | cut -f2 | sort) | wc -l
 
+/cluster/bin/x86_64/hgsql \
+  -N -e 'select path from liftOverChain;' hgcentraltest \
+    | sed -e 's#/gbdb/##;' |  sort -u > liftOverChain.path.list
+
 rm -f new.liftOver.ready.to.beta.txt
 touch new.liftOver.ready.to.beta.txt
-if [ "${devCount}" -gt "${betaCount}" ]; then
-   export newFiles=`echo ${devCount} ${betaCount} | awk '{printf "%d", $1-$2}'`
+zegrep -v "${doNotCount}" dev.today.liftOverList.gz | cut -f2 | sort \
+  | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | cut -f2 | sort) | sort -u \
+  | join -t$'\t' - liftOverChain.path.list > new.liftOver.ready.to.beta.txt
+if [ -s "new.liftOver.ready.to.beta.txt" ]; then
+   export newFiles=$(grep -c . new.liftOver.ready.to.beta.txt)
    printf "### ${newFiles} new files to go out from hgwdev not /contrib/\n"
-   zegrep -v "${doNotCount}" dev.today.liftOverList.gz | cut -f2 | sort \
-     | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | cut -f2 | sort) | sort -u > new.liftOver.ready.to.beta.txt
    head -3 new.liftOver.ready.to.beta.txt
    printf " . . .\n"
    tail -3 new.liftOver.ready.to.beta.txt
@@ -35,7 +40,8 @@ printf "### files with different time stamps hgwdev to hgwbeta:\n"
 
 rm -f beta.liftOver.timeStamps.txt
 zegrep -v "${doNotCount}" dev.today.liftOverList.gz | sort -k2 \
-  | join -t$'\t' -1 2 -2 2 - <(zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | sort -k2) | awk -F$'\t' '$2 != $3' | cut -f1 | sort -u > beta.liftOver.timeStamps.txt
+  | join -t$'\t' -1 2 -2 2 - <(zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | sort -k2) | awk -F$'\t' '$2 != $3' | cut -f1 | sort -u \
+  | join -t$'\t' - liftOverChain.path.list > beta.liftOver.timeStamps.txt
 
 if [ -s "beta.liftOver.timeStamps.txt" ]; then
    head -3 beta.liftOver.timeStamps.txt
@@ -54,11 +60,12 @@ rm -f rsync.gbdb.liftOver.fileList.txt
 
 rm -f new.liftOver.ready.to.go.txt
 touch new.liftOver.ready.to.go.txt
-if [ "${betaCount}" -gt "${hgw1Count}" ]; then
-   export newFiles=`echo ${betaCountCount} ${hgw1Count} | awk '{printf "%d", $1-$2}'`
+zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | cut -f2 | sort \
+  | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgw1.today.liftOverList.gz | cut -f2 | sort) | sort -u \
+  | join -t$'\t' - liftOverChain.path.list > new.liftOver.ready.to.go.txt
+if [ -s "new.liftOver.ready.to.go.txt" ]; then
+   export newFiles=$(grep -c . new.liftOver.ready.to.go.txt)
    printf "### ${newFiles} new files to go out from hgwbeta to the RR not /contrib/\n"
-   zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | cut -f2 | sort \
-     | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgw1.today.liftOverList.gz | cut -f2 | sort) | sort -u > new.liftOver.ready.to.go.txt
    head -3 new.liftOver.ready.to.go.txt
    printf " . . .\n"
    tail -3 new.liftOver.ready.to.go.txt
@@ -71,7 +78,8 @@ printf "### files with different time stamps hgwbeta to hgw1:\n"
 
 rm -f new.liftOver.timeStamps.txt
 zegrep -v "${doNotCount}" hgwbeta.today.liftOverList.gz | sort -k2 \
-  | join -t$'\t' -1 2 -2 2 - <(zegrep -v "${doNotCount}" hgw1.today.liftOverList.gz | sort -k2) | awk -F$'\t' '$2 != $3' | cut -f1 | sort -u > new.liftOver.timeStamps.txt
+  | join -t$'\t' -1 2 -2 2 - <(zegrep -v "${doNotCount}" hgw1.today.liftOverList.gz | sort -k2) | awk -F$'\t' '$2 != $3' | cut -f1 | sort -u \
+  | join -t$'\t' - liftOverChain.path.list > new.liftOver.timeStamps.txt
 
 if [ -s "new.liftOver.timeStamps.txt" ]; then
    head -3 new.liftOver.timeStamps.txt

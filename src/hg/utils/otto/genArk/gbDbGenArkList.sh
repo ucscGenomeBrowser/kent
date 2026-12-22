@@ -8,6 +8,7 @@ export directoryList="gbdbGenArk.${machName}.${DS}"
 export statList="gbdbGenArkStat.${machName}.${DS}"
 export fileList="gbdbGenark.fl"
 export quickLiftFileList="gbdbQuickLift.fl"
+export liftOverFileList="gbdbLiftOver.fl"
 export quickLiftStat="gbdbQuickLiftStat.${machName}.${DS}"
 export liftOverStat="gbdbLiftOverStat.${machName}.${DS}"
 
