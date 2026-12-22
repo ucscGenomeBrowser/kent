@@ -12,6 +12,8 @@ noParentConfig on
     track ReMapTFs
     parent ReMap on
     visibility squish
+    squishHeight 1
+    packHeight 8 0
     type bigBed 9 +
     priority 2
     #thickDrawItem on

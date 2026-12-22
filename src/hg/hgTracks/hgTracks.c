@@ -17174,7 +17174,8 @@ tg->longLabel = labelAddNote(tg->longLabel,
 
 void labelTrackAsDensityIfActive(struct track *tg)
 /* If a track is showing item density instead of individual items, say so in the long label,
- * distinguishing the density the user asked for from the density we had to impose. */
+ * distinguishing the density the user asked for from the density we had to impose.
+ * Also note it when the track was too tall and is drawn in a denser mode than asked for. */
 {
 if (cartOrTdbBoolean(cart, tg->tdb, "doWiggle", FALSE))
     labelTrackAsDensity(tg);
@@ -17182,6 +17183,13 @@ else if (winTooBigDoWiggle(cart, tg))
     labelTrackAsDensityWindowSize(tg);
 else if (tg->limitWiggle)
     labelTrackAsDensityTooManyItems(tg);
+else if (tg->visReducedByHeight && tg->limitedVis != tvHide)
+    {
+    // limitVisibility() picked a denser mode than the one asked for, so say so
+    char note[256];
+    safef(note, sizeof note, "%s mode: too many items, zoom in", hStringFromTv(tg->limitedVis));
+    tg->longLabel = labelAddNote(tg->longLabel, note);
+    }
 }
 
 

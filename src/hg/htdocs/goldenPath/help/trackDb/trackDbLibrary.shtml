@@ -379,6 +379,36 @@
        onlyVisibility dense</pre>
 </DIV>
 
+<DIV class="squishHeight"><span class="types all"></span>
+<div class="format"><code>squishHeight &lt;height&gt; [gap]</code></div>
+    <P class="isRequired">Required: No</P>
+    <P>Sets the row height used in <code>squish</code> mode, in pixels.  Each item is drawn
+    <code>height</code> pixels tall, and <code>gap</code> empty pixels separate the rows.
+    The gap is optional and defaults to 0, so rows touch.  The height must be at least 1.
+    Without this setting, squish rows are about half the pack height, with a 1-pixel gap.
+    This is useful for tracks with many overlapping items, e.g. ChIP-seq peaks, where
+    <code>squishHeight 1</code> draws a 1-pixel line per item and the track reads almost
+    like a density plot, while each item can still be clicked.  At heights below 4, the thin
+    parts of an item (UTRs) are drawn as tall as the thick parts.</P>
+    <P><B>Example:</B> 2-pixel items with no space between rows:
+    </P>
+    <pre>   squishHeight 2</pre>
+</DIV>
+
+<DIV class="packHeight"><span class="types all"></span>
+<div class="format"><code>packHeight &lt;height&gt; [gap]</code></div>
+    <P class="isRequired">Required: No</P>
+    <P>Sets the row height used in <code>pack</code> mode, in pixels.  Each item is drawn
+    <code>height</code> pixels tall, and <code>gap</code> empty pixels separate the rows.
+    The gap is optional and defaults to 1, as in normal pack mode.  The height must be at
+    least 1.  When the rows are lower than the normal font, item labels are drawn in a
+    smaller font that fits the row; below about 6 pixels the labels are hard to read, so use
+    <A HREF="#squishHeight">squishHeight</A> for very low rows without labels.</P>
+    <P><B>Example:</B> 8-pixel items with no space between rows:
+    </P>
+    <pre>   packHeight 8 0</pre>
+</DIV>
+
 <DIV class="html"><span class="types all"></span>
 <div class="format"><code>html</code></div>
     <P class="isRequired">Required: No</P>
