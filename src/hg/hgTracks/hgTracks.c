@@ -15363,6 +15363,27 @@ if (multiRegionSpacesEnabled() && !positionIsVirt &&
         }
     }
 
+/* A multi: position is read in the view it came from.  A link copied without its session
+ * can have no view at all, or an exon or gene view with no chromosome to lay out.  Then
+ * nothing has set chromName, which the code below needs, so go to a real position.  The
+ * other modes find their own chromosomes.  refs #37788 */
+if (positionIsVirt && chromName == NULL &&
+    (sameString(virtModeType, "default") || virtualSingleChrom()))
+    {
+    position = cloneString(cartUsualString(cart, "nonVirtPosition", ""));
+    if (isEmpty(position))
+        {
+        position = cloneString(hDefaultPos(database));
+        warn("The position %s has a meaning only in the multi-region view that it came from. "
+             "Showing %s instead.", requestedVirtPosition, position);
+        }
+    if (!resolvePosition(&position))
+        return;
+    positionIsVirt = FALSE;
+    requestedVirtPosition = NULL;
+    virtMode = FALSE;
+    }
+
 /* A view that has been drawn before is found from the cart or from the conditions
  * table, and then the region list is never built.  That is the whole saving:  in exon
  * or gene view the list is a scan of the gene table, about a quarter of a second, and
