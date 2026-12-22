@@ -831,6 +831,7 @@ include transcriptionStartPublic.ra beta,public
 include miniMapChains.ra alpha
 
 include ../fusionGenes.ra alpha
+include mitelman.ra alpha
 
 include gpnStar.ra alpha
 

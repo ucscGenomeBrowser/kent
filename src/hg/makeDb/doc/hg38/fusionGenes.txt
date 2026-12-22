@@ -166,3 +166,12 @@ cd /hive/data/genomes/hg38/bed/mitelman
 # clinical association (C).
 # Recurrent: the p10/q10 (centromere) bands are not in CYTOBANDS_HG38, they are placed on
 # the acen bands of hg38.cytoBand.
+#
+# 2026-12-22 Claude/max: code review fixes. The search index now has all partners of a
+# fusion joined with - and _ (ALK-EML4-FBXO11, not only ALK-EML4), and "C17ORF67 (HGNC:
+# C17orf67)" is indexed as the two words C17ORF67 and C17orf67. Rebuilt only the .ix/.ixx:
+cd /hive/data/genomes/hg38/bed/mitelman
+sed -n '/^# search index/,$p' ~/kent/src/hg/makeDb/scripts/mitelman/mitelmanBuild.sh | bash -e
+# The Mitelman stanzas moved to trackDb/human/hg38/mitelman.ra and the description pages
+# to trackDb/human/hg38/, so hg19 (no Mitelman data) does not list them; hg38 has its own
+# fusionGenes.html.
