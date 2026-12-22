@@ -277,9 +277,18 @@ RELEASE_GATES = {
           note="BAM color mode 'Molecular annotations from the Ma tag' "
                "(bamColorMode=molAnnot): nucleosomes, MSPs and FIREs of Fiber-seq reads, "
                "ported from IGV (igvteam/igv#1851).  Adds the radio button on the BAM "
-               "settings page and the annotation table on the hgc read page.  Off: "
+               "settings page with a checkbox per annotation type (bamMaShow_<type>, "
+               "footprints and trackDb bamMaTypes included) and the mismatch overlay "
+               "checkbox (bamMaMismatch), and the annotation table on the hgc read page.  Off: "
                "molAnnot from a cart or trackDb reads as the default, strand.  Read in "
                "bamMaEnabled() and bamColorModeGet()."),
+        h("bamTagGroupColor", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="38982",
+          note="BAM: color reads by the value of a tag (bamColorMode=tagValue, tag in "
+               "bamColorTagValue, default HP) and group reads by a tag (bamGroupTag), one "
+               "labeled block of rows per value.  Requested by Andrew Stergachis for "
+               "haplotypes of Fiber-seq reads.  Off: the controls are hidden, tagValue reads "
+               "as strand and bamGroupTag is ignored.  Read in bamTagEnabled()."),
         h("sessionLoad.keepUserPrefs", "flag", "hg/lib/cart.c", default="FALSE",
           role="gate", verified=True, ticket="38616",
           note="A session load keeps the user's own display preferences and tool forms "
@@ -294,7 +303,7 @@ RELEASE_GATES = {
                "offered first in the Multi-region dialog when the assembly has a MANE "
                "bigGenePred track.  With it off the option is not offered and the mode is "
                "never entered."),
-        h("multiRegionNewUi", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+        h("multiRegionNewUi", "flag", "hg/lib/multiRegionSpace.c", default="FALSE",
           role="gate", verified=True, ticket="38830",
           note="New multi-region dialog, built in hgTracks.js (Exons, Genes, Single "
                "transcript, Track features, My regions, Alt haplotype; any genePred or "
@@ -335,6 +344,18 @@ RELEASE_GATES = {
                "hgTables?hgta_doTableList for the tables that match what the user types.  "
                "Read in searchableDropdowns() (mainPage.c); hgTables.c only answers "
                "hgta_doTableList when it is on."),
+        h("searchableFilters", "flag", "hg/lib/hui.c", default="FALSE",
+          role="gate", verified=True, ticket="39039",
+          note="A multiple-choice filterBy/filterValues menu with more than 50 values "
+               "(SEARCHABLE_FILTER_MIN) is drawn with Selectize instead of the dropdown "
+               "checklist: typing searches the values, chosen values show as chips, and an "
+               "All button clears them.  On the track settings page and the hgTracks "
+               "settings popup.  Read in searchableFiltersOn() (hui.c); ddcl.js does the rest."),
+        h("sessionLoadNewTab", "flag", "hg/hgSession/hgSession.c", default="FALSE",
+          role="gate", verified=True, ticket="38157",
+          note="Saved sessions page: a click on a session name opens the session in a new "
+               "tab with its own hgsid, so the current tab's view is kept.  Passed to the "
+               "page's JavaScript as config.loadNewTab."),
         h("showTxCodonNumbers", "flag", "hg/hgTracks/cds.c", default="FALSE",
           role="gate", verified=True, ticket="38298",
           note="A second codon number in the gene-track codon mouseover, counted in the "

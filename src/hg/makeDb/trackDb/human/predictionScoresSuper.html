@@ -63,21 +63,20 @@ At an M-CAP score &gt; 0.025, 5% of pathogenic variants are misclassified as ben
 The score varies from 0.0 - 1.0, following a geometric distribution with a mean of 0.09.
 </p>
 
-<!-- MitImpact is alpha only (#38617), uncomment when it is released
-<h3>MitImpact APOGEE 2 - Only chrM</h3>
+<h3>APOGEE 2 / nAPOGEE - hg38, only chrM</h3>
 <p>
 <b>Interpretation:</b> APOGEE 2 (missense variants) and nAPOGEE (rRNA and tRNA variants)
-sort each variant into seven classes, from Benign over VUS-, VUS and VUS+ to Pathogenic,
-using thresholds on the probability of pathogenicity. ACMG/AMP recommends APOGEE for
-computational evidence on mitochondrial missense variants.
+sort each variant into seven classes, from Benign to
+Pathogenic, using cutoffs on the score. The cutoffs differ for missense, tRNA and rRNA variants
+and are listed on the track description page. The ACMG/AMP specifications for
+mitochondrial variants name APOGEE, the predecessor of APOGEE 2, for computational evidence
+on missense variants.
 </p>
 <p>
-<a href="hgTrackUi?g=apogee2">APOGEE2 / nAPOGEE</a> shows the score of all three possible
-substitutions at every position of the mitochondrial genome as bars, colored by the
-APOGEE 2 or nAPOGEE class. <a href="hgTrackUi?g=mitImpact">MitImpact APOGEE 2</a> shows the
-same variants as items with their class and probability.
+<a href="hgTrackUi?g=mitImpact">APOGEE 2 / nAPOGEE</a> shows every chrM substitution that
+APOGEE 2 or nAPOGEE scores as an item with its score, class and probability, colored by
+the class.
 </p>
--->
 
 <h3>MutScore - hg38/hg19</h3>
 <p>
@@ -246,14 +245,11 @@ over a cell to see the substitution and its score. EVE is colored per protein fr
 blue = tolerated) so that cells are comparable across genes. These tracks are best viewed
 zoomed in to a single gene or exon.</p>
 
-<!-- MitImpact is alpha only (#38617), uncomment when it is released
-<h3>APOGEE2 / nAPOGEE</h3>
-<p>Bar graphs on chrM, one per substituted base, with the height following the score
-and the color the APOGEE 2 or nAPOGEE class, from green (benign) to red (pathogenic).
-A second track shows one item per variant, labeled with its HGVS name (e.g. m.3243A&gt;G),
-with filters for class, probability, region type, effect and gene. See the per-track
-description pages for details.</p>
--->
+<h3>APOGEE 2 / nAPOGEE</h3>
+<p>One item per chrM variant, labeled with its HGVS name (e.g. m.3243A&gt;G) and colored by
+the APOGEE 2 or nAPOGEE class, from green (benign) to red (pathogenic), with filters for
+class, score, probability, region type, effect and gene. See the track description page for
+details.</p>
 
 <h2>Data Access</h2>
 The raw data can be explored interactively with the <a href="../cgi-bin/hgTables?hgta_track=$track">Table Browser</a>
@@ -280,6 +276,11 @@ can also be used to obtain only features within a given range, e.g.
 <p>The other algorithms also have their own download formats, on the
 <a target="_blank" href="http://bejerano.stanford.edu/mcap/">M-CAP website</a> and the <a href="https://mutscore.iob.ch/" target="_blank">MutScore Website</a>.
 
+<p>APOGEE 2 / nAPOGEE is stored in a single bigBed file, <tt>mitImpact/mitImpact.bb</tt> (hg38
+only). The original data are available on the
+<a href="https://mitimpact.mcb2lab.org/downloads" target="_blank">MitImpact website</a> and are
+licensed for non-commercial use only.</p>
+
 <h2>Methods</h2>
 <p>BayesDel data was converted from the files provided on the
 <a target="_blank" href="https://drive.google.com/drive/folders/1K4LI6ZSsUGBhHoChUtegC8bgCt7hbQlA?usp=sharing">BayesDel_170824 Database</a>.
@@ -296,8 +297,8 @@ href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/doc/hg
 text file. MutScore was already available in bigWig format to download.</p>
 
 <h2>Credits</h2>
-<p>Thanks to the BayesDel, MutScore, M-CAP, ClinPred, PrimateAI-3D and PromoterAI teams for
-providing precomputed data, and to Tiana Pereira, Christopher Lee, Gerardo Perez, and Anna
+<p>Thanks to the BayesDel, MutScore, M-CAP, ClinPred, PrimateAI-3D, PromoterAI and MitImpact
+teams for providing precomputed data, and to Tiana Pereira, Christopher Lee, Gerardo Perez, and Anna
 Benet-Pages of the Genome Browser team.</p>
 
 <h2>References</h2>
@@ -318,6 +319,26 @@ Calibration of additional computational tools expands ClinGen recommendation opt
 classification with PP3/BP4 criteria</a>.
 <em>Genet Med</em>. 2025 Mar 10;27(6):101402.
 PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/40084623" target="_blank">40084623</a>
+</p>
+
+<p>
+Bianco SD, Parca L, Petrizzelli F, Biagini T, Giovannetti A, Liorni N, Napoli A, Carella M,
+Procaccio V, Lott MT <em>et al</em>.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/37598215" target="_blank">
+APOGEE 2: multi-layer machine-learning model for the interpretable prediction of mitochondrial
+missense variants</a>.
+<em>Nat Commun</em>. 2023 Aug 19;14(1):5058.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/37598215" target="_blank">37598215</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10439926/" target="_blank">PMC10439926</a>
+</p>
+
+<p>
+Bianco SD, Giovannetti A, Adinolfi M, Petrizzelli F, Villani A, Mangoni M, Biagini T, Liorni N,
+Napoli A, Procaccio V <em>et al</em>.
+<a href="https://doi.org/10.64898/2025.12.20.695671" target="_blank">
+nAPOGEE: A machine-learning platform for clinically actionable pathogenicity assessment of all
+mitochondrial noncoding variants</a>.
+<em>bioRxiv</em>. 2025 Dec 23.
 </p>
 
 <p>

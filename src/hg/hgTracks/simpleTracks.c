@@ -882,6 +882,40 @@ if (maxItemsString != NULL)
 return answer;
 }
 
+static boolean rowHeightSetting(struct track *tg, char *settingName, int defaultGap,
+                                int *retHeight, int *retGap)
+/* Parse a "<height> [gap]" trackDb setting such as squishHeight or packHeight.
+ * height is the item height in pixels (>= 1), gap the empty pixels between rows
+ * (>= 0, defaultGap if not given).  Return FALSE if the setting is absent or not
+ * two small non-negative numbers, so a bad value in a hub falls back to the
+ * normal row height instead of stopping the page. */
+{
+char *setting = trackDbSetting(tg->tdb, settingName);
+if (setting == NULL)
+    return FALSE;
+char *dupe = cloneString(setting);
+char *words[3];
+int wordCount = chopByWhite(dupe, words, ArraySize(words));
+boolean ok = (wordCount == 1 || wordCount == 2);
+int i;
+for (i = 0; ok && i < wordCount; i++)
+    ok = (isAllDigits(words[i]) && strlen(words[i]) <= 3);
+int height = 0, gap = defaultGap;
+if (ok)
+    {
+    height = atoi(words[0]);
+    if (wordCount == 2)
+        gap = atoi(words[1]);
+    ok = (height >= 1);
+    }
+freeMem(dupe);
+if (!ok)
+    return FALSE;
+*retHeight = height;
+*retGap = gap;
+return TRUE;
+}
+
 int tgFixedTotalHeightOptionalOverflow(struct track *tg, enum trackVisibility vis,
                                        int lineHeight, int heightPer, boolean allowOverflow)
 /* Most fixed height track groups will use this to figure out the height
@@ -927,7 +961,14 @@ switch (vis)
 	break;
     case tvPack:
 	{
-	if (isCompactPack)
+	int rowHeight, rowGap;
+	if (rowHeightSetting(tg, "packHeight", 1, &rowHeight, &rowGap))
+	    {
+	    // genericDrawItemsPackSquish draws labels smaller when the row is lower than the font
+	    tg->heightPer = rowHeight;
+	    tg->lineHeight = rowHeight + rowGap;
+	    }
+	else if (isCompactPack)
 	    {
 	    tg->heightPer = heightPer / 2;
 	    tg->lineHeight = tg->heightPer;
@@ -947,7 +988,13 @@ switch (vis)
 	}
     case tvSquish:
         {
-	if (isCompactPack)
+	int rowHeight, rowGap;
+	if (rowHeightSetting(tg, "squishHeight", 0, &rowHeight, &rowGap))
+	    {
+	    tg->heightPer = rowHeight;
+	    tg->lineHeight = rowHeight + rowGap;
+	    }
+	else if (isCompactPack)
 	    {
 	    tg->heightPer = 3;
 	    tg->lineHeight = 3;
@@ -6292,6 +6339,28 @@ tg->mapsSelf = TRUE;
 hvGfxUnclip(hvg);
 }
 
+static MgFont *packLabelFont(MgFont *font, int lineHeight)
+/* Return the font for item labels in pack rows lineHeight pixels apart.  With a
+ * packHeight lower than the normal font, the normal labels would overlap the next
+ * row, so return a smaller font: under FreeType one with that cell height, else the
+ * largest fixed size that fits.  Glyphs smaller than about 9 pixels cannot be read,
+ * so never go below that; lower rows get labels that overlap a little. */
+{
+if (lineHeight >= mgFontLineHeight(font))
+    return font;
+if (freeTypeFontActive())
+    return mgFontForCellHeight(max(lineHeight, 10));   // cell height 10 renders ~9px
+static char *sizes[] = {"12", "10", "8", "6"};
+int i;
+for (i = 0; i < ArraySize(sizes); i++)
+    {
+    MgFont *smaller = mgFontForSize(sizes[i]);
+    if (mgFontLineHeight(smaller) <= lineHeight)
+        return smaller;
+    }
+return mgFontForSize("6");
+}
+
 static void genericDrawItemsPackSquish(struct track *tg, int seqStart, int seqEnd,
                                        struct hvGfx *hvg, int xOff, int yOff, int width,
                                        MgFont *font, Color color, enum trackVisibility vis)
@@ -6299,6 +6368,8 @@ static void genericDrawItemsPackSquish(struct track *tg, int seqStart, int seqEn
 {
 double scale = scaleForWindow(width, seqStart, seqEnd);
 int lineHeight = tg->lineHeight;
+if (vis == tvPack && trackDbSetting(tg->tdb, "packHeight") != NULL)
+    font = packLabelFont(font, lineHeight);
 struct spaceNode *sn;
 int maxHeight = maximumTrackHeight(tg);
 int overflowRow = (maxHeight - tl.fontHeight +1) / lineHeight;
@@ -13288,6 +13359,7 @@ if (!tg->limitedVisSet)
                 vis = tvSquish;
             else
                 vis = tvDense;
+            tg->visReducedByHeight = TRUE;
             }
 
         if (tg->limitedVis == tvHide)

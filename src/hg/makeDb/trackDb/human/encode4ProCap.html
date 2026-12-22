@@ -21,9 +21,9 @@ GRCh38/hg38 and T2T-CHM13/hs1.
 <h2>Display Conventions and Configuration</h2>
 
 <p>
-The matrix on this page has one row per cell line and one column per strand, so a
-checkbox turns on one strand of one cell line. Use the <b>Sample class</b> filter
-to restrict the matrix to cancer or non-cancer lines.
+Each subtrack is one cell line. All 6 cell lines are selected by default. Subtracks
+can be filtered by <b>Sample class</b> (cancer or non-cancer) on the track configuration
+page.
 </p>
 
 <p>
@@ -72,10 +72,10 @@ the ENCODE 4 nascent transcriptome survey described in Shah <em>et al.</em>,
 The signal files were downloaded from the
 <a href="https://www.encodeproject.org" target="_blank">ENCODE portal</a>, taking
 only the plus and minus strand signal of unique reads belonging to each
-experiment's default analysis. ENCODE publishes no pooled file, so the
-per-replicate files were summed at UCSC into one track per cell line and strand,
-the same merge the ProCapNet models were trained on. Total signal is conserved
-exactly by the summing, and minus strand signal is negative as released.
+experiment's default analysis. For each cell line, the plus strand files from all of
+the experiment's replicates were added together into one file, and the minus strand files
+into another. HUVEC has only one replicate, so its values are the same as in the ENCODE files.
+Minus strand values are negative in the ENCODE files and were kept negative.
 </p>
 
 <p>
@@ -119,7 +119,7 @@ source code and binaries are on the
 target="_blank">utilities download page</a>. The tool can also be used to obtain
 features within a given range, e.g.
 <tt>bigWigToBedGraph http://hgdownload.soe.ucsc.edu/gbdb/hg38/encode4ProCap/K562.ENCSR261KBX.pos.bw
--chrom=chr21 -start=0 -end=100000000 stdout</tt>
+-chrom=chr21 -start=33000000 -end=34000000 stdout</tt>
 </p>
 
 <p>

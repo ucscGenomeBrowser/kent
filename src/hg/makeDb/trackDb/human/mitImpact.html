@@ -6,34 +6,43 @@ The mitochondrial genome (chrM) encodes 13 proteins of the respiratory chain plu
 2 rRNAs and 22 tRNAs needed to translate them, and is present in hundreds to thousands
 of copies per cell, so a variant can affect all copies (homoplasmy) or only some
 (heteroplasmy). Most pathogenicity predictors are trained on nuclear genes, which is
-why the ACMG/AMP recommendations for mitochondrial variants name mtDNA-specific tools
-such as APOGEE and MitoTIP for computational evidence.
+why the ACMG/AMP specifications for mitochondrial variants (McCormick <em>et al.</em>, 2020)
+name mtDNA-specific tools such as APOGEE and MitoTIP for computational evidence.
 </p>
 <p>
-The MitImpact APOGEE 2 track shows data from
+The APOGEE 2 / nAPOGEE track shows data from
 <a href="https://mitimpact.mcb2lab.org" target="_blank">MitImpact</a>,
 a collection of pre-computed annotations for all three possible substitutions at every
 position of chrM, almost 50,000 variants. This track shows the gene and predicted
-effect of each variant and the score, class and probability of pathogenicity from
-APOGEE 2 (missense variants) or nAPOGEE (rRNA and tRNA variants). The scores are also
-shown as bars in the
-<a href="hgTrackUi?g=apogee2">APOGEE2 / nAPOGEE</a> track.
+effect of the roughly 36,000 variants that APOGEE 2 (missense variants) or nAPOGEE (rRNA and
+tRNA variants) can score, with their score, class and probability of pathogenicity.
+Synonymous, stop-gain, stop-loss and some start codon variants, and variants in the
+control region (D-loop) or between genes, are not scored and not shown.
 </p>
 
 <h2>Display Conventions and Configuration</h2>
 <p>
 Each variant is a 1 bp feature labeled with its HGVS name on the rCRS (NC_012920.1),
-e.g. m.3243A&gt;G. Positions where two genes overlap (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4)
-and a few tRNA boundaries carry each variant twice, once per gene, as the scores
-differ between the two genes. These variants are all drawn in magenta, whatever
-their class, to show how many there are. Hover over a variant to see the APOGEE
-prediction, click it for the annotations. The details page links to the variant's
-page on the MitImpact website. Variants can be searched by HGVS name or dbSNP rs ID in the position box.
+e.g. m.3243A&gt;G. Hover over a variant to see its APOGEE 2 or nAPOGEE score, class and
+probability of pathogenicity, click it for the other annotations. The details page links to the
+variant's page on the MitImpact website. Variants can be searched by HGVS name or dbSNP rs ID in
+the position box.
 </p>
 <p>
-Variants in overlapping genes are magenta. Other variants are colored by their APOGEE 2 class if they are missense variants and by their
-nAPOGEE class if they are in an rRNA or tRNA gene. Both models use the same seven
-classes; the thresholds are listed in the Methods section.
+When more than a few thousand bases are in view, the <b>pack</b> and <b>full</b> modes switch to
+a graph of the number of variants at each base, which does not show the scores. For larger
+regions or all of chrM, use the <b>dense</b> mode, which keeps the class colors.
+</p>
+<p>
+Positions where two genes overlap (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4) and a few tRNA
+boundaries carry a variant twice, once per gene, if it is scored in both genes, as the
+scores differ between the two genes. The two features are then shown one above the other,
+and the mouseover says that the variant is listed once per gene.
+</p>
+<p>
+Variants are colored by the APOGEE 2 class for missense variants and by the
+nAPOGEE class for rRNA and tRNA variants. Both models use the same seven
+classes; the score ranges are listed in the Methods section.
 </p>
 <table class="stdTbl">
   <tr><th style="background-color:#C80000;width:2em">&nbsp;</th>
@@ -50,51 +59,77 @@ classes; the thresholds are listed in the Methods section.
       <td>Likely benign</td></tr>
   <tr><th style="background-color:#006B1B;width:2em">&nbsp;</th>
       <td>Benign</td></tr>
-  <tr><th style="background-color:#FF00FF;width:2em">&nbsp;</th>
-      <td>Variant in two overlapping genes, listed once per gene (colored like this whatever the class)</td></tr>
-  <tr><th style="background-color:#BEBEBE;width:2em">&nbsp;</th>
-      <td>Not scored by APOGEE 2 or nAPOGEE: synonymous, stop-gain, stop-loss and some
-          start codon variants, control region (D-loop) and intergenic variants</td></tr>
 </table>
 <p>
 The track configuration page has filters for the APOGEE class, the model (APOGEE 2 or
-nAPOGEE), the probability of pathogenicity, the region type (protein-coding, rRNA,
-tRNA, control region, intergenic), the predicted effect and the gene.
+nAPOGEE), the score, the probability of pathogenicity, the region type (protein-coding, rRNA,
+tRNA), the predicted effect and the gene.
 </p>
 
 <h2>Methods</h2>
 <p>
-MitImpact (Castellana et al. 2015, 2021) annotates every possible single-nucleotide
-substitution of the rCRS with SnpEff and gene and protein identifiers, and with the scores
-of many predictors. APOGEE 2 (Bianco et al. 2023) is the mtDNA-specific
-meta-predictor recommended for missense variants. It is a bagging ensemble of
-k-nearest-neighbor classifiers with random undersampling and SMOTE oversampling, trained
-on 1,874 manually curated missense variants (140 pathogenic or likely pathogenic
-MITOMAP disease variants, 1,734 benign MITOMAP general variants) using 17
-mitochondrion-specific evolutionary, structural and positional features and
-the outputs of other predictors. Its score is converted to a Bayesian probability of
-pathogenicity, which defines the classes: Benign &lt; 0.062, Likely benign 0.062-0.265,
-VUS- 0.265-0.396, VUS 0.396-0.544, VUS+ 0.544-0.716, Likely pathogenic 0.716-0.907,
-Pathogenic &ge; 0.907 (probability thresholds). nAPOGEE, introduced with MitImpact 4, applies
-the same seven classes to rRNA and tRNA variants, with separate thresholds for
-tRNAs and rRNAs. nAPOGEE has not been published yet.
+MitImpact (Castellana <em>et al.</em>, 2015, 2021; Giovannetti <em>et al.</em>, 2026) annotates
+every possible single-nucleotide substitution of the rCRS with SnpEff and gene and protein
+identifiers, and with the scores of many predictors.
+</p>
+<p>
+APOGEE 2 (Bianco <em>et al.</em>, 2023) is an mtDNA-specific meta-predictor for missense variants.
+It is the successor of APOGEE (Castellana <em>et al.</em>, 2017), the tool named in the ACMG/AMP
+specifications of 2020, and its authors recommend using the APOGEE 2 scores with these
+guidelines. It is a bagging ensemble of k-nearest-neighbor classifiers with random undersampling
+and SMOTE oversampling, trained on 1,874 manually curated missense variants (140 pathogenic or
+likely pathogenic MITOMAP disease variants, 1,734 benign MITOMAP general variants). It uses 17
+evolutionary, structural and positional features, which include the outputs of other predictors.
+</p>
+<p>
+nAPOGEE (Bianco <em>et al.</em>, 2025, preprint), introduced with MitImpact 4, scores rRNA and tRNA
+variants and sorts them into the same seven classes, with separate score ranges for tRNAs and
+rRNAs.
+</p>
+<p>
+The class follows from the score. These are the score ranges from the
+<a href="https://mitimpact.mcb2lab.org/result_legend" target="_blank">MitImpact legend</a>:
+</p>
+<table class="stdTbl">
+  <tr><th>Class</th><th>APOGEE 2 score (missense)</th><th>nAPOGEE score (tRNA)</th>
+      <th>nAPOGEE score (rRNA)</th></tr>
+  <tr><td>Benign</td><td>&lt; 0.062</td><td>&le; 0.0914</td><td>&le; 0.4304</td></tr>
+  <tr><td>Likely benign</td><td>0.062 - 0.265</td><td>0.0914 - 0.4283</td><td>0.4304 - 0.5769</td></tr>
+  <tr><td>VUS-</td><td>0.265 - 0.396</td><td>0.4283 - 0.5232</td><td>0.5769 - 0.6324</td></tr>
+  <tr><td>VUS</td><td>0.396 - 0.544</td><td>0.5232 - 0.5988</td><td>0.6324 - 0.6878</td></tr>
+  <tr><td>VUS+</td><td>0.544 - 0.716</td><td>0.5988 - 0.6714</td><td>0.6878 - 0.7546</td></tr>
+  <tr><td>Likely pathogenic</td><td>0.716 - 0.907</td><td>0.6714 - 0.7607</td><td>0.7546 - 0.8653</td></tr>
+  <tr><td>Pathogenic</td><td>&ge; 0.907</td><td>&gt; 0.7607</td><td>&gt; 0.8653</td></tr>
+</table>
+<p>
+Each score is also converted to a Bayesian probability of pathogenicity, which is on a different
+scale. For APOGEE 2, benign variants have a probability of at most 0.001, likely benign variants
+of at most 0.1, likely pathogenic variants of at least 0.9 and pathogenic variants of at least
+0.99.
 </p>
 <p>
 The file <a href="https://mitimpact.mcb2lab.org/static/downloads/MitImpact4_V059.zip"
 target="_blank">MitImpact4_V059.zip</a> (MitImpact 4, release V059, built 2026-10-17)
 was downloaded from the <a href="https://mitimpact.mcb2lab.org/downloads"
 target="_blank">MitImpact download page</a>. A Python script converted each of its
-49,882 rows to one bigBed feature, keeping the columns about the variant, the gene and the
-effect, the dbSNP identifier and the APOGEE 2 and nAPOGEE columns. The reference allele of
+49,882 rows that has an APOGEE 2 or nAPOGEE class, 36,255 rows, to one bigBed feature,
+keeping the columns about the variant, the gene and the
+effect, the dbSNP identifier and the APOGEE 2 and nAPOGEE columns. The 13,627 rows without
+a class were left out: 8,291 synonymous, 1,603 stop-gain, 56 stop-loss and 40 start or stop
+codon variants, 3,366 control region and 267 intergenic variants, and 4 rRNA variants.
+The reference allele of
 every row was checked against chrM of hg38, which is the rCRS; all matched, including
 the four variants at position 3107, where the rCRS has an N. The APOGEE 2 and nAPOGEE
-classes were merged into one field with one spelling to color the features. 174 variants
-(at 58 positions) have two rows, one for each of two overlapping genes, which are
-colored magenta. The commands are in the
+classes were merged into one field with one spelling to color the features, and the two
+scores into one field, apogeeScore. 83 variants (at 38 positions) are scored in two
+overlapping genes and have two rows. The commands are in the
 <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/mitImpact.txt"
 target="_blank">makeDoc file</a>, the scripts in
 <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mitImpact"
-target="_blank">our source repository</a>.
+target="_blank">makeDb/scripts/mitImpact</a>
+and the track configuration in
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/trackDb/human/mitImpact.ra"
+target="_blank">mitImpact.ra</a>.
 </p>
 
 <h2>Data Access</h2>
@@ -103,21 +138,21 @@ The data can be explored interactively in table format with the
 <a href="../cgi-bin/hgTables">Table Browser</a> or the
 <a href="../cgi-bin/hgIntegrator">Data Integrator</a> and exported from there to
 spreadsheet or tab-sep tables. From scripts,
-the data can be accessed through our <a href="https://api.genome.ucsc.edu">API</a>,
+the data can be accessed through our <a href="https://api.genome.ucsc.edu" target="_blank">API</a>,
 track=<i>mitImpact</i>.
 </p>
 <p>
 For automated download and analysis, the annotation is stored in a bigBed file that
 can be downloaded from
-<a href="http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitImpact/" target="_blank">our
+<a href="https://hgdownload.soe.ucsc.edu/gbdb/$db/mitImpact/" target="_blank">our
 download server</a>. The file for this track is called <tt>mitImpact.bb</tt>.
 Individual regions or the whole annotation can be obtained using our tool
 <tt>bigBedToBed</tt>, which can be compiled from the source code or downloaded as a
-precompiled binary for your system. Instructions for downloading source code and
-binaries can be found
-<a href="http://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads">here</a>.
+precompiled binary for your system. Instructions are on the
+<a href="https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads"
+target="_blank">utilities download page</a>.
 The tool can also be used to obtain features within a given range, e.g.
-<tt>bigBedToBed http://hgdownload.soe.ucsc.edu/gbdb/hg38/mitImpact/mitImpact.bb
+<tt>bigBedToBed https://hgdownload.soe.ucsc.edu/gbdb/$db/mitImpact/mitImpact.bb
 -chrom=chrM -start=3200 -end=3300 stdout</tt>
 </p>
 <p>
@@ -125,7 +160,7 @@ The original data can be downloaded from the
 <a href="https://mitimpact.mcb2lab.org/downloads" target="_blank">MitImpact download
 page</a>. APOGEE 2 and nAPOGEE are licensed for non-commercial use only
 (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC 4.0</a>).
-Please cite MitImpact and the APOGEE 2 publication.
+Please cite MitImpact and the APOGEE 2 and nAPOGEE publications.
 </p>
 
 <h2>Credits</h2>
@@ -136,43 +171,6 @@ available.
 </p>
 
 <h2>References</h2>
-
-
-<p>
-Castellana S, Rónai J, Mazza T.
-<a href="https://www.ncbi.nlm.nih.gov/pubmed/25516408" target="_blank">
-MitImpact: an exhaustive collection of pre-computed pathogenicity predictions of human mitochondrial
-non-synonymous variants</a>.
-<em>Hum Mutat</em>. 2015 Feb;36(2):E2413-22.
-PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/25516408" target="_blank">25516408</a>
-</p>
-
-
-
-<p>
-Castellana S, Biagini T, Petrizzelli F, Parca L, Panzironi N, Caputo V, Vescovi AL, Carella M, Mazza
-T.
-<a href="https://www.ncbi.nlm.nih.gov/pubmed/33300029" target="_blank">
-MitImpact 3: modeling the residue interaction network of the Respiratory Chain subunits</a>.
-<em>Nucleic Acids Res</em>. 2021 Jan 8;49(D1):D1282-D1288.
-PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/33300029" target="_blank">33300029</a>; PMC: <a
-href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7779045/" target="_blank">PMC7779045</a>
-</p>
-
-
-
-<p>
-Castellana S, Fusilli C, Mazzoccoli G, Biagini T, Capocefalo D, Carella M, Vescovi AL, Mazza T.
-<a href="https://www.ncbi.nlm.nih.gov/pubmed/28640805" target="_blank">
-High-confidence assessment of functional impact of human mitochondrial non-synonymous genome
-variations by APOGEE</a>.
-<em>PLoS Comput Biol</em>. 2017 Jun;13(6):e1005628.
-PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28640805" target="_blank">28640805</a>; PMC: <a
-href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5501658/" target="_blank">PMC5501658</a>
-</p>
-
-
-
 <p>
 Bianco SD, Parca L, Petrizzelli F, Biagini T, Giovannetti A, Liorni N, Napoli A, Carella M,
 Procaccio V, Lott MT <em>et al</em>.
@@ -184,3 +182,60 @@ PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/37598215" target="_blank">375
 href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10439926/" target="_blank">PMC10439926</a>
 </p>
 
+<p>
+Bianco SD, Giovannetti A, Adinolfi M, Petrizzelli F, Villani A, Mangoni M, Biagini T, Liorni N,
+Napoli A, Procaccio V <em>et al</em>.
+<a href="https://doi.org/10.64898/2025.12.20.695671" target="_blank">
+nAPOGEE: A machine-learning platform for clinically actionable pathogenicity assessment of all
+mitochondrial noncoding variants</a>.
+<em>bioRxiv</em>. 2025 Dec 23.
+</p>
+
+<p>
+Castellana S, Biagini T, Petrizzelli F, Parca L, Panzironi N, Caputo V, Vescovi AL, Carella M, Mazza
+T.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/33300029" target="_blank">
+MitImpact 3: modeling the residue interaction network of the Respiratory Chain subunits</a>.
+<em>Nucleic Acids Res</em>. 2021 Jan 8;49(D1):D1282-D1288.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/33300029" target="_blank">33300029</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7779045/" target="_blank">PMC7779045</a>
+</p>
+
+<p>
+Castellana S, Fusilli C, Mazzoccoli G, Biagini T, Capocefalo D, Carella M, Vescovi AL, Mazza T.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/28640805" target="_blank">
+High-confidence assessment of functional impact of human mitochondrial non-synonymous genome
+variations by APOGEE</a>.
+<em>PLoS Comput Biol</em>. 2017 Jun;13(6):e1005628.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/28640805" target="_blank">28640805</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5501658/" target="_blank">PMC5501658</a>
+</p>
+
+<p>
+Castellana S, R&oacute;nai J, Mazza T.
+<a href="https://www.ncbi.nlm.nih.gov/pubmed/25516408" target="_blank">
+MitImpact: an exhaustive collection of pre-computed pathogenicity predictions of human mitochondrial
+non-synonymous variants</a>.
+<em>Hum Mutat</em>. 2015 Feb;36(2):E2413-22.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/25516408" target="_blank">25516408</a>
+</p>
+
+<p>
+Giovannetti A, Napoli A, Liorni N, Petrizzelli F, Biagini T, Gasbarrini A, Caputo V, Mazza T.
+<a href="https://doi.org/10.1093/nar/gkag1070" target="_blank">
+MitImpact 4: a genome-wide resource for the interpretation of coding and non-coding mitochondrial
+DNA variants</a>.
+<em>Nucleic Acids Res</em>. 2026 Oct 29.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/42952409" target="_blank">42952409</a>
+</p>
+
+<p>
+McCormick EM, Lott MT, Dulik MC, Shen L, Attimonelli M, Vitale O, Karaa A, Bai R, Pineda-Alvarez DE,
+Singh LN <em>et al</em>.
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/pmid/32906214/" target="_blank">
+Specifications of the ACMG/AMP standards and guidelines for mitochondrial DNA variant
+interpretation</a>.
+<em>Hum Mutat</em>. 2020 Dec;41(12):2028-2057.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/32906214" target="_blank">32906214</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7717623/" target="_blank">PMC7717623</a>
+</p>

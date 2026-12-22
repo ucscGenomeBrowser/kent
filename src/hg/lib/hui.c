@@ -4571,6 +4571,22 @@ if (!tdbIsBigBed(tdb))
 return  sameString(setting, FILTERBY_MULTIPLE_LIST_OR) || sameString(setting, FILTERBY_MULTIPLE_LIST_AND);
 }
 
+boolean searchableFiltersOn()
+// Return TRUE if hg.conf searchableFilters is on: long multiple-choice filterBy menus are
+// drawn with Selectize, which can be searched, instead of the dropdown checklist (ddcl.js)
+{
+return cfgOptionBooleanDefault("searchableFilters", FALSE);
+}
+
+void searchableFiltersIncludes()
+// Include the Selectize files that the searchable filter menus need, if searchableFilters is on
+{
+if (!searchableFiltersOn())
+    return;
+webIncludeResourceFile("selectize-0.15.2.default.min.css");
+jsIncludeFile("selectize-0.15.2.min.js", NULL);
+}
+
 void filterBySetCfgUiGuts(struct cart *cart, struct trackDb *tdb,
 		      filterBy_t *filterBySet, boolean onOneLine,
 		      char *filterTypeTitle, char *selectIdPrefix, char *allLabel, char *prefix, boolean isHighlight)
@@ -4616,6 +4632,7 @@ if (cartOptionalString(cart, "ajax") == NULL)
     webIncludeResourceFile("ui.dropdownchecklist.css");
     jsIncludeFile("ui.dropdownchecklist.js",NULL);
     jsIncludeFile("ddcl.js",NULL);
+    searchableFiltersIncludes();
     }
 
 // TODO: columnCount (Number of filterBoxes per row) should be configurable through tdb setting
@@ -4676,8 +4693,11 @@ for (filterBy = filterBySet;  filterBy != NULL;  filterBy = filterBy->next, ix++
     // value is always "All", even if label is different, to simplify javascript code
     int valIx = 1;
     // htmlName holds the field name, which for a hub bigBed comes from the hub's autoSql
+    // ddcl.js turns a long list into a searchable Selectize menu instead of a checklist
+    boolean searchable = (searchableFiltersOn()
+                          && slCount(filterBy->slValues) > SEARCHABLE_FILTER_MIN);
     if (filterByColumnIsMultiple(cart, tdb, setting))
-        printf( "<SELECT id='%s%d' name='%s' multiple style='display: none; font-size:.9em;' class='filterBy'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName));
+        printf( "<SELECT id='%s%d' name='%s' multiple style='display: none; font-size:.9em;' class='filterBy%s'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName), searchable ? " searchableFilter" : "");
     else
         printf( "<SELECT id='%s%d' name='%s' style='font-size:.9em;'>\n", selectIdPrefix,ix,htmlEncode(filterBy->htmlName));
 
@@ -8848,7 +8868,113 @@ char *bamColorModeGet(struct cart *cart, struct trackDb *tdb)
 char *mode = cartOrTdbString(cart, tdb, BAM_COLOR_MODE, BAM_COLOR_MODE_DEFAULT);
 if (sameString(mode, BAM_COLOR_MODE_MA) && !bamMaEnabled())
     mode = BAM_COLOR_MODE_DEFAULT;
+if (sameString(mode, BAM_COLOR_MODE_TAGVAL) && !bamTagEnabled())
+    mode = BAM_COLOR_MODE_DEFAULT;
 return mode;
+}
+
+boolean bamTagEnabled()
+/* Return TRUE if coloring and grouping reads by a tag value is switched on in hg.conf. */
+{
+return cfgOptionBooleanDefault(BAM_TAG_CFG, FALSE);
+}
+
+boolean bamTagNameOk(char *tag)
+/* Return TRUE if tag is a valid SAM tag name: a letter, then a letter or digit. */
+{
+return tag != NULL && isalpha(tag[0]) && isalnum(tag[1]) && tag[2] == 0;
+}
+
+char *bamGroupTagGet(struct cart *cart, struct trackDb *tdb)
+/* Return the tag to group reads by, or NULL if reads are not grouped (also while the feature is
+ * switched off in hg.conf, or the tag name is not valid). */
+{
+if (!bamTagEnabled())
+    return NULL;
+char *tag = cartOrTdbString(cart, tdb, BAM_GROUP_TAG, NULL);
+return bamTagNameOk(tag) ? tag : NULL;
+}
+
+static boolean bamMaTypeNameOk(char *name)
+/* Return TRUE if name is a valid annotation type name, [A-Za-z0-9_]+ as in the Ma tag spec, and
+ * so safe to put in a cart variable name and in HTML. */
+{
+if (isEmpty(name))
+    return FALSE;
+char *s;
+for (s = name; *s != 0; s++)
+    if (!isalnum(*s) && *s != '_')
+        return FALSE;
+return TRUE;
+}
+
+struct slName *bamMaTypeList(struct trackDb *tdb)
+/* Return the molecular annotation types offered for display: BAM_MA_TYPES_DEFAULT, then any
+ * others named in the trackDb setting BAM_MA_TYPES.  Names that are not [A-Za-z0-9_]+ are
+ * skipped.  "fire" stands for MSPs with a FIRE quality. */
+{
+struct slName *list = slNameListFromComma(BAM_MA_TYPES_DEFAULT);
+char *extra = trackDbSettingClosestToHome(tdb, BAM_MA_TYPES);
+if (extra != NULL)
+    {
+    struct slName *el, *extraList = slNameListFromComma(extra);
+    for (el = extraList; el != NULL; el = el->next)
+        {
+        char *name = trimSpaces(el->name);
+        if (bamMaTypeNameOk(name) && !slNameInList(list, name))
+            slNameAddTail(&list, name);
+        }
+    slFreeList(&extraList);
+    }
+return list;
+}
+
+boolean bamMaTypeShown(struct cart *cart, struct trackDb *tdb, char *type)
+/* Return TRUE if the user has not unticked this molecular annotation type. */
+{
+char var[256];
+safef(var, sizeof(var), BAM_MA_SHOW_PREFIX "%s", type);
+return SETTING_IS_ON(cartOrTdbString(cart, tdb, var, "on"));
+}
+
+boolean bamMaMismatchShown(struct cart *cart, struct trackDb *tdb)
+/* Return TRUE if mismatches are drawn over the molecular annotations. */
+{
+return SETTING_IS_ON(cartOrTdbString(cart, tdb, BAM_MA_MISMATCH, "on"));
+}
+
+static char *bamMaTypeLabel(char *type)
+/* Return the label of an annotation type on the settings page. */
+{
+if (sameString(type, "nuc"))
+    return "nucleosomes";
+if (sameString(type, "msp"))
+    return "methylation sensitive patches (MSPs)";
+if (sameString(type, "fire"))
+    return "FIREs (MSPs with a FIRE quality)";
+if (sameString(type, "footprint"))
+    return "footprints";
+return type;
+}
+
+static void bamMaOptions(struct cart *cart, struct trackDb *tdb, char *name)
+/* Print the choices of the molecular annotation color mode: which types to draw, and whether
+ * to draw mismatches over them. */
+{
+char cartVarName[1024];
+printf("<DIV style='margin-left:2em'>Show: ");
+struct slName *el, *types = bamMaTypeList(tdb);
+for (el = types; el != NULL; el = el->next)
+    {
+    safef(cartVarName, sizeof(cartVarName), "%s." BAM_MA_SHOW_PREFIX "%s", name, el->name);
+    cgiMakeCheckBox(cartVarName, bamMaTypeShown(cart, tdb, el->name));
+    printf("%s&nbsp;&nbsp; ", bamMaTypeLabel(el->name));
+    }
+slFreeList(&types);
+printf("<BR>\n");
+safef(cartVarName, sizeof(cartVarName), "%s." BAM_MA_MISMATCH, name);
+cgiMakeCheckBox(cartVarName, bamMaMismatchShown(cart, tdb));
+printf("Show mismatches from the reference on top of the annotations</DIV>\n");
 }
 
 void bamCfgUi(struct cart *cart, struct trackDb *tdb, char *name, char *title, boolean boxed)
@@ -8933,9 +9059,30 @@ if (bamMaEnabled())
            "(MSPs) and FIREs, as in Fiber-seq "
            "(<A HREF=\"../goldenPath/help/hgBamTrackHelp.html#molAnnot\" "
            "TARGET=_BLANK>help</A>)<BR>\n");
+    bamMaOptions(cart, tdb, name);
+    }
+if (bamTagEnabled())
+    {
+    cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_TAGVAL,
+                       sameString(selected, BAM_COLOR_MODE_TAGVAL));
+    printf("Color by the value of tag ");
+    safef(cartVarName2, sizeof(cartVarName2), "%s." BAM_COLOR_TAGVAL, name);
+    sel2 = cartOrTdbString(cart, tdb, BAM_COLOR_TAGVAL, BAM_COLOR_TAGVAL_DEFAULT);
+    safef(onChange, sizeof(onChange), UPDATE_RADIO_FORMAT_JS,
+	  cartVarName, BAM_COLOR_MODE_TAGVAL);
+    cgiMakeTextVarWithJs(cartVarName2, sel2, 4, "keypress", onChange);
+    printf(" (e.g. HP for the haplotype: 1 blue, 2 red; reads without the tag gray)<BR>\n");
     }
 cgiMakeRadioButton(cartVarName, BAM_COLOR_MODE_OFF, sameString(selected, BAM_COLOR_MODE_OFF));
 printf("No additional coloring");
+if (bamTagEnabled())
+    {
+    printf("<BR><BR><B>Group reads by tag:</B> ");
+    safef(cartVarName2, sizeof(cartVarName2), "%s." BAM_GROUP_TAG, name);
+    cgiMakeTextVar(cartVarName2, cartOrTdbString(cart, tdb, BAM_GROUP_TAG, ""), 4);
+    printf(" (e.g. HP to show each haplotype in its own block; empty for no grouping. "
+           "Not done when paired reads are joined.)\n");
+    }
 
 // let the user choose to see the track in wiggle mode
 wigOption(cart, name, title, tdb);
@@ -10139,6 +10286,7 @@ if (primarySubtrack == NULL && !cartVarExists(cart, "ajax"))
     jsIncludeFile("ddcl.js", NULL);
     webIncludeResourceFile("ui.dropdownchecklist.css");
     jsIncludeFile("ui.dropdownchecklist.js",NULL);
+    searchableFiltersIncludes();  // subtrack settings come by ajax, without their own includes
     }
 cgiDown(0.3);
 

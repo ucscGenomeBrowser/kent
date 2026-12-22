@@ -3,21 +3,25 @@ Thu Sep 17 2026 (Claude/markd)
 
 # Layout: a transcriptionStart superTrack holding one traditional composite per
 # data source, each composite holding one multiWig overlay per cell line and the
-# two strands as the overlay's leaves.  One .ra file per top-level track.
+# two strands as the overlay's leaves.  The script writes one .ra file per
+# layout, named at the end of this file.
 #
-# Under a composite an overlay gets no configuration block of its own, and
-# deselecting both strands of a cell line leaves an empty row where the overlay
-# was, both because compositeUiSubtracks() lists descendant leaves and a
-# multiWig is not a leaf.  That is #38441, to be fixed in hgTrackUi.  An earlier
-# attempt made each data source a superTrack holding the overlays directly,
-# which avoided #38441 but cost the subtrack matrix and the sample class filter,
-# and needed the superTrack-in-superTrack fix of #38460 to nest in
+# A composite used to list the strand bigWigs rather than the multiWig overlays
+# above them, so an overlay got no configuration block of its own and
+# deselecting both strands of a cell line produced an empty row:
+# compositeUiSubtracks() listed descendant leaves and a multiWig is not a leaf.
+# That is #38441.  Its hgTrackUi change, 7aec7fdfe13, is in v506 and on the RR,
+# and hgTrackDb now checks the subGroups of the container rows as well.  #38441
+# stays open until the QA of this layout, #38476, passes it.  An earlier attempt
+# made each data source a superTrack with the overlays directly under it, which
+# avoided #38441 but cost the subtrack matrix and the sample class filter, and
+# needed the superTrack-in-superTrack fix of #38460 to nest in
 # transcriptionStart.  It was reverted.
 #
-# The composite set is alpha until #38441 is fixed.  Beta and public keep the
-# shape that is already released: proCapNet as a top-level superTrack holding
-# the overlays, with no transcriptionStart container.  The script writes one
-# file per shape and the include lines in trackDb.ra choose between them.
+# The composite set is alpha until QA passes it, #38476.  Beta and public keep
+# the shape that is already released: proCapNet as a top-level superTrack
+# holding the overlays, with no transcriptionStart container.  The script writes
+# one file per shape and the include lines in trackDb.ra choose between them.
 
 # hs1 has the ProCapNet predictions only.  There is no PRO-cap experiment and no
 # sequence-contribution score set on this assembly.  See
@@ -80,6 +84,9 @@ bigWigInfo pred/K562.proCapNet.pos.bw | egrep 'basesCovered|mean'
 # again.  A rebuild from the downloads does not need any of this either:
 # proCapNetPredBuild negates the minus strand itself.
 
+# hs1 has predictions and nothing else, so its composite has no views.  On hg38
+# the predictions and the contribution scores are two views, one scaling group
+# each; see makeDb/doc/hg38/transcriptionStart.txt.
 cd ~/kent/src/hg/makeDb/outside/proCapNet
 ./proCapNetTrackDb hs1 proCapNetExperiments.tsv \
     ~/kent/src/hg/makeDb/trackDb/human/hs1
@@ -97,3 +104,21 @@ cd ~/kent/src/hg/makeDb/outside/proCapNet
 
 # the downloads are only needed for the re-encoding
 rm -rf /hive/data/outside/proCapNet/hs1/pred
+
+##############################################################################
+# changes after the first build
+##############################################################################
+
+# 2026-11-10, 04e3414f6f5, #38441: hgTrackUi lists the multiWig containers in
+# place of the strand bigWigs under them, so the strand subgroup is gone.  hs1
+# has predictions only, so its composite now has no data type dimension at all
+# and its matrix is one row of cell lines.  The container and the bigWigs under
+# it both set subGroups, which hgTrackDb checks.  The change is in
+# proCapNetTrackDb and both assemblies were regenerated.
+
+# 2026-12-19 to 2026-12-21, QA of #38476, Gerardo Perez: the superTrack longLabel
+# reads "Transcription initiation from ProCapNet" rather than repeating the
+# shortLabel.  The .ra file was edited first, 1814678d316, and the same label is
+# in proCapNetTrackDb, 7619a804b60, so regenerating keeps it.
+# transcriptionStartPublic.ra keeps the label it was released with.  The hg38
+# makeDoc records the rest of that round, which was shared by both assemblies.

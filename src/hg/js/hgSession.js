@@ -266,8 +266,10 @@ function sessActionsHtml(row) {
 }
 
 function sessNameCellHtml(row) {
+    var newTab = sessData.config.loadNewTab;
     var html = '<a class="sessNameLink" data-key="' + sessEnc(row.uid) + '" href="' +
-        sessEnc(row.shareUrl) + '" title="Load this session in the Genome Browser">' +
+        sessEnc(row.shareUrl) + '"' + (newTab ? ' target="_blank"' : '') +
+        ' title="Load this session in the Genome Browser' + (newTab ? ', in a new tab' : '') + '">' +
         sessEnc(row.name) + '</a>';
     if (row.description) {
         // No title attribute here: the description is the user's own text and the tooltip machinery
@@ -1060,12 +1062,19 @@ function sessBuildTable() {
     // The name link has no hgsid, so it can be copied and shared.  A plain click loads the session
     // into this tab's hgsid, so the copy of the view that the load replaces is this tab's, not that
     // of the cart another tab saved last.  As on the classic list.
+    // With hg.conf sessionLoadNewTab, the click opens a new tab instead, without an hgsid: the cart
+    // then makes a new hgsid for it, and this tab's view stays as it was.
     $('#sessionAppTable tbody').on('click', 'a.sessNameLink', function(ev) {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) { return true; }
         var row = sessByKey(this.getAttribute('data-key'));
         if (!row || row.remote) { return true; }   // another server's session, our hgsid is no use
         ev.preventDefault();
-        window.location.href = row.shareUrl + '&' + encodeURIComponent(sessData.config.cartVar) +
+        if (sessData.config.loadNewTab) {
+            window.open(row.loadUrl, '_blank');
+            return false;
+        }
+        // shareUrl can be the short /s/user/name link, which takes no CGI variables: use loadUrl.
+        window.location.href = row.loadUrl + '&' + encodeURIComponent(sessData.config.cartVar) +
             '=' + encodeURIComponent(sessData.config.hgsid);
         return false;
     });

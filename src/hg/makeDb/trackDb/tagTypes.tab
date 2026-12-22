@@ -22,7 +22,11 @@ applyMinQual vcf vcfTabix
 autoScale *
 autoTranslate genePred bigGenePred
 bamColorMode bam
+bamColorTagValue bam
 bamGrayMode bam
+bamGroupTag bam
+bamMaColors bam
+bamMaTypes bam
 bamSkipPrintQualScore bam
 barChartBars barChart bigBarChart
 barChartBarMinWidth barChart bigBarChart
@@ -374,6 +378,7 @@ otherTwoBitUrl *
 otherDbTable bed
 otherOrg netAlign chain bigChain bigNet
 otherSpecies halSnake
+packHeight *
 pairEndsByName bam
 pairedEndUrlFormat bed
 pairwise wigMaf
@@ -583,6 +588,7 @@ speciesTree wigMaf
 speciesUseFile wigMafProt wigMaf
 spectrum *
 colorFields bigBed bigGenePred
+squishHeight *
 squishyPackField  bigBed bigGenePred
 squishyPackPoint bigBed bigGenePred
 squishyPackLabel bigBed bigGenePred

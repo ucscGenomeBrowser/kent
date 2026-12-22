@@ -379,6 +379,36 @@
        onlyVisibility dense</pre>
 </DIV>
 
+<DIV class="squishHeight"><span class="types all"></span>
+<div class="format"><code>squishHeight &lt;height&gt; [gap]</code></div>
+    <P class="isRequired">Required: No</P>
+    <P>Sets the row height used in <code>squish</code> mode, in pixels.  Each item is drawn
+    <code>height</code> pixels tall, and <code>gap</code> empty pixels separate the rows.
+    The gap is optional and defaults to 0, so rows touch.  The height must be at least 1.
+    Without this setting, squish rows are about half the pack height, with a 1-pixel gap.
+    This is useful for tracks with many overlapping items, e.g. ChIP-seq peaks, where
+    <code>squishHeight 1</code> draws a 1-pixel line per item and the track reads almost
+    like a density plot, while each item can still be clicked.  At heights below 4, the thin
+    parts of an item (UTRs) are drawn as tall as the thick parts.</P>
+    <P><B>Example:</B> 2-pixel items with no space between rows:
+    </P>
+    <pre>   squishHeight 2</pre>
+</DIV>
+
+<DIV class="packHeight"><span class="types all"></span>
+<div class="format"><code>packHeight &lt;height&gt; [gap]</code></div>
+    <P class="isRequired">Required: No</P>
+    <P>Sets the row height used in <code>pack</code> mode, in pixels.  Each item is drawn
+    <code>height</code> pixels tall, and <code>gap</code> empty pixels separate the rows.
+    The gap is optional and defaults to 1, as in normal pack mode.  The height must be at
+    least 1.  When the rows are lower than the normal font, item labels are drawn in a
+    smaller font that fits the row; below about 6 pixels the labels are hard to read, so use
+    <A HREF="#squishHeight">squishHeight</A> for very low rows without labels.</P>
+    <P><B>Example:</B> 8-pixel items with no space between rows:
+    </P>
+    <pre>   packHeight 8 0</pre>
+</DIV>
+
 <DIV class="html"><span class="types all"></span>
 <div class="format"><code>html</code></div>
     <P class="isRequired">Required: No</P>
@@ -3849,7 +3879,7 @@ that identifies the reference sequence.
 
 <DIV class="bamColorMode"><span class="types bam"></span>
 <div class="format"><I>Related settings:</I><BR>
-    <code>bamColorMode &lt;strand/gray/tag/molAnnot/off&gt;</code></div>
+    <code>bamColorMode &lt;strand/gray/tag/molAnnot/tagValue/off&gt;</code></div>
     <P>There are numerous ways to color bam tracks
     to highlight certain aspects of the data.  All of these are
     user-configurable.</P>
@@ -3884,6 +3914,9 @@ that identifies the reference sequence.
     <A HREF="https://github.com/fiberseq/Molecular-annotation-spec" TARGET=_blank>molecular
     annotation spec</A> or the older fibertools tags. See the
     <A HREF="../hgBamTrackHelp.html#molAnnot" TARGET=_blank>BAM configuration help</A>.</LI>
+    <LI><code>tagValue</code>: Each value of a tag gets its own color, e.g. of the haplotype tag
+    <code>HP</code>: 1 blue, 2 red-orange, reads without the tag gray. The tag is set with
+    <code>bamColorTagValue</code>.</LI>
     <LI><code>off</code>: No additional coloring.</LI>
     </UL>
 </DIV>
@@ -3920,6 +3953,30 @@ that identifies the reference sequence.
     When the <code>bamColorMode</code> is set to "tag", the standard "YC" tag
     is used as the default. The default may be overridden with this setting.
     </P>
+</DIV>
+
+<DIV class="bamMaTypes"><span class="types bam"></span>
+<div class="format"><code>bamMaTypes &lt;type1 type2 ...&gt;</code><BR>
+    <code>bamMaColors &lt;type=r,g,b ...&gt;</code></div>
+    <P>With <code>bamColorMode molAnnot</code>, the settings page has a checkbox for each
+    molecular annotation type in the <code>Ma</code> tag: <code>nuc</code>, <code>msp</code>,
+    <code>fire</code> and <code>footprint</code>. <code>bamMaTypes</code> adds more types, separated
+    by spaces or commas, e.g. <code>bamMaTypes ctcf</code>. Types that are not offered are not
+    drawn. <code>bamMaColors</code> sets the color of a type, e.g.
+    <code>bamMaColors ctcf=0,0,0 footprint=255,200,0</code>; types without a color get one from
+    a fixed palette. See the
+    <A HREF="../hgBamTrackHelp.html#molAnnot" TARGET=_blank>BAM configuration help</A>.</P>
+</DIV>
+
+<DIV class="bamColorTagValue"><span class="types bam"></span>
+<div class="format"><code>bamColorTagValue &lt;XX&gt;</code><BR>
+    <code>bamGroupTag &lt;XX&gt;</code></div>
+    <P><code>bamColorTagValue</code> names the tag whose value colors the reads when
+    <code>bamColorMode</code> is <code>tagValue</code>; the default is <code>HP</code>, the
+    haplotype. <code>bamGroupTag</code> shows the reads with each value of a tag in a block of
+    their own, with a labeled line above each block, e.g. <code>bamGroupTag HP</code> to show
+    the haplotypes one below the other. See the
+    <A HREF="../hgBamTrackHelp.html#groupTag" TARGET=_blank>BAM configuration help</A>.</P>
 </DIV>
 
 <DIV class="noColorTag"><span class="types bam"></span>

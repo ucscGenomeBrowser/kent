@@ -2,7 +2,8 @@
 
 Rebuilds the hg38 MaveDB track from the live MaveDB API (api.mavedb.org): score set
 heatmaps, a per-variant track and the target sequence alignments. Redmine #38396.
-Status: in development, not installed, no cron entry, no AutoPush.
+Installed in `/hive/data/outside/otto/mavedb/`, weekly cron (Wednesday 05:23, `otto.crontab`),
+feeds hgwdev only: no AutoPush yet.
 
 The cron entry point is `mavedbOtto.py`: update the cache, and if the score sets changed (or
 a quarterly full rebuild is due) build `releases/YYYY-MM-DD/`, check it, and move the
@@ -14,7 +15,7 @@ a quarterly full rebuild is due) build `releases/YYYY-MM-DD/`, check it, and mov
 |---|---|
 | `mavedbOtto.py` | Cron entry point: fetch, decide, build a release, release checks, `/gbdb` relink, summary mail |
 | `mavedbFetch.py` | Catalogue walk, human filter, fingerprints, paced download of score set records and variant CSVs into a cache |
-| `mavedbPlace.py` | Placement rules (offsets, residue and genome checks) and the coordinate code shared with MaveMD (`makeDb/scripts/mavemd`) |
+| `mavedbPlace.py` | Placement rules (offsets, residue and genome checks) and the coordinate code shared with MaveMD (`../mavemd`) |
 | `mavedbMaps.py` | Heatmap items (`style heatmap` bigBed, Jonathan Casper's 2025 layout) |
 | `mavedbVariants.py` | One item per placed variant |
 | `mavedbAlign.py` | Target sequence alignments (bigPsl), anchored at the placed variants' locus |
@@ -25,7 +26,7 @@ a quarterly full rebuild is due) build `releases/YYYY-MM-DD/`, check it, and mov
 | `tests/testMavedbOtto.py` | Unit tests of the release decisions and checks |
 | `makefile` | `make test`; `make install` copies the scripts, `.as` files and `bigPsl.as` to the live directory |
 
-Still to come: `mavedbAutoPush` draft, cron entry.
+Still to come: `mavedbAutoPush` draft.
 
 ## Otto run
 
@@ -45,6 +46,12 @@ release. Cache problems (catalogue count mismatch, more than 5% of downloads fai
 `report.txt`, `build.tsv`, `catalogue.tsv`, `stats.json`, `build.log` and `version.txt`;
 `lastRelease.txt` names the live one. After a release the three newest releases are kept
 and failed `.tmp` builds are removed.
+
+A download that has lost more than half of MaveDB's mapped terms (any of the
+`mavedb.post_mapped_hgvs_g`, `_c` and `_p` columns) against the cached copy counts as a
+failed download: the cached copy stays and the next run asks again. After MaveDB's December
+2026 release those columns were empty on about 170 score sets for some days. If MaveDB has
+removed a score set's mappings on purpose, delete its CSV from `cache/variants/` and run again.
 
 ## Running a development build
 

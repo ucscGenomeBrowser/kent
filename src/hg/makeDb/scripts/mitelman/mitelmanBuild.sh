@@ -21,8 +21,11 @@ for t in mitelmanFusions mitelmanGenes mitelmanCnv mitelmanRecurrent; do
 done
 
 # search index: feature ID -> fusion as A::B, A-B and A_B, plus the gene; gene features -> gene
-awk -F'\t' '{split($10, g, "::"); print $4, $10, g[1]"-"g[2], g[1]"_"g[2], $11}' \
+# fusions with three or more partners: all genes joined; "C17ORF67 (HGNC: C17orf67)" -> two words
+awk -F'\t' '{dash = $10; gsub(/::/, "-", dash); us = $10; gsub(/::/, "_", us);
+    gene = $11; gsub(/\(HGNC: /, "", gene); gsub(/\)/, "", gene);
+    print $4, $10, dash, us, gene}' \
     work/mitelmanFusions.bed > work/mitelmanFusions.ix.txt
 ixIxx work/mitelmanFusions.ix.txt mitelmanFusions.ix mitelmanFusions.ixx
-awk -F'\t' '{print $4, $10}' work/mitelmanGenes.bed > work/mitelmanGenes.ix.txt
+awk -F'\t' '{gene = $10; gsub(/\(HGNC: /, "", gene); gsub(/\)/, "", gene); print $4, gene}' work/mitelmanGenes.bed > work/mitelmanGenes.ix.txt
 ixIxx work/mitelmanGenes.ix.txt mitelmanGenes.ix mitelmanGenes.ixx

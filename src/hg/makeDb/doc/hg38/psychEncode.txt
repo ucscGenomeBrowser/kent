@@ -30,7 +30,11 @@ done
 # only subGroup1 to 9 (tagTypes.tab, hg/lib/hui.c), this was raised to 20 for this track.
 # Subtrack subGroup values that differ from the composite's tags only by case (schizophrenia vs
 # Schizophrenia, 579 subtracks) get the composite's spelling, hgTrackDb -strict rejects them otherwise.
-# The first four subtracks of each composite are on by default.
+# Default visibilities follow the Weng lab's session https://genome.ucsc.edu/s/huongtphan/hg38_psychencode
+# (2026-12-22): all seven composites full, and only the 265 subtracks shown there are on, all others off.
+# Their hub names are in kent/src/hg/makeDb/scripts/psychEncode/psychEncodeDefaultOn.txt.
+# The superTrack psychEncode stays hidden by default.
+# (Until 2026-12-22, the first four subtracks of each composite were on, composites were hide.)
 python3 ~/kent/src/hg/makeDb/scripts/psychEncode/psychEncodeTrackDb.py trackDb.txt \
     ~/kent/src/hg/makeDb/trackDb/human/hg38/psychEncodeTracks.ra mirrorFiles.txt
 #   14326 subtracks, 7360 files to mirror, 6912 subtracks keep the hub URL

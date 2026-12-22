@@ -75,19 +75,11 @@ after a failure, when run again. Please see the previous link for examples.</p>
 <p>
 You can also download data from our 
 <a href="http://hgdownload.gi.ucsc.edu/downloads.html">Downloads</a> page or our 
-<a href="../cgi-bin/das/dsn" target="_blank">DAS server</a>. To download a specific subset of the 
+<a href="../goldenPath/help/api.html">REST API</a>. To download a specific subset of the 
 data or to configure the output format of the data, use the 
 <a href="../cgi-bin/hgTables">Table Browser</a>. For information on extracting a large set of 
 sequences from an assembly, see	<a href="#download32">Extracting sequence in batch from an 
-assembly</a>.</p> 
-<p>
-For more information on using the UCSC DAS server, see <a href="#download23">Downloading data from 
-the UCSC DAS server</a>.</p> 
-<p> 
-<p>
-Another option for querying sequence and annotation data is the <a href='../goldenPath/help/api.html' 
-target=_blank>REST API</a>. This interface allows for extraction of sequence and annotations from
-both UCSC assemblies and from hubs.</p>
+assembly</a>.</p>
 <p>
 <strong>To quickly download large volumes of data you can use UDR (UDT Enabled Rsync):</strong> UDR 
 provides users much faster download rates. Here is an example using UDR, once installed, to download
@@ -201,7 +193,12 @@ sequence.</p>
 <a name="download23"></a>
 <h2>Downloading data from the UCSC DAS server</h2>
 <h6>How do I download data using the UCSC DAS server?</h6>
-<p> 
+<p>
+<b>The DAS server is an old service. Please do not build new projects on it.</b>
+Use our <a href="../goldenPath/help/api.html">REST API</a> instead. It is much more powerful:
+it can return track data, sequence, track lists and more for all assemblies and track hubs,
+in JSON format.</p>
+<p>
 The UCSC DAS server provides access to genome annotation data for all current assemblies featured in
 the Genome Browser. To view a list of the assemblies available from the DAS server and their base 
 URLs, see <a href="../cgi-bin/das/dsn">http://genome.ucsc.edu/cgi-bin/das/dsn</a>.</p> 
@@ -244,8 +241,13 @@ Blat downloads.</p>
 <p>
 Generally, we'd prefer that you not hit our interactive site with programs, unless they are 
 themselves front ends for interactive sites. We can handle the traffic from all the clicks that 
-biologists are likely to generate, but not from programs. Program-driven use is limited to a 
-maximum of one hit every 15 seconds and no more than 5,000 hits per day.</p> 
+biologists are likely to generate, but not from programs. All data can be
+<a href="http://hgdownload.gi.ucsc.edu/downloads.html">downloaded in bulk</a>, so most projects
+do not need to send many requests to the website. For programs that query the web pages, a
+reasonable limit is one request every 15 seconds and no more than 5,000 requests per day.
+The <a href="../goldenPath/help/api.html">REST API</a> is made for programs and has its own,
+higher limit. If you think your project needs a web bot, please
+<a href="../contacts.html">contact us</a> first.</p>
 <p>
 If you need to run batch Blat jobs, see <a href="FAQblat.html#blat3">Downloading Blat source and 
 documentation</a> for a copy of Blat you can run locally.</p>

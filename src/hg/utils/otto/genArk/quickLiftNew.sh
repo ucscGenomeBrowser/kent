@@ -21,11 +21,11 @@ zegrep -v "${doNotCount}" dev.today.quickLiftList.gz | cut -f2 | sort \
 
 rm -f new.quickLift.ready.to.beta.txt
 touch new.quickLift.ready.to.beta.txt
-if [ "${devCount}" -gt "${betaCount}" ]; then
-   export newFiles=`echo ${devCount} ${betaCount} | awk '{printf "%d", $1-$2}'`
+zegrep -v "${doNotCount}" dev.today.quickLiftList.gz | cut -f2 | sort \
+  | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgwbeta.today.quickLiftList.gz | cut -f2 | sort) | sort -u > new.quickLift.ready.to.beta.txt
+if [ -s "new.quickLift.ready.to.beta.txt" ]; then
+   export newFiles=$(grep -c . new.quickLift.ready.to.beta.txt)
    printf "### ${newFiles} new files to go out from hgwdev not /contrib/\n"
-   zegrep -v "${doNotCount}" dev.today.quickLiftList.gz | cut -f2 | sort \
-     | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgwbeta.today.quickLiftList.gz | cut -f2 | sort) | sort -u > new.quickLift.ready.to.beta.txt
    head -3 new.quickLift.ready.to.beta.txt
    printf " . . .\n"
    tail -3 new.quickLift.ready.to.beta.txt
@@ -54,11 +54,11 @@ rm -f rsync.gbdb.quickLift.fileList.txt
 
 rm -f new.quickLift.ready.to.go.txt
 touch new.quickLift.ready.to.go.txt
-if [ "${betaCount}" -gt "${hgw1Count}" ]; then
-   export newFiles=`echo ${betaCountCount} ${hgw1Count} | awk '{printf "%d", $1-$2}'`
+zegrep -v "${doNotCount}" hgwbeta.today.quickLiftList.gz | cut -f2 | sort \
+  | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgw1.today.quickLiftList.gz | cut -f2 | sort) | sort -u > new.quickLift.ready.to.go.txt
+if [ -s "new.quickLift.ready.to.go.txt" ]; then
+   export newFiles=$(grep -c . new.quickLift.ready.to.go.txt)
    printf "### ${newFiles} new files to go out from hgwbeta to the RR not /contrib/\n"
-   zegrep -v "${doNotCount}" hgwbeta.today.quickLiftList.gz | cut -f2 | sort \
-     | join -v1 -t$'\t' - <(zegrep -v "${doNotCount}" hgw1.today.quickLiftList.gz | cut -f2 | sort) | sort -u > new.quickLift.ready.to.go.txt
    head -3 new.quickLift.ready.to.go.txt
    printf " . . .\n"
    tail -3 new.quickLift.ready.to.go.txt

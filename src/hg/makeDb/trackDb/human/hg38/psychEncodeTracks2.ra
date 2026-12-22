@@ -3033,7 +3033,7 @@
     color 0,135,103
 
     track psychEncodeBulkRna_R4043_Signal_Unique_unstranded
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel R4043 unstranded signal
     longLabel Bulk RNA-seq unstranded signal in dorsolateral prefrontal cortex tissue (Brodmann area 9, 46) from a male with schizophrenia from LIBD_szControl study
     subGroups study=LIBD_szControl tissue=dorsolateral_prefrontal_cortex individualID=Br1941 brodmann=n9_46 diagnosis=Schizophrenia sex=M ethnicity=Black_or_African_American cellType=NA_cellType strand=unstranded
@@ -4481,7 +4481,7 @@
     color 0,135,103
 
     track psychEncodeBulkRna_R5625_Signal_Unique_unstranded
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel R5625 unstranded signal
     longLabel Bulk RNA-seq unstranded signal in dorsolateral prefrontal cortex tissue (Brodmann area 9, 46) from a healthy male from LIBD_szControl study
     subGroups study=LIBD_szControl tissue=dorsolateral_prefrontal_cortex individualID=Br2080 brodmann=n9_46 diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=unstranded
@@ -5781,7 +5781,7 @@ parent psychEncode
 compositeTrack on
 shortLabel ChIP-seq
 longLabel PsychENCODE: Peaks and Signal from Individual ChIP-seq Experiments
-visibility hide
+visibility full
 priority 2
 autoScale on
 maxHeightPixels 100:32:8
@@ -7272,7 +7272,7 @@ sortOrder study=+ tissue=+ assayTarget=+ individualID=+ specimenID=+ brodmann=+ 
 filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
 
     track psychEncodeChip_1054_97_BA41_42_22
-    parent psychEncodeChip on
+    parent psychEncodeChip off
     shortLabel 1054-97_BA41-42-22 H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in temporal cortex tissue (Brodmann area 41, 42, 22) from a healthy female from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex assayTarget=H3K27ac individualID=n1054-97 specimenID=n1054-97_BA41-42-22 brodmann=n41_42_22 cellType=NA_cellType dataType=signal diagnosis=control sex=female ethnicity=NA_ethnicity
@@ -7280,7 +7280,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_1054_97_BA41_42_22_peaks
-    parent psychEncodeChip on
+    parent psychEncodeChip off
     shortLabel 1054-97_BA41-42-22 H3K27ac peaks
     longLabel H3K27ac ChIP-seq peaks in temporal cortex tissue (Brodmann area 41, 42, 22) from a healthy female from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex assayTarget=H3K27ac individualID=n1054-97 specimenID=n1054-97_BA41-42-22 brodmann=n41_42_22 cellType=NA_cellType dataType=peaks diagnosis=control sex=female ethnicity=NA_ethnicity
@@ -7290,7 +7290,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_1054_97_BA9
-    parent psychEncodeChip on
+    parent psychEncodeChip off
     shortLabel 1054-97_BA9 H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in prefrontal cortex tissue (Brodmann area 9) from a healthy female from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=prefrontal_cortex assayTarget=H3K27ac individualID=n1054-97 specimenID=n1054-97_BA9 brodmann=n9 cellType=NA_cellType dataType=signal diagnosis=control sex=female ethnicity=NA_ethnicity
@@ -7298,7 +7298,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_1054_97_BA9_peaks
-    parent psychEncodeChip on
+    parent psychEncodeChip off
     shortLabel 1054-97_BA9 H3K27ac peaks
     longLabel H3K27ac ChIP-seq peaks in prefrontal cortex tissue (Brodmann area 9) from a healthy female from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=prefrontal_cortex assayTarget=H3K27ac individualID=n1054-97 specimenID=n1054-97_BA9 brodmann=n9 cellType=NA_cellType dataType=peaks diagnosis=control sex=female ethnicity=NA_ethnicity
@@ -7452,7 +7452,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_1340_94_BA41_42_22
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel 1340-94_BA41-42-22 H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in temporal cortex tissue (Brodmann area 41, 42, 22) from a healthy male from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex assayTarget=H3K27ac individualID=n1340-94 specimenID=n1340-94_BA41-42-22 brodmann=n41_42_22 cellType=NA_cellType dataType=signal diagnosis=control sex=male ethnicity=NA_ethnicity
@@ -10062,7 +10062,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_AN17138_BA41_42_22
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel AN17138_BA41-42-22 H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in temporal cortex tissue (Brodmann area 41, 42, 22) from a male with autism spectrum disorder from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex assayTarget=H3K27ac individualID=AN17138 specimenID=AN17138_BA41-42-22 brodmann=n41_42_22 cellType=NA_cellType dataType=signal diagnosis=Autism_Spectrum_Disorder sex=male ethnicity=NA_ethnicity
@@ -10656,7 +10656,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_H_276_GLU_27ac
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel H276.GLU_H3K27ac H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in GLUtamatergic neurons in dorsolateral prefrontal cortex tissue from a healthy male from EpiGABA study
     subGroups study=EpiGABA tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=H276 specimenID=H276_GLU_H3K27ac brodmann=NA_brodmann cellType=GLUtamatergic_neurons dataType=signal diagnosis=control sex=male ethnicity=White
@@ -10674,7 +10674,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_H_276_OLIG_27ac
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel H276.OLIG_H3K27ac H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in oligodendrocyte in dorsolateral prefrontal cortex tissue from a healthy male from EpiGABA study
     subGroups study=EpiGABA tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=H276 specimenID=H276_OLIG_H3K27ac brodmann=NA_brodmann cellType=oligodendrocyte dataType=signal diagnosis=control sex=male ethnicity=White
@@ -10692,7 +10692,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_H_276_SOX_27ac
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel H276.SOX_H3K27ac H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in GABAergic neurons in dorsolateral prefrontal cortex tissue from a healthy male from EpiGABA study
     subGroups study=EpiGABA tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=H276 specimenID=H276_SOX_H3K27ac brodmann=NA_brodmann cellType=GABAergic_neurons dataType=signal diagnosis=control sex=male ethnicity=White
@@ -11502,7 +11502,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_H3K27ac_HSB_106_Adult_Ref_brain_NeuNPlus
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HSB_PFC_106_C H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in NeuN+ cells in dorsolateral prefrontal cortex tissue from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=HSB106 specimenID=HSB_PFC_106_C brodmann=NA_brodmann cellType=NeuN_ dataType=signal diagnosis=NA_diagnosis sex=NA_sex ethnicity=NA_ethnicity
@@ -11520,7 +11520,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_H3K27ac_HSB_106_Adult_Ref_brain_NeuN
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HSB_PFC_106_D H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in NeuN- cells in dorsolateral prefrontal cortex tissue from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=HSB106 specimenID=HSB_PFC_106_D brodmann=NA_brodmann cellType=NeuN- dataType=signal diagnosis=NA_diagnosis sex=NA_sex ethnicity=NA_ethnicity
@@ -12330,7 +12330,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,0,0
 
     track psychEncodeChip_H3K4me3_HSB_106_Adult_Ref_brain_NeuNPlus
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HSB_PFC_106_A H3K4me3 signal
     longLabel H3K4me3 ChIP-seq signal in NeuN+ cells in dorsolateral prefrontal cortex tissue from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex assayTarget=H3K4me3 individualID=HSB106 specimenID=HSB_PFC_106_A brodmann=NA_brodmann cellType=NeuN_ dataType=signal diagnosis=NA_diagnosis sex=NA_sex ethnicity=NA_ethnicity
@@ -12348,7 +12348,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,0,0
 
     track psychEncodeChip_H3K4me3_HSB_106_Adult_Ref_brain_NeuN
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HSB_PFC_106_B H3K4me3 signal
     longLabel H3K4me3 ChIP-seq signal in NeuN- cells in dorsolateral prefrontal cortex tissue from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex assayTarget=H3K4me3 individualID=HSB106 specimenID=HSB_PFC_106_B brodmann=NA_brodmann cellType=NeuN- dataType=signal diagnosis=NA_diagnosis sex=NA_sex ethnicity=NA_ethnicity
@@ -12708,7 +12708,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,0,0
 
     track psychEncodeChip_HBCC_ACC_342_B
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HBCC_ACC_342_B H3K4me3 signal
     longLabel H3K4me3 ChIP-seq signal in NeuN- cells in anterior cingulate cortex tissue from a healthy male from EpiMap study
     subGroups study=EpiMap tissue=anterior_cingulate_cortex assayTarget=H3K4me3 individualID=CMC_HBCC_444 specimenID=HBCC_ACC_342_B brodmann=NA_brodmann cellType=NeuN- dataType=signal diagnosis=control sex=male ethnicity=White
@@ -12744,7 +12744,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_HBCC_ACC_342_D
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel HBCC_ACC_342_D H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in NeuN- cells in anterior cingulate cortex tissue from a healthy male from EpiMap study
     subGroups study=EpiMap tissue=anterior_cingulate_cortex assayTarget=H3K27ac individualID=CMC_HBCC_444 specimenID=HBCC_ACC_342_D brodmann=NA_brodmann cellType=NeuN- dataType=signal diagnosis=control sex=male ethnicity=White
@@ -20484,7 +20484,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_NP94_11_CEREB
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel NP94-11_Vermis H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in cerebellum tissue (Vermis) from a healthy female from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=cerebellum assayTarget=H3K27ac individualID=NP94-11 specimenID=NP94-11_Vermis brodmann=Vermis cellType=NA_cellType dataType=signal diagnosis=control sex=female ethnicity=NA_ethnicity
@@ -21708,7 +21708,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,205,0
 
     track psychEncodeChip_PITT_PFC_1222_A
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel PITT_PFC_1222_A H3K4me3 signal
     longLabel H3K4me3 ChIP-seq signal in NeuN+ cells in dorsolateral prefrontal cortex tissue from a male with schizophrenia from EpiDiff study
     subGroups study=EpiDiff tissue=dorsolateral_prefrontal_cortex assayTarget=H3K4me3 individualID=CMC_PITT_025 specimenID=PITT_PFC_1222_A brodmann=NA_brodmann cellType=NeuN_ dataType=signal diagnosis=Schizophrenia sex=male ethnicity=White
@@ -21726,7 +21726,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 255,0,0
 
     track psychEncodeChip_PITT_PFC_1222_C
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel PITT_PFC_1222_C H3K27ac signal
     longLabel H3K27ac ChIP-seq signal in NeuN+ cells in dorsolateral prefrontal cortex tissue from a male with schizophrenia from EpiDiff study
     subGroups study=EpiDiff tissue=dorsolateral_prefrontal_cortex assayTarget=H3K27ac individualID=CMC_PITT_025 specimenID=PITT_PFC_1222_C brodmann=NA_brodmann cellType=NeuN_ dataType=signal diagnosis=Schizophrenia sex=male ethnicity=White
@@ -24498,7 +24498,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 0,176,240
 
     track psychEncodeChip_USC1199_SEP223_CTCF
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel USC1199 CTCF signal
     longLabel CTCF ChIP-seq signal in cultured neural progenitor cells derived from olfactory neuroepithelium from a healthy male from CNON study
     subGroups study=CNON tissue=olfactory_neuroepithelium assayTarget=CTCF individualID=SEP223 specimenID=USC1199 brodmann=NA_brodmann cellType=CNON dataType=signal diagnosis=control sex=male ethnicity=White
@@ -24624,7 +24624,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG dimH
     color 0,176,240
 
     track psychEncodeChip_USC916_SEP160_CTCF
-    parent psychEncodeChip off
+    parent psychEncodeChip on
     shortLabel USC916_SEP160_CTCF CTCF signal
     longLabel CTCF ChIP-seq signal in cultured neural progenitor cells derived from olfactory neuroepithelium from a healthy male from CNON study
     subGroups study=CNON tissue=olfactory_neuroepithelium assayTarget=CTCF individualID=SEP160 specimenID=USC916_SEP160_CTCF brodmann=NA_brodmann cellType=CNON dataType=signal diagnosis=control sex=male ethnicity=White
@@ -24646,7 +24646,7 @@ parent psychEncode
 compositeTrack on
 shortLabel Bulk ATAC-seq
 longLabel PsychENCODE: Peaks and Signal from Individual Bulk ATAC-seq Experiments
-visibility hide
+visibility full
 priority 3
 autoScale on
 maxHeightPixels 100:32:8
@@ -25853,7 +25853,7 @@ sortOrder study=+ individualID=+ specimenID=+ brodmann=+ cellType=+ dataType=+ d
 filterComposite dimA dimB dimC dimD dimE dimF dimG
 
     track psychEncodeBulkAtac_2015_1709_BHVKJTADXX_1_signal
-    parent psychEncodeBulkAtac on
+    parent psychEncodeBulkAtac off
     shortLabel 2015-1709 signal
     longLabel Bulk ATAC-seq signal in dorsolateral prefrontal cortex tissue (Brodmann area 46) from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex brodmann=n46 individualID=n2015-733 specimenID=n2015-1709 cellType=NA_cellType dataType=signal diagnosis=control sex=male ethnicity=White
@@ -25861,7 +25861,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG
     color 120,29,126
 
     track psychEncodeBulkAtac_2015_1709_BHVKJTADXX_1_peaks
-    parent psychEncodeBulkAtac on
+    parent psychEncodeBulkAtac off
     shortLabel 2015-1709 peaks
     longLabel Bulk ATAC-seq peaks in dorsolateral prefrontal cortex tissue (Brodmann area 46) from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex brodmann=n46 individualID=n2015-733 specimenID=n2015-1709 cellType=NA_cellType dataType=peaks diagnosis=control sex=male ethnicity=White
@@ -25871,7 +25871,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG
     color 120,29,126
 
     track psychEncodeBulkAtac_2015_1713_BH3VW7BCXX_2_signal
-    parent psychEncodeBulkAtac on
+    parent psychEncodeBulkAtac off
     shortLabel 2015-1713 signal
     longLabel Bulk ATAC-seq signal in dorsolateral prefrontal cortex tissue (Brodmann area 46) from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex brodmann=n46 individualID=n2015-287 specimenID=n2015-1713 cellType=NA_cellType dataType=signal diagnosis=control sex=male ethnicity=White
@@ -25879,7 +25879,7 @@ filterComposite dimA dimB dimC dimD dimE dimF dimG
     color 120,29,126
 
     track psychEncodeBulkAtac_2015_1713_BH3VW7BCXX_2_peaks
-    parent psychEncodeBulkAtac on
+    parent psychEncodeBulkAtac off
     shortLabel 2015-1713 peaks
     longLabel Bulk ATAC-seq peaks in dorsolateral prefrontal cortex tissue (Brodmann area 46) from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex brodmann=n46 individualID=n2015-287 specimenID=n2015-1713 cellType=NA_cellType dataType=peaks diagnosis=control sex=male ethnicity=White

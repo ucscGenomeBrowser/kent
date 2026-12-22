@@ -355,9 +355,11 @@ def load_s2(path=SRC_S2):
     """Table S2, keyed by protein change (wt, codon, alt) in one-letter codes.
 
     Returns {key: {'code', 'spliceai' (max over nucleotide changes), 'spliceai_min',
-    'hgvsc': [c. changes that give this protein change, in table order]}}. When two
-    nucleotide changes give the same protein change with different codes, the
-    stronger code is kept (the Provisional track flags such rows for per-nt checks).
+    'hgvsc': [c. changes that give this protein change, in table order],
+    'nt_codes': {c. change: its code}, 'code_divergent': True when they differ}}. When
+    nucleotide changes of one protein change have different codes, 'code' is the stronger
+    one, or the first listed when a PP3 and a BP4 code are equally strong; the Provisional
+    track flags such rows ("In silico") and lists the code of each nucleotide change.
     """
     import re
     import openpyxl
@@ -380,7 +382,8 @@ def load_s2(path=SRC_S2):
         rec = out.get(key)
         if rec is None:
             out[key] = {'code': code, 'spliceai': spliceai, 'spliceai_min': spliceai,
-                        'hgvsc': [hgvsc] if hgvsc else []}
+                        'hgvsc': [hgvsc] if hgvsc else [],
+                        'nt_codes': {hgvsc: code} if hgvsc else {}}
             continue
         if priority.get(code, 0) > priority.get(rec['code'], 0):
             rec['code'] = code
@@ -388,6 +391,9 @@ def load_s2(path=SRC_S2):
         rec['spliceai_min'] = min(rec['spliceai_min'], spliceai)
         if hgvsc and hgvsc not in rec['hgvsc']:
             rec['hgvsc'].append(hgvsc)
+            rec['nt_codes'][hgvsc] = code
+    for rec in out.values():
+        rec['code_divergent'] = len(set(rec['nt_codes'].values())) > 1
     return out
 
 

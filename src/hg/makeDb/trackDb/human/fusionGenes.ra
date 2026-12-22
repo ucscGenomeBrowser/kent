@@ -1,7 +1,7 @@
 track fusionGenes
 superTrack on
 shortLabel Fusion Genes
-longLabel Fusion genes and chromosome aberrations in cancer
+longLabel Fusion genes in cancer
 group phenDis
 
     track fusionGdbTx
@@ -40,89 +40,4 @@ group phenDis
 searchTable fusionGdbTx
 searchType bigBed
 searchDescription FusionGDB fusion genes
-searchPriority 50
-
-    track mitelmanFusions
-    parent fusionGenes
-    shortLabel Mitelman Fusions
-    longLabel Mitelman Database gene fusions in cancer, one feature per partner gene
-    type bigBed 9 +
-    visibility pack
-    itemRgb on
-    bigDataUrl /gbdb/$D/mitelman/mitelmanFusions.bb
-    labelFields fusion
-    mouseOverField _mouseOver
-    urls partners="hgTracks?position=$$" pmids="https://pubmed.ncbi.nlm.nih.gov/$$/"
-    detailsDynamicTable _jsonEntries|Entries
-    skipFields diseases
-    searchIndex name
-    searchTrix /gbdb/$D/mitelman/mitelmanFusions.ix
-    filterValues.diseaseGroups Acute myeloid leukemia,Adipocytic tumors,Benign epithelial neoplasms,Cartilage tumors,Chronic myeloid leukemia,Embryonal nervous system tumors,Fibroblastic/myofibroblastic tumors,Fibrohistiocytic tumors,Germ cell and gonadal stromal cell neoplasms,Hodgkin disease,Malignant epithelial neoplasms,Mature B-cell neoplasms,Mature T- and NK-cell neoplasms,Melanocytic neoplasms,Miscellaneous hematopoietic/lymphoid neoplasms,Miscellaneous mesenchymal tumors,Miscellaneous soft tissue tumors,Muscle tumors,Myelodysplastic syndromes,Myelodysplastic/myeloproliferative neoplasms,Myeloproliferative neoplasms,Neuroglial neoplasms,Nonneoplastic disorders/lesions,Osteogenic/miscellaneous bone tumors,Plasma cell neoplasms,Precursor lymphoblastic leukemia/lymphoma,Undifferentiated and biphenotypic leukemia,Vascular and perivascular tumors
-    filterType.diseaseGroups multipleListOr
-    filterLabel.diseaseGroups Disease group
-    filterByRange.entryCount on
-    filter.entryCount 1:432
-    filterLabel.entryCount Number of entries (cases or case series)
-
-    track mitelmanGenes
-    parent fusionGenes
-    shortLabel Mitelman Genes
-    longLabel Mitelman Database rearranged genes with unknown partner (GENE+) and amplified genes (+GENE)
-    type bigBed 9 +
-    visibility pack
-    itemRgb on
-    bigDataUrl /gbdb/$D/mitelman/mitelmanGenes.bb
-    mouseOverField _mouseOver
-    urls pmids="https://pubmed.ncbi.nlm.nih.gov/$$/"
-    detailsDynamicTable _jsonEntries|Entries
-    skipFields diseases
-    searchIndex name
-    searchTrix /gbdb/$D/mitelman/mitelmanGenes.ix
-    filterValues.kind Rearranged,Amplified
-    filterValues.diseaseGroups Acute myeloid leukemia,Adipocytic tumors,Benign epithelial neoplasms,Cartilage tumors,Chronic myeloid leukemia,Embryonal nervous system tumors,Fibroblastic/myofibroblastic tumors,Fibrohistiocytic tumors,Germ cell and gonadal stromal cell neoplasms,Hodgkin disease,Malignant epithelial neoplasms,Mature B-cell neoplasms,Mature T- and NK-cell neoplasms,Melanocytic neoplasms,Miscellaneous hematopoietic/lymphoid neoplasms,Miscellaneous mesenchymal tumors,Miscellaneous soft tissue tumors,Muscle tumors,Myelodysplastic syndromes,Myelodysplastic/myeloproliferative neoplasms,Myeloproliferative neoplasms,Neuroglial neoplasms,Nonneoplastic disorders/lesions,Osteogenic/miscellaneous bone tumors,Plasma cell neoplasms,Precursor lymphoblastic leukemia/lymphoma,Undifferentiated and biphenotypic leukemia,Vascular and perivascular tumors
-    filterType.diseaseGroups multipleListOr
-    filterLabel.diseaseGroups Disease group
-
-    track mitelmanRecurrent
-    parent fusionGenes
-    shortLabel Mitelman Recurrent
-    longLabel Mitelman Database recurrent chromosome aberrations in cancer
-    type bigBed 9 +
-    visibility pack
-    itemRgb on
-    bigDataUrl /gbdb/$D/mitelman/mitelmanRecurrent.bb
-    labelFields aberration
-    mouseOverField _mouseOver
-    urls otherBands="hgTracks?position=$$"
-    detailsDynamicTable _jsonDiseases|Cases per disease
-    filterValues.kind Balanced,Unbalanced,Numerical gain,Numerical loss
-    filterValues.diseaseGroups Acute myeloid leukemia,Adipocytic tumors,Benign epithelial neoplasms,Cartilage tumors,Chronic myeloid leukemia,Embryonal nervous system tumors,Fibroblastic/myofibroblastic tumors,Fibrohistiocytic tumors,Germ cell and gonadal stromal cell neoplasms,Hodgkin disease,Malignant epithelial neoplasms,Mature B-cell neoplasms,Mature T- and NK-cell neoplasms,Melanocytic neoplasms,Miscellaneous hematopoietic/lymphoid neoplasms,Miscellaneous mesenchymal tumors,Miscellaneous soft tissue tumors,Muscle tumors,Myelodysplastic syndromes,Myelodysplastic/myeloproliferative neoplasms,Myeloproliferative neoplasms,Neuroglial neoplasms,Nonneoplastic disorders/lesions,Osteogenic/miscellaneous bone tumors,Plasma cell neoplasms,Precursor lymphoblastic leukemia/lymphoma,Undifferentiated and biphenotypic leukemia,Vascular and perivascular tumors
-    filterType.diseaseGroups multipleListOr
-    filterLabel.diseaseGroups Disease group
-    filterByRange.totalCases on
-    filter.totalCases 2:9648
-    filterLabel.totalCases Number of cases
-
-    track mitelmanCnv
-    parent fusionGenes
-    shortLabel Mitelman CNVs
-    longLabel Mitelman Database gains and losses per case, from karyotypes converted with CytoConverter
-    type bigBed 9 +
-    visibility hide
-    itemRgb on
-    bigDataUrl /gbdb/$D/mitelman/mitelmanCnv.bb
-    mouseOverField _mouseOver
-    urls pmid="https://pubmed.ncbi.nlm.nih.gov/$$/"
-    filterValues.kind Gain,Loss
-    filterValues.diseaseGroup Acute myeloid leukemia,Adipocytic tumors,Benign epithelial neoplasms,Cartilage tumors,Chronic myeloid leukemia,Embryonal nervous system tumors,Fibroblastic/myofibroblastic tumors,Fibrohistiocytic tumors,Germ cell and gonadal stromal cell neoplasms,Hodgkin disease,Malignant epithelial neoplasms,Mature B-cell neoplasms,Mature T- and NK-cell neoplasms,Melanocytic neoplasms,Miscellaneous hematopoietic/lymphoid neoplasms,Miscellaneous mesenchymal tumors,Miscellaneous soft tissue tumors,Muscle tumors,Myelodysplastic syndromes,Myelodysplastic/myeloproliferative neoplasms,Myeloproliferative neoplasms,Neuroglial neoplasms,Nonneoplastic disorders/lesions,Osteogenic/miscellaneous bone tumors,Plasma cell neoplasms,Precursor lymphoblastic leukemia/lymphoma,Undifferentiated and biphenotypic leukemia,Vascular and perivascular tumors,Unknown
-    filterLabel.diseaseGroup Disease group
-
-searchTable mitelmanFusions
-searchType bigBed
-searchDescription Mitelman Database gene fusions
-searchPriority 50
-
-searchTable mitelmanGenes
-searchType bigBed
-searchDescription Mitelman Database rearranged and amplified genes
 searchPriority 50

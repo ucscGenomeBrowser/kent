@@ -5,9 +5,10 @@
  * Two tag encodings are supported.  The molecular annotation tags (Ma:Z and Aq:B:C, or the
  * all-uppercase MA and AQ) hold "readLength;type[strand][qualities]:start-length,..." sections
  * with 1-based starts, where each quality letter (P or Q) takes one Aq value per annotation.
- * FIRE qualities are carried by "fire" entries that duplicate the MSPs called as FIREs.  Types
- * other than nuc, msp and fire are skipped.  The legacy tags hold 0-based parallel arrays: ns/nl
- * (nucleosome starts and lengths) and as/al/aq (MSP starts, lengths and FIRE qualities).
+ * FIRE qualities are carried by "fire" entries that duplicate the MSPs called as FIREs.  Other
+ * types (e.g. footprints) are kept under their own names, with their first quality.  The legacy
+ * tags hold 0-based parallel arrays: ns/nl (nucleosome starts and lengths) and as/al/aq (MSP
+ * starts, lengths and FIRE qualities).
  *
  * In both encodings coordinates are in the original molecule's orientation, so for
  * reverse-strand alignments an interval [s, s+l) is [L-(s+l), L-s) of the stored read sequence,
@@ -98,7 +99,31 @@ if (tStart < 0)
 return TRUE;
 }
 
-static void liftIntervals(struct bamMaInterval **pList, char type, int *starts, int startCount,
+static struct bamMaInterval *maIntervalNew(char *type)
+/* Allocate an interval.  nuc and msp point at constant strings, any other type name is stored
+ * in the same allocation, so slFreeList frees it with the interval. */
+{
+struct bamMaInterval *iv;
+if (sameString(type, BAM_MA_NUC))
+    {
+    AllocVar(iv);
+    iv->type = BAM_MA_NUC;
+    }
+else if (sameString(type, BAM_MA_MSP))
+    {
+    AllocVar(iv);
+    iv->type = BAM_MA_MSP;
+    }
+else
+    {
+    iv = needMem(sizeof(*iv) + strlen(type) + 1);
+    iv->type = (char *)(iv + 1);
+    strcpy(iv->type, type);
+    }
+return iv;
+}
+
+static void liftIntervals(struct bamMaInterval **pList, char *type, int *starts, int startCount,
                           int *lens, int lenCount, int *quals, int qualCount, int readLength,
                           boolean isRc, struct bamMaBlock *blocks, int blockCount,
                           int winStart, int winEnd)
@@ -125,12 +150,10 @@ for (i = 0; i < startCount; i++)
         continue;
     if (tEnd <= winStart || tStart >= winEnd)
         continue;
-    struct bamMaInterval *iv;
-    AllocVar(iv);
+    struct bamMaInterval *iv = maIntervalNew(type);
     iv->start = tStart;
     iv->end = tEnd;
     iv->qual = (quals != NULL && i < qualCount) ? quals[i] : 0;
-    iv->type = type;
     slAddHead(pList, iv);
     }
 }
@@ -171,15 +194,20 @@ static struct bamMaInterval *maParse(char *ma, int *aq, int aqCount, int seqLeng
 {
 // Every annotation takes at least four characters ("1-1,"), so this bounds the counts
 int maxCount = strlen(ma) / 4 + 1;
-int *nucStart, *nucLen, *mspStart, *mspLen, *mspQual;
+int *nucStart, *nucLen, *mspStart, *mspLen, *mspQual, *otherStart, *otherLen, *otherQual;
+char **otherType;
 struct maFire *fires;
 AllocArray(nucStart, maxCount);
 AllocArray(nucLen, maxCount);
 AllocArray(mspStart, maxCount);
 AllocArray(mspLen, maxCount);
 AllocArray(mspQual, maxCount);
+AllocArray(otherStart, maxCount);
+AllocArray(otherLen, maxCount);
+AllocArray(otherQual, maxCount);
+AllocArray(otherType, maxCount);
 AllocArray(fires, maxCount);
-int nucCount = 0, mspCount = 0, fireCount = 0;
+int nucCount = 0, mspCount = 0, fireCount = 0, otherCount = 0;
 struct bamMaInterval *list = NULL;
 boolean ok = FALSE;
 char *dup = cloneString(ma);
@@ -248,6 +276,13 @@ while ((section = cutAt(&rest, ';')) != NULL)
             fires[fireCount].len = len;
             fires[fireCount++].qual = qual;
             }
+        else
+            {
+            otherStart[otherCount] = start;
+            otherLen[otherCount] = len;
+            otherQual[otherCount] = qual;
+            otherType[otherCount++] = type;  // points into dup, copied when lifted
+            }
         }
     }
 if (seqLength > 0 && seqLength != readLength)
@@ -270,14 +305,28 @@ if (fireCount > 0)
 
 done:
 if (ok)
+    {
     list = buildList(nucStart, nucCount, nucLen, nucCount, mspStart, mspCount, mspLen, mspCount,
                      mspQual, mspCount, readLength, isRc, blocks, blockCount, winStart, winEnd);
+    // other types after nucleosomes and MSPs, in tag order
+    struct bamMaInterval *others = NULL;
+    int i;
+    for (i = 0; i < otherCount; i++)
+        liftIntervals(&others, otherType[i], &otherStart[i], 1, &otherLen[i], 1, &otherQual[i], 1,
+                      readLength, isRc, blocks, blockCount, winStart, winEnd);
+    slReverse(&others);
+    list = slCat(list, others);
+    }
 freeMem(dup);
 freeMem(nucStart);
 freeMem(nucLen);
 freeMem(mspStart);
 freeMem(mspLen);
 freeMem(mspQual);
+freeMem(otherStart);
+freeMem(otherLen);
+freeMem(otherQual);
+freeMem(otherType);
 freeMem(fires);
 return list;
 }
@@ -366,9 +415,9 @@ return blocks;
 }
 
 struct bamMaInterval *bamMaFromBam(const bam1_t *bam, int winStart, int winEnd)
-/* Return the annotations of a read that overlap [winStart, winEnd), nucleosomes first, or NULL
- * if it has none or its tags are malformed or stale (the read changed after it was annotated).
- * Free with slFreeList. */
+/* Return the annotations of a read that overlap [winStart, winEnd): nucleosomes, then MSPs,
+ * then the other types in tag order.  NULL if it has none or its tags are malformed or stale
+ * (the read changed after it was annotated).  Free with slFreeList. */
 {
 char *ma = tagString(bam, "MA");
 char *aqTag = "AQ";

@@ -1604,3 +1604,23 @@ mv -f varFreqsNewAffected.as varFreqsAffected.as
 mv -f varFreqsNewBackground.as varFreqsBackground.as
 mv varFreqs.trackDb.ra varFreqs.trackDb.ra.preAou
 mv varFreqsNew.trackDb.ra varFreqs.trackDb.ra
+
+##############################################################################
+# All of Us v7.1 VAT (allofusVat subtrack), Claude/max, 2026-12-21, refs #38821
+# Allele counts of all ~1.1 billion VAT v7.1 variants, overall and for 7 genetic
+# ancestry groups, exported from the AoU Researcher Workbench by Moez Dawood (BCM,
+# Gibbs/Lupski labs) under an AoU Resource Access Board exception. Same file he gave
+# to OpenCRAVAT, dbNSFP, ANNOVAR and VEP. Box folder:
+# https://bcm.app.box.com/s/kvj90zrqmyctszviimeitlhbx94md0o1 (allofus250k.csv.gz)
+mkdir -p /hive/data/genomes/hg38/bed/varFreqs/allofus250k
+cd /hive/data/genomes/hg38/bed/varFreqs/allofus250k
+curl -sSL -o allofus250k.csv.gz.part \
+  'https://bcm.app.box.com/index.php?rm=box_download_shared_file&shared_name=kvj90zrqmyctszviimeitlhbx94md0o1&file_id=f_1759126077416'
+mv allofus250k.csv.gz.part allofus250k.csv.gz    # 26,880,388,562 bytes
+~/kent/src/hg/makeDb/scripts/varFreqs/allOfUsVatToVcf.sh allofus250k.csv.gz allofusVat.vcf.gz work > build.log 2>&1
+# 1,116,475,817 csv rows -> 1,116,475,817 VCF records, none skipped (no unknown chroms,
+# no wrong field counts, nothing past a chrom end). chr1-22, X, Y; no chrM, no alts.
+# 89% of rows have AC < 20; they are kept, the BCM RAB exception covers them.
+# 39 GB vcf.gz, 22 min with 32 jobs. Served from /gbdb/hg38/varFreqs/_allofusVat/
+# ("_" keeps it off hgdownload until the redistribution terms are confirmed).
+rm -rf work/parts work/sortTmp work/chroms

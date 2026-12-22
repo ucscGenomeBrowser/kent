@@ -99,5 +99,85 @@ class Downloads(unittest.TestCase):
             self.assertFalse(os.path.exists(path))
 
 
+class MappedTermsGuard(unittest.TestCase):
+    """A download that has lost MaveDB's mapped terms must not replace a cached copy that
+    had them (December 2026, about 170 score sets)."""
+
+    URNS = ['urn:mavedb:%08d-a-1' % i for i in range(1, 31)]
+
+    class FakeApi(object):
+        """The whole API for a few score sets; those in blank have no mapped terms."""
+        def __init__(self, urns, modDate, blank=(), rows=20):
+            self.urns, self.modDate, self.blank, self.rows = urns, modDate, set(blank), rows
+            self.log = open(os.devnull, 'w')
+
+        def json(self, url, data=None, delay=0):
+            if url.endswith('/api/version'):
+                return {'version': '1'}
+            sets = [{'urn': u, 'modificationDate': self.modDate, 'numVariants': self.rows,
+                     'targetGenes': [sequenceTarget('Homo sapiens')]} for u in self.urns]
+            return {'numScoreSets': len(sets),
+                    'scoreSets': sets[data['offset']:data['offset'] + data['limit']]}
+
+        def request(self, url, data=None, delay=0, timeout=0):
+            urn = mf.urllib.parse.unquote(url.split('/score-sets/')[1].split('/')[0])
+            if '/variants/' not in url:
+                return b'{}'
+            p = 'NA' if urn in self.blank else 'NP_1.1:p.Met1Val'
+            lines = ['accession,mavedb.post_mapped_hgvs_g,mavedb.post_mapped_hgvs_c,'
+                     'mavedb.post_mapped_hgvs_p']
+            lines += ['%s#%d,NA,NA,%s' % (urn, i, p) for i in range(self.rows)]
+            return ('\n'.join(lines) + '\n').encode()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR', '/data/tmp'))
+        self.realApi = mf.Api
+
+    def tearDown(self):
+        mf.Api = self.realApi
+        self.tmp.cleanup()
+
+    def run_(self, modDate, blank=(), rows=20, urns=None):
+        api = self.FakeApi(urns or self.URNS, modDate, blank, rows)
+        mf.Api = lambda log=None: api
+        try:
+            return mf.fetch(self.tmp.name, log=api.log)
+        finally:
+            api.log.close()
+
+    def cached(self, urn):
+        with open(os.path.join(self.tmp.name, 'variants', mf.fileStem(urn) + '.csv')) as fh:
+            return fh.read()
+
+    def testBlankCopyRefusedAndAskedForAgain(self):
+        urn = self.URNS[0]
+        self.run_('2026-11-01')
+        good = self.cached(urn)
+        self.assertEqual(self.run_('2026-12-03', blank=[urn])['failed'], [urn])
+        self.assertEqual(self.cached(urn), good)
+        # filled in later, with nothing changed in the catalogue
+        self.assertEqual(self.run_('2026-12-03')['fetched'], [urn])
+
+    def testManyBlankStopOneRunThenKeepTheCachedCopies(self):
+        self.run_('2026-11-01')
+        with self.assertRaises(mf.FetchError):
+            self.run_('2026-12-03', blank=self.URNS[:10])
+        # still blank a week later: known failures no longer stop the run
+        self.assertEqual(self.run_('2026-12-03', blank=self.URNS[:10])['failed'],
+                         self.URNS[:10])
+        self.assertIn('NP_1.1', self.cached(self.URNS[0]))
+
+    def testNewScoreSetWithoutTermsIsWritten(self):
+        self.assertEqual(self.run_('2026-11-01', blank=self.URNS[:1])['failedNew'], [])
+        self.assertNotIn('NP_1.1', self.cached(self.URNS[0]))
+
+    def testFewStrayTermsAreNotJudged(self):
+        urn = self.URNS[0]
+        few = mf.MIN_MAPPED_TERMS - 1
+        self.run_('2026-11-01', rows=few, urns=[urn])
+        self.assertEqual(self.run_('2026-12-03', blank=[urn], rows=few, urns=[urn])['failed'],
+                         [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -824,6 +824,27 @@
   format: otherTwoBitUrl <url/relativePath>
   examples:
   - otherTwoBitUrl https://hgdownload.gi.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit
+- name: packHeight
+  types:
+  - all
+  roles:
+  - super
+  - composite
+  - view
+  - leaf
+  category: Common Settings - less frequent
+  context: trackDb
+  level: new
+  required: false
+  summary: Sets the row height used in pack mode, in pixels.
+  description: Sets the row height used in pack mode, in pixels. Each item is drawn height pixels tall,
+    and gap empty pixels separate the rows. The gap is optional and defaults to 1, as in normal pack mode.
+    The height must be at least 1. When the rows are lower than the normal font, item labels are drawn
+    in a smaller font that fits the row; below about 6 pixels the labels are hard to read, so use squishHeight
+    for very low rows without labels.
+  format: packHeight <height> [gap]
+  examples:
+  - packHeight 8 0
 - name: pennantIcon
   types:
   - all
@@ -861,6 +882,29 @@
   - pennantIcon New red ../goldenPath/releaseLog.html "Released October 19, 2017"
   - pennantIcon 19.jpg liftOver.html "lifted hg19"; p12 black http://genome.ucsc.edu/patches/ "annotations
     patch"
+- name: squishHeight
+  types:
+  - all
+  roles:
+  - super
+  - composite
+  - view
+  - leaf
+  category: Common Settings - less frequent
+  context: trackDb
+  level: new
+  required: false
+  summary: Sets the row height used in squish mode, in pixels.
+  description: Sets the row height used in squish mode, in pixels. Each item is drawn height pixels tall,
+    and gap empty pixels separate the rows. The gap is optional and defaults to 0, so rows touch. The
+    height must be at least 1. Without this setting, squish rows are about half the pack height, with
+    a 1-pixel gap. This is useful for tracks with many overlapping items, e.g. ChIP-seq peaks, where squishHeight
+    1 draws a 1-pixel line per item and the track reads almost like a density plot, while each item can
+    still be clicked. At heights below 4, the thin parts of an item (UTRs) are drawn as tall as the thick
+    parts.
+  format: squishHeight <height> [gap]
+  examples:
+  - squishHeight 2
 - name: tableBrowser
   types:
   - all

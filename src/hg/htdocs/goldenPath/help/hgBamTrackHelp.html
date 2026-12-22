@@ -70,19 +70,49 @@ target="_blank">here</a> for more information on BAM custom track creation.</p>
       <li><span style="background-color:rgb(139,0,0)">&nbsp;&nbsp;&nbsp;&nbsp;</span>
       FIRE (type <code>fire</code>), a Fiber-seq Inferred Regulatory Element: an MSP called as a
       regulatory element. A FIRE with a higher quality is drawn more opaque.</li>
+      <li><span style="background-color:rgb(240,228,66)">&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      Footprint (type <code>footprint</code>), e.g. a bound transcription factor inside an
+      MSP</li>
     </ul>
+    Checkboxes under this option choose which annotation types are drawn. Nucleosomes are drawn
+    first, then MSPs, FIREs and the other types, so a footprint stays visible on top of its MSP.
+    A track can offer more types with the track setting <code>bamMaTypes</code>, e.g.
+    <code>bamMaTypes ctcf</code>, and set their colors with <code>bamMaColors</code>, e.g.
+    <code>bamMaColors ctcf=0,0,0 footprint=255,200,0</code>. Types that are not offered, for
+    example a type that covers the whole read, are not drawn but are listed when you click a
+    read.
+    <p>
+    By default, the bases that differ from the reference are drawn on top of the annotations, in
+    the same colors as in IGV: A green, C blue, G orange, T red. When zoomed in far enough, the
+    base letter is shown too. A checkbox switches this off.</p>
     Where an annotation spans a deletion or a skipped region, it is drawn as a thin line, so the
     gap stays visible. Small insertion markers are not drawn in this mode. Annotations are
     positions on the read, so they follow the read across insertions and deletions, and
     reverse-strand reads are flipped correctly. Click a read to see a table of all its
-    annotations, with their positions on the genome. Other annotation types in the
-    <code>Ma</code> tag are not shown. A read whose sequence was changed after it was annotated,
-    for example by trimming or hard clipping, is drawn without annotations: this is detected from
-    the read length stored in the <code>Ma</code> tag. To make this the default for a track, use
-    the track setting <code>bamColorMode molAnnot</code>.</li>
+    annotations, with their positions on the genome. A read whose sequence was changed after it
+    was annotated, for example by trimming or hard clipping, is drawn without annotations: this
+    is detected from the read length stored in the <code>Ma</code> tag. To make this the default
+    for a track, use the track setting <code>bamColorMode molAnnot</code>.</li>
+    <li>
+    <a name="tagValue"></a>
+    <strong>Color by the value of a tag</strong>: each value of the tag gets its own color, so
+    the reads of each haplotype can be told apart with the tag <code>HP</code>: 1 is blue, 2 is
+    red-orange, and reads without the tag are gray. Other numbers and text values get colors
+    from a fixed palette. The tag is set in the text box next to the option, or with the track
+    setting <code>bamColorTagValue</code>; the track setting <code>bamColorMode tagValue</code>
+    makes this the default.</li>
     <li>
     <strong>No additional coloring</strong></li>
   </ul>
+  <li>
+  <a name="groupTag"></a>
+  <strong>Group reads by tag</strong>: shows the reads with each value of a tag in a block of
+  their own, e.g. <code>HP</code> to see the two haplotypes one below the other. Each block has a
+  line with the tag value and the number of its reads; reads without the tag come last. This
+  works with every coloring option, including the molecular annotations, in pack and squish
+  mode. It is not done when the two reads of a pair are joined, or when the blocks would be
+  taller than the maximum track height. The track setting <code>bamGroupTag HP</code> makes
+  this the default.</li>
   <li>
   <strong>Display data as a density graph</strong>: This feature enables the BAM data to be 
   displayed as a bar graph where the height is proportional to the number of reads mapped to each 

@@ -342,6 +342,7 @@ struct track
     double squishyPackPoint;    /* the value at which we switch to squish mode. */
     char * originalTrack;       /* the name of the original track if this a pseduo-duplicate track used for squishyPack */
     boolean limitWiggle;       /* TRUE if this track is drawing in coverage mode because of limited visibility */
+    boolean visReducedByHeight; /* TRUE if limitVisibility() chose a denser mode because the track was too tall */
     boolean isColorBigBed;      /* True if this track is a fake track used for wiggle coloring. */
     void (*loadSummary)(struct track *tg); /* loadSumary data for bigBed etc.   */
     void (*nameHandler)(struct track *tg); /* The handler found for the track's name that
@@ -476,6 +477,8 @@ struct linkedFeatures
                                          * the reference.  0 when it is drawn whole. */
     struct bamMaInterval *maList;       /* BAM molecular annotations (Ma tag) in the window,
                                          * only loaded in that color mode. */
+    char *bamGroup;                     /* BAM: value of the tag reads are grouped by, NULL if
+                                         * the read has none or reads are not grouped. */
     };
 
 struct linkedFeaturesSeries
@@ -2238,7 +2241,8 @@ void labelTrackAsDensityTooManyItems(struct track *tg);
 
 void labelTrackAsDensityIfActive(struct track *tg);
 /* If a track is showing item density instead of individual items, say so in the long label,
- * distinguishing the density the user asked for from the density we had to impose. */
+ * distinguishing the density the user asked for from the density we had to impose.
+ * Also note it when the track was too tall and is drawn in a denser mode than asked for. */
 
 void setupHotkeys(boolean gotExtTools);
 /* setup keyboard shortcuts and a help dialog for it */

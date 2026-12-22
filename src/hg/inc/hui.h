@@ -692,6 +692,22 @@ enum wiggleAggregateFunctionEnum wiggleAggregateFunctionStringToEnum(char *strin
 
 /* hg.conf gate for the molecular annotation color mode */
 #define BAM_MA_CFG "bamMolecularAnnotations"
+/* Molecular annotation types offered on the settings page; trackDb can add more */
+#define BAM_MA_TYPES "bamMaTypes"
+#define BAM_MA_TYPES_DEFAULT "nuc,msp,fire,footprint"
+/* Cart/trackDb on|off per type: <track>.bamMaShow_<type>, default on */
+#define BAM_MA_SHOW_PREFIX "bamMaShow_"
+/* trackDb: colors per type, e.g. "footprint=230,159,0 nuc=180,170,150" */
+#define BAM_MA_COLORS "bamMaColors"
+/* Cart/trackDb on|off: draw mismatches over the annotations, default on */
+#define BAM_MA_MISMATCH "bamMaMismatch"
+
+/* hg.conf gate for coloring and grouping reads by the value of a tag, e.g. HP */
+#define BAM_TAG_CFG "bamTagGroupColor"
+#define BAM_COLOR_MODE_TAGVAL "tagValue"   /* color by the value of BAM_COLOR_TAGVAL */
+#define BAM_COLOR_TAGVAL "bamColorTagValue"
+#define BAM_COLOR_TAGVAL_DEFAULT "HP"
+#define BAM_GROUP_TAG "bamGroupTag"         /* group reads by this tag, empty: no grouping */
 
 #define BAM_GRAY_MODE "bamGrayMode"
 #define BAM_GRAY_MODE_ALI_QUAL "aliQual"
@@ -1371,6 +1387,27 @@ boolean bamMaEnabled();
 char *bamColorModeGet(struct cart *cart, struct trackDb *tdb);
 /* Return the BAM color mode from the cart or trackDb.  The molecular annotation mode reads as
  * the default while it is switched off in hg.conf. */
+
+struct slName *bamMaTypeList(struct trackDb *tdb);
+/* Return the molecular annotation types offered for display: BAM_MA_TYPES_DEFAULT, then any
+ * others named in the trackDb setting BAM_MA_TYPES.  Names that are not [A-Za-z0-9_]+ are
+ * skipped.  "fire" stands for MSPs with a FIRE quality. */
+
+boolean bamMaTypeShown(struct cart *cart, struct trackDb *tdb, char *type);
+/* Return TRUE if the user has not unticked this molecular annotation type. */
+
+boolean bamMaMismatchShown(struct cart *cart, struct trackDb *tdb);
+/* Return TRUE if mismatches are drawn over the molecular annotations. */
+
+boolean bamTagEnabled();
+/* Return TRUE if coloring and grouping reads by a tag value is switched on in hg.conf. */
+
+boolean bamTagNameOk(char *tag);
+/* Return TRUE if tag is a valid SAM tag name: a letter, then a letter or digit. */
+
+char *bamGroupTagGet(struct cart *cart, struct trackDb *tdb);
+/* Return the tag to group reads by, or NULL if reads are not grouped (also while the feature is
+ * switched off in hg.conf, or the tag name is not valid). */
 /* BAM: short-read-oriented alignment file format. */
 
 
@@ -1486,6 +1523,16 @@ return ((filterBy->slChoices == NULL) || (slNameInList(filterBy->slChoices,"All"
 void filterBySetCfgUi(struct cart *cart, struct trackDb *tdb,
                       filterBy_t *filterBySet, boolean onOneLine, char *prefix);
 // Does the UI for a list of filterBy structure
+
+#define SEARCHABLE_FILTER_MIN 50
+// A multiple-choice filterBy menu with more values than this gets a search box
+
+boolean searchableFiltersOn();
+// Return TRUE if hg.conf searchableFilters is on: long multiple-choice filterBy menus are
+// drawn with Selectize, which can be searched, instead of the dropdown checklist (ddcl.js)
+
+void searchableFiltersIncludes();
+// Include the Selectize files that the searchable filter menus need, if searchableFilters is on
 
 char *filterByClause(filterBy_t *filterBy);
 // returns the SQL where clause for a single filterBy struct: "column in (...)"

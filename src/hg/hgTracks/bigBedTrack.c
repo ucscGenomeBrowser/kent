@@ -580,9 +580,57 @@ track->bbiFile = NULL;
 
 }
 
+/* With filters set, read up to this many times bigBedMaxItems from the file, so that the
+ * limit can be applied to the items that pass the filters, not to all items, refs #29129.
+ * All of them are held in memory, so never read more than BIGBED_FILTER_READ_MAX, unless
+ * bigBedMaxItems itself is higher. */
+#define BIGBED_FILTER_READ_FACTOR 10
+#define BIGBED_FILTER_READ_MAX 250000
+
+static boolean bigBedFilterIsTrivial(struct bigBedFilter *filter)
+/* Return TRUE if the filter keeps every item: the default score filter (score >= 0)
+ * that bigBedBuildFilters always adds, or a text filter that is only "*". */
+{
+if (filter->comparisonType == COMPARE_WILDCARD)
+    return sameString(filter->wildCardString, "*");
+return (filter->comparisonType == COMPARE_MORE && filter->fieldNum == 4 && filter->value1 <= 0);
+}
+
+static struct bigBedFilter *bigBedActiveFilters(struct bbiFile *bbi, struct trackDb *tdb)
+/* Return the filters of the track that can remove items, NULL if there are none. */
+{
+struct bigBedFilter *filter, *next, *active = NULL;
+for (filter = bigBedBuildFilters(cart, bbi, tdb); filter != NULL; filter = next)
+    {
+    next = filter->next;
+    if (!bigBedFilterIsTrivial(filter))
+        slAddHead(&active, filter);
+    }
+return active;
+}
+
+static unsigned bigBedCountPassing(struct bbiFile *bbi, char *chrom, struct bigBedInterval *list,
+                                   struct bigBedFilter *filters)
+/* Return how many of the intervals in list pass all filters. */
+{
+unsigned count = 0;
+char *bedRow[bbi->fieldCount];
+char startBuf[16], endBuf[16];
+struct bigBedInterval *bb;
+for (bb = list; bb != NULL; bb = bb->next)
+    {
+    bigBedIntervalToRow(bb, chrom, startBuf, endBuf, bedRow, ArraySize(bedRow));
+    if (bigBedFilterInterval(bbi, bedRow, filters))
+        count++;
+    }
+return count;
+}
+
 struct bigBedInterval *bigBedSelectRangeExt(struct track *track,
 	char *chrom, int start, int end, struct lm *lm, int maxItems)
-/* Return list of intervals in range. */
+/* Return list of intervals in range.  If more than bigBedMaxItems() of them would be drawn,
+ * return NULL, so the track shows the summary instead.  With filters set, only the items
+ * that pass them count, refs #29129. */
 {
 
 struct bigBedInterval *result = NULL;
@@ -591,15 +639,33 @@ struct errCatch *errCatch = errCatchNew();
 if (errCatchStart(errCatch))
     {
     struct bbiFile *bbi = fetchBbiForTrack(track);
-    result = bigBedIntervalQuery(bbi, chrom, start, end, bigBedMaxItems() + 1, lm);  // pass in desired limit or 0 for all.
+    unsigned limit = bigBedMaxItems();
+    struct bigBedFilter *filters = (limit > 0) ? bigBedActiveFilters(bbi, track->tdb) : NULL;
+    unsigned readLimit = limit;
+    if (filters != NULL)
+        {
+        long long wanted = (long long)limit * BIGBED_FILTER_READ_FACTOR;
+        if (wanted > BIGBED_FILTER_READ_MAX)
+            wanted = BIGBED_FILTER_READ_MAX;
+        if (wanted > readLimit)
+            readLimit = wanted;
+        }
+    result = bigBedIntervalQuery(bbi, chrom, start, end, readLimit + 1, lm);  // pass in desired limit or 0 for all.
+
+    unsigned count = slCount(result);
+    if (filters != NULL && count <= readLimit)
+        count = bigBedCountPassing(bbi, chrom, result, filters);
 
     char resultCount[32];
-    safef(resultCount, sizeof resultCount, "%u", slCount(result));
+    safef(resultCount, sizeof resultCount, "%u", count);
     trackDbAddSetting(track->tdb, "bigBedItemsCount", resultCount);
 
-    if (slCount(result) > bigBedMaxItems())
+    if (count > limit)
 	    {
             result = NULL;  // IS Having it return NULL a critical part of this?
+            // the summary drawn instead counts all items: the long label will say so
+            if (filters != NULL)
+                trackDbAddSetting(track->tdb, "bigBedFiltersNotApplied", "1");
 	    }
 
     track->bbiFile = NULL;

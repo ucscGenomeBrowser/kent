@@ -489,6 +489,21 @@
    "desc": "For pairwise alignment tracks this can specify where to find the query sequence This setting can be used in psl, bigPsl, chain, and bigChain tracks."
   },
   {
+   "key": "packHeight",
+   "category": "Common Settings - less frequent",
+   "roles": [
+    "super",
+    "composite",
+    "view",
+    "leaf"
+   ],
+   "types": "all",
+   "level": "new",
+   "fmt": "packHeight <height> [gap]",
+   "ex": "packHeight 8 0",
+   "desc": "Sets the row height used in pack mode, in pixels."
+  },
+  {
    "key": "pennantIcon",
    "category": "Common Settings - less frequent",
    "roles": [
@@ -502,6 +517,21 @@
    "fmt": "pennantIcon <iconFile>/<text color> [html [tip]] \n[; <iconFile>/<text color> [html [tip]]]",
    "ex": "pennantIcon 18.jpg ../goldenPath/help/liftOver.html \"lifted from hg18\"",
    "desc": "Certain tracks can be visually flagged in the Browser menu by use of an icon or text label and a link to a description of the flags meaning."
+  },
+  {
+   "key": "squishHeight",
+   "category": "Common Settings - less frequent",
+   "roles": [
+    "super",
+    "composite",
+    "view",
+    "leaf"
+   ],
+   "types": "all",
+   "level": "new",
+   "fmt": "squishHeight <height> [gap]",
+   "ex": "squishHeight 2",
+   "desc": "Sets the row height used in squish mode, in pixels."
   },
   {
    "key": "tableBrowser",

@@ -15,10 +15,8 @@ This track holds two kinds of output from those models:
 
 <ul>
 <li><b>Predicted PRO-cap</b>: what the model expects the PRO-cap signal to be,
-at every base of the primary chromosomes, on both strands. The sequence rules that govern
-where initiation happens are largely shared between cell types, so any one model
-highlights sequence capable of driving initiation, including at regions where no
-PRO-cap experiment has been done.</li>
+on both strands of the primary chromosomes. The DNA sequence patterns that drive
+initiation are largely shared between cell types (Cochran <em>et al.</em>, 2024).</li>
 <li><b>Sequence contribution scores</b>: how much each individual base pushed
 the model's prediction up or down. Bases inside a functional element such as a
 TATA box or an initiator carry high scores, and the pattern of high-scoring
@@ -43,10 +41,30 @@ track, available on GRCh38/hg38.
 <h2>Display Conventions and Configuration</h2>
 
 <p>
-The matrix on this page has one row per cell line and one column per data type,
-so a checkbox turns on one strand of one cell line's predictions, or its
-contribution scores. Use the <b>Sample class</b> filter to restrict the matrix to
-cancer or non-cancer lines.
+Each Predicted subtrack is one cell line. All 6 Predicted subtracks are selected by
+default. On hg38, each cell line also has a Contribution scores subtrack, which is off
+by default and can be turned on from the track configuration page. Subtracks can be
+filtered on the track configuration page by <b>Sample class</b> (cancer or
+non-cancer).
+</p>
+
+<p>
+On hg38 the predictions and the contribution scores are separate views, each with its
+own vertical scale. Predicted values reach a few hundred and contribution scores a
+fraction of one, so a scale shared between them would draw the scores as a flat line.
+Within a view, <b>Group auto-scale</b> gives every selected cell line the same range,
+which is what makes two cell lines comparable at a glance.
+</p>
+
+<p>
+The configuration page has three graph configuration sections on hg38: one at the top for
+the track as a whole, then one for the <b>Predicted</b> view and one for the
+<b>Contribution scores</b> view. Use the two view sections. Each covers data on one scale,
+so a vertical range or a scaling mode set there means something for every track it governs.
+The section at the top is drawn for any composite track built this way, not because the two
+views share a scale, and a setting made there applies to both views at once and replaces
+what the view sections were set to. Where the two differ, the view section is the one the
+browser draws from.
 </p>
 
 <p>
@@ -113,7 +131,8 @@ The Kundaje lab generated the genome-wide predictions by applying each model in
 2,114 bp windows at a stride of 250 bp, then averaging across the seven
 cross-validation models and across the forward and reverse-complemented
 sequence. On hg38 no prediction was made where most of a window was unresolved
-(N) in the reference. Contribution scores were computed with DeepSHAP, which
+(N) in the reference, and the Predicted tracks are blank there. Contribution scores
+were computed with DeepSHAP, which
 contrasts the model's output on the real sequence against its output on 25
 dinucleotide shuffles of it, and were computed only at MANE Select transcription
 start sites.
@@ -162,7 +181,7 @@ source code and binaries are on the
 target="_blank">utilities download page</a>. The tool can also be used to obtain
 features within a given range, e.g.
 <tt>bigWigToBedGraph http://hgdownload.soe.ucsc.edu/gbdb/$db/proCapNet/pred/K562.proCapNet.pos.bw
--chrom=chr21 -start=0 -end=100000000 stdout</tt>
+-chrom=chr21 -start=33000000 -end=34000000 stdout</tt>
 </p>
 
 <p>

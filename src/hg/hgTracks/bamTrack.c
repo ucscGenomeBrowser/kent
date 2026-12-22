@@ -24,6 +24,7 @@
 #include "hgConfig.h"
 #include "bamMolAnnot.h"
 #include "chromAlias.h"
+#include "obscure.h"
 
 #define TOOMANYITEMSERROR "Too many items in display (zoom in)"
 
@@ -41,6 +42,8 @@ struct bamTrackData
     int baseQualShadeMax;
     int count;
     int maxItems;
+    char *groupTag;         /* Tag reads are grouped by, NULL for none. */
+    char *colorTagValue;    /* Tag whose value colors reads in BAM_COLOR_MODE_TAGVAL. */
     };
 
 
@@ -243,6 +246,24 @@ if ((wordCount != 3) || (!isdigit(row[0][0]) || !isdigit(row[1][0]) || !isdigit(
 return TRUE;
 }
 
+/* Colors of tag values, e.g. of the haplotype tag HP: 1 blue, 2 red, then the rest, colorblind
+ * safe (Okabe-Ito). */
+static unsigned char tagValueColors[][3] =
+    {{0,114,178}, {213,94,0}, {0,158,115}, {204,121,167}, {230,159,0}, {86,180,233}};
+
+static unsigned char *bamTagValueRgb(char *val)
+/* Return the color of a tag value: a small number n gets the n-th color, so HP:1 and HP:2 always
+ * look the same, any other value a color from its hash. */
+{
+int count = ArraySize(tagValueColors);
+int ix;
+if (isAllDigits(val) && strlen(val) < 6 && atoi(val) > 0)
+    ix = (atoi(val) - 1) % count;
+else
+    ix = hashString(val) % count;
+return tagValueColors[ix];
+}
+
 struct linkedFeatures *bamToLf(const bam1_t *bam, void *data)
 /* Translate a BAM record into a linkedFeatures item. */
 {
@@ -305,6 +326,19 @@ else if (sameString(btd->colorMode, BAM_COLOR_MODE_TAG) && isNotEmpty(btd->userT
     else
 	lf->grayIx = maxShade;
     }
+else if (sameString(btd->colorMode, BAM_COLOR_MODE_TAGVAL) && btd->colorTagValue != NULL)
+    {
+    char buf[64];
+    char *val = bamGetTagString(bam, btd->colorTagValue, buf, sizeof(buf));
+    if (val != NULL)
+        {
+        // like the RGB tag mode: no hvg yet, so pack the color into lf->filterColor
+        unsigned char *rgb = bamTagValueRgb(val);
+        lf->filterColor = MAKECOLOR_32(rgb[0], rgb[1], rgb[2]);
+        }
+    else
+        lf->filterColor = MAKECOLOR_32(160, 160, 160);
+    }
 else if (sameString(btd->colorMode, BAM_COLOR_MODE_MA))
     {
     if (btd->tg->visibility != tvDense)
@@ -313,6 +347,13 @@ else if (sameString(btd->colorMode, BAM_COLOR_MODE_MA))
     }
 else
     lf->grayIx = maxShade;
+if (btd->groupTag != NULL)
+    {
+    char buf[64];
+    char *val = bamGetTagString(bam, btd->groupTag, buf, sizeof(buf));
+    if (val != NULL)
+        lf->bamGroup = cloneString(val);
+    }
 return lf;
 }
 
@@ -508,6 +549,27 @@ if (range != NULL)
     }
 }
 
+static int bamGroupValCmp(char *a, char *b)
+/* Compare two group values: numbers by value, missing ones last. */
+{
+if (a == NULL || b == NULL)
+    return (a == NULL) - (b == NULL);
+if (isAllDigits(a) && isAllDigits(b) && strlen(a) < 10 && strlen(b) < 10)
+    return atoi(a) - atoi(b);
+return strcmp(a, b);
+}
+
+static int bamGroupCmp(const void *va, const void *vb)
+/* Compare reads by group, then start. */
+{
+const struct linkedFeatures *a = *((struct linkedFeatures **)va);
+const struct linkedFeatures *b = *((struct linkedFeatures **)vb);
+int diff = bamGroupValCmp(a->bamGroup, b->bamGroup);
+if (diff != 0)
+    return diff;
+return a->start - b->start;
+}
+
 void bamLoadItemsCore(struct track *tg, boolean isPaired)
 /* Load BAM data into tg->items item list, unless zoomed out so far
  * that the data would just end up in dense mode and be super-slow. */
@@ -524,8 +586,14 @@ if (errCatchStart(errCatch))
     int aliQualShadeMin = 0, aliQualShadeMax = 99, baseQualShadeMin = 0, baseQualShadeMax = 40;
     parseIntRangeSetting(tg->tdb, "aliQualRange", &aliQualShadeMin, &aliQualShadeMax);
     parseIntRangeSetting(tg->tdb, "baseQualRange", &baseQualShadeMin, &baseQualShadeMax);
+    char *groupTag = isPaired ? NULL : bamGroupTagGet(cart, tg->tdb);
+    char *colorTagValue = cartOrTdbString(cart, tg->tdb, BAM_COLOR_TAGVAL,
+                                          BAM_COLOR_TAGVAL_DEFAULT);
+    if (!bamTagNameOk(colorTagValue))
+        colorTagValue = NULL;
     struct bamTrackData btd = {tg, pairHash, minAliQual, colorMode, grayMode, userTag,
-			       aliQualShadeMin, aliQualShadeMax, baseQualShadeMin, baseQualShadeMax, 0, BAMMaxItems()};
+			       aliQualShadeMin, aliQualShadeMax, baseQualShadeMin, baseQualShadeMax, 0, BAMMaxItems(),
+			       groupTag, colorTagValue};
 
     char *fileName = trackDbSetting(tg->tdb, "bigDataUrl");
     if (fileName == NULL)
@@ -586,6 +654,8 @@ if (errCatchStart(errCatch))
 	slReverse(&(tg->items));
 	if (isPaired)
 	    slSort(&(tg->items), linkedFeaturesSeriesCmp);
+	else if (groupTag != NULL)
+	    slSort(&(tg->items), bamGroupCmp);
 	else if (sameString(colorMode, BAM_COLOR_MODE_STRAND))
 	    slSort(&(tg->items), linkedFeaturesCmpOri);
 	else if (sameString(colorMode, BAM_COLOR_MODE_GRAY) &&
@@ -634,11 +704,131 @@ bamLoadItemsCore(tg, TRUE);
 }
 
 /* Molecular annotation colors, from IGV's preferences.tab.  The read itself is IGV's default
- * alignment gray, and a FIRE gets more opaque as its quality goes up. */
+ * alignment gray, and a FIRE gets more opaque as its quality goes up.  Types IGV does not draw
+ * get a color from MA_OTHER_COLORS, or from the trackDb setting BAM_MA_COLORS. */
 #define MA_READ_COLOR 185,185,185
 #define MA_NUC_COLOR 180,170,150
 #define MA_MSP_COLOR 147,112,219
 #define MA_FIRE_COLOR 139,0,0
+// Footprints lie inside MSPs and FIREs, so they need to stand out from purple and dark red, and
+// the other colors must not look like the mismatch colors below
+#define MA_FOOTPRINT_COLOR 240,228,66
+static unsigned char maOtherColors[][3] =   // for other types, in the order they are listed
+    {{86,180,233}, {204,121,167}, {0,0,0}, {0,158,158}};
+
+/* Mismatch colors, IGV's nucleotide colors: A, C, G, T, other */
+static unsigned char maBaseColors[][3] =
+    {{0,150,0}, {0,0,255}, {209,113,5}, {255,0,0}, {128,128,128}};
+
+struct bamMaStyle
+/* How one track draws its molecular annotations, worked out once per track and image. */
+    {
+    struct track *tg;           /* Track and image this is for. */
+    struct hvGfx *hvg;
+    struct hash *typeColors;    /* Shown types other than msp and fire: type -> Color. */
+    boolean showMsp, showFire;
+    Color mspColor;
+    Color fireColors[256];      /* By FIRE quality. */
+    boolean showMismatch;
+    Color baseColors[ArraySize(maBaseColors)];
+    };
+
+static boolean maParseRgb(char *s, unsigned char rgb[3])
+/* Parse r,g,b into rgb, return FALSE if s is not in that form. */
+{
+char *dup = cloneString(s);
+char *row[4];
+boolean ok = (chopString(dup, ",", row, ArraySize(row)) == 3);
+int i;
+for (i = 0; ok && i < 3; i++)
+    {
+    if (!isdigit(row[i][0]) || atoi(row[i]) > 255)
+        ok = FALSE;
+    else
+        rgb[i] = atoi(row[i]);
+    }
+freeMem(dup);
+return ok;
+}
+
+static void maColorFor(struct track *tg, char *type, int otherIx, unsigned char rgb[3])
+/* Set rgb to the color of an annotation type: from BAM_MA_COLORS if it is set there, else the
+ * default for the type. */
+{
+unsigned char *def = maOtherColors[otherIx % ArraySize(maOtherColors)];
+unsigned char nuc[] = {MA_NUC_COLOR}, msp[] = {MA_MSP_COLOR}, footprint[] = {MA_FOOTPRINT_COLOR};
+if (sameString(type, BAM_MA_NUC))
+    def = nuc;
+else if (sameString(type, BAM_MA_MSP))
+    def = msp;
+else if (sameString(type, "footprint"))
+    def = footprint;
+memcpy(rgb, def, 3);
+char *setting = trackDbSettingClosestToHome(tg->tdb, BAM_MA_COLORS);
+if (setting == NULL)
+    return;
+char *dup = cloneString(setting), *s = dup, *word;
+while ((word = nextWord(&s)) != NULL)
+    {
+    char *eq = strchr(word, '=');
+    if (eq == NULL)
+        continue;
+    *eq = 0;
+    if (sameString(word, type) && !maParseRgb(eq + 1, rgb))
+        memcpy(rgb, def, 3);
+    }
+freeMem(dup);
+}
+
+static struct bamMaStyle *bamMaStyleGet(struct track *tg, struct hvGfx *hvg)
+/* Return the drawing style of a track, made on its first item. */
+{
+static struct bamMaStyle *style = NULL;
+if (style != NULL && style->tg == tg && style->hvg == hvg)
+    return style;
+if (style != NULL)
+    hashFree(&style->typeColors);
+else
+    AllocVar(style);
+style->tg = tg;
+style->hvg = hvg;
+style->typeColors = hashNew(0);
+unsigned char rgb[3];
+struct slName *el, *types = bamMaTypeList(tg->tdb);
+int otherIx = 0;
+for (el = types; el != NULL; el = el->next)
+    {
+    char *type = el->name;
+    boolean shown = bamMaTypeShown(cart, tg->tdb, type);
+    if (sameString(type, BAM_MA_FIRE))
+        style->showFire = shown;
+    else if (sameString(type, BAM_MA_MSP))
+        {
+        style->showMsp = shown;
+        maColorFor(tg, type, 0, rgb);
+        style->mspColor = hvGfxFindColorIx(hvg, rgb[0], rgb[1], rgb[2]);
+        }
+    else
+        {
+        boolean known = sameString(type, BAM_MA_NUC) || sameString(type, "footprint");
+        maColorFor(tg, type, otherIx, rgb);
+        if (!known)
+            otherIx++;
+        if (shown)
+            hashAddInt(style->typeColors, type, hvGfxFindColorIx(hvg, rgb[0], rgb[1], rgb[2]));
+        }
+    }
+slFreeList(&types);
+int q;
+for (q = 0; q < ArraySize(style->fireColors); q++)
+    style->fireColors[q] = hvGfxFindAlphaColorIx(hvg, MA_FIRE_COLOR, 100 + (155 * q) / 255);
+style->showMismatch = bamMaMismatchShown(cart, tg->tdb);
+int i;
+for (i = 0; i < ArraySize(maBaseColors); i++)
+    style->baseColors[i] = hvGfxFindColorIx(hvg, maBaseColors[i][0], maBaseColors[i][1],
+                                            maBaseColors[i][2]);
+return style;
+}
 
 static void bamMaBox(struct hvGfx *hvg, int xOff, double scale, int start, int end, int y,
                      int height, Color color)
@@ -653,50 +843,148 @@ int x2 = round((double)(end - winStart) * scale) + xOff;
 hvGfxBox(hvg, x1, y, max(1, x2 - x1), height, color);
 }
 
-static void bamMaDraw(struct linkedFeatures *lf, struct hvGfx *hvg, int xOff, int y,
-                      double scale, int heightPer)
-/* Draw a read's molecular annotations over it: a box over each aligned block, and a line
- * across a deletion or skipped region so the gap stays visible.  Ported from IGV's
- * FiberseqRenderer. */
+static void bamMaDrawInterval(struct linkedFeatures *lf, struct bamMaInterval *iv,
+                              struct hvGfx *hvg, int xOff, int y, double scale, int heightPer,
+                              Color color)
+/* Draw one annotation: a box over each aligned block, and a line across a deletion or skipped
+ * region so the gap stays visible.  Ported from IGV's FiberseqRenderer. */
 {
-if (lf->maList == NULL)
-    return;
-static struct hvGfx *colorHvg = NULL;
-static Color nucColor, mspColor;
-static Color fireColors[256];
-if (hvg != colorHvg)
-    {
-    colorHvg = hvg;
-    nucColor = hvGfxFindColorIx(hvg, MA_NUC_COLOR);
-    mspColor = hvGfxFindColorIx(hvg, MA_MSP_COLOR);
-    int q;
-    for (q = 0; q < ArraySize(fireColors); q++)
-        fireColors[q] = hvGfxFindAlphaColorIx(hvg, MA_FIRE_COLOR, 100 + (155 * q) / 255);
-    }
 int midY = y + (heightPer >> 1);
-struct bamMaInterval *iv;
-for (iv = lf->maList; iv != NULL; iv = iv->next)
+int prevEnd = -1;
+struct simpleFeature *sf;
+for (sf = lf->components; sf != NULL; sf = sf->next)
     {
-    if (iv->end <= winStart || iv->start >= winEnd)
+    if (sf->end <= iv->start)
         continue;
-    Color color = nucColor;
-    if (iv->type == BAM_MA_MSP)
-        color = (iv->qual > 0) ? fireColors[min(iv->qual, 255)] : mspColor;
-    int prevEnd = -1;
-    struct simpleFeature *sf;
-    for (sf = lf->components; sf != NULL; sf = sf->next)
+    if (sf->start >= iv->end)
+        break;
+    if (prevEnd >= 0 && sf->start > prevEnd)
+        bamMaBox(hvg, xOff, scale, prevEnd, sf->start, midY, 1, color);
+    bamMaBox(hvg, xOff, scale, max(sf->start, iv->start), min(sf->end, iv->end), y,
+             heightPer, color);
+    prevEnd = sf->end;
+    }
+}
+
+static char *bamMaWindowDna()
+/* Return the upper-case genome sequence of the current window, kept until the window moves. */
+{
+static struct dnaSeq *dna = NULL;
+static char *dnaChrom = NULL;
+static int dnaStart = -1, dnaEnd = -1;
+if (dna == NULL || dnaStart != winStart || dnaEnd != winEnd || differentString(dnaChrom, chromName))
+    {
+    dnaSeqFree(&dna);
+    freez(&dnaChrom);
+    dna = hDnaFromSeq(database, chromName, winStart, winEnd, dnaUpper);
+    dnaChrom = cloneString(chromName);
+    dnaStart = winStart;
+    dnaEnd = winEnd;
+    }
+return dna->dna;
+}
+
+static int maBaseIx(char c)
+/* Index of a base into maBaseColors. */
+{
+switch (c)
+    {
+    case 'A': return 0;
+    case 'C': return 1;
+    case 'G': return 2;
+    case 'T': return 3;
+    default: return 4;
+    }
+}
+
+static void bamMaDrawMismatches(struct linkedFeatures *lf, struct bamMaStyle *style,
+                                struct hvGfx *hvg, int xOff, int y, double scale, int heightPer,
+                                MgFont *font)
+/* Draw the read's mismatches to the reference on top, colored by the read's base, with the
+ * base letter when there is room.  Uses the stored read sequence and the psl blocks, whose query
+ * offsets count soft-clipped bases. */
+{
+struct psl *psl = lf->original;
+char *seq = lf->extra;
+if (psl == NULL || isEmpty(seq) || sameString(seq, "*"))
+    return;
+int seqLen = strlen(seq);
+char *dna = bamMaWindowDna();
+boolean drawLetter = (scale >= mgFontCharWidth(font, 'A') + 1);
+int i;
+for (i = 0; i < psl->blockCount; i++)
+    {
+    int tStart = psl->tStarts[i], size = psl->blockSizes[i], qStart = psl->qStarts[i];
+    int s = max(tStart, winStart), e = min(tStart + size, winEnd);
+    int t;
+    for (t = s; t < e; t++)
         {
-        if (sf->end <= iv->start)
-            continue;
-        if (sf->start >= iv->end)
+        int q = qStart + t - tStart;
+        if (q >= seqLen)
             break;
-        if (prevEnd >= 0 && sf->start > prevEnd)
-            bamMaBox(hvg, xOff, scale, prevEnd, sf->start, midY, 1, color);
-        bamMaBox(hvg, xOff, scale, max(sf->start, iv->start), min(sf->end, iv->end), y,
-                 heightPer, color);
-        prevEnd = sf->end;
+        char base = toupper(seq[q]);
+        char ref = dna[t - winStart];
+        if (base == ref || base == 'N' || ref == 'N')
+            continue;
+        bamMaBox(hvg, xOff, scale, t, t + 1, y, heightPer, style->baseColors[maBaseIx(base)]);
+        if (drawLetter)
+            {
+            int x1 = round((double)(t - winStart) * scale) + xOff;
+            int x2 = round((double)(t + 1 - winStart) * scale) + xOff;
+            char letter[2] = {base, 0};
+            hvGfxTextCentered(hvg, x1, y, x2 - x1, heightPer, MG_WHITE, font, letter);
+            }
         }
     }
+}
+
+static void bamMaDraw(struct track *tg, struct linkedFeatures *lf, struct hvGfx *hvg, int xOff,
+                      int y, double scale, int heightPer, MgFont *font)
+/* Draw a read's molecular annotations over it, in layers: nucleosomes, MSPs, FIREs, then the
+ * other types such as footprints, which lie inside MSPs, and the mismatches on top.  A FIRE
+ * whose type is unticked is drawn as a plain MSP.  Types not offered on the settings page are
+ * not drawn: some cover the whole read (fiberseq_callable). */
+{
+struct bamMaStyle *style = bamMaStyleGet(tg, hvg);
+struct bamMaInterval *iv;
+int pass;
+for (pass = 0; pass < 4; pass++)
+    {
+    for (iv = lf->maList; iv != NULL; iv = iv->next)
+        {
+        if (iv->end <= winStart || iv->start >= winEnd)
+            continue;
+        boolean isNuc = sameString(iv->type, BAM_MA_NUC);
+        boolean isMsp = sameString(iv->type, BAM_MA_MSP);
+        boolean isFire = isMsp && iv->qual > 0 && style->showFire;
+        Color color;
+        if (pass == 1)
+            {
+            if (!isMsp || isFire || !style->showMsp)
+                continue;
+            color = style->mspColor;
+            }
+        else if (pass == 2)
+            {
+            if (!isFire)
+                continue;
+            color = style->fireColors[min(iv->qual, 255)];
+            }
+        else
+            {
+            // pass 0: nucleosomes, pass 3: the other types
+            if (isMsp || isNuc != (pass == 0))
+                continue;
+            struct hashEl *hel = hashLookup(style->typeColors, iv->type);
+            if (hel == NULL)
+                continue;
+            color = ptToInt(hel->val);
+            }
+        bamMaDrawInterval(lf, iv, hvg, xOff, y, scale, heightPer, color);
+        }
+    }
+if (style->showMismatch)
+    bamMaDrawMismatches(lf, style, hvg, xOff, y, scale, heightPer, font);
 }
 
 void bamDrawAt(struct track *tg, void *item,
@@ -799,8 +1087,8 @@ if (vis != tvDense)
 	baseColorOverdrawQInsert(tg, lf, hvg, xOff, y, scale, heightPer, qSeq, qOffset, psl, font, winStart,
 				 drawOpt, indelShowQueryInsert, indelShowPolyA);
     baseColorOverdrawDiff(tg, lf, hvg, xOff, y, scale, heightPer, qSeq, qOffset, psl, winStart, drawOpt);
-    if (maMode)
-        bamMaDraw(lf, hvg, xOff, y, scale, heightPer);
+    if (maMode && lf->maList != NULL)
+        bamMaDraw(tg, lf, hvg, xOff, y, scale, heightPer, font);
     }
 }
 
@@ -892,6 +1180,143 @@ if(tg->customInt)
             font, color, vis);
 }
 
+struct bamGroupRow
+/* A separator row above a group of reads, with its label. */
+    {
+    struct bamGroupRow *next;
+    int row;                    /* First row of the separator. */
+    char *label;                /* E.g. "HP 1: 12 reads". */
+    };
+
+struct bamGroupLayout
+/* Reads packed group by group, one block of rows per value of the group tag. */
+    {
+    struct spaceSaver *ss;      /* The layout, also the head of tg->ss. */
+    int sepRows;                /* Rows taken by each separator. */
+    struct bamGroupRow *rows;   /* Separators, in order. */
+    };
+
+static struct hash *bamGroupLayouts = NULL;   /* Track name -> bamGroupLayout. */
+
+static struct bamGroupLayout *bamGroupLayoutBuild(struct track *tg, enum trackVisibility vis,
+                                                  int maxRows)
+/* Pack the reads of each group on rows of their own, the groups one below the other with a
+ * separator row on top of each.  tg->items are sorted by group.  Return NULL if that takes more
+ * than maxRows. */
+{
+char *groupTag = bamGroupTagGet(cart, tg->tdb);
+boolean withLabels = (vis == tvPack && !tg->drawName);
+int extraWidth = tl.mWidth * 2;
+double scale = (double)insideWidth / (winEnd - winStart);
+struct bamGroupLayout *gl;
+AllocVar(gl);
+gl->sepRows = max(1, (tl.fontHeight + 2 + tg->lineHeight - 1) / tg->lineHeight);
+struct spaceSaver *ss;
+AllocVar(ss);
+ss->winEnd = insideWidth;
+ss->vis = vis;
+ss->window = currentWindow;
+int rowOffset = 0;
+struct linkedFeatures *lf = tg->items;
+while (lf != NULL)
+    {
+    // one group: the run of reads with the same tag value
+    struct spaceSaver *groupSs = spaceSaverNew(0, insideWidth, maxRows);
+    char *group = lf->bamGroup;
+    int readCount = 0;
+    for (; lf != NULL && bamGroupValCmp(lf->bamGroup, group) == 0; lf = lf->next)
+        {
+        if (lf->start >= winEnd || lf->end <= winStart)
+            continue;
+        int start = (lf->start <= winStart) ? 0 : round((lf->start - winStart) * scale);
+        int end = (lf->end >= winEnd) ? insideWidth : round((lf->end - winStart) * scale);
+        if (withLabels)
+            start -= min(start, mgFontStringWidth(tl.font, tg->itemName(tg, lf)) + extraWidth);
+        spaceSaverAdd(groupSs, start, end, lf);
+        readCount++;
+        }
+    struct bamGroupRow *sep;
+    AllocVar(sep);
+    sep->row = rowOffset;
+    char label[256];
+    if (group == NULL)
+        safef(label, sizeof(label), "no %s tag: %d read%s", groupTag, readCount,
+              readCount == 1 ? "" : "s");
+    else
+        safef(label, sizeof(label), "%s %s: %d read%s", groupTag, group, readCount,
+              readCount == 1 ? "" : "s");
+    sep->label = cloneString(label);
+    slAddHead(&gl->rows, sep);
+    rowOffset += gl->sepRows;
+    struct spaceNode *node;
+    for (node = groupSs->nodeList; node != NULL; node = node->next)
+        {
+        struct spaceNode *copy;
+        AllocVar(copy);
+        copy->row = node->row + rowOffset;
+        copy->height = 1;
+        copy->val = node->val;
+        copy->parentSs = ss;
+        slAddHead(&ss->nodeList, copy);
+        }
+    boolean full = groupSs->isFull;
+    rowOffset += groupSs->rowCount;
+    spaceSaverFree(&groupSs);
+    if (full || rowOffset > maxRows)
+        return NULL;    // leaks a little, as other track layouts do
+    }
+slReverse(&gl->rows);
+ss->rowCount = rowOffset;
+gl->ss = ss;
+return gl;
+}
+
+static int bamGroupTotalHeight(struct track *tg, enum trackVisibility vis)
+/* Total height when reads are grouped by a tag: the usual layout, then in pack and squish
+ * mode one block of rows per group.  Full mode needs nothing more, since the reads are sorted
+ * by group.  Falls back to the usual layout if the groups do not fit or there are several
+ * windows. */
+{
+// what linkedFeaturesMethods sets up for tg->totalHeight
+int height = tgFixedTotalHeightOptionalOverflow(tg, vis, tl.fontHeight+1, tl.fontHeight, FALSE);
+if ((vis != tvPack && vis != tvSquish) || windows->next != NULL || tg->items == NULL ||
+    tg->ss == NULL || tg->lineHeight <= 0)
+    return height;
+if (bamGroupLayouts == NULL)
+    bamGroupLayouts = hashNew(0);
+struct bamGroupLayout *gl = hashFindVal(bamGroupLayouts, tg->track);
+if (gl != NULL && gl->ss == tg->ss && gl->ss->vis == vis)
+    return gl->ss->rowCount * tg->lineHeight;
+int maxRows = maximumTrackHeight(tg) / tg->lineHeight;
+gl = bamGroupLayoutBuild(tg, vis, maxRows);
+if (gl == NULL)
+    return height;
+gl->ss->next = tg->ss;
+tg->ss = gl->ss;
+hashReplace(bamGroupLayouts, tg->track, gl);
+return gl->ss->rowCount * tg->lineHeight;
+}
+
+static void bamGroupDrawSeparators(struct track *tg, struct hvGfx *hvg, int xOff, int yOff,
+                                   int width, enum trackVisibility vis)
+/* Draw a line and a label above each group of reads. */
+{
+struct bamGroupLayout *gl = bamGroupLayouts ? hashFindVal(bamGroupLayouts, tg->track) : NULL;
+if (gl == NULL || gl->ss != tg->ss || gl->ss->vis != vis)
+    return;
+Color lineColor = hvGfxFindColorIx(hvg, 160, 160, 160);
+int sepHeight = gl->sepRows * tg->lineHeight;
+struct bamGroupRow *sep;
+for (sep = gl->rows; sep != NULL; sep = sep->next)
+    {
+    int y = yOff + sep->row * tg->lineHeight;
+    hvGfxBox(hvg, xOff, y + sepHeight / 2, width, 1, lineColor);
+    int textWidth = mgFontStringWidth(tl.font, sep->label);
+    hvGfxBox(hvg, xOff + 2, y, textWidth + 4, sepHeight, MG_WHITE);
+    hvGfxTextCentered(hvg, xOff + 4, y, textWidth, sepHeight, MG_BLACK, tl.font, sep->label);
+    }
+}
+
 void bamLinkedFeaturesDraw(struct track *tg, int seqStart, int seqEnd,
         struct hvGfx *hvg, int xOff, int yOff, int width,
         MgFont *font, Color color, enum trackVisibility vis)
@@ -899,6 +1324,7 @@ void bamLinkedFeaturesDraw(struct track *tg, int seqStart, int seqEnd,
 {
 linkedFeaturesDraw(tg, seqStart, seqEnd, hvg, xOff, yOff, width,
         font, color, vis);
+bamGroupDrawSeparators(tg, hvg, xOff, yOff, width, vis);
 
 if(tg->customInt)
     doMapBoxPerRow(tg, seqStart, seqEnd, hvg, xOff, yOff, width,
@@ -951,6 +1377,8 @@ else
     track->loadItems = bamLoadItems;
     track->drawItems = bamLinkedFeaturesDraw;
     track->drawItemAt = bamDrawAt;
+    if (bamGroupTagGet(cart, track->tdb) != NULL)
+        track->totalHeight = bamGroupTotalHeight;
     }
 if (!showNames)
     {

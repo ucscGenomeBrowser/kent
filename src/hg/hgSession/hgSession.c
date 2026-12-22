@@ -2371,6 +2371,8 @@ if (loggedIn)
     jsonWriteString(jw, "userName", userName);
 jsonWriteString(jw, "hgsid", cartSessionId(cart));
 jsonWriteString(jw, "cartVar", cartSessionVarName());
+/* A click on a session name opens it in a new tab with its own hgsid, so this tab's view is kept. */
+jsonWriteBoolean(jw, "loadNewTab", cfgOptionBooleanDefault("sessionLoadNewTab", FALSE));
 /* Current view being saved, for the save-summary line.  Show the assembly accession, not the
  * internal "hub_<id>_<acc>" name, for assembly hubs (trackHubSkipHubName). */
 char *db = cartUsualString(cart, "db", NULL);
@@ -2589,6 +2591,13 @@ if (loggedIn)
             if (isNotEmpty(description))
                 jsonWriteString(jw, "description", description);
             jsonWriteString(jw, "shareUrl", dyUrl->string);
+            /* For a plain click on the name, which appends this tab's hgsid.  The short link
+             * /s/user/name cannot take CGI variables, so this is always the long form. */
+            dyStringClear(dyUrl);
+            dyStringPrintf(dyUrl, "../cgi-bin/hgTracks?" hgsDoOtherUser "=submit&"
+                           hgsOtherUserName "=%s&" hgsOtherUserSessionName "=%s",
+                           encUserName, encSessionName);
+            jsonWriteString(jw, "loadUrl", dyUrl->string);
             jsonWriteObjectEnd(jw);
 
             dyStringFree(&dyUrl);

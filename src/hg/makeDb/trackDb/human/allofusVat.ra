@@ -1,0 +1,18 @@
+        track allofusVat
+        shortLabel AllOfUs v7.1 VAT 245k WGS
+        longLabel SNV Frequencies: AllOfUs v7.1 Variant Annotation Table - 245k WGS, all variants, 7 populations
+        type vcfTabix
+        parent varFreqs on
+        bigDataUrl /gbdb/$D/varFreqs/_allofusVat/allofusVat.vcf.gz
+        visibility hide
+        dataVersion VAT v7.1
+        priority 2.1
+        tableBrowser off
+        filter.AF 0:1
+        filterByRange.AF on
+        filterLimits.AF 0:1
+        filterLabel.AF Allele frequency, all samples
+        filter.AF_max 0:1
+        filterByRange.AF_max on
+        filterLimits.AF_max 0:1
+        filterLabel.AF_max Highest population allele frequency

@@ -1,0 +1,74 @@
+<h2>Description</h2>
+<p>
+This track is part of the <a href="hgTrackUi?g=varFreqs">SNV Frequencies</a> collection.
+It shows allele counts and frequencies of about 1.1 billion SNVs and indels from the
+Variant Annotation Table (VAT) of the
+<a href="https://allofus.nih.gov/" target="_blank">All of Us</a> Research Program, release v7.1,
+which covers the short-read whole genomes of about 245,000 participants.
+Frequencies are given for all samples and for seven populations: African/African American (afr),
+Latino/Admixed American (amr), East Asian (eas), European (eur), Middle Eastern (mid),
+South Asian (sas) and other (oth).
+</p>
+<p>
+Unlike the <a href="hgTrackUi?g=allofus">All of Us local ancestry</a> track, which keeps only
+variants with an allele count of at least 20 and assigns ancestry along each chromosome, this
+track contains all variants of the VAT, including singletons, and the populations are the
+genetic ancestry groups that All of Us assigned to each participant as a whole.
+</p>
+
+<h2>Display Conventions and Configuration</h2>
+<p>
+Click a variant to see its frequencies. The INFO fields are AC, AN and AF for all samples,
+AC_&lt;pop&gt;, AN_&lt;pop&gt; and AF_&lt;pop&gt; for each population, and AF_max, AC_max, AN_max
+and POP_max for the population with the highest allele frequency. A population is left out of
+a variant when its allele number is 0. The track configuration page has filters on the overall
+and on the highest population allele frequency.
+</p>
+
+<h2>Data Access</h2>
+<p>
+The Table Browser and Data Integrator are not available for this track.
+Variant data and individual-level data are accessible through the
+<a href="https://workbench.researchallofus.org/" target="_blank">All of Us Researcher Workbench</a>,
+which requires registration and completion of a training program.
+</p>
+
+<h2>Methods</h2>
+<p>
+Whole-genome sequencing was performed on the Illumina NovaSeq 6000 platform with PCR-free library
+preparation targeting 30x coverage. Reads were aligned to GRCh38 and variants were called with the
+Illumina DRAGEN pipeline and jointly genotyped in the All of Us Genomic Variant Store (GVS).
+The Variant Annotation Table v7.1 lists every variant of the joint callset with its allele counts,
+overall and per genetic ancestry group. Moez Dawood (Baylor College of Medicine) exported the
+allele counts, allele numbers and frequencies from the VAT on the Researcher Workbench, with an
+exception granted by the All of Us Resource Access Board, and provided them as annotation files to
+OpenCRAVAT, dbNSFP, ANNOVAR and Ensembl VEP.
+</p>
+<p>
+We received the file <tt>allofus250k.csv.gz</tt> from Moez Dawood. It already contained
+VCF-style alleles with an anchor base for indels. We converted it to a sorted, tabix-indexed
+VCF with a shell script. The conversion is documented in the
+<a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/varFreqs.txt" target="_blank">makeDoc file</a>,
+and the script is <tt>allOfUsVatToVcf.sh</tt> in the
+<a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/varFreqs" target="_blank">varFreqs scripts directory</a>.
+</p>
+
+<h2>Credits</h2>
+<p>
+Thanks to Moez Dawood and the labs of Richard A. Gibbs and James R. Lupski, Baylor College of
+Medicine, for the data. The All of Us Research Program is supported by the National Institutes of
+Health. We thank the participants and the program for making frequency data available.
+</p>
+
+<h2>References</h2>
+
+
+<p>
+All of Us Research Program Genomics Investigators.
+<a href="https://www.nature.com/articles/s41586-023-06957-x" target="_blank">
+Genomic data in the All of Us Research Program</a>.
+<em>Nature</em>. 2024 Mar;627(8003):340-346.
+PMID: <a href="https://www.ncbi.nlm.nih.gov/pubmed/38374255" target="_blank">38374255</a>; PMC: <a
+href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10937371/" target="_blank">PMC10937371</a>
+</p>
+

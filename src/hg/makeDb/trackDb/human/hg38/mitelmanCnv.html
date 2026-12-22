@@ -15,7 +15,7 @@ has several features. As the resolution of a karyotype is a chromosome band, mos
 are many megabases long, and in most windows there are thousands of them. The browser then
 shows a graph of the number of features instead. To see individual cases, filter the track
 by disease group and gain or loss, or zoom in. Hover over a feature for the disease and the
-publication, the details page shows the karyotype.
+publication. The details page shows the karyotype.
 </p>
 <table class="stdTbl">
   <tr><th style="background-color:#0072B2;width:2em">&nbsp;</th>
@@ -24,7 +24,7 @@ publication, the details page shows the karyotype.
       <td>Loss</td></tr>
 </table>
 <p>
-The feature name has the form reference/case/investigation/clone, these are the numbers
+The feature name has the form reference/case/investigation/clone. These are the numbers
 used in the Mitelman Database.
 </p>
 
@@ -45,7 +45,7 @@ target="_blank">https://storage.googleapis.com/mitelman-data-files/prod/mitelman
 The table CYTOCONVERTED has 452,916 gains and losses (288,388 gains, 164,528 losses). We
 added the disease from the table CYTOGEN and the karyotype that was the input to
 CytoConverter from the table CYTOVAL. 18 rows end beyond the end of their chromosome, at a
-position that is the length of a different chromosome (e.g. chr14:0-181,538,259, where
+position that is the length of a different chromosome (e.g. chr14:1-181,538,259, where
 181,538,259 is the length of chr5), so these are errors of the conversion and were not
 included. 94 rows belong to cases that are not in CYTOGEN and have no disease, they are
 in the disease group "Unknown". This resulted in 452,898 features. The commands we used are
