@@ -3521,7 +3521,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B10T1_HSB277_N_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B10T1 signal
     longLabel Bulk ATAC-seq signal in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB277 specimenID=B10T1 cellType=NeuN_plus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=White
@@ -3529,7 +3529,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B10T1_HSB277_N_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B10T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB277 specimenID=B10T1 cellType=NeuN_plus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=White
@@ -3737,7 +3737,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B11T1_HSB277_G_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B11T1 signal
     longLabel Bulk ATAC-seq signal in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB277 specimenID=B11T1 cellType=NeuN_minus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=White
@@ -3745,7 +3745,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B11T1_HSB277_G_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B11T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB277 specimenID=B11T1 cellType=NeuN_minus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=White
@@ -3953,7 +3953,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B12T1_HSB189_N_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B12T1 signal
     longLabel Bulk ATAC-seq signal in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB189 specimenID=B12T1 cellType=NeuN_plus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -3961,7 +3961,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B12T1_HSB189_N_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B12T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB189 specimenID=B12T1 cellType=NeuN_plus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -4169,7 +4169,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B13T1_HSB189_G_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B13T1 signal
     longLabel Bulk ATAC-seq signal in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB189 specimenID=B13T1 cellType=NeuN_minus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -4177,7 +4177,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B13T1_HSB189_G_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B13T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB189 specimenID=B13T1 cellType=NeuN_minus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -6167,7 +6167,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B8T1_HSB106_N_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B8T1 signal
     longLabel Bulk ATAC-seq signal in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB106 specimenID=B8T1 cellType=NeuN_plus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -6175,7 +6175,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B8T1_HSB106_N_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B8T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN+ in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB106 specimenID=B8T1 cellType=NeuN_plus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -6383,7 +6383,7 @@
     color 220,74,56
 
     track psychEncodeBulkAtac_B9T1_HSB106_G_signal
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B9T1 signal
     longLabel Bulk ATAC-seq signal in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB106 specimenID=B9T1 cellType=NeuN_minus dataType=signal diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -6391,7 +6391,7 @@
     color 120,167,216
 
     track psychEncodeBulkAtac_B9T1_HSB106_G_peaks
-    parent psychEncodeBulkAtac off
+    parent psychEncodeBulkAtac on
     shortLabel B9T1 peaks
     longLabel Bulk ATAC-seq peaks in NeuN- in dorsolateral prefrontal cortex tissue from a male from referenceBrain study
     subGroups study=referenceBrain tissue=dorsolateral_prefrontal_cortex brodmann=NA_brodmann individualID=HSB106 specimenID=B9T1 cellType=NeuN_minus dataType=peaks diagnosis=NA_diagnosis sex=male ethnicity=NA_ethnicity
@@ -8691,7 +8691,7 @@ parent psychEncode
 compositeTrack on
 shortLabel snRNA-seq
 longLabel PsychENCODE: Signal from Pseudobulks of snRNA-seq Experiments
-visibility hide
+visibility full
 priority 4
 autoScale on
 maxHeightPixels 100:32:8
@@ -8775,7 +8775,7 @@ filterComposite dimA
     altColor 150,138,255
 
     track psychEncodeSnRna_Chandelier_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Chandelier GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Chandelier_GABAergic_neurons strand=plus diagnosis=MDD
@@ -8783,7 +8783,7 @@ filterComposite dimA
     color 3,175,207
 
     track psychEncodeSnRna_Chandelier_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Chandelier GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Chandelier_GABAergic_neurons strand=minus diagnosis=MDD
@@ -8793,7 +8793,7 @@ filterComposite dimA
     altColor 3,175,207
 
     track psychEncodeSnRna_Chandelier_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Chandelier GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Chandelier_GABAergic_neurons strand=plus diagnosis=Control
@@ -8801,7 +8801,7 @@ filterComposite dimA
     color 3,175,207
 
     track psychEncodeSnRna_Chandelier_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Chandelier GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Chandelier_GABAergic_neurons strand=minus diagnosis=Control
@@ -8811,7 +8811,7 @@ filterComposite dimA
     altColor 3,175,207
 
     track psychEncodeSnRna_Endo_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Endothelial cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Endothelial_cells strand=plus diagnosis=MDD
@@ -8819,7 +8819,7 @@ filterComposite dimA
     color 125,93,139
 
     track psychEncodeSnRna_Endo_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Endothelial cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Endothelial_cells strand=minus diagnosis=MDD
@@ -8829,7 +8829,7 @@ filterComposite dimA
     altColor 125,93,139
 
     track psychEncodeSnRna_Endo_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Endothelial cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Endothelial_cells strand=plus diagnosis=Control
@@ -8837,7 +8837,7 @@ filterComposite dimA
     color 125,93,139
 
     track psychEncodeSnRna_Endo_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Endothelial cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Endothelial_cells strand=minus diagnosis=Control
@@ -8847,7 +8847,7 @@ filterComposite dimA
     altColor 125,93,139
 
     track psychEncodeSnRna_Immune_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Immune cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Immune_cells strand=plus diagnosis=MDD
@@ -8855,7 +8855,7 @@ filterComposite dimA
     color 241,92,90
 
     track psychEncodeSnRna_Immune_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Immune cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Immune_cells strand=minus diagnosis=MDD
@@ -8865,7 +8865,7 @@ filterComposite dimA
     altColor 241,92,90
 
     track psychEncodeSnRna_Immune_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Immune cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Immune_cells strand=plus diagnosis=Control
@@ -8873,7 +8873,7 @@ filterComposite dimA
     color 241,92,90
 
     track psychEncodeSnRna_Immune_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Immune cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Immune_cells strand=minus diagnosis=Control
@@ -8883,7 +8883,7 @@ filterComposite dimA
     altColor 241,92,90
 
     track psychEncodeSnRna_L2_3_IT_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 2/3 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=plus diagnosis=MDD
@@ -8891,7 +8891,7 @@ filterComposite dimA
     color 255,121,133
 
     track psychEncodeSnRna_L2_3_IT_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 2/3 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=minus diagnosis=MDD
@@ -8901,7 +8901,7 @@ filterComposite dimA
     altColor 255,121,133
 
     track psychEncodeSnRna_L2_3_IT_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 2/3 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=plus diagnosis=Control
@@ -8909,7 +8909,7 @@ filterComposite dimA
     color 255,121,133
 
     track psychEncodeSnRna_L2_3_IT_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 2/3 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=minus diagnosis=Control
@@ -8919,7 +8919,7 @@ filterComposite dimA
     altColor 255,121,133
 
     track psychEncodeSnRna_L4_IT_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 4 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_4_Intratelencephalic_projecting_neurons strand=plus diagnosis=MDD
@@ -8927,7 +8927,7 @@ filterComposite dimA
     color 255,117,96
 
     track psychEncodeSnRna_L4_IT_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 4 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_4_Intratelencephalic_projecting_neurons strand=minus diagnosis=MDD
@@ -8937,7 +8937,7 @@ filterComposite dimA
     altColor 255,117,96
 
     track psychEncodeSnRna_L4_IT_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 4 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_4_Intratelencephalic_projecting_neurons strand=plus diagnosis=Control
@@ -8945,7 +8945,7 @@ filterComposite dimA
     color 255,117,96
 
     track psychEncodeSnRna_L4_IT_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 4 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_4_Intratelencephalic_projecting_neurons strand=minus diagnosis=Control
@@ -8955,7 +8955,7 @@ filterComposite dimA
     altColor 255,117,96
 
     track psychEncodeSnRna_L5_6_NP_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5/6 Near-projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_6_Near-projecting_neurons strand=plus diagnosis=MDD
@@ -8963,7 +8963,7 @@ filterComposite dimA
     color 149,151,0
 
     track psychEncodeSnRna_L5_6_NP_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5/6 Near-projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_6_Near-projecting_neurons strand=minus diagnosis=MDD
@@ -8973,7 +8973,7 @@ filterComposite dimA
     altColor 149,151,0
 
     track psychEncodeSnRna_L5_6_NP_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5/6 Near-projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_6_Near-projecting_neurons strand=plus diagnosis=Control
@@ -8981,7 +8981,7 @@ filterComposite dimA
     color 149,151,0
 
     track psychEncodeSnRna_L5_6_NP_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5/6 Near-projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_6_Near-projecting_neurons strand=minus diagnosis=Control
@@ -8991,7 +8991,7 @@ filterComposite dimA
     altColor 149,151,0
 
     track psychEncodeSnRna_L5_ET_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Extratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Extratelencephalic_projecting_neurons strand=plus diagnosis=MDD
@@ -8999,7 +8999,7 @@ filterComposite dimA
     color 189,117,128
 
     track psychEncodeSnRna_L5_ET_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Extratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Extratelencephalic_projecting_neurons strand=minus diagnosis=MDD
@@ -9009,7 +9009,7 @@ filterComposite dimA
     altColor 189,117,128
 
     track psychEncodeSnRna_L5_ET_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Extratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Extratelencephalic_projecting_neurons strand=plus diagnosis=Control
@@ -9017,7 +9017,7 @@ filterComposite dimA
     color 189,117,128
 
     track psychEncodeSnRna_L5_ET_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Extratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Extratelencephalic_projecting_neurons strand=minus diagnosis=Control
@@ -9027,7 +9027,7 @@ filterComposite dimA
     altColor 189,117,128
 
     track psychEncodeSnRna_L5_IT_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Intratelencephalic_projecting_neurons strand=plus diagnosis=MDD
@@ -9035,7 +9035,7 @@ filterComposite dimA
     color 255,161,121
 
     track psychEncodeSnRna_L5_IT_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Intratelencephalic_projecting_neurons strand=minus diagnosis=MDD
@@ -9045,7 +9045,7 @@ filterComposite dimA
     altColor 255,161,121
 
     track psychEncodeSnRna_L5_IT_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Intratelencephalic_projecting_neurons strand=plus diagnosis=Control
@@ -9053,7 +9053,7 @@ filterComposite dimA
     color 255,161,121
 
     track psychEncodeSnRna_L5_IT_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_5_Intratelencephalic_projecting_neurons strand=minus diagnosis=Control
@@ -9063,7 +9063,7 @@ filterComposite dimA
     altColor 255,161,121
 
     track psychEncodeSnRna_L6b_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6b neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6b_neurons strand=plus diagnosis=MDD
@@ -9071,7 +9071,7 @@ filterComposite dimA
     color 103,78,16
 
     track psychEncodeSnRna_L6b_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6b neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6b_neurons strand=minus diagnosis=MDD
@@ -9081,7 +9081,7 @@ filterComposite dimA
     altColor 103,78,16
 
     track psychEncodeSnRna_L6b_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6b neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6b_neurons strand=plus diagnosis=Control
@@ -9089,7 +9089,7 @@ filterComposite dimA
     color 103,78,16
 
     track psychEncodeSnRna_L6b_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6b neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6b_neurons strand=minus diagnosis=Control
@@ -9099,7 +9099,7 @@ filterComposite dimA
     altColor 103,78,16
 
     track psychEncodeSnRna_L6_CT_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Corticothalamic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Corticothalamic_projecting_neurons strand=plus diagnosis=MDD
@@ -9107,7 +9107,7 @@ filterComposite dimA
     color 238,126,162
 
     track psychEncodeSnRna_L6_CT_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Corticothalamic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Corticothalamic_projecting_neurons strand=minus diagnosis=MDD
@@ -9117,7 +9117,7 @@ filterComposite dimA
     altColor 238,126,162
 
     track psychEncodeSnRna_L6_CT_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Corticothalamic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Corticothalamic_projecting_neurons strand=plus diagnosis=Control
@@ -9125,7 +9125,7 @@ filterComposite dimA
     color 238,126,162
 
     track psychEncodeSnRna_L6_CT_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Corticothalamic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Corticothalamic_projecting_neurons strand=minus diagnosis=Control
@@ -9135,7 +9135,7 @@ filterComposite dimA
     altColor 238,126,162
 
     track psychEncodeSnRna_L6_IT_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_neurons strand=plus diagnosis=MDD
@@ -9143,7 +9143,7 @@ filterComposite dimA
     color 182,95,0
 
     track psychEncodeSnRna_L6_IT_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_neurons strand=minus diagnosis=MDD
@@ -9153,7 +9153,7 @@ filterComposite dimA
     altColor 182,95,0
 
     track psychEncodeSnRna_L6_IT_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_neurons strand=plus diagnosis=Control
@@ -9161,7 +9161,7 @@ filterComposite dimA
     color 182,95,0
 
     track psychEncodeSnRna_L6_IT_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_neurons strand=minus diagnosis=Control
@@ -9171,7 +9171,7 @@ filterComposite dimA
     altColor 182,95,0
 
     track psychEncodeSnRna_L6_IT_Car3_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting Car3 neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=plus diagnosis=MDD
@@ -9179,7 +9179,7 @@ filterComposite dimA
     color 244,188,113
 
     track psychEncodeSnRna_L6_IT_Car3_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting Car3 neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=minus diagnosis=MDD
@@ -9189,7 +9189,7 @@ filterComposite dimA
     altColor 244,188,113
 
     track psychEncodeSnRna_L6_IT_Car3_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting Car3 neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=plus diagnosis=Control
@@ -9197,7 +9197,7 @@ filterComposite dimA
     color 244,188,113
 
     track psychEncodeSnRna_L6_IT_Car3_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting Car3 neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=minus diagnosis=Control
@@ -9207,7 +9207,7 @@ filterComposite dimA
     altColor 244,188,113
 
     track psychEncodeSnRna_Lamp5_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9215,7 +9215,7 @@ filterComposite dimA
     color 0,206,128
 
     track psychEncodeSnRna_Lamp5_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9225,7 +9225,7 @@ filterComposite dimA
     altColor 0,206,128
 
     track psychEncodeSnRna_Lamp5_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__GABAergic_neurons strand=plus diagnosis=Control
@@ -9233,7 +9233,7 @@ filterComposite dimA
     color 0,206,128
 
     track psychEncodeSnRna_Lamp5_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__GABAergic_neurons strand=minus diagnosis=Control
@@ -9243,7 +9243,7 @@ filterComposite dimA
     altColor 0,206,128
 
     track psychEncodeSnRna_Lamp5_Lhx6_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ with LHX6+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__with_LHX6__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9251,7 +9251,7 @@ filterComposite dimA
     color 112,164,124
 
     track psychEncodeSnRna_Lamp5_Lhx6_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ with LHX6+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__with_LHX6__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9261,7 +9261,7 @@ filterComposite dimA
     altColor 112,164,124
 
     track psychEncodeSnRna_Lamp5_Lhx6_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ with LHX6+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__with_LHX6__GABAergic_neurons strand=plus diagnosis=Control
@@ -9269,7 +9269,7 @@ filterComposite dimA
     color 112,164,124
 
     track psychEncodeSnRna_Lamp5_Lhx6_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ with LHX6+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=LAMP5__with_LHX6__GABAergic_neurons strand=minus diagnosis=Control
@@ -9279,7 +9279,7 @@ filterComposite dimA
     altColor 112,164,124
 
     track psychEncodeSnRna_Micro_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Microglia from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Microglia strand=plus diagnosis=MDD
@@ -9287,7 +9287,7 @@ filterComposite dimA
     color 119,50,153
 
     track psychEncodeSnRna_Micro_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Microglia from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Microglia strand=minus diagnosis=MDD
@@ -9297,7 +9297,7 @@ filterComposite dimA
     altColor 119,50,153
 
     track psychEncodeSnRna_Micro_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Microglia from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Microglia strand=plus diagnosis=Control
@@ -9305,7 +9305,7 @@ filterComposite dimA
     color 119,50,153
 
     track psychEncodeSnRna_Micro_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Microglia from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Microglia strand=minus diagnosis=Control
@@ -9315,7 +9315,7 @@ filterComposite dimA
     altColor 119,50,153
 
     track psychEncodeSnRna_Oligo_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes strand=plus diagnosis=MDD
@@ -9323,7 +9323,7 @@ filterComposite dimA
     color 224,69,195
 
     track psychEncodeSnRna_Oligo_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes strand=minus diagnosis=MDD
@@ -9333,7 +9333,7 @@ filterComposite dimA
     altColor 224,69,195
 
     track psychEncodeSnRna_Oligo_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes strand=plus diagnosis=Control
@@ -9341,7 +9341,7 @@ filterComposite dimA
     color 224,69,195
 
     track psychEncodeSnRna_Oligo_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes strand=minus diagnosis=Control
@@ -9351,7 +9351,7 @@ filterComposite dimA
     altColor 224,69,195
 
     track psychEncodeSnRna_OPC_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes Precursor Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes_Precursor_Cells strand=plus diagnosis=MDD
@@ -9359,7 +9359,7 @@ filterComposite dimA
     color 255,119,183
 
     track psychEncodeSnRna_OPC_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes Precursor Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes_Precursor_Cells strand=minus diagnosis=MDD
@@ -9369,7 +9369,7 @@ filterComposite dimA
     altColor 255,119,183
 
     track psychEncodeSnRna_OPC_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes Precursor Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes_Precursor_Cells strand=plus diagnosis=Control
@@ -9377,7 +9377,7 @@ filterComposite dimA
     color 255,119,183
 
     track psychEncodeSnRna_OPC_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes Precursor Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Oligodendrocytes_Precursor_Cells strand=minus diagnosis=Control
@@ -9387,7 +9387,7 @@ filterComposite dimA
     altColor 255,119,183
 
     track psychEncodeSnRna_Pax6_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PAX6+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=PAX6__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9395,7 +9395,7 @@ filterComposite dimA
     color 103,190,98
 
     track psychEncodeSnRna_Pax6_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PAX6+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=PAX6__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9405,7 +9405,7 @@ filterComposite dimA
     altColor 103,190,98
 
     track psychEncodeSnRna_Pax6_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PAX6+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=PAX6__GABAergic_neurons strand=plus diagnosis=Control
@@ -9413,7 +9413,7 @@ filterComposite dimA
     color 103,190,98
 
     track psychEncodeSnRna_Pax6_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PAX6+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=PAX6__GABAergic_neurons strand=minus diagnosis=Control
@@ -9423,7 +9423,7 @@ filterComposite dimA
     altColor 103,190,98
 
     track psychEncodeSnRna_PC_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Pericytes from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Pericytes strand=plus diagnosis=MDD
@@ -9431,7 +9431,7 @@ filterComposite dimA
     color 199,0,110
 
     track psychEncodeSnRna_PC_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Pericytes from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Pericytes strand=minus diagnosis=MDD
@@ -9441,7 +9441,7 @@ filterComposite dimA
     altColor 199,0,110
 
     track psychEncodeSnRna_PC_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Pericytes from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Pericytes strand=plus diagnosis=Control
@@ -9449,7 +9449,7 @@ filterComposite dimA
     color 199,0,110
 
     track psychEncodeSnRna_PC_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Pericytes from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Pericytes strand=minus diagnosis=Control
@@ -9459,7 +9459,7 @@ filterComposite dimA
     altColor 199,0,110
 
     track psychEncodeSnRna_Pvalb_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PVALB+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=PVALB__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9467,7 +9467,7 @@ filterComposite dimA
     color 1,156,153
 
     track psychEncodeSnRna_Pvalb_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PVALB+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=PVALB__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9477,7 +9477,7 @@ filterComposite dimA
     altColor 1,156,153
 
     track psychEncodeSnRna_Pvalb_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PVALB+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=PVALB__GABAergic_neurons strand=plus diagnosis=Control
@@ -9485,7 +9485,7 @@ filterComposite dimA
     color 1,156,153
 
     track psychEncodeSnRna_Pvalb_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PVALB+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=PVALB__GABAergic_neurons strand=minus diagnosis=Control
@@ -9495,7 +9495,7 @@ filterComposite dimA
     altColor 1,156,153
 
     track psychEncodeSnRna_SMC_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Smooth Muscle Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Smooth_Muscle_Cells strand=plus diagnosis=MDD
@@ -9503,7 +9503,7 @@ filterComposite dimA
     color 155,85,108
 
     track psychEncodeSnRna_SMC_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Smooth Muscle Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Smooth_Muscle_Cells strand=minus diagnosis=MDD
@@ -9513,7 +9513,7 @@ filterComposite dimA
     altColor 155,85,108
 
     track psychEncodeSnRna_SMC_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Smooth Muscle Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Smooth_Muscle_Cells strand=plus diagnosis=Control
@@ -9521,7 +9521,7 @@ filterComposite dimA
     color 155,85,108
 
     track psychEncodeSnRna_SMC_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Smooth Muscle Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Smooth_Muscle_Cells strand=minus diagnosis=Control
@@ -9531,7 +9531,7 @@ filterComposite dimA
     altColor 155,85,108
 
     track psychEncodeSnRna_Sncg_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SNCG+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SNCG__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9539,7 +9539,7 @@ filterComposite dimA
     color 0,187,250
 
     track psychEncodeSnRna_Sncg_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SNCG+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SNCG__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9549,7 +9549,7 @@ filterComposite dimA
     altColor 0,187,250
 
     track psychEncodeSnRna_Sncg_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SNCG+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SNCG__GABAergic_neurons strand=plus diagnosis=Control
@@ -9557,7 +9557,7 @@ filterComposite dimA
     color 0,187,250
 
     track psychEncodeSnRna_Sncg_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SNCG+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SNCG__GABAergic_neurons strand=minus diagnosis=Control
@@ -9567,7 +9567,7 @@ filterComposite dimA
     altColor 0,187,250
 
     track psychEncodeSnRna_Sst_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SST__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9575,7 +9575,7 @@ filterComposite dimA
     color 0,96,155
 
     track psychEncodeSnRna_Sst_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SST__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9585,7 +9585,7 @@ filterComposite dimA
     altColor 0,96,155
 
     track psychEncodeSnRna_Sst_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SST__GABAergic_neurons strand=plus diagnosis=Control
@@ -9593,7 +9593,7 @@ filterComposite dimA
     color 0,96,155
 
     track psychEncodeSnRna_Sst_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SST__GABAergic_neurons strand=minus diagnosis=Control
@@ -9603,7 +9603,7 @@ filterComposite dimA
     altColor 0,96,155
 
     track psychEncodeSnRna_Sst_Chodl_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ with CHODL+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SST__with_CHODL__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9611,7 +9611,7 @@ filterComposite dimA
     color 1,165,241
 
     track psychEncodeSnRna_Sst_Chodl_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ with CHODL+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=SST__with_CHODL__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9621,7 +9621,7 @@ filterComposite dimA
     altColor 1,165,241
 
     track psychEncodeSnRna_Sst_Chodl_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ with CHODL+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SST__with_CHODL__GABAergic_neurons strand=plus diagnosis=Control
@@ -9629,7 +9629,7 @@ filterComposite dimA
     color 1,165,241
 
     track psychEncodeSnRna_Sst_Chodl_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ with CHODL+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=SST__with_CHODL__GABAergic_neurons strand=minus diagnosis=Control
@@ -9639,7 +9639,7 @@ filterComposite dimA
     altColor 1,165,241
 
     track psychEncodeSnRna_Vip_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in VIP+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=VIP__GABAergic_neurons strand=plus diagnosis=MDD
@@ -9647,7 +9647,7 @@ filterComposite dimA
     color 9,157,255
 
     track psychEncodeSnRna_Vip_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in VIP+ GABAergic neurons from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=VIP__GABAergic_neurons strand=minus diagnosis=MDD
@@ -9657,7 +9657,7 @@ filterComposite dimA
     altColor 9,157,255
 
     track psychEncodeSnRna_Vip_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in VIP+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=VIP__GABAergic_neurons strand=plus diagnosis=Control
@@ -9665,7 +9665,7 @@ filterComposite dimA
     color 9,157,255
 
     track psychEncodeSnRna_Vip_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in VIP+ GABAergic neurons from Control samples in MDD cohort
     subGroups cohort=MDD celltype=VIP__GABAergic_neurons strand=minus diagnosis=Control
@@ -9675,7 +9675,7 @@ filterComposite dimA
     altColor 9,157,255
 
     track psychEncodeSnRna_VLMC_MDD_MDD_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (MDD - MDD) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Vascular Leptomeningeal Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Vascular_Leptomeningeal_Cells strand=plus diagnosis=MDD
@@ -9683,7 +9683,7 @@ filterComposite dimA
     color 113,124,51
 
     track psychEncodeSnRna_VLMC_MDD_MDD_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (MDD - MDD) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Vascular Leptomeningeal Cells from MDD samples in MDD cohort
     subGroups cohort=MDD celltype=Vascular_Leptomeningeal_Cells strand=minus diagnosis=MDD
@@ -9693,7 +9693,7 @@ filterComposite dimA
     altColor 113,124,51
 
     track psychEncodeSnRna_VLMC_MDD_Control_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (MDD - Control) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Vascular Leptomeningeal Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Vascular_Leptomeningeal_Cells strand=plus diagnosis=Control
@@ -9701,7 +9701,7 @@ filterComposite dimA
     color 113,124,51
 
     track psychEncodeSnRna_VLMC_MDD_Control_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (MDD - Control) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Vascular Leptomeningeal Cells from Control samples in MDD cohort
     subGroups cohort=MDD celltype=Vascular_Leptomeningeal_Cells strand=minus diagnosis=Control
@@ -9711,7 +9711,7 @@ filterComposite dimA
     altColor 113,124,51
 
     track psychEncodeSnRna_Astro_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Astro (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Astrocytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Astrocytes strand=plus diagnosis=Unknown
@@ -9719,7 +9719,7 @@ filterComposite dimA
     color 150,138,255
 
     track psychEncodeSnRna_Astro_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Astro (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Astrocytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Astrocytes strand=minus diagnosis=Unknown
@@ -9729,7 +9729,7 @@ filterComposite dimA
     altColor 150,138,255
 
     track psychEncodeSnRna_Chandelier_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Chandelier GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Chandelier_GABAergic_neurons strand=plus diagnosis=Unknown
@@ -9737,7 +9737,7 @@ filterComposite dimA
     color 3,175,207
 
     track psychEncodeSnRna_Chandelier_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Chandelier (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Chandelier GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Chandelier_GABAergic_neurons strand=minus diagnosis=Unknown
@@ -9747,7 +9747,7 @@ filterComposite dimA
     altColor 3,175,207
 
     track psychEncodeSnRna_Endo_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Endothelial cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Endothelial_cells strand=plus diagnosis=Unknown
@@ -9755,7 +9755,7 @@ filterComposite dimA
     color 125,93,139
 
     track psychEncodeSnRna_Endo_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Endo (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Endothelial cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Endothelial_cells strand=minus diagnosis=Unknown
@@ -9765,7 +9765,7 @@ filterComposite dimA
     altColor 125,93,139
 
     track psychEncodeSnRna_Immune_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Immune cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Immune_cells strand=plus diagnosis=Unknown
@@ -9773,7 +9773,7 @@ filterComposite dimA
     color 241,92,90
 
     track psychEncodeSnRna_Immune_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Immune (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Immune cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Immune_cells strand=minus diagnosis=Unknown
@@ -9783,7 +9783,7 @@ filterComposite dimA
     altColor 241,92,90
 
     track psychEncodeSnRna_L2_3_IT_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 2/3 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9791,7 +9791,7 @@ filterComposite dimA
     color 255,121,133
 
     track psychEncodeSnRna_L2_3_IT_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L2-3_IT (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 2/3 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_2_3_Intratelencephalic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9801,7 +9801,7 @@ filterComposite dimA
     altColor 255,121,133
 
     track psychEncodeSnRna_L4_IT_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 4 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_4_Intratelencephalic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9809,7 +9809,7 @@ filterComposite dimA
     color 255,117,96
 
     track psychEncodeSnRna_L4_IT_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L4_IT (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 4 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_4_Intratelencephalic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9819,7 +9819,7 @@ filterComposite dimA
     altColor 255,117,96
 
     track psychEncodeSnRna_L5_6_NP_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5/6 Near-projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_6_Near-projecting_neurons strand=plus diagnosis=Unknown
@@ -9827,7 +9827,7 @@ filterComposite dimA
     color 149,151,0
 
     track psychEncodeSnRna_L5_6_NP_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5-6_NP (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5/6 Near-projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_6_Near-projecting_neurons strand=minus diagnosis=Unknown
@@ -9837,7 +9837,7 @@ filterComposite dimA
     altColor 149,151,0
 
     track psychEncodeSnRna_L5_ET_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Extratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_Extratelencephalic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9845,7 +9845,7 @@ filterComposite dimA
     color 189,117,128
 
     track psychEncodeSnRna_L5_ET_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_ET (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Extratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_Extratelencephalic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9855,7 +9855,7 @@ filterComposite dimA
     altColor 189,117,128
 
     track psychEncodeSnRna_L5_IT_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 5 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_Intratelencephalic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9863,7 +9863,7 @@ filterComposite dimA
     color 255,161,121
 
     track psychEncodeSnRna_L5_IT_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L5_IT (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 5 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_5_Intratelencephalic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9873,7 +9873,7 @@ filterComposite dimA
     altColor 255,161,121
 
     track psychEncodeSnRna_L6b_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6b neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6b_neurons strand=plus diagnosis=Unknown
@@ -9881,7 +9881,7 @@ filterComposite dimA
     color 103,78,16
 
     track psychEncodeSnRna_L6b_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6b (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6b neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6b_neurons strand=minus diagnosis=Unknown
@@ -9891,7 +9891,7 @@ filterComposite dimA
     altColor 103,78,16
 
     track psychEncodeSnRna_L6_CT_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Corticothalamic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Corticothalamic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9899,7 +9899,7 @@ filterComposite dimA
     color 238,126,162
 
     track psychEncodeSnRna_L6_CT_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_CT (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Corticothalamic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Corticothalamic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9909,7 +9909,7 @@ filterComposite dimA
     altColor 238,126,162
 
     track psychEncodeSnRna_L6_IT_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Intratelencephalic_projecting_neurons strand=plus diagnosis=Unknown
@@ -9917,7 +9917,7 @@ filterComposite dimA
     color 182,95,0
 
     track psychEncodeSnRna_L6_IT_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Intratelencephalic_projecting_neurons strand=minus diagnosis=Unknown
@@ -9927,7 +9927,7 @@ filterComposite dimA
     altColor 182,95,0
 
     track psychEncodeSnRna_L6_IT_Car3_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Layer 6 Intratelencephalic projecting Car3 neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=plus diagnosis=Unknown
@@ -9935,7 +9935,7 @@ filterComposite dimA
     color 244,188,113
 
     track psychEncodeSnRna_L6_IT_Car3_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel L6_IT_Car3 (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Layer 6 Intratelencephalic projecting Car3 neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Layer_6_Intratelencephalic_projecting_Car3_neurons strand=minus diagnosis=Unknown
@@ -9945,7 +9945,7 @@ filterComposite dimA
     altColor 244,188,113
 
     track psychEncodeSnRna_Lamp5_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=LAMP5__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -9953,7 +9953,7 @@ filterComposite dimA
     color 0,206,128
 
     track psychEncodeSnRna_Lamp5_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5 (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=LAMP5__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -9963,7 +9963,7 @@ filterComposite dimA
     altColor 0,206,128
 
     track psychEncodeSnRna_Lamp5_Lhx6_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in LAMP5+ with LHX6+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=LAMP5__with_LHX6__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -9971,7 +9971,7 @@ filterComposite dimA
     color 112,164,124
 
     track psychEncodeSnRna_Lamp5_Lhx6_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Lamp5_Lhx6 (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in LAMP5+ with LHX6+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=LAMP5__with_LHX6__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -9981,7 +9981,7 @@ filterComposite dimA
     altColor 112,164,124
 
     track psychEncodeSnRna_Micro_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Microglia from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Microglia strand=plus diagnosis=Unknown
@@ -9989,7 +9989,7 @@ filterComposite dimA
     color 119,50,153
 
     track psychEncodeSnRna_Micro_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Micro (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Microglia from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Microglia strand=minus diagnosis=Unknown
@@ -9999,7 +9999,7 @@ filterComposite dimA
     altColor 119,50,153
 
     track psychEncodeSnRna_Oligo_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Oligodendrocytes strand=plus diagnosis=Unknown
@@ -10007,7 +10007,7 @@ filterComposite dimA
     color 224,69,195
 
     track psychEncodeSnRna_Oligo_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Oligo (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Oligodendrocytes strand=minus diagnosis=Unknown
@@ -10017,7 +10017,7 @@ filterComposite dimA
     altColor 224,69,195
 
     track psychEncodeSnRna_OPC_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Oligodendrocytes Precursor Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Oligodendrocytes_Precursor_Cells strand=plus diagnosis=Unknown
@@ -10025,7 +10025,7 @@ filterComposite dimA
     color 255,119,183
 
     track psychEncodeSnRna_OPC_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel OPC (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Oligodendrocytes Precursor Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Oligodendrocytes_Precursor_Cells strand=minus diagnosis=Unknown
@@ -10035,7 +10035,7 @@ filterComposite dimA
     altColor 255,119,183
 
     track psychEncodeSnRna_Pax6_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PAX6+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=PAX6__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10043,7 +10043,7 @@ filterComposite dimA
     color 103,190,98
 
     track psychEncodeSnRna_Pax6_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pax6 (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PAX6+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=PAX6__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10053,7 +10053,7 @@ filterComposite dimA
     altColor 103,190,98
 
     track psychEncodeSnRna_PC_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Pericytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Pericytes strand=plus diagnosis=Unknown
@@ -10061,7 +10061,7 @@ filterComposite dimA
     color 199,0,110
 
     track psychEncodeSnRna_PC_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel PC (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Pericytes from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Pericytes strand=minus diagnosis=Unknown
@@ -10071,7 +10071,7 @@ filterComposite dimA
     altColor 199,0,110
 
     track psychEncodeSnRna_Pvalb_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in PVALB+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=PVALB__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10079,7 +10079,7 @@ filterComposite dimA
     color 1,156,153
 
     track psychEncodeSnRna_Pvalb_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Pvalb (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in PVALB+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=PVALB__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10089,7 +10089,7 @@ filterComposite dimA
     altColor 1,156,153
 
     track psychEncodeSnRna_SMC_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Smooth Muscle Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Smooth_Muscle_Cells strand=plus diagnosis=Unknown
@@ -10097,7 +10097,7 @@ filterComposite dimA
     color 155,85,108
 
     track psychEncodeSnRna_SMC_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel SMC (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Smooth Muscle Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Smooth_Muscle_Cells strand=minus diagnosis=Unknown
@@ -10107,7 +10107,7 @@ filterComposite dimA
     altColor 155,85,108
 
     track psychEncodeSnRna_Sncg_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SNCG+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SNCG__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10115,7 +10115,7 @@ filterComposite dimA
     color 0,187,250
 
     track psychEncodeSnRna_Sncg_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sncg (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SNCG+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SNCG__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10125,7 +10125,7 @@ filterComposite dimA
     altColor 0,187,250
 
     track psychEncodeSnRna_Sst_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SST__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10133,7 +10133,7 @@ filterComposite dimA
     color 0,96,155
 
     track psychEncodeSnRna_Sst_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SST__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10143,7 +10143,7 @@ filterComposite dimA
     altColor 0,96,155
 
     track psychEncodeSnRna_Sst_Chodl_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in SST+ with CHODL+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SST__with_CHODL__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10151,7 +10151,7 @@ filterComposite dimA
     color 1,165,241
 
     track psychEncodeSnRna_Sst_Chodl_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Sst_Chodl (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in SST+ with CHODL+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=SST__with_CHODL__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10161,7 +10161,7 @@ filterComposite dimA
     altColor 1,165,241
 
     track psychEncodeSnRna_Vip_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in VIP+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=VIP__GABAergic_neurons strand=plus diagnosis=Unknown
@@ -10169,7 +10169,7 @@ filterComposite dimA
     color 9,157,255
 
     track psychEncodeSnRna_Vip_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel Vip (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in VIP+ GABAergic neurons from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=VIP__GABAergic_neurons strand=minus diagnosis=Unknown
@@ -10179,7 +10179,7 @@ filterComposite dimA
     altColor 9,157,255
 
     track psychEncodeSnRna_VLMC_PTSD_Daskalanis_Unknown_snRNA_plus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (PTSD_Daskalanis - Unknown) + signal
     longLabel snRNA-seq pseudobulk signal on the plus strand in Vascular Leptomeningeal Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Vascular_Leptomeningeal_Cells strand=plus diagnosis=Unknown
@@ -10187,7 +10187,7 @@ filterComposite dimA
     color 113,124,51
 
     track psychEncodeSnRna_VLMC_PTSD_Daskalanis_Unknown_snRNA_minus_unique_signal
-    parent psychEncodeSnRna off
+    parent psychEncodeSnRna on
     shortLabel VLMC (PTSD_Daskalanis - Unknown) - signal
     longLabel snRNA-seq pseudobulk signal on the minus strand in Vascular Leptomeningeal Cells from samples with unknown diagnosis in PTSD_Daskalanis cohort
     subGroups cohort=PTSD_Daskalanis celltype=Vascular_Leptomeningeal_Cells strand=minus diagnosis=Unknown
@@ -10201,7 +10201,7 @@ parent psychEncode
 compositeTrack on
 shortLabel snATAC-seq
 longLabel PsychENCODE: Signal and Peaks from Pseudobulks of snATAC-seq Experiments
-visibility hide
+visibility full
 priority 5
 autoScale on
 maxHeightPixels 100:32:8
@@ -10259,7 +10259,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 31,120,180
 
     track psychEncodeSnAtac_Micro_Girgenti_snMultiome_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Microglia (Girgenti-snMultiome) signal
     longLabel snATAC-seq pseudobulk signal in microglia from Girgenti-snMultiome cohort
     subGroups cohort=Girgenti-snMultiome celltype=Microglia datatype=signal
@@ -10267,7 +10267,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 199,233,192
 
     track psychEncodeSnAtac_Oligo_Girgenti_snMultiome_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocytes (Girgenti-snMultiome) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocytes from Girgenti-snMultiome cohort
     subGroups cohort=Girgenti-snMultiome celltype=Oligodendrocytes datatype=signal
@@ -10275,7 +10275,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 255,127,0
 
     track psychEncodeSnAtac_OPC_Girgenti_snMultiome_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocyte Precursor Cells (Girgenti-snMultiome) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocyte precursor cells from Girgenti-snMultiome cohort
     subGroups cohort=Girgenti-snMultiome celltype=Oligodendrocyte-Precursor-Cells datatype=signal
@@ -10291,7 +10291,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 0,0,0
 
     track psychEncodeSnAtac_Astro_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Astrocytes (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in astrocytes from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Astrocytes datatype=signal
@@ -10299,7 +10299,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 51,160,44
 
     track psychEncodeSnAtac_Endo_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Endothelial Cells (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in endothelial cells from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Endothelial-Cells datatype=signal
@@ -10307,7 +10307,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 177,89,40
 
     track psychEncodeSnAtac_Exc_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Excitatory Neurons (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in excitatory neurons from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Excitatory-Neurons datatype=signal
@@ -10315,7 +10315,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 227,26,28
 
     track psychEncodeSnAtac_Inh_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Inhibitory Neurons (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in inhibitory neurons from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Inhibitory-Neurons datatype=signal
@@ -10323,7 +10323,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 31,120,180
 
     track psychEncodeSnAtac_Micro_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Microglia (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in microglia from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Microglia datatype=signal
@@ -10331,7 +10331,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 199,233,192
 
     track psychEncodeSnAtac_Oligo_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocytes (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocytes from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Oligodendrocytes datatype=signal
@@ -10339,7 +10339,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 255,127,0
 
     track psychEncodeSnAtac_OPC_MultiomeBrain_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocyte Precursor Cells (MultiomeBrain) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocyte precursor cells from MultiomeBrain cohort
     subGroups cohort=MultiomeBrain celltype=Oligodendrocyte-Precursor-Cells datatype=signal
@@ -10355,7 +10355,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 0,0,0
 
     track psychEncodeSnAtac_Astro_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Astrocytes (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in astrocytes from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Astrocytes datatype=signal
@@ -10363,7 +10363,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 51,160,44
 
     track psychEncodeSnAtac_Endo_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Endothelial Cells (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in endothelial cells from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Endothelial-Cells datatype=signal
@@ -10371,7 +10371,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 177,89,40
 
     track psychEncodeSnAtac_Exc_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Excitatory Neurons (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in excitatory neurons from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Excitatory-Neurons datatype=signal
@@ -10379,7 +10379,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 227,26,28
 
     track psychEncodeSnAtac_Inh_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Inhibitory Neurons (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in inhibitory neurons from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Inhibitory-Neurons datatype=signal
@@ -10387,7 +10387,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 31,120,180
 
     track psychEncodeSnAtac_Micro_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Microglia (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in microglia from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Microglia datatype=signal
@@ -10395,7 +10395,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 199,233,192
 
     track psychEncodeSnAtac_Oligo_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocytes (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocytes from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Oligodendrocytes datatype=signal
@@ -10403,7 +10403,7 @@ sortOrder cohort=+ datatype=+ celltype=+
     color 255,127,0
 
     track psychEncodeSnAtac_OPC_UCLA_ASD_snATAC_signal
-    parent psychEncodeSnAtac off
+    parent psychEncodeSnAtac on
     shortLabel Oligodendrocyte Precursor Cells (UCLA-ASD) signal
     longLabel snATAC-seq pseudobulk signal in oligodendrocyte precursor cells from UCLA-ASD cohort
     subGroups cohort=UCLA-ASD celltype=Oligodendrocyte-Precursor-Cells datatype=signal
@@ -10503,7 +10503,7 @@ parent psychEncode
 compositeTrack on
 shortLabel Aging Methyl
 longLabel PsychENCODE: Single-cell DNA Methylation in Human Brain Aging (Mukamel Lab 2024)
-visibility hide
+visibility full
 priority 6
 autoScale on
 maxHeightPixels 100:32:8
@@ -10587,7 +10587,7 @@ sortOrder cell=+ ageSex=+ region=+ strand=+ signalType=+ cellGroupPrimary=+ cell
 filterComposite dimA dimB dimC dimD dimE
 
     track psychEncodeAgingMeth_CGE_ADARB2_ADAM33_AF1_CGN_both_cov_signal
-    parent psychEncodeAgingMeth on
+    parent psychEncodeAgingMeth off
     shortLabel CGE_ADARB2_ADAM33 old female 1 mCG unstranded coverage signal
     longLabel mCG unstranded coverage signal in CGE_ADARB2_ADAM33 from old female 1
     subGroups cell=CGE_ADARB2_ADAM33 ageSex=old_female_1 cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=coverage_signal
@@ -10595,7 +10595,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 170,111,118
 
     track psychEncodeAgingMeth_CGE_ADARB2_ADAM33_AF1_CGN_both_frac_signal
-    parent psychEncodeAgingMeth on
+    parent psychEncodeAgingMeth off
     shortLabel CGE_ADARB2_ADAM33 old female 1 mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_ADARB2_ADAM33 from old female 1
     subGroups cell=CGE_ADARB2_ADAM33 ageSex=old_female_1 cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -10603,7 +10603,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 170,111,118
 
     track psychEncodeAgingMeth_CGE_ADARB2_ADAM33_AF1_CGN_Crick_cov_signal
-    parent psychEncodeAgingMeth on
+    parent psychEncodeAgingMeth off
     shortLabel CGE_ADARB2_ADAM33 old female 1 mCG minus strand coverage signal
     longLabel mCG minus strand coverage signal in CGE_ADARB2_ADAM33 from old female 1
     subGroups cell=CGE_ADARB2_ADAM33 ageSex=old_female_1 cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=minus_strand signalType=coverage_signal
@@ -10613,7 +10613,7 @@ filterComposite dimA dimB dimC dimD dimE
     altColor 170,111,118
 
     track psychEncodeAgingMeth_CGE_ADARB2_ADAM33_AF1_CGN_Crick_frac_signal
-    parent psychEncodeAgingMeth on
+    parent psychEncodeAgingMeth off
     shortLabel CGE_ADARB2_ADAM33 old female 1 mCG minus strand fractional signal
     longLabel mCG minus strand fractional signal in CGE_ADARB2_ADAM33 from old female 1
     subGroups cell=CGE_ADARB2_ADAM33 ageSex=old_female_1 cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=minus_strand signalType=fractional_signal
@@ -11219,7 +11219,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 170,111,118
 
     track psychEncodeAgingMeth_CGE_ADARB2_ADAM33_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_ADARB2_ADAM33 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_ADARB2_ADAM33 from all merged samples
     subGroups cell=CGE_ADARB2_ADAM33 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -13299,7 +13299,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 132,85,96
 
     track psychEncodeAgingMeth_CGE_LAMP5_FREM1_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_LAMP5_FREM1 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_LAMP5_FREM1 from all merged samples
     subGroups cell=CGE_LAMP5_FREM1 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -15379,7 +15379,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 81,39,28
 
     track psychEncodeAgingMeth_CGE_LAMP5_LHX6_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_LAMP5_LHX6 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_LAMP5_LHX6 from all merged samples
     subGroups cell=CGE_LAMP5_LHX6 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -17459,7 +17459,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 132,85,96
 
     track psychEncodeAgingMeth_CGE_LAMP5_NDNF_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_LAMP5_NDNF all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_LAMP5_NDNF from all merged samples
     subGroups cell=CGE_LAMP5_NDNF ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -19539,7 +19539,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 236,213,230
 
     track psychEncodeAgingMeth_CGE_PAX6_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_PAX6 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_PAX6 from all merged samples
     subGroups cell=CGE_PAX6 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -21619,7 +21619,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 212,149,190
 
     track psychEncodeAgingMeth_CGE_VIP_DPF3_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_VIP_DPF3 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_VIP_DPF3 from all merged samples
     subGroups cell=CGE_VIP_DPF3 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -23699,7 +23699,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 212,149,190
 
     track psychEncodeAgingMeth_CGE_VIP_FGD5_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_VIP_FGD5 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_VIP_FGD5 from all merged samples
     subGroups cell=CGE_VIP_FGD5 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -25779,7 +25779,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 212,149,190
 
     track psychEncodeAgingMeth_CGE_VIP_ZBTB20_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel CGE_VIP_ZBTB20 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in CGE_VIP_ZBTB20 from all merged samples
     subGroups cell=CGE_VIP_ZBTB20 ageSex=all_merged cellGroupPrimary=Inhibitory_neurons cellGroupSecondary=CGE-derived_Inhibitory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -27859,7 +27859,7 @@ filterComposite dimA dimB dimC dimD dimE
     color 178,177,175
 
     track psychEncodeAgingMeth_Glia_Astro_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel Glia_Astro all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in Glia_Astro from all merged samples
     subGroups cell=Glia_Astro ageSex=all_merged cellGroupPrimary=Non-neurons cellGroupSecondary=Astrocytes region=mCG strand=unstranded signalType=fractional_signal

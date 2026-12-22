@@ -23,8 +23,12 @@ GBDB = "/gbdb/hg38/psychEncode/"
 # the Mukamel 2024 methylation files are 13 TB, they stay on the Weng lab server
 PASSTHROUGH_DIRS = ["data/Mukamel_2024/"]
 
-# number of subtracks that are switched on by default in each composite, in hub order
-DEFAULT_ON = 4
+# hub names of the subtracks that are on by default: the 265 subtracks shown in the Weng lab's
+# session https://genome.ucsc.edu/s/huongtphan/hg38_psychencode (Dec 2026). All others are off.
+# The session shows all seven composites, so they are all visibility full, but the superTrack
+# psychEncode itself is hidden by default.
+DEFAULT_ON_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "psychEncodeDefaultOn.txt")
+COMP_VIS = "full"
 
 HUB_SUPERTRACKS = {"PsychENCODE-PEC1-tracks", "PsychENCODE-PEC2-tracks", "PsychENCODE-PEC3-tracks"}
 
@@ -191,6 +195,9 @@ def main():
             subs[st["parent"]].append(st)
     assert set(comps) == set(COMPOSITES), "hub composites changed: %s" % list(comps)
 
+    defaultOn = set(l.strip() for l in open(DEFAULT_ON_FILE)
+                    if l.strip() and not l.startswith("#"))
+    foundOn = set()
     seenNames = set()
     mirrorFiles = []
     seenFiles = set()
@@ -203,7 +210,7 @@ def main():
         out.write("compositeTrack on\n")
         out.write("shortLabel %s\n" % shortLabel)
         out.write("longLabel %s\n" % longLabel)
-        out.write("visibility hide\n")
+        out.write("visibility %s\n" % COMP_VIS)
         out.write("priority %d\n" % (prio + 1))
         for key, val in SUB_SHARED.items():
             out.write("%s %s\n" % (key, val))
@@ -232,7 +239,8 @@ def main():
             assert len(name) <= MAX_NAME_LEN, "track name too long: " + name
             assert name not in seenNames, "duplicate track name " + name
             seenNames.add(name)
-            onOff = "on" if i < DEFAULT_ON else "off"
+            onOff = "on" if st["track"] in defaultOn else "off"
+            foundOn.add(st["track"])
             out.write("    track %s\n" % name)
             out.write("    parent %s %s\n" % (compName, onOff))
             for key in SUB_KEEP:
@@ -261,6 +269,7 @@ def main():
                 out.write("    altColor %s\n" % st["color"])
             out.write("\n")
         print("%s: %d subtracks" % (compName, len(subs[hubComp])))
+    assert defaultOn <= foundOn, "not in hub: %s" % sorted(defaultOn - foundOn)
     writeParts(out.getvalue(), outRa)
 
     with open(outList, "w") as ofh:

@@ -5,7 +5,7 @@ parent psychEncode
 compositeTrack on
 shortLabel Bulk RNA-seq
 longLabel PsychENCODE: Signal from Individual Bulk RNA-seq Experiments
-visibility hide
+visibility full
 priority 1
 autoScale on
 maxHeightPixels 100:32:8
@@ -1997,7 +1997,7 @@ sortOrder study=+ tissue=+ individualID=+ cellType=+ strand=+ brodmann=+ diagnos
 filterComposite dimA dimG dimB dimC dimD dimE dimF
 
     track psychEncodeBulkRna_2014_2194_Signal_Unique_strandPlus
-    parent psychEncodeBulkRna on
+    parent psychEncodeBulkRna off
     shortLabel 2014-2194 plus strand signal
     longLabel Bulk RNA-seq plus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2014-2194 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_plus
@@ -2005,7 +2005,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 120,29,126
 
     track psychEncodeBulkRna_2014_2194_Signal_Unique_strand
-    parent psychEncodeBulkRna on
+    parent psychEncodeBulkRna off
     shortLabel 2014-2194 minus strand signal
     longLabel Bulk RNA-seq minus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2014-2194 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_minus
@@ -2013,7 +2013,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 120,29,126
 
     track psychEncodeBulkRna_2014_2195_Signal_Unique_strandPlus
-    parent psychEncodeBulkRna on
+    parent psychEncodeBulkRna off
     shortLabel 2014-2195 plus strand signal
     longLabel Bulk RNA-seq plus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2014-2195 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_plus
@@ -2021,7 +2021,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 120,29,126
 
     track psychEncodeBulkRna_2014_2195_Signal_Unique_strand
-    parent psychEncodeBulkRna on
+    parent psychEncodeBulkRna off
     shortLabel 2014-2195 minus strand signal
     longLabel Bulk RNA-seq minus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2014-2195 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_minus
@@ -3133,7 +3133,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 120,29,126
 
     track psychEncodeBulkRna_2015_1476_Signal_Unique_strandPlus
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel 2015-1476 plus strand signal
     longLabel Bulk RNA-seq plus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2015-1476 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_plus
@@ -3141,7 +3141,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 120,29,126
 
     track psychEncodeBulkRna_2015_1476_Signal_Unique_strand
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel 2015-1476 minus strand signal
     longLabel Bulk RNA-seq minus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from BrainGVEX study
     subGroups study=BrainGVEX tissue=dorsolateral_prefrontal_cortex individualID=n2015-1476 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_minus
@@ -9741,7 +9741,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 39,116,174
 
     track psychEncodeBulkRna_AN00764_ba41_42_22_62_Signal_Unique_unstranded
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel Sample_AN00764_ba41_42_22_62 unstranded signal
     longLabel Bulk RNA-seq unstranded signal in temporal cortex tissue from a male with autism spectrum disorder from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex individualID=AN00764 brodmann=NA_brodmann diagnosis=Autism_Spectrum_Disorder sex=M ethnicity=NA_ethnicity cellType=NA_cellType strand=unstranded
@@ -10557,7 +10557,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 39,116,174
 
     track psychEncodeBulkRna_AN13872_ba41_42_22_50_Signal_Unique_unstranded
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel Sample_AN13872_ba41_42_22_50 unstranded signal
     longLabel Bulk RNA-seq unstranded signal in temporal cortex tissue from a female with autism spectrum disorder from UCLA-ASD study
     subGroups study=UCLA-ASD tissue=temporal_cortex individualID=AN13872 brodmann=NA_brodmann diagnosis=Autism_Spectrum_Disorder sex=F ethnicity=NA_ethnicity cellType=NA_cellType strand=unstranded
@@ -11045,7 +11045,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 0,53,107
 
     track psychEncodeBulkRna_CBC_HSB380_Signal_Unique_strandPlus
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel HSB380CB plus strand signal
     longLabel Bulk RNA-seq plus strand signal in cerebellum tissue from a male with autism spectrum disorder from Yale-ASD study
     subGroups study=Yale-ASD tissue=cerebellum individualID=HSB380 brodmann=NA_brodmann diagnosis=Autism_Spectrum_Disorder sex=M ethnicity=White cellType=NA_cellType strand=strand_plus
@@ -11053,7 +11053,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 0,53,107
 
     track psychEncodeBulkRna_CBC_HSB380_Signal_Unique_strand
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel HSB380CB minus strand signal
     longLabel Bulk RNA-seq minus strand signal in cerebellum tissue from a male with autism spectrum disorder from Yale-ASD study
     subGroups study=Yale-ASD tissue=cerebellum individualID=HSB380 brodmann=NA_brodmann diagnosis=Autism_Spectrum_Disorder sex=M ethnicity=White cellType=NA_cellType strand=strand_minus
@@ -17125,7 +17125,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 229,160,0
 
     track psychEncodeBulkRna_CMC_HBCC_RNA_PFC_3881_Signal_Unique_strandPlus
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel CMC_HBCC_RNA_PFC_3881 plus strand signal
     longLabel Bulk RNA-seq plus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from CMC_HBCC study
     subGroups study=CMC_HBCC tissue=dorsolateral_prefrontal_cortex individualID=Br2080 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_plus
@@ -17133,7 +17133,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 229,160,0
 
     track psychEncodeBulkRna_CMC_HBCC_RNA_PFC_3881_Signal_Unique_strand
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel CMC_HBCC_RNA_PFC_3881 minus strand signal
     longLabel Bulk RNA-seq minus strand signal in dorsolateral prefrontal cortex tissue from a healthy male from CMC_HBCC study
     subGroups study=CMC_HBCC tissue=dorsolateral_prefrontal_cortex individualID=Br2080 brodmann=NA_brodmann diagnosis=Control sex=M ethnicity=White cellType=NA_cellType strand=strand_minus
@@ -22205,7 +22205,7 @@ filterComposite dimA dimG dimB dimC dimD dimE dimF
     color 0,173,23
 
     track psychEncodeBulkRna_CMC_PITT_180_Signal_Unique_unstranded
-    parent psychEncodeBulkRna off
+    parent psychEncodeBulkRna on
     shortLabel PITT_RNA_BP_PFC_945 unstranded signal
     longLabel Bulk RNA-seq unstranded signal in dorsolateral prefrontal cortex tissue (Brodmann area 9) from a female with bipolar disorder from CMC study
     subGroups study=CMC tissue=dorsolateral_prefrontal_cortex individualID=CMC_PITT_180 brodmann=n9 diagnosis=Bipolar_Disorder sex=F ethnicity=White cellType=NA_cellType strand=unstranded

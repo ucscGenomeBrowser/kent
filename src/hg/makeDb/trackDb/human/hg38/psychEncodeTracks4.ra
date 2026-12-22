@@ -1829,7 +1829,7 @@
     color 136,132,131
 
     track psychEncodeAgingMeth_Glia_Micro_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel Glia_Micro all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in Glia_Micro from all merged samples
     subGroups cell=Glia_Micro ageSex=all_merged cellGroupPrimary=Non-neurons cellGroupSecondary=Microglia region=mCG strand=unstranded signalType=fractional_signal
@@ -3909,7 +3909,7 @@
     color 218,218,218
 
     track psychEncodeAgingMeth_Glia_Oligo_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel Glia_Oligo all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in Glia_Oligo from all merged samples
     subGroups cell=Glia_Oligo ageSex=all_merged cellGroupPrimary=Non-neurons cellGroupSecondary=Oligodendrocytes region=mCG strand=unstranded signalType=fractional_signal
@@ -5989,7 +5989,7 @@
     color 115,185,81
 
     track psychEncodeAgingMeth_L2_4IT_CUX2_LINC01331_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L2-4IT_CUX2_LINC01331 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L2-4IT_CUX2_LINC01331 from all merged samples
     subGroups cell=L2-4IT_CUX2_LINC01331 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Upper_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -8069,7 +8069,7 @@
     color 90,180,175
 
     track psychEncodeAgingMeth_L3_5IT_RORB_PLCH1_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L3-5IT_RORB_PLCH1 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L3-5IT_RORB_PLCH1 from all merged samples
     subGroups cell=L3-5IT_RORB_PLCH1 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Upper_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -10149,7 +10149,7 @@
     color 83,160,115
 
     track psychEncodeAgingMeth_L4_5IT_RORB_ARHGAP15_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L4-5IT_RORB_ARHGAP15 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L4-5IT_RORB_ARHGAP15 from all merged samples
     subGroups cell=L4-5IT_RORB_ARHGAP15 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Intermediate_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -12229,7 +12229,7 @@
     color 69,130,64
 
     track psychEncodeAgingMeth_L4_5IT_RORB_GSN_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L4-5IT_RORB_GSN all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L4-5IT_RORB_GSN from all merged samples
     subGroups cell=L4-5IT_RORB_GSN ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Intermediate_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -14309,7 +14309,7 @@
     color 150,206,194
 
     track psychEncodeAgingMeth_L4_5IT_RORB_TSHZ2_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L4-5IT_RORB_TSHZ2 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L4-5IT_RORB_TSHZ2 from all merged samples
     subGroups cell=L4-5IT_RORB_TSHZ2 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Intermediate_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -16389,7 +16389,7 @@
     color 69,130,64
 
     track psychEncodeAgingMeth_L4_5IT_RORB_WHRN_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L4-5IT_RORB_WHRN all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L4-5IT_RORB_WHRN from all merged samples
     subGroups cell=L4-5IT_RORB_WHRN ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Intermediate_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -18469,7 +18469,7 @@
     color 73,138,150
 
     track psychEncodeAgingMeth_L56NP_TLE4_TSHZ2_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L56NP_TLE4_TSHZ2 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L56NP_TLE4_TSHZ2 from all merged samples
     subGroups cell=L56NP_TLE4_TSHZ2 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -20445,7 +20445,7 @@
     color 45,62,80
 
     track psychEncodeAgingMeth_L5ET_FEZF2_ADRA1A_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L5ET_FEZF2_ADRA1A all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L5ET_FEZF2_ADRA1A from all merged samples
     subGroups cell=L5ET_FEZF2_ADRA1A ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -22525,7 +22525,7 @@
     color 46,62,96
 
     track psychEncodeAgingMeth_L6b_TLE4_NXPH4_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L6b_TLE4_NXPH4 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L6b_TLE4_NXPH4 from all merged samples
     subGroups cell=L6b_TLE4_NXPH4 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -24605,7 +24605,7 @@
     color 55,94,98
 
     track psychEncodeAgingMeth_L6CT_TLE4_FAM95C_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L6CT_TLE4_FAM95C all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L6CT_TLE4_FAM95C from all merged samples
     subGroups cell=L6CT_TLE4_FAM95C ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -26685,7 +26685,7 @@
     color 78,63,126
 
     track psychEncodeAgingMeth_L6IT_THEMIS_CUX1_CGN_both_frac_signal
-    parent psychEncodeAgingMeth off
+    parent psychEncodeAgingMeth on
     shortLabel L6IT_THEMIS_CUX1 all merged mCG unstranded fractional signal
     longLabel mCG unstranded fractional signal in L6IT_THEMIS_CUX1 from all merged samples
     subGroups cell=L6IT_THEMIS_CUX1 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=unstranded signalType=fractional_signal
@@ -26726,5 +26726,13 @@
     longLabel mCG plus strand fractional signal in L6IT_THEMIS_CUX1 from all merged samples
     subGroups cell=L6IT_THEMIS_CUX1 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCG strand=plus_strand signalType=fractional_signal
     bigDataUrl https://users.wenglab.org/phanh/PsychENCODE/hg38/data/Mukamel_2024/binsize1/level3/L6IT_THEMIS_CUX1.CGN-Watson.frac.bw
+    color 78,63,126
+
+    track psychEncodeAgingMeth_L6IT_THEMIS_CUX1_CHN_both_cov_signal
+    parent psychEncodeAgingMeth off
+    shortLabel L6IT_THEMIS_CUX1 all merged mCH unstranded coverage signal
+    longLabel mCH unstranded coverage signal in L6IT_THEMIS_CUX1 from all merged samples
+    subGroups cell=L6IT_THEMIS_CUX1 ageSex=all_merged cellGroupPrimary=Excitatory_neurons cellGroupSecondary=Deep_layer_Excitatory_neurons region=mCH strand=unstranded signalType=coverage_signal
+    bigDataUrl https://users.wenglab.org/phanh/PsychENCODE/hg38/data/Mukamel_2024/binsize1/level3/L6IT_THEMIS_CUX1.CHN-both.cov.bw
     color 78,63,126
 
