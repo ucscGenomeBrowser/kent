@@ -14,25 +14,28 @@ The MitImpact APOGEE 2 track shows data from
 <a href="https://mitimpact.mcb2lab.org" target="_blank">MitImpact</a>,
 a collection of pre-computed annotations for all three possible substitutions at every
 position of chrM, almost 50,000 variants. This track shows the gene and predicted
-effect of each variant and the score, class and probability of pathogenicity from
-APOGEE 2 (missense variants) or nAPOGEE (rRNA and tRNA variants). The scores are also
-shown as bars in the
-<a href="hgTrackUi?g=apogee2">APOGEE2 / nAPOGEE</a> track.
+effect of the 36,000 variants that APOGEE 2 (missense variants) or nAPOGEE (rRNA and
+tRNA variants) can score, with their score, class and probability of pathogenicity.
+Synonymous, stop-gain, stop-loss and most start codon variants, and variants in the
+control region (D-loop) or between genes, are not scored and not shown.
 </p>
 
 <h2>Display Conventions and Configuration</h2>
 <p>
 Each variant is a 1 bp feature labeled with its HGVS name on the rCRS (NC_012920.1),
-e.g. m.3243A&gt;G. Positions where two genes overlap (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4)
-and a few tRNA boundaries carry each variant twice, once per gene, as the scores
-differ between the two genes. These variants are all drawn in magenta, whatever
-their class, to show how many there are. Hover over a variant to see the APOGEE
-prediction, click it for the annotations. The details page links to the variant's
-page on the MitImpact website. Variants can be searched by HGVS name or dbSNP rs ID in the position box.
+e.g. m.3243A&gt;G. Hover over a variant to see its APOGEE 2 or nAPOGEE score, class and
+probability of pathogenicity, click it for the other annotations. The details page links to the variant's page on the MitImpact
+website. Variants can be searched by HGVS name or dbSNP rs ID in the position box.
 </p>
 <p>
-Variants in overlapping genes are magenta. Other variants are colored by their APOGEE 2 class if they are missense variants and by their
-nAPOGEE class if they are in an rRNA or tRNA gene. Both models use the same seven
+Positions where two genes overlap (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4) and a few tRNA
+boundaries carry a variant twice, once per gene, if it is scored in both genes, as the
+scores differ between the two genes. The two features are then shown on top of each other,
+and the mouseover says that the variant is listed once per gene.
+</p>
+<p>
+Variants are colored by the APOGEE 2 class for missense variants and by the
+nAPOGEE class for rRNA and tRNA variants. Both models use the same seven
 classes; the thresholds are listed in the Methods section.
 </p>
 <table class="stdTbl">
@@ -50,16 +53,12 @@ classes; the thresholds are listed in the Methods section.
       <td>Likely benign</td></tr>
   <tr><th style="background-color:#006B1B;width:2em">&nbsp;</th>
       <td>Benign</td></tr>
-  <tr><th style="background-color:#FF00FF;width:2em">&nbsp;</th>
-      <td>Variant in two overlapping genes, listed once per gene (colored like this whatever the class)</td></tr>
-  <tr><th style="background-color:#BEBEBE;width:2em">&nbsp;</th>
-      <td>Not scored by APOGEE 2 or nAPOGEE: synonymous, stop-gain, stop-loss and some
-          start codon variants, control region (D-loop) and intergenic variants</td></tr>
 </table>
 <p>
-The track configuration page has filters for the APOGEE class, the model (APOGEE 2 or
-nAPOGEE), the probability of pathogenicity, the region type (protein-coding, rRNA,
-tRNA, control region, intergenic), the predicted effect and the gene.
+The track configuration page has filters
+for the APOGEE class, the model (APOGEE 2 or nAPOGEE), the probability of
+pathogenicity, the region type (protein-coding, rRNA, tRNA), the predicted effect and
+the gene.
 </p>
 
 <h2>Methods</h2>
@@ -84,13 +83,17 @@ The file <a href="https://mitimpact.mcb2lab.org/static/downloads/MitImpact4_V059
 target="_blank">MitImpact4_V059.zip</a> (MitImpact 4, release V059, built 2026-10-17)
 was downloaded from the <a href="https://mitimpact.mcb2lab.org/downloads"
 target="_blank">MitImpact download page</a>. A Python script converted each of its
-49,882 rows to one bigBed feature, keeping the columns about the variant, the gene and the
-effect, the dbSNP identifier and the APOGEE 2 and nAPOGEE columns. The reference allele of
+49,882 rows that has an APOGEE 2 or nAPOGEE class, 36,255 rows, to one bigBed feature,
+keeping the columns about the variant, the gene and the
+effect, the dbSNP identifier and the APOGEE 2 and nAPOGEE columns. The 13,627 rows without
+a class were left out: 8,291 synonymous, 1,603 stop-gain, 56 stop-loss and 40 start or stop
+codon variants, 3,366 control region and 267 intergenic variants, and 4 rRNA variants.
+The reference allele of
 every row was checked against chrM of hg38, which is the rCRS; all matched, including
 the four variants at position 3107, where the rCRS has an N. The APOGEE 2 and nAPOGEE
-classes were merged into one field with one spelling to color the features. 174 variants
-(at 58 positions) have two rows, one for each of two overlapping genes, which are
-colored magenta. The commands are in the
+classes were merged into one field with one spelling to color the features, and the two
+scores into one field, apogeeScore. 83 variants (at 38 positions) are scored in two
+overlapping genes and have two rows. The commands are in the
 <a href="https://github.com/ucscGenomeBrowser/kent/blob/master/src/hg/makeDb/doc/hg38/mitImpact.txt"
 target="_blank">makeDoc file</a>, the scripts in
 <a href="https://github.com/ucscGenomeBrowser/kent/tree/master/src/hg/makeDb/scripts/mitImpact"

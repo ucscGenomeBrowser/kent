@@ -8,9 +8,10 @@ cd /hive/data/genomes/hg38/bed/mitimpact
 # the CSV to bed9+152 and builds mitImpact.bb. The script checks every reference
 # allele against hg38 chrM (rCRS) and stops if the CSV columns change.
 ~/kent/src/hg/makeDb/scripts/mitImpact/makeMitImpact.sh MitImpact4_V059
-# 49882 CSV rows, 49882 bed rows written to mitImpact.bed. Only the variant, gene, effect, dbSNP
+# 49882 CSV rows, 36255 bed rows written to mitImpact.bed. Only the variant, gene, effect, dbSNP
 # and APOGEE 2 / nAPOGEE columns are kept: the other columns have other licenses (#38421).
-#   -          Not scored         13627
+# Rows without an APOGEE 2 or nAPOGEE class are left out, as the MitImpact authors asked
+# (2026-11-19), and the mouseover shows the APOGEE score instead of the probability.
 #   APOGEE 2   Benign             3239
 #   APOGEE 2   Likely benign      6298
 #   APOGEE 2   Likely pathogenic  3809
@@ -25,9 +26,20 @@ cd /hive/data/genomes/hg38/bed/mitimpact
 #   nAPOGEE    VUS                956
 #   nAPOGEE    VUS+               867
 #   nAPOGEE    VUS-               1174
-# 49882 = 16569 positions x 3 alleles, plus 1 for the N at position 3107 (4 alleles),
+# 13627 rows skipped, not scored by APOGEE 2 or nAPOGEE (region class / effect):
+#   protein-coding / synonymous_variant           8291
+#   control region / intergenic_variant           3366
+#   protein-coding / stop_gained                  1603
+#   intergenic / intergenic_variant               267
+#   protein-coding / stop_lost                    56
+#   protein-coding / start_lost                   15
+#   protein-coding / start_retained_variant       12
+#   protein-coding / stop_retained_variant        7
+#   protein-coding / initiator_codon_variant      6
+#   rRNA / non_coding_variant                     4
+# 49882 CSV rows = 16569 positions x 3 alleles, plus 1 for the N at position 3107 (4 alleles),
 # plus 174 rows for variants that are in two overlapping genes (MT-ATP8/MT-ATP6,
-# MT-ND4L/MT-ND4, and at a few tRNA boundaries). Nothing is skipped.
+# MT-ND4L/MT-ND4, and at a few tRNA boundaries).
 
 # The autoSql file mitImpact.as in the scripts directory was written by the
 # converter; after a change to the column list, regenerate it with
@@ -35,15 +47,14 @@ cd /hive/data/genomes/hg38/bed/mitimpact
 #       MitImpact4_V059/MitImpact4_V059.csv chrM.fa /dev/null \
 #       --asOut ~/kent/src/hg/makeDb/scripts/mitImpact/mitImpact.as
 
-# Variants in two overlapping genes have two rows at one position and allele. They are
-# colored magenta in the bigBed. The converter reports the numbers:
-#   174 (position, allele) pairs at 58 positions are in overlapping genes, 348 rows
+# The field apogeeScore holds the APOGEE 2 or nAPOGEE score, shown in the mouseover.
+# Variants scored in two overlapping genes have two rows at one position and allele,
+# flagged in the field "overlap". The converter reports the numbers:
+#   83 (position, allele) pairs at 38 positions are in overlapping genes, 166 rows
 
-# APOGEE2 / nAPOGEE bigWig track (apogee2): one bigWig per alternative allele with the
-# raw score as bar height, and one bigBed per allele with the class color (setColorWith).
-# Run in the same directory, after the CSV is there.
-~/kent/src/hg/makeDb/scripts/mitImpact/makeApogee.sh MitImpact4_V059
-# 49882 CSV rows, 13627 without a score, 36172 (position, allele) pairs with a score
-#   A 8619, C 8982, G 10203, T 8368 scored variants
-# 83 of the pairs have two rows (overlapping genes), 80 of them with different scores;
-# the highest score is used, as a bigWig has one value per base
+# 2026-12-22: an APOGEE2 / nAPOGEE bigWig track (apogee2, one bigWig per new base, made by
+# scripts/mitImpact/makeApogee.sh), an overlaid multiWig version of it (apogee2Multi) and a
+# bar-graph display of this bigBed were tried on hgwdev in November 2026. The MitImpact
+# authors chose this bigBed track, one item per variant (#38617, email from Agnese
+# Giovannetti 2026-11-30), so the other versions, their scripts and /gbdb/hg38/apogee2
+# were removed. They are in git history before this date.

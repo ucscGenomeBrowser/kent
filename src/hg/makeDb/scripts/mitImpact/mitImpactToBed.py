@@ -2,9 +2,11 @@
 """Convert the MitImpact CSV (all possible chrM single-nucleotide variants with
 their pathogenicity predictions) to a bed9+ file for bedToBigBed.
 
-One bed row per CSV row, so variants in the two overlapping gene pairs
-(MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4) and at a few tRNA boundaries appear twice,
-once per gene. Every CSV column is kept, as a string field, for the Table
+One bed row per CSV row with an APOGEE 2 or nAPOGEE class; the rows without
+one (synonymous, stop-gain/loss, some start codon, D-loop and intergenic
+variants) are left out, as the MitImpact authors asked (#38617). Variants in
+the two overlapping gene pairs (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4) and at a few
+tRNA boundaries can appear twice, once per gene. Every CSV column is kept, as a string field, for the Table
 Browser and the API. Only the MitImpact columns about the variant, the gene
 and the effect, dbSNP, and the APOGEE 2 / nAPOGEE columns are written (KEEP);
 the other columns are checked but dropped, as their licenses may not allow
@@ -12,8 +14,10 @@ redistribution (#38617).
 
 Items are colored by the APOGEE 2 class (missense variants) or the nAPOGEE
 class (rRNA and tRNA variants), unified into one field so a single filter
-covers both. Variants that are in two overlapping genes (two rows at one
-position and allele) are colored magenta instead, to see their effect.
+covers both. The APOGEE 2 or nAPOGEE score is in one field, apogeeScore, which
+trackDb draws as a bar graph ("style bars"). Variants that are in two overlapping
+genes (two rows at one position and allele) are flagged in the overlap field and
+marked under the bars by trackDb ("barsOverlapMark name").
 
 Usage: mitImpactToBed.py MitImpact4_V059.csv chrM.fa out.bed [--asOut x.as]
 """
@@ -187,8 +191,6 @@ KEEP = set([
 ])
 OUTCOLUMNS = [c for c in COLUMNS if c[0] in KEEP]
 
-OVERLAPCOLOR = "255,0,255"
-
 # predictors for the details page table (not used any more, see KEEP): (name, score column, prediction column)
 PREDICTORS = [
     ("APOGEE 1", "APOGEE1_score", "APOGEE1"),
@@ -315,7 +317,9 @@ def aaChangeStr(r):
         alt = "="
     return "p.%s%s%s" % (ref, aaPos, alt)
 
-def mouseOver(r, name, acmgClass, model, prob, overlap):
+def mouseOver(r, name, acmgClass, model, score, prob, overlap):
+    """ The mouseover shows the APOGEE score and class first, as the MitImpact authors
+    asked (#38617), then the probability. """
     e = html.escape
     lines = []
     gene = r["Gene_symbol"]
@@ -323,7 +327,23 @@ def mouseOver(r, name, acmgClass, model, prob, overlap):
     aa = aaChangeStr(r)
     lines.append("<b>%s</b> %s" % (e(name), e(joinNonEmpty([gene, effect, aa], " "))))
     if model:
-        lines.append("<b>%s:</b> %s (probability %s)" % (model, e(acmgClass), e(prob)))
+        lines.append("<b>%s score:</b> %s (%s), <b>probability of pathogenicity:</b> %s"
+                     % (model, e(score), e(acmgClass), e(prob)))
+    # the gene description can start with an alias, e.g. "TRNL1; mitochondrially encoded ..."
+    geneDesc = r["extended_annotation"].split("; ")[-1]
+    if r["Respiratory_Chain_complex"]:
+        geneDesc += " (complex %s)" % r["Respiratory_Chain_complex"]
+    if geneDesc:
+        lines.append("<b>Gene:</b> %s" % e(geneDesc))
+    posLine = []
+    if r["gene_position"]:
+        posLine.append("<b>Position in gene:</b> %s" % e(r["gene_position"]))
+    if r["codon_substitution"]:
+        posLine.append("<b>Codon:</b> %s" % e(r["codon_substitution"]))
+    if posLine:
+        lines.append(", ".join(posLine))
+    if r["dbSNP_157"]:
+        lines.append("<b>dbSNP:</b> %s" % e(r["dbSNP_157"]))
     if overlap:
         lines.append("<b>Overlapping genes:</b> listed once per gene")
     return "<br>".join(lines)
@@ -338,10 +358,11 @@ def writeAs(fname):
         ("char[1]", "strand", "Not used, always ."),
         ("uint", "thickStart", "Same as chromStart"),
         ("uint", "thickEnd", "Same as chromEnd"),
-        ("uint", "reserved", "RGB color, from the APOGEE class, magenta if the genes overlap"),
+        ("uint", "reserved", "RGB color, from the APOGEE class"),
         ("string", "acmgClass", "APOGEE class|APOGEE 2 or nAPOGEE"),
         ("string", "apogeeModel", "APOGEE model"),
         ("string", "apogeeProb", "APOGEE probability|of pathogenicity"),
+        ("float", "apogeeScore", "APOGEE score|APOGEE 2 or nAPOGEE"),
         ("string", "aaChange", "Amino acid change"),
         ("string", "overlap", "Overlapping genes|variant is listed once per gene"),
         ("lstring", "_mouseOver", "Mouseover text"),
@@ -385,11 +406,16 @@ def main():
 
     classCounts = Counter()
     overlapRows = 0
+    notScored = Counter()
     rows = []
     csvRows = 0
     allRows = list(reader)
-    # variants with two rows at one position and allele are in two overlapping genes
-    pairCounts = Counter((r["Start"], r["Alt"]) for r in allRows)
+    # variants with two scored rows at one position and allele are in two overlapping
+    # genes and have two scores. Rows without an APOGEE 2 or nAPOGEE class are not
+    # written (#38617), so a variant scored in only one of the two genes is a normal
+    # single feature.
+    isScored = lambda r: r["APOGEE2"] != "" or r["nAPOGEE"] != ""
+    pairCounts = Counter((r["Start"], r["Alt"]) for r in allRows if isScored(r))
     for r in allRows:
         csvRows += 1
         if r["Chr"] != "chrM":
@@ -406,25 +432,31 @@ def main():
         if r["APOGEE2"] and r["nAPOGEE"]:
             sys.exit("%s has both an APOGEE 2 and an nAPOGEE class" % r["MitImpact_id"])
         if r["APOGEE2"]:
-            model, acmgClass, prob = "APOGEE 2", CLASSNORM[r["APOGEE2"]], r["APOGEE2_probability"]
+            model, acmgClass, prob, score = "APOGEE 2", CLASSNORM[r["APOGEE2"]], \
+                r["APOGEE2_probability"], r["APOGEE2_score"]
         elif r["nAPOGEE"]:
-            model, acmgClass, prob = "nAPOGEE", CLASSNORM[r["nAPOGEE"]], r["nAPOGEE_probability"]
+            model, acmgClass, prob, score = "nAPOGEE", CLASSNORM[r["nAPOGEE"]], \
+                r["nAPOGEE_probability"], r["nAPOGEE_score"]
         else:
-            model, acmgClass, prob = "", NOTSCORED, ""
+            # synonymous, stop-gain/loss, some start codon, D-loop and intergenic variants
+            notScored[r["class"] + " / " + r["functional_effect_general"]] += 1
+            continue
+        if not score:
+            sys.exit("%s has an APOGEE class but no score" % r["MitImpact_id"])
         classCounts[(model, acmgClass)] += 1
 
         aaChange = aaChangeStr(r)
         isOverlap = pairCounts[(r["Start"], r["Alt"])] > 1
-        color = OVERLAPCOLOR if isOverlap else CLASSCOLORS[acmgClass]
+        color = CLASSCOLORS[acmgClass]
         if isOverlap:
             overlapRows += 1
 
         query = "%d%s%%3E%s" % (pos, r["Ref"], r["Alt"])
 
         bed = ["chrM", str(pos-1), str(pos), name, "0", ".", str(pos-1), str(pos),
-               color, acmgClass, model, prob, aaChange,
+               color, acmgClass, model, prob, score, aaChange,
                "yes" if isOverlap else "",
-               mouseOver(r, name, acmgClass, model, prob, isOverlap), query]
+               mouseOver(r, name, acmgClass, model, score, prob, isOverlap), query]
         for csvCol, asName, label in OUTCOLUMNS:
             val = r[csvCol]
             if "\t" in val or "\n" in val:
@@ -442,8 +474,12 @@ def main():
     print("%d CSV rows, %d bed rows written to %s" % (csvRows, len(rows), args.outBed))
     for (model, acmgClass), n in sorted(classCounts.items()):
         print("  %-10s %-18s %d" % (model or "-", acmgClass, n))
+    print("%d rows skipped, not scored by APOGEE 2 or nAPOGEE (region class / effect):" %
+          sum(notScored.values()))
+    for key, n in notScored.most_common():
+        print("  %-45s %d" % (key, n))
     overlapPairs = [k for k, n in pairCounts.items() if n > 1]
-    print("%d (position, allele) pairs at %d positions are in overlapping genes, %d rows, colored magenta" %
+    print("%d (position, allele) pairs at %d positions are in overlapping genes, %d rows" %
           (len(overlapPairs), len(set(k[0] for k in overlapPairs)), overlapRows))
 
 if __name__ == "__main__":
