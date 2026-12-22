@@ -5,21 +5,23 @@ Thu Sep 17 2026 (Claude/markd)
 # data source, each composite holding one multiWig overlay per cell line and the
 # two strands as the overlay's leaves, all in transcriptionStart.ra.
 #
-# Under a composite an overlay gets no configuration block of its own, and
-# deselecting both strands of a cell line leaves an empty row where the overlay
-# was, both because compositeUiSubtracks() lists descendant leaves and a
-# multiWig is not a leaf.  That is #38441, to be fixed in hgTrackUi.  An earlier
-# attempt made each data source a superTrack holding the overlays directly,
-# which avoided #38441 but cost the subtrack matrix and the sample class filter,
-# and needed the superTrack-in-superTrack fix of #38460 to nest in
+# A composite used to list the strand bigWigs rather than the multiWig overlays
+# above them, so an overlay got no configuration block of its own and
+# deselecting both strands of a cell line produced an empty row:
+# compositeUiSubtracks() listed descendant leaves and a multiWig is not a leaf.
+# That is #38441.  Its hgTrackUi change, 7aec7fdfe13, is in v506 and on the RR,
+# and hgTrackDb now checks the subGroups of the container rows as well.  #38441
+# stays open until the QA of this layout, #38476, passes it.  An earlier attempt
+# made each data source a superTrack with the overlays directly under it, which
+# avoided #38441 but cost the subtrack matrix and the sample class filter, and
+# needed the superTrack-in-superTrack fix of #38460 to nest in
 # transcriptionStart.  It was reverted.
 #
-# The composite set is alpha until #38441 is fixed.  Beta and public keep the
-# shape that is already released: encode4ProCap and proCapNet as top-level
-# superTracks holding the overlays, with no transcriptionStart container, which
-# needs no hgTrackUi change.  The script writes one file per shape and the
-# include lines in trackDb.ra choose between them, so there are no per-stanza
-# release tags to keep in step.
+# The composite set is alpha until QA passes it, #38476.  Beta and public keep
+# the shape that is already released: encode4ProCap and proCapNet as top-level
+# superTracks holding the overlays, with no transcriptionStart container.  The
+# script writes one file per shape and the include lines in trackDb.ra choose
+# between them, so there are no per-stanza release tags to keep in step.
 
 # Scripts are in ~/kent/src/hg/makeDb/outside/proCapNet.  The cell lines, their
 # ENCODE accessions and their colors are in proCapNetExperiments.tsv there.
@@ -140,10 +142,18 @@ cd /hive/data/genomes/hg38/bed/encode4ProCap
 # different files, because the default analysis of an experiment changes when
 # ENCODE reprocesses it.
 
-# ENCODE publishes no pooled PRO-cap file, so download the per-replicate files
-# and sum them per cell line and strand.  MCF10A has two sequencing runs per
-# biological replicate, hence eight files.  Minus strand signal is negative as
-# released and is kept that way.
+# The PRO-cap experiments publish per-replicate signal only, so download those
+# files and sum them per cell line and strand.  MCF10A has two sequencing runs
+# per biological replicate, hence eight files.  Minus strand signal is negative
+# as released and is kept that way.
+#
+# ENCODE does publish a merged file per cell line, as an "observed signal
+# profile" on the ProCapNet model annotation rather than on the PRO-cap
+# experiment: for K562 plus strand, ENCFF798GNW on ENCSR740IPL, built from the
+# same two replicate alignments.  It is not the file built here.  It covers
+# 3,203,808 bases against our 3,194,212, since it also covers chrM, chrEBV and
+# U13369.1, and both have a maximum of 14,773.  Checked during the QA of
+# #38476.
 ~/kent/src/hg/makeDb/outside/proCapNet/proCapNetEncodeBuild \
     encodeFiles.tsv /hive/data/genomes/hg38/chrom.sizes \
     /hive/data/outside/proCapNet/encode/raw .
@@ -168,9 +178,20 @@ PYEOF
 
 # The stanzas are generated.  These are traditional composites: a faceted one is
 # routed to facetedCompositeUi(), which returns before the wiggle controls are
-# drawn, and signal tracks need those.  The matrix is declared over the leaf
-# bigWigs, so each strand is a cell; the multiWig containers carry no subGroups
-# because a container spans both strands.
+# drawn, and signal tracks need those.  The matrix is declared over the multiWig
+# containers, one row per cell line, since 7aec7fdfe13 made hgTrackUi list the
+# containers in place of the strand bigWigs inside them.  A container spans both
+# strands, so there is no strand dimension, and the container and the bigWigs
+# under it both set subGroups, since hgTrackDb checks the leaves as well as the
+# rows the UI draws (04e3414f6f5).
+#
+# The predictions and the contribution scores are two views of the proCapNet
+# composite, not two values of a matrix dimension.  Group auto-scale reads its
+# limits from the parent stanza, so a view is a scaling group: the scores, which
+# run to a fraction of one, keep their own scale rather than sharing it with the
+# predictions, which run to a few hundred.  The wiggle settings are on the view
+# stanzas for that reason.  The matrix is one row of cell lines and the view
+# selector selects the kind of data.
 cd ~/kent/src/hg/makeDb/outside/proCapNet
 ./proCapNetTrackDb hg38 proCapNetExperiments.tsv \
     ~/kent/src/hg/makeDb/trackDb/human/hg38
@@ -190,3 +211,103 @@ cd ~/kent/src/hg/makeDb/outside/proCapNet
 # re-encoding, the ENCODE per-replicate files for the summing.  /hive charges
 # twice the apparent size, so this returns about 580 GB of disk.
 rm -rf /hive/data/outside/proCapNet/hg38/pred /hive/data/outside/proCapNet/encode
+
+##############################################################################
+# changes after the first build
+##############################################################################
+
+# 2026-11-10, 04e3414f6f5, #38441: hgTrackUi lists the multiWig containers in
+# place of the strand bigWigs under them, so the strand subgroup is gone.
+# encode4ProCap has no data type dimension left and its matrix is one row of cell
+# lines; proCapNet keeps a data type dimension on hg38, Predicted against
+# Contribution scores.  The container and the bigWigs under it both set
+# subGroups, which hgTrackDb checks.  The change is in proCapNetTrackDb and both
+# assemblies were regenerated.
+
+# 2026-12-19 to 2026-12-21, QA of #38476, Gerardo Perez: longLabels and the two
+# description pages.  The superTrack longLabel names its data sources rather than
+# repeating the shortLabel, the proCapNet composite longLabel names the
+# contribution scores it also contains, and the six contribution subtracks read
+# "sequence contribution scores".  The .ra files were edited first,
+# 1814678d316, and the same labels are in proCapNetTrackDb, 7619a804b60, so
+# regenerating keeps them.  transcriptionStartPublic.ra keeps the labels it was
+# released with.  On the pages, the paragraphs describing a matrix with a strand
+# column were replaced by what the settings page now shows, the sentence about
+# ENCODE publishing no pooled file was dropped, and the bigWigToBedGraph examples
+# name a range that exists on chr21.
+
+# 2026-12-21, from the QA of #38476: the predictions and the contribution scores
+# became two views of the proCapNet composite, described in the trackDb section
+# above, so that group auto-scale no longer puts both kinds of data on one scale.
+# Three questions from the same round, with what the files show:
+#
+#   Dense mode draws the ProCapNet predictions flat gray here while the released
+#   layout on the RR draws a dark mark at the start site.  Both read the same
+#   file, and in full mode the two are identical, limits and all.  In dense each
+#   bigWig of an overlay paints every pixel column of the one row, so the strand
+#   drawn last is the one on screen.  The two layouts order the strands
+#   differently: with the plus strand last its peak draws black, with the minus
+#   strand last the row maps to the gray of a value near zero.  Rendering either
+#   strand alone draws the mark in both layouts, and in a test hub the order
+#   followed the subtrack shortLabel: the same files with labels "pos" and "neg"
+#   drew the mark, and with "+" and "-" drew flat.
+#
+#   bigWigInfo reports max 0.000000 for the six merged PRO-cap minus strand
+#   files, and for the ENCODE files they come from it reports max -1.  The values
+#   are negated read counts, so the value closest to zero that a file stores is
+#   -1 and that is its maximum; bases with no reads are not stored at all.  The
+#   ENCODE header is right and ours is wrong: the largest value in
+#   K562.ENCSR261KBX.neg.bw is -1 and the smallest is -17168, read off the data
+#   with bigWigToBedGraph, while the header of the same file reports 0.  pyBigWig
+#   writes these files in proCapNetMergeSignal; bedGraphToBigWig would write the
+#   header the data supports.  Nothing in the display reads that header.
+#
+#   The reference order on the description pages is by importance, not
+#   alphabetical, and is deliberate.
+
+# The wiggle configuration boxes, hgTrackUi for proCapNet.  There are three: one
+# for the composite and one for each view, Predicted and Contribution scores.
+# The composite box is not something the stanzas add.  hgTrackUi draws a wiggle
+# box for any composite whose type is a wiggle type, in specialUi() through
+# cfgByCfgType(), and the views add one each; umap, a two-view bigWig composite,
+# has the same pair.  Suppressing the composite box would take an hgTrackUi
+# change for every view composite in the browser and was left alone (#38476).
+#
+# How the three combine.  Each box writes cart variables named
+# <track>.<setting>: proCapNet.autoScale, proCapNetViewPred.autoScale,
+# proCapNetViewContrib.autoScale, and a subtrack's own wrench writes
+# proCapNet_K562_pred.autoScale.  The drawing code reads the value closest to
+# the track it is drawing, subtrack first, then view, then composite
+# (cartLookUpVariableClosestToHome, hg/inc/cart.h), so a view setting overrides
+# the composite and a subtrack setting overrides both.  Checked with the
+# composite set to "use vertical viewing range setting" and the Predicted view
+# set to "group auto-scale": the predictions drew 190.041 to -56.1151 and the
+# contribution scores, which had nothing of their own, took the composite value
+# and drew 0 to 127.  hgTrackUi also drops a child value that still matches the
+# old parent value when a parent box changes, cartRemoveOldFromTdbTree in
+# hg/lib/cart.c, which is why moving the composite box moves both views.
+#
+# The vertical viewing range.  Every box opened at min 0, max 127, hgTrackUi's
+# fallback when nothing declares a range, DEFAULT_MIN_Yv and DEFAULT_MAX_Yv in
+# hg/inc/wiggle.h: "type bigWig" alone states no range and no stanza set
+# viewLimits.  That clipped the predictions and the PRO-cap signal by two orders
+# of magnitude, drew the contribution scores as a flat line, and its minimum of 0
+# dropped the minus strand, which is drawn from negative values.  It took effect
+# only when a user selected "use vertical viewing range setting", since every
+# stanza opens on group auto-scale.
+#
+# Both halves are now declared, in the style of hg38 umap, which puts the range
+# of each file on its type line and the opening range on the view:
+#   predicted          type bigWig -55000 55000   viewLimits -200:200
+#   contribution       type bigWig -0.25 1        viewLimits -0.1:0.3
+#   PRO-cap            type bigWig -42000 41000   viewLimits -1000:1000
+# The ranges are the range of the files of each kind, rounded outward from
+# bigWigInfo over all of them: predictions -54917.9 to 51425.7, contribution
+# scores -0.23 to 0.96, PRO-cap -41376 to 40500.  The opening ranges show a
+# promoter without clipping it.  They are in proCapNetTrackDb as PRED_LIMITS,
+# CONTRIB_LIMITS and PROCAP_LIMITS.  Checked on hgwdev: with the viewing range
+# selected, the K562 prediction draws -200 to 200 and its contribution scores
+# -0.1 to 0.3, and the three boxes now read -200 to 200 (range -55000 to 55000),
+# the same for the Predicted view, and -0.1 to 0.3 (range -0.25 to 1) for the
+# scores.  The released layout, transcriptionStartPublic.ra, is left as it was
+# released and still opens at 0 to 127.

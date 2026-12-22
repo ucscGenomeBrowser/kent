@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
 """Generate the trackDb .ra files for the transcription start site tracks of one
-assembly, one file per top-level track:
+assembly, one file per layout:
 
-    transcriptionStart.ra   the superTrack both data sources sit in
-    encode4ProCap.ra        the experimental PRO-cap composite, hg38 only
-    proCapNet.ra            the model predictions and, on hg38, the
-                            sequence-contribution scores
+    transcriptionStart.ra        the transcriptionStart superTrack with one
+                                 composite per data source inside it
+    transcriptionStartPublic.ra  the released layout, each data source a
+                                 top-level superTrack with its overlays
+                                 directly under it
 
-Each is included from the assembly's trackDb.ra with an alpha release tag, so
-the whole set is on alpha and nothing reaches beta or public.
+The include lines in the assembly's trackDb.ra select one layout per release
+level, transcriptionStart.ra on alpha until the QA of #38476 passes it and
+transcriptionStartPublic.ra on beta and public, so no stanza needs a release
+tag of its own.
 
 These are traditional composites, not faceted ones.  A faceted composite is
 routed to facetedCompositeUi(), which returns before cfgByCfgType(), so the
 wiggle controls are never drawn; signal tracks need them.
 
-The composite lists its multiWig containers, not the strand bigWigs inside them
-(#38441), so the subtrack matrix runs over containers.  A container spans both
-strands, so there is no strand dimension: the two strands are one row, turned on
-and off together, and each is configured from the container's own page.  Both
-the container and the bigWigs under it carry subGroups, since hgTrackDb checks
-leaves as well as the rows the UI draws.
+The composite lists its multiWig containers, not the strand bigWigs inside them,
+since 7aec7fdfe13 on #38441, so the subtrack matrix runs over containers.  A
+container spans both strands, so there is no strand dimension: the two strands
+are one row, turned on and off together, and each is configured from the
+container's own page.  Both the container and the bigWigs under it carry
+subGroups, since hgTrackDb checks leaves as well as the rows the UI draws.
+
+On hg38 the predictions and the contribution scores are two views rather than
+two values of a matrix dimension.  Group auto-scale takes its limits from the
+parent stanza, which is the view, so each kind of data scales within its own
+kind: predictions run to a few hundred and contribution scores to a fraction of
+one, and one shared scale drew the scores as a flat line.  The wiggle settings
+are therefore on the view stanzas, not on the composite.
 
 An earlier attempt made each data source a superTrack holding the overlays
 directly, which gave every overlay its own configuration page and sidestepped
@@ -32,10 +42,23 @@ Subtrack names are <composite>_<cell>_<dataType>.
 import argparse
 import os.path as osp
 import re
+from collections import namedtuple
 from pycbio.sys import cli, fileOps
 from pycbio.tsv import TsvReader
 
 GBDB = "/gbdb/{db}/{track}"
+
+# What a track declares about its values.  dataRange goes on the type line and is the
+# range of the files, rounded outward from bigWigInfo over all of them; it is what
+# hgTrackUi shows as the limit of the vertical viewing range.  viewLimits is the range a
+# track opens at when a user selects that scaling mode, set wide enough to show a promoter
+# without clipping it.  A bigWig that declares neither gets hgTrackUi's 0 to 127
+# fallback, which is wrong for every one of these and cuts off the minus strand (#39037).
+Limits = namedtuple("Limits", ("dataRange", "viewLimits"))
+
+PRED_LIMITS = Limits("-55000 55000", "-200:200")
+CONTRIB_LIMITS = Limits("-0.25 1", "-0.1:0.3")
+PROCAP_LIMITS = Limits("-42000 41000", "-1000:1000")
 
 
 def parseArgs():
@@ -43,7 +66,7 @@ def parseArgs():
     parser.add_argument("db")
     parser.add_argument("experimentsTsv")
     parser.add_argument("outDir",
-                        help="trackDb directory for db, one .ra written per top-level track")
+                        help="trackDb directory for db, one .ra written per layout")
     return cli.parseOptsArgsWithLogging(parser)
 
 def subGroupTag(name):
@@ -51,6 +74,10 @@ def subGroupTag(name):
     punctuation (Caco-2).  Only the tag is sanitized; the label keeps the real
     name."""
     return re.sub(r"[^A-Za-z0-9]", "", name)
+
+def typeLine(limits):
+    "the type line with the range of the data, as hgTrackUi reads it from the type line"
+    return f"type bigWig {limits.dataRange}"
 
 def stanza(indent, lines):
     pad = " " * indent
@@ -76,27 +103,30 @@ def superStanza(db):
         f"longLabel Transcription initiation from {sources}",
     ])
 
-def subGroupsSetting(exp, dataType):
-    """The subGroups line shared by a container and the bigWigs under it.
-    dataType is None where the composite declares no data type dimension."""
-    groups = [f"cellLine={subGroupTag(exp.cell)}"]
-    if dataType is not None:
-        groups.append(f"dataType={dataType}")
+def subGroupsSetting(exp, view):
+    """The subGroups line shared by a container and the bigWigs under it.  view is
+    None where the composite has no views."""
+    groups = []
+    if view is not None:
+        groups.append(f"view={view}")
+    groups.append(f"cellLine={subGroupTag(exp.cell)}")
     groups.append(f"sampleClass={subGroupTag(exp.sampleClass)}")
     return "subGroups " + " ".join(groups)
 
-def subGroupLines(cells, dataTypes, classes):
-    """The composite's subGroup and dimension settings.  With one data type there
-    is nothing to put on the X axis, so cell line moves there and the matrix is a
-    single row."""
-    if dataTypes:
-        types = " ".join(f"{tag}={label}" for tag, label in dataTypes)
-        return [f"subGroup1 cellLine Cell_line {cells}",
-                f"subGroup2 dataType Data_type {types}",
+def subGroupLines(cells, views, classes):
+    """The composite's subGroup and dimension settings.  The data types are views
+    rather than a matrix dimension, so that each kind of data scales on its own:
+    group auto-scale takes its limits from the parent stanza, which is the view.
+    Predictions run to a few hundred and contribution scores to a fraction of
+    one, so one shared scale flattens the scores."""
+    if views:
+        labels = " ".join(f"{tag}={label}" for tag, label in views)
+        return [f"subGroup1 view Views {labels}",
+                f"subGroup2 cellLine Cell_line {cells}",
                 f"subGroup3 sampleClass Sample_class {classes}",
-                "dimensions dimensionX=dataType dimensionY=cellLine dimA=sampleClass",
+                "dimensions dimensionX=cellLine dimA=sampleClass",
                 "filterComposite dimA",
-                "sortOrder cellLine=+ dataType=+"]
+                "sortOrder cellLine=+ view=+"]
     else:
         return [f"subGroup1 cellLine Cell_line {cells}",
                 f"subGroup2 sampleClass Sample_class {classes}",
@@ -104,9 +134,32 @@ def subGroupLines(cells, dataTypes, classes):
                 "filterComposite dimA",
                 "sortOrder cellLine=+"]
 
-def compositeStanza(track, shortLabel, longLabel, experiments, dataTypes, priority):
-    """dataTypes is a list of (tag, label) pairs, the matrix's X dimension, empty
-    when the composite holds one kind of data."""
+def viewTrack(composite, view):
+    "name of the view stanza inside composite"
+    return f"{composite}View{view[0].upper()}{view[1:]}"
+
+def viewStanza(composite, view, shortLabel, limits):
+    """One view of a composite.  The wiggle settings are here rather than on the
+    composite, so that each view is its own group for auto-scale and has a viewing
+    range of its own."""
+    return stanza(4, [
+        f"track {viewTrack(composite, view)}",
+        f"parent {composite}",
+        f"view {view}",
+        f"shortLabel {shortLabel}",
+        typeLine(limits),
+        "configurable on",
+        "autoScale group",
+        "alwaysZero on",
+        "maxHeightPixels 100:40:8",
+        "windowingFunction maximum",
+        f"viewLimits {limits.viewLimits}",
+        "visibility full",
+    ])
+
+def compositeStanza(track, shortLabel, longLabel, experiments, views, limits, priority):
+    """views is a list of (tag, label) pairs, one per kind of data, empty when the
+    composite has one kind and so needs no views."""
     cells = " ".join(f"{subGroupTag(e.cell)}={e.cell}" for e in experiments)
     classes = " ".join(f"{subGroupTag(c)}={c}" for c in
                        sorted({e.sampleClass for e in experiments}))
@@ -114,24 +167,27 @@ def compositeStanza(track, shortLabel, longLabel, experiments, dataTypes, priori
         f"track {track}",
         "parent transcriptionStart",
         "compositeTrack on",
-        "type bigWig",
+        typeLine(limits),
         f"shortLabel {shortLabel}",
         f"longLabel {longLabel}",
-    ] + subGroupLines(cells, dataTypes, classes) + [
+    ] + subGroupLines(cells, views, classes) + [
         # a config wrench on every subtrack, so one cell line can be rescaled
         # without touching the rest
         "configurable on",
+    ] + ([] if views else [
         "autoScale group",
         "alwaysZero on",
         "maxHeightPixels 100:40:8",
         "windowingFunction maximum",
+        f"viewLimits {limits.viewLimits}",
+    ]) + [
         "noInherit on",
         "visibility hide",
         f"priority {priority}",
     ])
 
-def strandOverlay(db, composite, exp, dataType, subGroupType, subDir, fileTag, shortLabel,
-                  longLabel, priority):
+def strandOverlay(db, composite, parent, indent, exp, dataType, viewTag, subDir, fileTag,
+                  limits, shortLabel, longLabel, priority):
     """One cell line's two strands as an overlay, plus strand drawn up and minus
     strand drawn down.  Both sources store the minus strand negated, so neither
     needs the trackDb negateValues setting.  That setting used to be on the
@@ -148,36 +204,36 @@ def strandOverlay(db, composite, exp, dataType, subGroupType, subDir, fileTag, s
     scores stay off, so opening the composite gives signal rather than every data
     type at once."""
     gbdb = GBDB.format(db=db, track=composite) + subDir
-    subGroups = subGroupsSetting(exp, subGroupType)
-    out = stanza(4, [
+    subGroups = subGroupsSetting(exp, viewTag)
+    out = stanza(indent, [
         f"track {composite}_{exp.cell}_{dataType}",
-        f"parent {composite} on",
+        f"parent {parent} on",
         subGroups,
         "container multiWig",
         "aggregate solidOverlay",
         "showSubtrackColorOnUi on",
-        "type bigWig",
+        typeLine(limits),
         f"color {exp.color}",
         f"shortLabel {shortLabel}",
         f"longLabel {longLabel}",
         "onlyVisibility full",
         f"priority {priority}",
     ])
-    out += stanza(8, [
+    out += stanza(indent + 4, [
         f"track {composite}_{exp.cell}_{dataType}_pos",
         f"parent {composite}_{exp.cell}_{dataType}",
         subGroups,
-        "type bigWig",
+        typeLine(limits),
         f"bigDataUrl {gbdb}/{exp.cell}.{fileTag}.pos.bw",
         f"color {exp.color}",
         f"shortLabel {shortLabel} +",
         f"longLabel {longLabel}, plus strand",
     ])
-    out += stanza(8, [
+    out += stanza(indent + 4, [
         f"track {composite}_{exp.cell}_{dataType}_neg",
         f"parent {composite}_{exp.cell}_{dataType}",
         subGroups,
-        "type bigWig",
+        typeLine(limits),
         f"bigDataUrl {gbdb}/{exp.cell}.{fileTag}.neg.bw",
         f"color {exp.color}",
         f"altColor {exp.color}",
@@ -186,13 +242,13 @@ def strandOverlay(db, composite, exp, dataType, subGroupType, subDir, fileTag, s
     ])
     return out
 
-def contribStanza(db, exp, priority):
+def contribStanza(db, parent, indent, exp, limits, priority):
     gbdb = GBDB.format(db=db, track="proCapNet")
-    return stanza(4, [
+    return stanza(indent, [
         f"track proCapNet_{exp.cell}_contrib",
         subGroupsSetting(exp, "contrib"),
-        "parent proCapNet off",
-        "type bigWig",
+        f"parent {parent} off",
+        typeLine(limits),
         f"bigDataUrl {gbdb}/contrib/{exp.cell}.proCapNet-contrib.bw",
         "logo on",
         f"color {exp.color}",
@@ -202,36 +258,44 @@ def contribStanza(db, exp, priority):
         f"priority {priority}",
     ])
 
-def proCapNetComposite(db, experiments):
-    # the contribution scores are hg38 only, and they are what gives this
-    # composite a data type dimension at all
-    if db == "hg38":
-        dataTypes = [("pred", "Predicted"), ("contrib", "Contribution_scores")]
-        subGroupType = "pred"
-        longLabel = "ProCapNet predicted PRO-cap and sequence contribution scores"
-    else:
-        dataTypes = []
-        subGroupType = None
-        longLabel = "ProCapNet predicted PRO-cap"
-    out = compositeStanza("proCapNet", "ProCapNet", longLabel,
-                          experiments, dataTypes, 2)
+def proCapNetPredictions(db, experiments, parent, indent, viewTag):
+    out = ""
     for priority, exp in enumerate(experiments, 1):
-        out += strandOverlay(db, "proCapNet", exp, "pred", subGroupType, "/pred",
-                             "proCapNet",
+        out += strandOverlay(db, "proCapNet", parent, indent, exp, "pred", viewTag, "/pred",
+                             "proCapNet", PRED_LIMITS,
                              f"{exp.cell} Predicted",
                              f"{exp.cell} ({exp.modelAcc}) ProCapNet predicted PRO-cap",
                              priority)
-    if db == "hg38":
-        for priority, exp in enumerate(experiments, 11):
-            out += contribStanza(db, exp, priority)
+    return out
+
+def proCapNetComposite(db, experiments):
+    # the contribution scores are hg38 only, and they are what gives this composite
+    # its two views.  A view is a scaling group, so the scores, which run to a
+    # fraction of one, keep a scale of their own rather than sharing the
+    # predictions', which run to a few hundred.
+    if db != "hg38":
+        out = compositeStanza("proCapNet", "ProCapNet", "ProCapNet predicted PRO-cap",
+                              experiments, [], PRED_LIMITS, 2)
+        return out + proCapNetPredictions(db, experiments, "proCapNet", 4, None)
+    views = [("pred", "Predicted"), ("contrib", "Contribution_scores")]
+    out = compositeStanza("proCapNet", "ProCapNet",
+                          "ProCapNet predicted PRO-cap and sequence contribution scores",
+                          experiments, views, PRED_LIMITS, 2)
+    out += viewStanza("proCapNet", "pred", "Predicted", PRED_LIMITS)
+    out += proCapNetPredictions(db, experiments, viewTrack("proCapNet", "pred"), 8, "pred")
+    out += viewStanza("proCapNet", "contrib", "Contribution scores", CONTRIB_LIMITS)
+    for priority, exp in enumerate(experiments, 11):
+        out += contribStanza(db, viewTrack("proCapNet", "contrib"), 8, exp,
+                             CONTRIB_LIMITS, priority)
     return out
 
 def encode4ProCapComposite(db, experiments):
     out = compositeStanza("encode4ProCap", "PRO-cap",
                           "PRO-cap nascent RNA transcription start sites from ENCODE 4",
-                          experiments, [], 1)
+                          experiments, [], PROCAP_LIMITS, 1)
     for priority, exp in enumerate(experiments, 1):
-        out += strandOverlay(db, "encode4ProCap", exp, "procap", None, "", exp.procapAcc,
+        out += strandOverlay(db, "encode4ProCap", "encode4ProCap", 4, exp, "procap", None,
+                             "", exp.procapAcc, PROCAP_LIMITS,
                              f"{exp.cell} PRO-cap",
                              f"{exp.cell} ({exp.procapAcc}) PRO-cap transcription start"
                              f" sites",
@@ -335,8 +399,8 @@ def proCapNetTrackDb(opts, args):
     """Two files per assembly, one per shape, chosen by the release tag on the
     include line in trackDb.ra.  transcriptionStart.ra is the container and the
     composites inside it, which is the shape being worked on and is alpha until
-    #38441 is fixed.  transcriptionStartPublic.ra is the shape already released,
-    each data source a top level superTrack holding its overlays."""
+    QA passes it, #38476.  transcriptionStartPublic.ra is the shape already
+    released, each data source a top level superTrack holding its overlays."""
     experiments = list(TsvReader(args.experimentsTsv))
     alpha = superStanza(args.db)
     released = ""
