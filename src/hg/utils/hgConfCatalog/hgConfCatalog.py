@@ -336,7 +336,7 @@ RELEASE_GATES = {
                "Read in searchableDropdowns() (mainPage.c); hgTables.c only answers "
                "hgta_doTableList when it is on."),
         h("searchableFilters", "flag", "hg/lib/hui.c", default="FALSE",
-          role="gate", verified=True,
+          role="gate", verified=True, ticket="39039",
           note="A multiple-choice filterBy/filterValues menu with more than 50 values "
                "(SEARCHABLE_FILTER_MIN) is drawn with Selectize instead of the dropdown "
                "checklist: typing searches the values, chosen values show as chips, and an "
