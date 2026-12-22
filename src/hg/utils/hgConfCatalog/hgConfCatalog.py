@@ -294,7 +294,7 @@ RELEASE_GATES = {
                "offered first in the Multi-region dialog when the assembly has a MANE "
                "bigGenePred track.  With it off the option is not offered and the mode is "
                "never entered."),
-        h("multiRegionNewUi", "flag", "hg/hgTracks/hgTracks.c", default="FALSE",
+        h("multiRegionNewUi", "flag", "hg/lib/multiRegionSpace.c", default="FALSE",
           role="gate", verified=True, ticket="38830",
           note="New multi-region dialog, built in hgTracks.js (Exons, Genes, Single "
                "transcript, Track features, My regions, Alt haplotype; any genePred or "
@@ -342,6 +342,11 @@ RELEASE_GATES = {
                "checklist: typing searches the values, chosen values show as chips, and an "
                "All button clears them.  On the track settings page and the hgTracks "
                "settings popup.  Read in searchableFiltersOn() (hui.c); ddcl.js does the rest."),
+        h("sessionLoadNewTab", "flag", "hg/hgSession/hgSession.c", default="FALSE",
+          role="gate", verified=True, ticket="38157",
+          note="Saved sessions page: a click on a session name opens the session in a new "
+               "tab with its own hgsid, so the current tab's view is kept.  Passed to the "
+               "page's JavaScript as config.loadNewTab."),
         h("showTxCodonNumbers", "flag", "hg/hgTracks/cds.c", default="FALSE",
           role="gate", verified=True, ticket="38298",
           note="A second codon number in the gene-track codon mouseover, counted in the "
