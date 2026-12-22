@@ -99,6 +99,7 @@ setenv("REQUEST_METHOD", "GET", 1);	/* run the rules a CGI runs */
 tryInclude("data/myHub/hg38/trackDb.txt");
 tryInclude("data/outHub/hg38/trackDb.txt");
 tryInclude("data/loopHub/trackDb.txt");
+tryInclude("data/twiceHub/trackDb.1.txt");
 
 tryRelative("data/myHub/hg38/trackDb.txt", "sub/../../bbi/x.bw");
 tryRelative("data/myHub/hg38/trackDb.txt", "./x.bb");

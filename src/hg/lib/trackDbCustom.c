@@ -303,10 +303,14 @@ return dyStringCannibalize(&incFile);
 }
 
 #define MAX_INCLUDE_DEPTH 50	/* include lines nested deeper than this are an error */
+#define MAX_INCLUDE_COUNT 1000	/* so are more include lines than this in all, counting a file
+				 * once for each time it is included */
 
 static struct trackDb *trackDbFromOpenRaDepth(struct lineFile *lf, char *releaseTag,
-                                              struct dyString *incFiles, int depth)
-/* trackDbFromOpenRa() for a file that depth include lines lead to. */
+                                              struct dyString *incFiles, int depth,
+                                              int *pIncCount)
+/* trackDbFromOpenRa() for a file that depth include lines lead to.  *pIncCount is the
+ * number of include lines followed so far, in all files. */
 {
 char *raFile = lf->fileName;
 char *line, *word;
@@ -345,9 +349,12 @@ for (;;)
             if (depth >= MAX_INCLUDE_DEPTH)
                 errAbort("More than %d nested include lines, line %d of %s", MAX_INCLUDE_DEPTH,
                          lf->lineIx, lf->fileName);
+            if (++*pIncCount > MAX_INCLUDE_COUNT)
+                errAbort("More than %d include lines in all, line %d of %s", MAX_INCLUDE_COUNT,
+                         lf->lineIx, lf->fileName);
             struct lineFile *incLf = udcWrapShortLineFile(incFile, NULL, 16*1024*1024);
             struct trackDb *incTdb = trackDbFromOpenRaDepth(incLf, subRelease, incFiles,
-                                                            depth + 1);
+                                                            depth + 1, pIncCount);
             lineFileClose(&incLf);
             btList = slCat(btList, incTdb);
             if (incFiles)
@@ -400,7 +407,8 @@ struct trackDb *trackDbFromOpenRa(struct lineFile *lf, char *releaseTag, struct 
  * non-NULL then only load tracks that mesh with release. If incFiles is not-NULL, put
  * list of included files in there. */
 {
-return trackDbFromOpenRaDepth(lf, releaseTag, incFiles, 0);
+int incCount = 0;
+return trackDbFromOpenRaDepth(lf, releaseTag, incFiles, 0, &incCount);
 }
 
 boolean trackDbCheckValidRelease(char *tag)
