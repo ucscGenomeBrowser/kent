@@ -14194,7 +14194,7 @@ if (!hideControls)
         // position box
         char *pressedClass = "";
         char *showVirtRegions = "";
-        if (srcSpan != NULL)
+        if (coordRulerUrl != NULL)
             {
             pressedClass = "pressed";
             showVirtRegions = "show multi-region position ranges and ";
