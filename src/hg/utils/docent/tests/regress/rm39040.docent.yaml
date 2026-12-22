@@ -21,6 +21,7 @@
 #
 # Not asserted: that the organism names are looked up once each. Nothing on the page shows it.
 proof:
+  - "server-flip 2026-12-22 -- failed on genome-test in the morning with 18 blocks, and passed there at 12:45 after the build of 12:27 brought the fix"
   - "sandbox-ab 2026-12-22 -- passes on a sandbox built with the fix. On genome-test, without it, the first check finds `of 18 in window`, and the second, run alone, stops with a 30 s timeout loading the hgc page"
   - "xfail 2026-12-22 -- fails on genome-test, which does not have the fix yet: 18 blocks where 17 are expected"
   - "assertion-only 2026-12-22 -- written with the fix, before it reached genome-test"
