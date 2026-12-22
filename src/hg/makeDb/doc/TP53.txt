@@ -208,15 +208,18 @@ cd /data/tmp/tp53build_af/jointFetch
 # TP53AF_failedOnly_{db}.tsv, counts as absent and the mouseover says so), BS2 from
 # TP53Flossies_{db}.bed. CSpec -1
 # caveat applied (at least 2 benign codes and PM2_Supporting the only
-# pathogenic code -> Likely benign).
+# pathogenic code -> Likely benign). A protein change whose nucleotide changes
+# differ in SpliceAI (across 0.2), Table S2 code, Table S3 code, gnomAD AF or
+# FLOSSIES BS2 gets a per-nt flag (ntVerify, comma-separated) and no -1 caveat.
+# The script exits if the AF or FLOSSIES outputs for the assembly are missing.
 cd /hive/users/lrnassar/claude/RM37399/provisionalClass
 python3 ~/kent/src/hg/makeDb/scripts/tp53/tp53ProvisionalClass.py --db hg38 --db hg19
 # Output: TP53ProvisionalClass{Hg38,Hg19}.bb (bed9+16; extra indexes name, hgvsp,
 #   _cIndex1-3): 4,157 protein changes, 4,207 rows per assembly (split codons
 #   drawn twice)
-# Classes: Likely pathogenic 360, VUS 2,631, Likely benign 1,156 (48 via the -1
-#   caveat, which is skipped when a code in the sum is path-dependent: S106R), Benign 10;
-#   per-nt flags SpliceAI 9, gnomAD AF 6, Functional 6.
+# Classes: Likely pathogenic 360, VUS 2,632, Likely benign 1,155 (47 via the -1
+#   caveat, which is skipped when a code in the sum is path-dependent: S106R, T140S),
+#   Benign 10; per-nt flags SpliceAI 9, In silico 7, gnomAD AF 6, Functional 6.
 # (Pathogenic unreachable without clinical-observation evidence.)
 
 # -----------------------------------------------------------------------------

@@ -19,6 +19,11 @@ CSpec caveat that a final -1 is Likely Benign when at least 2 benign codes are a
 and PM2_Supporting is the only pathogenic code. BA1 is stand-alone Benign and forces
 class = Benign regardless of other evidence.
 
+A protein change can come from several nucleotide changes. When their evidence differs
+(SpliceAI on both sides of 0.2, Table S2 PP3/BP4 code, Table S3 code, gnomAD frequency or
+FLOSSIES BS2), the row shows the code used in the sum and the code of each nucleotide
+change, gets a per-nucleotide flag (ntVerify), and does not get the -1 caveat.
+
 Codes the hub cannot compute (PVS1, PS1, PM5, PS2, PS4, PP1, PP4, BS4, BP7) are listed in
 every mouseover as not included. This is NOT a ClinGen classification; the warning is
 in every mouseover, since clinicians read the mouseover, not the description page.
@@ -95,7 +100,7 @@ AUTOSQL = """table TP53ProvisionalClass
    string af;                "AF code (BA1/BS1/PM2_Supporting/none)"
    string bs2;               "BS2 evidence (FLOSSIES cohort observation)"
    string spliceAI;          "Max SpliceAI delta (from Table S2)"
-   string ntVerify;          "Per-nt flag: SpliceAI / gnomAD AF / Functional path-dependent"
+   string ntVerify;          "Per-nucleotide check|Evidence that differs by nt change"
    string hgvsc;             "c. change(s) on NM_000546.6 (comma-separated; empty if 2+ nt needed)"
    string hgvsp;             "p. change on NP_000537.3"
    string _cIndex1;          "Search index: first c. change"
@@ -189,14 +194,21 @@ def as_field_index(as_path):
     return idx
 
 
+def need_input(path, script, db):
+    """Exit if an input made by another build script is missing: without it every change
+    would count as absent from gnomAD (PM2_Supporting) and BA1, BS1 and BS2 would be lost."""
+    if not os.path.exists(path):
+        sys.exit("tp53ProvisionalClass.py: {} is missing; run {} --db {} first".format(
+            path, script, db))
+
+
 def load_af_lookup(db):
     """Read TP53AF_<db>.bed: {(chrom, pos1based, ref, alt): (code, frequency text)}.
     The gnomAD ID (chrN-pos-ref-alt, 1-based) is found by its pattern in any column;
     the code and the frequency text by their autoSql names."""
     out = {}
     path = AF_BED_TPL.format(db)
-    if not os.path.exists(path):
-        return out
+    need_input(path, 'tp53AFfrequencies.py', db)
     idx = as_field_index(AF_AS)
     code_col = idx['acmgCode']
     text_col = idx.get('afDisplay')
@@ -230,8 +242,7 @@ def load_gnomad_present(db):
     but not coded' when deciding PM2_Supporting, and for the mouseover."""
     out = {}
     path = AF_PRESENT_TPL.format(db)
-    if not os.path.exists(path):
-        return out
+    need_input(path, 'tp53AFfrequencies.py', db)
     with open(path) as f:
         header = f.readline().lstrip("#").rstrip("\n").split("\t")
         col = {name: i for i, name in enumerate(header)}
@@ -255,8 +266,7 @@ def load_gnomad_failed_only(db):
     why rather than 'absent from gnomAD'."""
     out = {}
     path = AF_FAILED_TPL.format(db)
-    if not os.path.exists(path):
-        return out
+    need_input(path, 'tp53AFfrequencies.py', db)
     with open(path) as f:
         f.readline()
         for line in f:
@@ -277,8 +287,7 @@ def load_flossies_lookup(db):
     observed. The tier reflects the carrier count per CSpec GN009."""
     out = {}
     path = FLOSSIES_BED_TPL.format(db)
-    if not os.path.exists(path):
-        return out
+    need_input(path, 'tp53Flossies.py', db)
     with open(path) as f:
         for line in f:
             flds = line.rstrip("\n").split("\t")
@@ -339,15 +348,18 @@ def af_evidence(paths, af_lookup, present_set, tx, failed_only):
 
 def bs2_evidence(paths, flossies_lookup, tx):
     """Strongest FLOSSIES BS2 tier matching any c. change by exact position and
-    ref/alt, else None. BS2 needs the SAME nt change: an observation of c.1120G>A does
-    not support BS2 for c.1120G>C even though both give p.G374R."""
+    ref/alt, else None, plus [(c. change, its tier or None)]. BS2 needs the SAME nt
+    change: an observation of c.1120G>A does not support BS2 for c.1120G>C even though
+    both give p.G374R."""
     best = None
+    per_path = []
     for c_pos, c_ref, c_alt in paths:
         key = genomic_key(c_pos, c_ref, c_alt, tx)
         hit = flossies_lookup.get(key) if key else None
+        per_path.append(("c.{}{}>{}".format(c_pos, c_ref, c_alt), hit))
         if hit and (best is None or lib.code_points(hit) < lib.code_points(best)):
             best = hit
-    return best
+    return best, per_path
 
 
 HEADER_WARNING = (
@@ -415,6 +427,7 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
         spliceai = spliceai_min = 0.0
         pp3_code = ''
         splice_pp3_active = splice_overrode_bp4 = splice_straddle = False
+        insilico_divergent = False
         if s2_rec:
             s2_code = s2_rec['code']
             spliceai = s2_rec['spliceai']
@@ -435,6 +448,12 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
                 pp3_text = code_text(pp3_code)
             else:
                 pp3_text = "No evidence (Table S2)"
+            insilico_divergent = s2_rec['code_divergent']
+            if insilico_divergent:
+                pp3_text += " used in the sum; per nucleotide change: " + "; ".join(
+                    "{}: {}".format(h, lib.display_code(c) if lib.split_code(c)[0] in
+                                    ('PP3', 'BP4') else "No evidence")
+                    for h, c in s2_rec['nt_codes'].items())
         else:
             pp3_text = ("Not assessed (needs 2 or more nucleotide changes; Table S2 covers "
                         "single-nucleotide changes only)")
@@ -454,6 +473,10 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
                     spliceai)
             else:
                 notes += "<br><b>SpliceAI:</b> {:.2f}".format(spliceai)
+        if insilico_divergent:
+            notes += ("<br><b>In silico (path-dependent):</b> <span style='color:#c00000'>"
+                      "Table S2 gives the nt changes at this codon different PP3/BP4 codes; "
+                      "check the exact change in the In Silico Predictors track.</span>")
 
         # PS3/BS3 from Table S3. CSpec: no protein-level functional code when the
         # variant is called splicing via PP3.
@@ -503,9 +526,17 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
                       "exact change in the Allele Frequencies track.</span>")
 
         # BS2 from FLOSSIES
+        bs2_divergent = False
         if paths:
-            bs2_code = bs2_evidence(paths, flossies_lookup, tx)
+            bs2_code, bs2_per_path = bs2_evidence(paths, flossies_lookup, tx)
             bs2_text = code_text(bs2_code) if bs2_code else "Not met (not observed in FLOSSIES)"
+            bs2_divergent = len(set(c for _h, c in bs2_per_path)) > 1
+            if bs2_divergent:
+                bs2_text += " used in the sum; per nucleotide change: " + "; ".join(
+                    "{}: {}".format(h, c or "not observed") for h, c in bs2_per_path)
+                notes += ("<br><b>FLOSSIES (path-dependent):</b> <span style='color:#c00000'>"
+                          "BS2 holds only for the nt change observed in FLOSSIES; check the "
+                          "exact change in the FLOSSIES track.</span>")
         else:
             bs2_code = None
             bs2_text = NOT_ASSESSED_MULTI_NT
@@ -525,7 +556,8 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
             if total == -1 and len(benign) >= 2 and pathogenic == ['PM2_Supporting']:
                 # A code that holds for only some nucleotide changes cannot carry the
                 # caveat at the protein level
-                if splice_straddle or af_divergent or s3_divergent:
+                if splice_straddle or insilico_divergent or af_divergent or s3_divergent \
+                        or bs2_divergent:
                     notes += ("<br><b>-1 caveat (CSpec) not applied:</b> a code in the sum "
                               "holds for only some of the nucleotide changes at this codon, "
                               "so the caveat is not applied at the protein level.")
@@ -539,6 +571,8 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
         nt_flags = []
         if splice_straddle:
             nt_flags.append('SpliceAI')
+        if insilico_divergent:
+            nt_flags.append('In silico')
         if af_divergent:
             nt_flags.append('gnomAD AF')
         if s3_divergent:
@@ -546,6 +580,8 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
             notes += ("<br><b>Functional (path-dependent):</b> <span style='color:#c00000'>"
                       "Table S3 codes this protein change per nucleotide change; check the "
                       "exact change in the Functional Evidence track.</span>")
+        if bs2_divergent:
+            nt_flags.append('FLOSSIES')
         hgvsc = list(s2_rec['hgvsc']) if s2_rec else []
         row = {
             'key': key, 'cls': cls, 'total': total, 'minus1_override': minus1_override,
@@ -555,7 +591,8 @@ def generate_rows(s3, s2, hotspot_counts, af_lookup, present_set, flossies_looku
             'af_code': af_code, 'bs2_code': bs2_code or '',
             'pm1_text': pm1_text, 'ps3_text': ps3_text, 'pp3_text': pp3_text,
             'af_text': af_text, 'bs2_text': bs2_text,
-            'spliceai': spliceai, 'nt_verify': " + ".join(nt_flags) if nt_flags else "-",
+            # comma-separated for the trackDb filter (filterType multipleListOr)
+            'spliceai': spliceai, 'nt_verify': ",".join(nt_flags) if nt_flags else "-",
             'hgvsc': hgvsc, 'hgvsp': lib.protein_change_three(wt, codon, alt),
             'notes': notes,
         }
@@ -625,6 +662,8 @@ def build(db, outdir):
     print("  Class distribution: {}".format(dict(Counter(r['cls'] for r in rows))))
     print("  -1 overrides to Likely benign: {}".format(
         sum(1 for r in rows if r['minus1_override'])))
+    print("  per-nt flags (protein changes): {}".format(dict(Counter(
+        flag for r in rows if r['nt_verify'] != '-' for flag in r['nt_verify'].split(',')))))
     print("  AF codes: {}".format(dict(Counter(r['af_code'] or '-' for r in rows))))
     print("  BS2 applied: {}".format(dict(Counter(r['bs2_code'] for r in rows
                                                   if r['bs2_code']))))
