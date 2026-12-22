@@ -19,6 +19,7 @@
 proof:
   - "xfail 2026-12-22 -- each of the three cases, run alone, fails on genome-test:  no image is drawn"
   - "sandbox-ab 2026-12-22 -- fails on genome-test (master without the fix), passes in ticket sandbox 37788 built with it"
+  - "server-flip 2026-12-22 -- passes on genome-test since 21449ab4a1f was installed there (12:27), having failed there the same day as an xfail"
 
 target: genome-test
 db: hg38
