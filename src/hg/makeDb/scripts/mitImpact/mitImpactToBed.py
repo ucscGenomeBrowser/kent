@@ -6,18 +6,17 @@ One bed row per CSV row with an APOGEE 2 or nAPOGEE class; the rows without
 one (synonymous, stop-gain/loss, some start codon, D-loop and intergenic
 variants) are left out, as the MitImpact authors asked (#38617). Variants in
 the two overlapping gene pairs (MT-ATP8/MT-ATP6, MT-ND4L/MT-ND4) and at a few
-tRNA boundaries can appear twice, once per gene. Every CSV column is kept, as a string field, for the Table
-Browser and the API. Only the MitImpact columns about the variant, the gene
+tRNA boundaries can appear twice, once per gene. Only the MitImpact columns
+about the variant, the gene
 and the effect, dbSNP, and the APOGEE 2 / nAPOGEE columns are written (KEEP);
 the other columns are checked but dropped, as their licenses may not allow
 redistribution (#38617).
 
 Items are colored by the APOGEE 2 class (missense variants) or the nAPOGEE
 class (rRNA and tRNA variants), unified into one field so a single filter
-covers both. The APOGEE 2 or nAPOGEE score is in one field, apogeeScore, which
-trackDb draws as a bar graph ("style bars"). Variants that are in two overlapping
-genes (two rows at one position and allele) are flagged in the overlap field and
-marked under the bars by trackDb ("barsOverlapMark name").
+covers both. The APOGEE 2 or nAPOGEE score is in one field, apogeeScore. Variants
+that are in two overlapping genes (two rows at one position and allele) are
+flagged in the overlap field.
 
 Usage: mitImpactToBed.py MitImpact4_V059.csv chrM.fa out.bed [--asOut x.as]
 """
@@ -361,7 +360,7 @@ def writeAs(fname):
         ("uint", "reserved", "RGB color, from the APOGEE class"),
         ("string", "acmgClass", "APOGEE class|APOGEE 2 or nAPOGEE"),
         ("string", "apogeeModel", "APOGEE model"),
-        ("string", "apogeeProb", "APOGEE probability|of pathogenicity"),
+        ("float", "apogeeProb", "APOGEE probability|of pathogenicity"),
         ("float", "apogeeScore", "APOGEE score|APOGEE 2 or nAPOGEE"),
         ("string", "aaChange", "Amino acid change"),
         ("string", "overlap", "Overlapping genes|variant is listed once per gene"),
@@ -410,6 +409,9 @@ def main():
     rows = []
     csvRows = 0
     allRows = list(reader)
+    # SnpEff appends ";WARNING" to some start codon effects, it is not part of the effect
+    for r in allRows:
+        r["functional_effect_detailed"] = r["functional_effect_detailed"].replace(";WARNING", "")
     # variants with two scored rows at one position and allele are in two overlapping
     # genes and have two scores. Rows without an APOGEE 2 or nAPOGEE class are not
     # written (#38617), so a variant scored in only one of the two genes is a normal

@@ -286,6 +286,8 @@ hg38 clinvarMapped clinvar The original, directly submitted ClinVar variant reco
 hg38 clinvar clinvarMapped Coding variants projected onto paralogous loci by sequence homology
 hg38 mitoMap nuMtSeq Mitochondrial segments inserted into the nuclear genome, a common source of false-positive chrM variant calls
 hg38 nuMtSeq mitoMap Variants and annotations on the mitochondrial genome itself
+hg38 mitImpact mitoMap Reported variants and disease mutations on the mitochondrial genome
+hg38 mitoMap mitImpact Predicted pathogenicity of chrM missense, tRNA and rRNA variants
 
 hg19 clinvar hgmd Disease-causing mutations curated from the literature by HGMD; the public release lags the licensed version
 hg19 hgmd clinvar Variant interpretations submitted by clinical laboratories, with review status and conflicts
