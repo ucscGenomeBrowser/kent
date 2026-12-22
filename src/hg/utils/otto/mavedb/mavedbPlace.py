@@ -418,13 +418,15 @@ GENE_TOKEN = re.compile(r'[A-Za-z0-9-]+')
 def targetGene(target, ref):
     """Gene symbol of a MaveDB target and where it came from, or (None, None).
 
-    Order: MaveDB's mapped HGNC name; the gene on an accession-based target; a UniProt,
-    Ensembl or RefSeq identifier on the target; a word of the target name that is a
-    current RefSeq gene symbol, if exactly one is. A wrong gene cannot place anything by
-    itself: the label search still needs the experiment's residues to fit one offset.
+    Order: the gene on an accession-based target; a UniProt, Ensembl or RefSeq identifier
+    on the target; MaveDB's mapped HGNC name; a word of the target name that is a current
+    RefSeq gene symbol, if exactly one is. The submitter's identifiers come before MaveDB's
+    name because MaveDB's mapper can pick a paralog: in December 2026 it called EPHB2
+    00000140-* EPHA8 and NKX3-1 00000298-* NKX3-2. A wrong gene cannot place anything by
+    itself, since the label search still needs the experiment's residues to fit one offset,
+    but it does keep the right gene's proteins from being tried, and those six score sets
+    dropped out of the track.
     """
-    if target.get('mappedHgncName'):
-        return target['mappedHgncName'], 'mappedHgncName'
     ta = target.get('targetAccession') or {}
     if ta.get('gene'):
         return ta['gene'], 'targetAccession'
@@ -445,6 +447,8 @@ def targetGene(target, ref):
                         break
         if gene:
             return gene, dbName
+    if target.get('mappedHgncName'):
+        return target['mappedHgncName'], 'mappedHgncName'
     words = {w for w in GENE_TOKEN.findall(target.get('name') or '') if w in ref.geneSymbols}
     if len(words) == 1:
         return words.pop(), 'targetName'

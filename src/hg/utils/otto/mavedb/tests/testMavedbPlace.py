@@ -284,6 +284,14 @@ class Offsets(unittest.TestCase):
         _, choices, _ = self.place(rows, ss)
         self.assertEqual(choices[None][0].offset, 250)
 
+    def testSubmittersIdentifierBeatsMavedbGene(self):
+        # MaveDB mapped EPHB2 to its paralog EPHA8 (2026-12)
+        target = {'mappedHgncName': 'PARALOG', 'name': 'x', 'externalIdentifiers': [
+            {'identifier': {'dbName': 'UniProt', 'identifier': 'P00001'}}]}
+        self.assertEqual(mp.targetGene(target, self.ref), ('GENEA', 'UniProt'))
+        del target['externalIdentifiers']
+        self.assertEqual(mp.targetGene(target, self.ref), ('PARALOG', 'mappedHgncName'))
+
     def testNoGeneNoLabelSearch(self):
         rows = rowsForFragment(self.seq, 250, 30)
         _, choices, _ = self.place(rows, scoreSet('Exons 1-3 minigene'))
