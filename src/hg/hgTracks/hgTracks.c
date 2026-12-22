@@ -6323,6 +6323,7 @@ static void liftTrackListIntoSpace(struct track *trackList, char *chainFile);
  * safe to reuse, and a request whose conditions differ must not take this one. */
 #define MULTI_REGION_SPACE_CHAIN_VAR  "multiRegionSpaceChain"
 #define MULTI_REGION_SPACE_KEY_VAR    "multiRegionSpaceKey"
+#define MULTI_REGION_SPACE_CHAIN_NONE "none"	/* last view had too many regions for a space */
 
 /* The version of the conditions string, its first word.  It is the version of the
  * description, not of the code.  Change it whenever the same conditions would produce
@@ -15856,6 +15857,17 @@ else if (spaceNonVirtPos != NULL)
     cartSetString(cart, "nonVirtPosition", spaceNonVirtPos);
 else
     cartRemove(cart, "nonVirtPosition");
+if (virtMode)
+    {
+    /* This view was drawn without a space, so the chain in the cart is not its chain, and
+     * leaveMultiPositionOfOtherView() must not take it for that.  With spaces on, the view
+     * had too many regions for one, and any space is another view. */
+    if (multiRegionSpacesEnabled())
+        cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, MULTI_REGION_SPACE_CHAIN_NONE);
+    else
+        cartRemove(cart, MULTI_REGION_SPACE_CHAIN_VAR);
+    cartRemove(cart, MULTI_REGION_SPACE_KEY_VAR);
+    }
 
 // save a highlight position to use if user leaves virtMode.
 char *nvh = NULL;
