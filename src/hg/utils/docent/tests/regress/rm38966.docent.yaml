@@ -26,6 +26,7 @@ proof:
   - "assertion-only 2026-12-22 -- written with the fix"
   - "sandbox-ab 2026-12-22 -- fails on genome-test (master without the fix) at step 7: rm38966after is not drawn and the height warning shows on chr1; passes on hgwdev-braney built with the fix"
   - "xfail 2026-12-22 -- red on genome-test at step 7 until the fix reaches it"
+  - "server-flip 2026-12-22 -- passed on genome-test once 1e5c7cee4fb was installed there (cgi-alpha at 12:18), having failed at step 7 on the build before it"
 
 target: genome-test
 db: hg38
