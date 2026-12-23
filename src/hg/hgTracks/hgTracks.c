@@ -6793,6 +6793,13 @@ boolean enteringMode = !sameOk(lastVirtModeType, virtModeType);
 if (sameString(virtModeType, "singleTrans") && isNotEmpty(conditions) &&
     !sameOk(lastChainName, multiRegionSpaceChainName(chainFile)))
     enteringMode = TRUE;
+/* So is another alt, or another list of My regions, in the same mode.  The virtual
+ * chromosome goes by virtModeExtraState, which names the alt or the file of the list.
+ * The chain has to differ too:  a saved session can hold the same list in another file,
+ * and it opens where it was saved. */
+if (lastChainName != NULL && !sameString(lastChainName, multiRegionSpaceChainName(chainFile)) &&
+    !sameString(virtModeExtraState, cartUsualString(cart, "lastVirtModeExtraState", "")))
+    enteringMode = TRUE;
 freeMem(lastChainName);
 
 char *synChrom = NULL;

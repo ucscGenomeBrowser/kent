@@ -17,10 +17,15 @@
 #     view are another place in the next;
 #   * from the first view to another list of regions, also with no position:  the window
 #     opens on the region that was in view and not on the numbers of the old list.
+#   * a third region added to a list that is shown whole (virtWinFull=1), with no position:
+#     all three regions are in view, as when the list is opened for the first time, and the
+#     next page load without a position keeps a zoom to the middle;
+#   * from one alternate haplotype to another, with no position:  the window opens on the
+#     second alt, as when it is picked first.
 #
 # XFAIL until the fix is on genome-test.
 proof:
-  - "xfail 2026-12-22 -- fails on genome-test at the first check (the window is multi:1-200,000 after the second page load);  passes on a build with the sourceSpanPosition() change"
+  - "xfail 2026-12-22 -- fails on genome-test at the first check (the window is multi:1-200,000 after the second page load);  passes on a build with the sourceSpanPosition() change.  The third-region and second-alt checks, added 2026-12-23, showed chr1:1,200,001-1,300,000 and chr1:2,094,367-3,145,714 on that build before a new list or alt counted as a new view"
 
 target: genome-test
 db: hg38
@@ -55,3 +60,19 @@ steps:
   - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&multiRegionsBedInput=chr1%092000000%092020000%0Achr1%091000000%091010000"
   - expect:
       text: ["chr1:1,000,001-1,010,000", "10,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtWinFull=1&multiRegionsBedInput=chr1%091200000%091300000%0Achr2%091000000%091100000"
+  - expect:
+      text: ["multi:1-200,000", "200,000 bp"]
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtWinFull=1&multiRegionsBedInput=chr1%091200000%091300000%0Achr2%091000000%091100000%0Achr3%091000000%091100000"
+  - expect:
+      text: ["multi:1-300,000", "300,000 bp"]
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&position=multi%3A50001-250000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100"
+  - expect:
+      text: ["multi:50,001-250,000", "200,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=singleAltHaplo&singleAltHaploId=chr1_KI270762v1_alt"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=singleAltHaplo&singleAltHaploId=chr1_KI270763v1_alt"
+  - expect:
+      text: "multi:242,076,235-244,811,208"
