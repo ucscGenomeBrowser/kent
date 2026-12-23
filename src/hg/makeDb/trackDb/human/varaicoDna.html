@@ -3,8 +3,10 @@
 This track is part of the <a href="hgTrackUi?g=varaicoPubscan">Varaico DNA &amp; Markers</a>
 collection. It displays short DNA and RNA oligonucleotide sequences (17 to 150 bp: PCR primers,
 hybridization probes, CRISPR guide RNAs, and siRNAs) extracted from published biomedical articles
-and supplementary files, aligned to the genome, and grouped by genomic interval and strand across
-citing papers.
+and supplementary files, aligned directly to the human genome or curated human RefSeq transcripts,
+and grouped by genomic interval and strand across citing papers. Model-organism oligonucleotide
+sequences lifted to human via UCSC <code>liftOver</code> are provided separately in the
+<a href="hgTrackUi?g=varaicoDnaLifted"><b>Varaico DNA (Lifted)</b></a> subtrack.
 </p>
 <p>
 Because sequences are extracted and aligned automatically from published text and tables,
@@ -24,18 +26,17 @@ datasets.
 
 <h2>Display Conventions and Configuration</h2>
 <p>
-Each bar represents one unique aligned oligonucleotide interval and strand, labeled with the
+Each bar represents one unique aligned human oligonucleotide interval and strand, labeled with the
 overlapping gene symbol (if any), sequence length, strand, and citing paper count. Use the track
-configuration page to filter by <b>Alignment origin</b>, <b>Document section</b>, or minimum
-<b>Papers</b> count. Click any item to view a <b>Citations</b> table, PubMed and DOI link lists,
-representative text snippets, and cross-species UCSC Genome Browser links for lifted model-organism
-sequences.
+configuration page to filter by <b>Alignment origin</b> (human genomic, RefSeq cDNA, 3&prime;-TT
+siRNA, or combinations), <b>Document section</b>, or minimum <b>Papers</b> count. Click any item to
+view a <b>Citations</b> table, PubMed and DOI link lists, and representative text snippets.
 </p>
 <table class="stdTbl">
   <thead>
     <tr>
       <th>Color</th>
-      <th>Alignment Origin and Citation Support</th>
+      <th>Citation Support</th>
     </tr>
   </thead>
   <tbody>
@@ -51,27 +52,6 @@ sequences.
       <th style="background-color:#64A5E1;width:2em">&nbsp;</th>
       <td><b>Light blue</b>: Human sequence alignment, 1 citing paper</td>
     </tr>
-    <tr>
-      <th style="background-color:#00695C;width:2em">&nbsp;</th>
-      <td><b>Dark teal</b>: Lifted from mammalian model organism (mouse <code>mm39</code> or rat
-        <code>rn7</code>), 3 or more citing papers</td>
-    </tr>
-    <tr>
-      <th style="background-color:#009988;width:2em">&nbsp;</th>
-      <td><b>Teal</b>: Lifted from mammalian model organism (mouse <code>mm39</code> or rat
-        <code>rn7</code>), 1 to 2 citing papers</td>
-    </tr>
-    <tr>
-      <th style="background-color:#B44600;width:2em">&nbsp;</th>
-      <td><b>Dark orange</b>: Lifted from non-mammalian model organism (zebrafish
-        <code>danRer11</code>, fruit fly <code>dm6</code>, or worm <code>ce11</code>), 3 or more
-        citing papers</td>
-    </tr>
-    <tr>
-      <th style="background-color:#D55E00;width:2em">&nbsp;</th>
-      <td><b>Orange</b>: Lifted from non-mammalian model organism (zebrafish <code>danRer11</code>,
-        fruit fly <code>dm6</code>, or worm <code>ce11</code>), 1 to 2 citing papers</td>
-    </tr>
   </tbody>
 </table>
 
@@ -79,16 +59,14 @@ sequences.
 <p>
 Nucleotide strings of at least 17 bp containing at least 3 distinct bases are extracted from
 published biomedical articles and supplementary files after stripping restriction-site tails and
-poly-A runs. Sequences are aligned against human genomic DNA, curated RefSeq transcripts (capturing
-exon-junction primers and 3&prime;-TT-trimmed siRNAs), and five model-organism reference genomes:
-mouse (<code>mm39</code>), rat (<code>rn7</code>), zebrafish (<code>danRer11</code>), fruit fly
-(<code>dm6</code>), and worm (<code>ce11</code>).
+poly-A runs. Sequences are aligned against human genomic DNA and curated RefSeq transcripts
+(capturing exon-junction primers and 3&prime;-TT-trimmed siRNAs).
 </p>
 <p>
 Multi-mapping alignments are disambiguated using per-paper genomic proximity chaining before
-aggregating surviving hits by exact genomic interval and strand. Non-overlapping model-organism
-alignments are projected onto human coordinates with UCSC <code>liftOver</code> chains and retain
-clickable links back to the source model-organism locus.
+aggregating surviving hits by exact genomic interval and strand. Sequences aligned to model-organism
+reference genomes and lifted onto human coordinates are emitted separately in
+<a href="hgTrackUi?g=varaicoDnaLifted"><b>Varaico DNA (Lifted)</b></a>.
 </p>
 
 <a name="dataSources"></a>
@@ -115,10 +93,8 @@ terms of use, as summarized below.
         authors and source publications linked by DOI and PMID.</td>
     </tr>
     <tr>
-      <td>UCSC reference genome assemblies and <code>liftOver</code> chains (human, mouse
-        <code>mm39</code>, rat <code>rn7</code>, zebrafish <code>danRer11</code>, fruit fly
-        <code>dm6</code>, worm <code>ce11</code>)</td>
-      <td>Sequence alignment and cross-species coordinate liftover</td>
+      <td>UCSC human reference genome assemblies</td>
+      <td>Direct human sequence alignment</td>
       <td>Public domain / freely available UCSC Genome Browser resources.</td>
     </tr>
     <tr>
