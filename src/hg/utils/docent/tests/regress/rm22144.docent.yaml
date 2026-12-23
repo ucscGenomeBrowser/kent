@@ -1,5 +1,5 @@
-# #22144 -- the multi-region dialog's fourth mode, "show one alternate haplotype or fix
-# patch placed on its chromosome", takes a sequence NAME, and before this ticket the user
+# #22144 -- the multi-region dialog's "Alt haplotype" choice, which shows one alternate
+# haplotype or fix patch placed on its chromosome, takes a sequence NAME, and before this ticket the user
 # had to already know UCSC's name for it.  A reader who has the alt from NCBI knows it as
 # HSCHR19KIR_LUCE_A_HAP_CTG3_1 or as RefSeq NT_187643.1, and neither string is anything
 # the input would accept.  The ask was an autocomplete over chromAlias, so that "mhc" or
@@ -9,21 +9,26 @@
 # match alt haplo or fix patch sequence names.  Use it in hgTracks' multi-region dialog."
 # Its commit message refs #18854, the ticket this one was split out of, not #22144.
 #
-# The dialog wires the input to hgSuggest in popUpHgt, hg/js/hgTracks.js:
+# The dialog wires the input to hgSuggest in multiRegionDialog.open(), hg/js/hgTracks.js:
 #
 #     autocompleteCat.init($('#singleAltHaploId'),
 #         { baseUrl: 'hgSuggest?db=' + getDb() + '&type=altOrPatch&prefix=', ... });
 #
-# so the behaviour splits in two, and this asserts both halves separately.  Docent has no
-# verb that types into an arbitrary field, so the menu itself cannot be raised here; what
-# CAN be asserted is that the input is in the dialog and that the CGI behind it answers
-# the ticket's own three search terms with the UCSC names.  Each hgSuggest answer is
+# so the behaviour splits in two, and this asserts both halves separately:  the menu under
+# the input, for one search term, and the CGI behind it, for the ticket's own three search
+# terms.  Each hgSuggest answer is
 # checked for the exact name AND for the alias it was found through, because a server
 # that lost the chromAlias join would still return every alt whose UCSC name starts with
 # the prefix -- and for "mhc", "apd" and "NT_187643" that is nothing at all, so a bare
 # "the reply is not empty" check is what this must not be.
+#
+# NEEDS multiRegionNewUi=on in hg.conf.  Without it the page opens the old dialog, which has
+# no #mrDialog, and the wait fails.  That is the configuration, not a regression.  Rewritten
+# 2026-12-23 for that dialog, which genome-test has had since 2026-12-17.
 proof:
   - "assertion-only 2026-09-12 -- written from the ticket long after the fix shipped"
+  - "assertion-only 2026-12-23 -- rewritten for the dialog of multiRegionNewUi, and now also types into the input and picks from the menu"
+  - "sandbox-ab 2026-12-23 -- in a ticket sandbox with the bug put into hgTracks.js by hand:  with the wrong hgSuggest type the menu never shows the name;  passes there with the js of genome-test"
 
 target: genome-test
 db: hg38
@@ -33,17 +38,24 @@ fast: true
 steps:
   - go: chr17:43044295-43125364
   - click: '#hgTracksConfigMultiRegionPage'
-  - wait: '#multiRegionsBedInput'
+  - wait: '#mrDialog'
 
-  # The mode and its input are there at all.  hg38 has alts, so config.c draws this
-  # radio; on an assembly without them there is no fourth row and no input.
+  # The card is there at all.  hg38 has alts, so the dialog has this card; on an assembly
+  # without them there is no card and no input.
   - expect:
-      has:
-        - '#hgTracksDialog:visible'
-        - '#singleAltHaploId'
+      has: '#mrDialog:visible'
       text: "placed on its chromosome"
 
-  # The CGI the input asks.  A group name that is not a chrom name at all.
+  # The input itself:  type a group name that is not a chrom name at all, and pick from the
+  # menu.  The menu is what the ticket asked for.
+  - click: '#mrDialog .mrCard:has(input[value="altHaplo"])'
+  - wait: '#singleAltHaploId'
+  - fill: {'#singleAltHaploId': "mhc"}
+  - wait: '.ui-autocomplete li:has-text("HSCHR6_MHC_COX_CTG1")'
+  - click: '.ui-autocomplete li:has-text("HSCHR6_MHC_COX_CTG1")'
+  - expect: {value: {sel: '#singleAltHaploId', is: "chr6_GL000251v2_alt"}}
+
+  # The CGI the input asks, for the same term.
   - goto: "/cgi-bin/hgSuggest?db=hg38&type=altOrPatch&prefix=mhc"
   - expect: {text: "chr6_GL000251v2_alt (HSCHR6_MHC_COX_CTG1)"}
 
