@@ -124,6 +124,19 @@ boolean hubIdFromTrackNameNoAbort(char *trackName, unsigned *retId);
 /* Like hubIdFromTrackName(), but return FALSE instead of aborting when trackName is not
  * hub_<digits>_<rest>. */
 
+boolean hubConnectTrackFileAllowed(char *trackName, char *url);
+/* Return TRUE if url, a file named in a setting of the track, may be read.  This is for
+ * settings that are not checked when the hub is loaded.  The answer depends on where the
+ * track comes from: a hub, a custom track or the assembly's own trackDb.  A copy of a track
+ * (see dupTrack.h) comes from where its source does. */
+
+boolean hubConnectMayCopySetting(struct trackDb *tdb, char *name, char *value);
+/* Return TRUE if a CGI that writes a hub (a track collection or a quickLift hub) may copy this
+ * setting of tdb into it.  A setting that names a file by its full path is copied only if tdb
+ * may use that file where it is now.  One that names a file with ".." is not copied, since it
+ * would name another file from the new hub.  The settings for the details page are copied only
+ * if hgc will read their files for a track of the new hub. */
+
 unsigned hubIdFromTrackName(char *trackName);
 /* Given something like "hub_123_myWig" return 123 */
 

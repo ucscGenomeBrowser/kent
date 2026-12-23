@@ -1139,12 +1139,13 @@ while((rd = read(params->sdata, buf, 32768)) > 0)
     if (params->npu.byteRangeEnd != -1 && (dataPos + rd) > params->npu.byteRangeEnd)
 	rd = params->npu.byteRangeEnd - dataPos + 1;
     int wt = write(params->pipefd[1], buf, rd);
-    if (wt == -1 && params->npu.byteRangeEnd != -1)
+    if (wt == -1)
 	{
 	// errAbort in child process is messy; let reader complain if
-	// trouble.  If byterange was open-ended, we will hit this point
-	// when the parent stops reading and closes the pipe.
-	errnoWarn("error writing ftp data to pipe");
+	// trouble.  Without the end of a byterange, we hit this point when
+	// the parent stops reading and closes the pipe, which is no error.
+	if (params->npu.byteRangeEnd != -1)
+	    errnoWarn("error writing ftp data to pipe");
 	break;
 	}
     dataPos += rd;

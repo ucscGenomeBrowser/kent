@@ -117,18 +117,47 @@ for (tdb = tdbList; tdb != NULL; tdb = tdb->next)
 
 
 
-static boolean isUdcCachePath(char *path)
-/* Return TRUE if path names a file inside the udc cache directory.  The cache directory and
- * the path may be spelled differently (relative or through a symlink), so compare the
- * resolved spellings too. */
+static boolean isResolvedUnderDir(char *dir, char *path)
+/* Return TRUE if path names a file inside dir.  The two may be spelled differently (relative
+ * or through a symlink), so compare the resolved spellings too. */
 {
-char *cacheDir = udcDefaultDir();
-if (pathIsUnderDir(cacheDir, path))
+if (isEmpty(dir))
+    return FALSE;
+if (pathIsUnderDir(dir, path))
     return TRUE;
 char resolvedDir[PATH_MAX], resolvedPath[PATH_MAX];
-if (realpath(cacheDir, resolvedDir) == NULL || realpath(path, resolvedPath) == NULL)
+if (realpath(dir, resolvedDir) == NULL || realpath(path, resolvedPath) == NULL)
     return FALSE;
 return pathIsUnderDir(resolvedDir, resolvedPath);
+}
+
+static boolean isUdcCachePath(char *path)
+/* Return TRUE if path names a file inside the udc cache directory. */
+{
+return isResolvedUnderDir(udcDefaultDir(), path);
+}
+
+static boolean isUserDataPath(char *path)
+/* Return TRUE if path is in a directory where the server keeps files whose contents come from
+ * its users: trash, the udc cache, saved sessions and hubSpace uploads. */
+{
+return isUdcCachePath(path)
+    || isResolvedUnderDir(trashDir(), path)
+    || isResolvedUnderDir(cfgOption("sessionDataDir"), path)
+    || isResolvedUnderDir(cfgOption("sessionDataDirOld"), path)
+    || isResolvedUnderDir(cfgOption("tusdDataDir"), path)
+    || isResolvedUnderDir(cfgOption("tusdMountPoint"), path);
+}
+
+static boolean isServerMadeHub(char *path)
+/* Return TRUE if path is a track collection or quickLift hub that a CGI wrote, in trash or in
+ * the session-data directories: <dir>/.../hgComposite/.../hub*.txt or .../quickLift/... */
+{
+if (!isTrashOrSessionDataPath(path) || isUdcCachePath(path))
+    return FALSE;
+char *name = strrchr(path, '/') + 1;
+return startsWith("hub", name) && endsWith(name, ".txt")
+    && (stringIn("/hgComposite/", path) != NULL || stringIn("/quickLift/", path) != NULL);
 }
 
 void trackHubResolveLocalDots(char *path)
@@ -146,13 +175,8 @@ eatSlashSlashInPath(path);
 eatExcessDotsInPath(path);
 }
 
-boolean trackHubUrlAllowed(char *url)
-/* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
- * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
- * trash or session-data directories (but not the udc cache inside trash), or udc.localDir.
- * A ".." below an allowed directory is refused, so resolve it first with
- * trackHubResolveLocalDots().  With hubAnyLocalFile=on in hg.conf (development servers)
- * any absolute path is allowed.  Command-line tools may read any file. */
+static boolean isAllowedEverywhere(char *url)
+/* Return TRUE if url may be read whatever hubAnyLocalFile says. */
 {
 if (url == NULL)
     return FALSE;
@@ -160,21 +184,49 @@ if (isRemoteUrl(url) || udcIsResolvable(url))
     return TRUE;
 if (!cgiIsOnWeb())
     return TRUE;
-if (url[0] == '/' && cfgOptionBooleanDefault("hubAnyLocalFile", FALSE))
-    return TRUE;
 return pathIsUnderDir("/gbdb", url)
     || pathIsUnderDir(cfgOption("gbdbLoc1"), url)
     || pathIsUnderDir(cfgOption("udc.localDir"), url)
     || (isTrashOrSessionDataPath(url) && !isUdcCachePath(url));
 }
 
-static void trackHubCheckUrl(char *url)
-/* Abort unless trackHubUrlAllowed(url). */
+static boolean isAnyLocalFileOk(char *url)
+/* Return TRUE if hubAnyLocalFile lets a CGI read url. */
 {
-if (!trackHubUrlAllowed(url))
-    errAbort("Hub file '%s' is not allowed: it must be an http, https or ftp URL, "
-             "or a file under a directory this Genome Browser allows (udc.localDir in hg.conf)",
-             url);
+return url != NULL && url[0] == '/' && cfgOptionBooleanDefault("hubAnyLocalFile", FALSE)
+    && !isUserDataPath(url);
+}
+
+boolean trackHubUrlAllowed(char *url)
+/* Return TRUE if a hub may be read from url.  Network URLs are always allowed.  When run as a
+ * CGI a local file must be under /gbdb (or gbdbLoc1), the trash or session-data directories
+ * (but not the udc cache inside trash), or udc.localDir.  A ".." below an allowed directory is
+ * refused, so resolve it first with trackHubResolveLocalDots().  With hubAnyLocalFile=on in
+ * hg.conf (development servers) any other absolute path is allowed too, except in the
+ * directories that hold users' files.  Command-line tools may read any file.
+ * For a file that a hub names, use trackHubFileAllowed(). */
+{
+return isAllowedEverywhere(url) || isAnyLocalFileOk(url);
+}
+
+boolean trackHubFileAllowed(char *hubUrl, char *url)
+/* Return TRUE if url, named in the hub file hubUrl, may be read.  Like trackHubUrlAllowed(),
+ * but hubAnyLocalFile counts only when the hub file is itself a local one that no user of the
+ * web site can write, or a hub that a CGI made.  hubUrl is NULL for a custom track. */
+{
+if (isAllowedEverywhere(url))
+    return TRUE;
+if (isEmpty(hubUrl) || hasProtocol(hubUrl))
+    return FALSE;
+return isAnyLocalFileOk(url) && (!isUserDataPath(hubUrl) || isServerMadeHub(hubUrl));
+}
+
+static void refuseUrl(char *url)
+/* Abort with the message for a file that is not allowed. */
+{
+errAbort("Hub file '%s' is not allowed: it must be an http, https or ftp URL, "
+         "or a file under a directory this Genome Browser allows (udc.localDir in hg.conf)",
+         url);
 }
 
 char *trackHubRelativeUrl(char *hubUrl, char *path)
@@ -208,7 +260,8 @@ if (ret != NULL)
     if (remoteHubLocalFile && cgiIsOnWeb() && !pathIsUnderDir("/gbdb", ret))
         errAbort("Hub file '%s' is not allowed: a hub on another server may only name "
                  "local files under /gbdb", ret);
-    trackHubCheckUrl(ret);
+    if (!trackHubFileAllowed(hubUrl, ret))
+        refuseUrl(ret);
     }
 return ret;
 }
@@ -911,7 +964,8 @@ struct trackHub *hub = grabHashedHub(hubName);
 if (hub != NULL)
     return hub;
 
-trackHubCheckUrl(url);
+if (!trackHubUrlAllowed(url))
+    refuseUrl(url);
 struct lineFile *lf = udcWrapShortLineFile(url, NULL, MAX_HUB_TRACKDB_FILE_SIZE);
 struct hash *hubRa = raNextRecord(lf);
 if (hubRa == NULL)
@@ -2011,6 +2065,8 @@ if (tdbIsSuperTrack(tdb->parent))
 
 while ((hel = hashNext(&cookie)) != NULL)
     {   
+    if (!hubConnectMayCopySetting(tdb, hel->name, (char *)hel->val))
+        continue;
     if (sameString(hel->name, "parent"))
         {
         char buffer[1024];

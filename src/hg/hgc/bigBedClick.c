@@ -443,7 +443,7 @@ for (pair = detailsUrls;  pair != NULL;  pair = pair->next)
     // instead, so a hub or a pasted custom track cannot use this to read a local file
     // outside the directories a Genome Browser normally allows.
     trackHubResolveLocalDots(pair->val);
-    if (!trackHubUrlAllowed(pair->val))
+    if (!hubConnectTrackFileAllowed(tdb->track, pair->val))
         errAbort("detailsUrls setting for field '%s' is not allowed: it must be an http, "
                  "https or ftp URL, or a file under a directory this Genome Browser allows "
                  "(udc.localDir in hg.conf)", pair->name);
