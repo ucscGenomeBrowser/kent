@@ -2027,9 +2027,10 @@ boolean sourceToNearestSyntheticRange(char *chainFile, char *srcChrom, int srcSt
  * the nearest block from the same source sequence.  FALSE when there is none. */
 
 char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end);
-/* The source-coordinate span of this window, "chrom:start+1-end", or NULL when it
- * maps back to more than one source sequence.  The counterpart of
- * windowsSpanPosition() for a synthetic assembly. */
+/* The source-coordinate span of this window, "chrom:start+1-end", or NULL when that span
+ * would not map back to the same window:  the window shows more than one source
+ * sequence, or regions that are out of order, overlap or differ in strand.  The
+ * counterpart of windowsSpanPosition() for a synthetic assembly. */
 
 char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
 	char *retStrand);

@@ -1,0 +1,78 @@
+# #37788 -- a multi-region window stays where it is on the next page load when its regions
+# are out of order or overlap.
+#
+# hgTracks used to save such a window as the smallest chromosome range that covers it.  That
+# range also covers bases outside the window, so the next request drew more than the last
+# one:  100 kb became 200 kb.  Such a window is now saved as its multi: position, as a view
+# on two chromosomes always was.
+#
+# What each check asserts:
+#   * two 100 kb regions listed second-first, window on the middle 100 kb:  still 100,000 bp
+#     after a page load that sends no position;
+#   * two regions that overlap by 50 kb, window inside the first one only:  still 30,000 bp.
+#     The second region is not on the screen, but the same bases are in it;
+#   * the same two regions in order:  the position box still shows the chr1 range;
+#   * from the first view to exon view, with no position in the request, as the multi-region
+#     dialog sends it:  exon view opens on the same part of chr1.  The multi: numbers of one
+#     view are another place in the next;
+#   * from the first view to another list of regions, also with no position:  the window
+#     opens on the region that was in view and not on the numbers of the old list.
+#   * a third region added to a list that is shown whole (virtWinFull=1), with no position:
+#     all three regions are in view, as when the list is opened for the first time, and the
+#     next page load without a position keeps a zoom to the middle;
+#   * from one alternate haplotype to another, with no position:  the window opens on the
+#     second alt, as when it is picked first.
+#
+# XFAIL until the fix is on genome-test.
+proof:
+  - "xfail 2026-12-22 -- fails on genome-test at the first check (the window is multi:1-200,000 after the second page load);  passes on a build with the sourceSpanPosition() change.  The third-region and second-alt checks, added 2026-12-23, showed chr1:1,200,001-1,300,000 and chr1:2,094,367-3,145,714 on that build before a new list or alt counted as a new view"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&ruler=dense&knownGene=pack&virtModeType=customUrl&virtWinFull=0&multiRegionsBedInput=chr1%091200000%091300000%0Achr1%091000000%091100000&position=multi%3A50001-150000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100"
+  - expect:
+      text: ["multi:50,001-150,000", "100,000 bp"]
+      has:
+        - '#positionDisplay.pressed'
+        - 'area[data-tooltip="chr1:1250001-1300000"]'
+        - 'area[data-tooltip="chr1:1000001-1050000"]'
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&multiRegionsBedInput=chr1%091000000%091100000%0Achr1%091050000%091150000&position=multi%3A60001-90000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100"
+  - expect:
+      text: ["multi:60,001-90,000", "30,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&multiRegionsBedInput=chr1%091000000%091100000%0Achr1%091200000%091300000&position=multi%3A50001-150000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100"
+  - expect:
+      text: ["chr1:1,050,001-1,250,000", "100,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&multiRegionsBedInput=chr1%091200000%091300000%0Achr1%091000000%091100000&position=multi%3A50001-150000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=exonMostly"
+  - expect:
+      text: "chr1:1,000,001-1,300,000"
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtWinFull=0&multiRegionsBedInput=chr1%091200000%091300000%0Achr1%091000000%091100000&position=multi%3A50001-150000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&multiRegionsBedInput=chr1%092000000%092020000%0Achr1%091000000%091010000"
+  - expect:
+      text: ["chr1:1,000,001-1,010,000", "10,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtWinFull=1&multiRegionsBedInput=chr1%091200000%091300000%0Achr2%091000000%091100000"
+  - expect:
+      text: ["multi:1-200,000", "200,000 bp"]
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=customUrl&virtWinFull=1&multiRegionsBedInput=chr1%091200000%091300000%0Achr2%091000000%091100000%0Achr3%091000000%091100000"
+  - expect:
+      text: ["multi:1-300,000", "300,000 bp"]
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&position=multi%3A50001-250000"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100"
+  - expect:
+      text: ["multi:50,001-250,000", "200,000 bp"]
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=singleAltHaplo&singleAltHaploId=chr1_KI270762v1_alt"
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=singleAltHaplo&singleAltHaploId=chr1_KI270763v1_alt"
+  - expect:
+      text: "multi:242,076,235-244,811,208"
