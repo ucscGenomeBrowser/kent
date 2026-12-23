@@ -242,10 +242,12 @@ excerpt() {
 }
 
 # A Claude pass over the failures, only on a night that has any.  It gets the evidence and
-# read-only tools: it can read the scripts, the logs and the Apache error log, run git log,
-# and curl the server.  It cannot edit, write or publish anything (dontAsk denies every
-# tool not listed), and no MCP servers are loaded.  Its answer goes into the mail and into
-# a file beside the log.  If it fails or runs out of time the mail says so and goes anyway.
+# read-only tools: it can read the scripts, the logs, the Apache error log and the source
+# tree, and run git log, show and diff through nightlyGit.sh.  It cannot edit, write or
+# publish anything.  --restricted ignores the settings files and keeps the file tools inside
+# the directories named here, dontAsk denies every tool not listed, and no MCP servers are
+# loaded.  Its answer goes into the mail and into a file beside the log.  If it fails or runs
+# out of time the mail says so and goes anyway.
 CLAUDE=${DOCENT_NIGHTLY_CLAUDE:-$HOME/.local/bin/claude}
 CLAUDEOUT="$LOGDIR/$STAMP.claude.log"
 APACHELOG=/usr/local/apache/logs
@@ -281,7 +283,9 @@ For each failed script:
 1. Read the script and what it said in the log.
 2. Check the earlier logs: when did it last pass, and has it failed like this before?
 3. Look for the cause: the Apache error log at the time it ran, a commit since the last
-   pass that touches the code the script exercises (git log), or the page itself (curl).
+   pass that touches the code the script exercises, or what the page said in the rerun.
+   For git use only ./nightlyGit.sh log|show|diff <arguments>.  Read files with the Read,
+   Grep and Glob tools.  There is no network access.
 4. Give a verdict, one of: browser regression, stale test (the browser changed on
    purpose), flaky (server or network that night), broken fixture, or unknown.
 
@@ -292,11 +296,12 @@ what you checked; do not guess at what you did not check.
 EOF
     } > "$PROMPT"
     if (cd "$HERE" && timeout 1200 "$CLAUDE" -p \
-          --permission-mode dontAsk --strict-mcp-config --no-session-persistence \
+          --restricted --permission-mode dontAsk --strict-mcp-config --no-session-persistence \
           --max-budget-usd 5 \
           --add-dir "$LOGDIR" --add-dir "$APACHELOG" \
+          --add-dir "$(git -C "$HERE" rev-parse --show-toplevel)" \
           --tools "Read,Grep,Glob,Bash" \
-          --allowedTools "Read,Grep,Glob,Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(grep:*),Bash(zgrep:*),Bash(head:*),Bash(tail:*),Bash(ls:*),Bash(wc:*),Bash(curl:*)" \
+          --allowedTools "Bash(./nightlyGit.sh:*)" \
           < "$PROMPT" > "$CLAUDEOUT" 2>&1); then
       claude_state=ok
     else
