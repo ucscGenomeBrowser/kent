@@ -1,0 +1,50 @@
+# #37788 -- a multi: position that comes with no multi-region view opens a real position.
+#
+# A multi: position is a place in a multi-region view, and only the session it came from
+# knows that view.  A link copied without its session asks for the position in a new cart.
+# hgTracks then had no chromosome to draw and the page stopped with no image.  The nightly
+# status page made two such links, from rm37788.reversedAlt and rm38876.space.
+#
+# What each check asserts:
+#   * no mode at all:  the page draws, and it says that it shows another position.  The
+#     position itself is the assembly's default, which can change, so it is not asserted;
+#   * the exon view with no real position in the cart:  the same.  This is a second path to
+#     the same missing chromosome, before the view is laid out;
+#   * the cart holds a real position (nonVirtPosition):  that is the position shown, and
+#     there is no message.
+#
+# The rows are the positive check in every case:  a page that stopped early has none.
+#
+# No hg.conf setting is needed.  The fix is the same with multiRegionSpaces on or off.
+proof:
+  - "xfail 2026-12-22 -- each of the three cases, run alone, fails on genome-test:  no image is drawn"
+  - "sandbox-ab 2026-12-22 -- fails on genome-test (master without the fix), passes in ticket sandbox 37788 built with it"
+  - "server-flip 2026-12-22 -- passes on genome-test since 21449ab4a1f was installed there (12:27), having failed there the same day as an xfail"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&knownGene=pack&position=multi%3A1-1000"
+  - expect:
+      rows: [ruler, knownGene]
+      exact: true
+      text: "The position multi:1-1000 has a meaning only in the multi-region view that it came from."
+
+  - goto: "/cgi-bin/cartReset"
+  - sleep: 3000
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&knownGene=pack&virtMode=1&virtModeType=exonMostly&position=multi%3A1-10000"
+  - expect:
+      rows: [ruler, knownGene]
+      exact: true
+      text: "The position multi:1-10000 has a meaning only in the multi-region view that it came from."
+
+  - goto: "/cgi-bin/cartReset"
+  - sleep: 3000
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&knownGene=pack&nonVirtPosition=chr7%3A155799529-155812871&position=multi%3A1-1000"
+  - expect:
+      rows: [ruler, knownGene]
+      exact: true
+      text: "chr7:155,799,529-155,812,871"
+      noText: "has a meaning only in the multi-region view"

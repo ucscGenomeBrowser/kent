@@ -232,7 +232,7 @@ subGroup3 sampleClass Sample_class Cancer=Cancer Noncancer=Non-cancer
 dimensions dimensionX=cellLine dimA=sampleClass
 filterComposite dimA
 sortOrder cellLine=+ view=+
-configurable on
+configurable off
 noInherit on
 visibility hide
 priority 2

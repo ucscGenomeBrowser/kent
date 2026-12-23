@@ -151,6 +151,14 @@ def urlOf(db, pos, base, cgiVars):
     return url
 
 
+def needsMode(url):
+    """True for a multi: position in a url that does not name its multi-region mode.  Only
+    the session of the steps before it says which view the position is in."""
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+    return (q.get('position', [''])[0].startswith(('multi:', 'virt:'))
+            and 'virtModeType' not in q)
+
+
 def candidates(yamlPath, doc):
     """One URL per expect: step that a single request can reach, in step order."""
     db = doc.get('db') or 'hg38'
@@ -173,6 +181,9 @@ def candidates(yamlPath, doc):
             if arg is True:
                 continue
             pos, base = arg, None
+        elif verb == 'goto' and needsMode(str(arg)):
+            stop = verb
+            break
         elif verb == 'goto':
             base, cgiVars = str(arg), {}
         elif verb == 'hide' and arg in ('all', True):
@@ -254,7 +265,8 @@ def tryIt(name, r):
     if n == m:
         reach = f'Reaches the last check ({n} of {m}).'
     elif r.get('stop'):
-        reach = f'Reaches check {n} of {m}. Then "{e(r["stop"])}:" needs the browser UI.'
+        needs = 'the session so far' if r['stop'] == 'goto' else 'the browser UI'
+        reach = f'Reaches check {n} of {m}. Then "{e(r["stop"])}:" needs {needs}.'
     else:
         reach = f'Reaches check {n} of {m}. Later checks need more than one request.'
     if name.endswith('.xfail'):

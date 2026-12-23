@@ -2190,6 +2190,24 @@ for (maf = mafList; maf != NULL; maf = maf->next)
 dnaSeqFree(&seq);
 }
 
+struct mafAli *quickLiftDropMafsBefore(struct mafAli *mafList, int prevEnd)
+// Free and drop the blocks whose first row starts before prevEnd.  Use this when reading
+// blocks for sorted ranges that do not overlap, with prevEnd the end of the range before on
+// the same sequence:  a block that crosses from one range into the next is returned by both.
+{
+struct mafAli *maf, *next, *keepList = NULL;
+for (maf = mafList; maf != NULL; maf = next)
+    {
+    next = maf->next;
+    if ((maf->components != NULL) && (maf->components->start < prevEnd))
+        mafAliFree(&maf);
+    else
+        slAddHead(&keepList, maf);
+    }
+slReverse(&keepList);
+return keepList;
+}
+
 struct mafAli *quickLiftMafs(struct hash *chainHash, struct mafAli *mafList,
     char *sourceDb, char *refDb, char *refChrom, char *refSrc, int refSrcSize)
 // Map MAF blocks from the other assembly onto our current reference.

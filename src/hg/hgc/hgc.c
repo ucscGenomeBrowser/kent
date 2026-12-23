@@ -4027,6 +4027,9 @@ if (startsWith("big", tdb->type))
 
 struct hash *chainHash = newHash(8);
 struct hash *mapPsls = NULL;
+// padded on purpose:  hgTracks draws the chain from the same padded ranges, so the position
+// and size printed here match the item that was clicked, and a click in a gap of the chain
+// still finds blocks to lift.  refs #39040
 struct quickLiftRange *range, *rangeList = quickLiftSourceRanges(quickLiftFile, seqName,
     winStart, winEnd, chainHash);
 

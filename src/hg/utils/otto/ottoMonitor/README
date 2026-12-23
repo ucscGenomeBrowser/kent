@@ -82,6 +82,22 @@ The /gbdb scan takes about a minute and a half when the directory cache is
 cold.  The page fetches, two per track with a one-second pause, add about a
 minute more.  --no-public skips this check.
 
+A THIRD QUESTION: DID THE LIFTOVER FILES GO OUT
+
+A liftOver chain is not a track and has no hgTrackUi date, so the check above
+never sees one.  #39038 is the case that prompted this: genArkPushRR ran every
+night and left the /gbdb/<db>/liftOver files out.  The monitor takes the paths
+that are in hgcentraltest.liftOverChain and on hgwdev, and looks for each one in
+the daily lists for hgwbeta and hgw1 in /hive/data/inside/GenArk/pushRR.  It
+reports a file once it has been missing for 7 days.  The clock starts when the
+monitor first sees the file missing, so a --no-state run never reports one, and
+-v prints the counts.  A list that is unreadable or more than 48 hours old is
+reported at once.  So is an hgwdev list with less than 90% of the paths it had
+on the last run, but only on the first run that sees the drop.  A clock stops
+when the file reaches the host or leaves liftOverChain, and not when the file
+disappears from the hgwdev list.  Only presence is checked, not whether an
+existing copy is out of date.  --no-public skips this check too.
+
 THE SURVEYS BEHIND IT
 
   ottoSourceUrls.tsv         where each job's data comes from, the URL to probe,
@@ -114,14 +130,15 @@ THE FOUR INPUTS
                          runs in a row that failed the same way, and the ticket
                          number when one is open.  Without it a second strike
                          cannot be told from a first.  The public-site check
-                         keeps its own entries under the key _publicSite.
+                         keeps its own entries under the key _publicSite, and
+                         the liftOver check under _liftOver.
 
 RUNNING IT
 
   ./ottoMonitor.py                     silent unless something is late
   ./ottoMonitor.py -v                  also lists the on-time jobs and the blind ones
   ./ottoMonitor.py --job clinvar       one job
-  ./ottoMonitor.py --no-public         skip the hgwdev-versus-public comparison
+  ./ottoMonitor.py --no-public         skip the hgwdev-versus-public comparisons
   ./ottoMonitor.py --file              actually file tickets.  OFF by default
 
 Filing is off by default on purpose.  Run it without --file for a while and read

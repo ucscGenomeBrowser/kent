@@ -5,7 +5,7 @@ chainValidate = ${DESTBINDIR}/chainValidate
 
 all:: test
 
-test:: goodTest badTest joinableTest sizesTest sizesAnyTest bad2Test sizes2Test bad3Test sizes3Test \
+test:: goodTest badTest joinableTest sizesTest sizesAnyTest sizesStdinTest bad2Test sizes2Test bad3Test sizes3Test \
 	pipeTest bigGoodTest bigBadTest bigArgTest bigMinusTest bigMinusBadTest \
 	bigSizeTest
 
@@ -35,6 +35,12 @@ sizesTest: mkout
 sizesAnyTest: mkout
 	if ${chainValidate} -tSizes=input/t.2bit -qSizes=input/q.bb input/good.chain \
 	    > output/$@.out; then exit 1; fi
+	diff expected/sizesTest.out output/$@.out
+
+# The target sizes read from stdin.
+sizesStdinTest: mkout
+	if ${chainValidate} -tSizes=stdin -qSizes=input/q.sizes input/good.chain \
+	    < input/t.sizes > output/$@.out; then exit 1; fi
 	diff expected/sizesTest.out output/$@.out
 
 # Problems bad.chain does not cover: a line before the first header, a non-numeric

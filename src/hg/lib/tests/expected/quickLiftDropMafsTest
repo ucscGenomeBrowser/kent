@@ -1,0 +1,9 @@
+range 50-200                                 0-100 150-260
+range 250-350                                150-260 260-300 300-420
+range 250-350 after 50-200                   260-300 300-420
+range 270-450                                260-300 300-420 420-500
+range 270-450 after one ending at 260        260-300 300-420 420-500
+range 270-450 after one ending at 261        300-420 420-500
+range 200-240 after one ending at 180        none
+no blocks                                    none
+with an empty block, after 50-200            empty 260-300 300-420

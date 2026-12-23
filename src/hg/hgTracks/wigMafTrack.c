@@ -288,23 +288,6 @@ return fileName;
 static struct quickLiftRange *mergedSourceRanges(char *quickLiftFile, int seqStart, int seqEnd,
                                                  struct hash *chainHash, boolean exact);
 
-static struct mafAli *dropMafsBefore(struct mafAli *mafList, int prevEnd)
-/* Free and drop the blocks whose reference row starts before prevEnd.  The range before
- * this one has already returned them. */
-{
-struct mafAli *maf, *next, *keepList = NULL;
-for (maf = mafList; maf != NULL; maf = next)
-    {
-    next = maf->next;
-    if ((maf->components != NULL) && (maf->components->start < prevEnd))
-        mafAliFree(&maf);
-    else
-        slAddHead(&keepList, maf);
-    }
-slReverse(&keepList);
-return keepList;
-}
-
 static struct mafAli *quickLiftLoadMafs(struct track *track, int start, int end)
 /* Load MAF blocks out of the assembly the track came from and map them onto the reference. */
 {
@@ -350,7 +333,7 @@ for (range = rangeList; range != NULL; prev = range, range = range->next)
         hFreeConn(&conn2);
         }
     if (split && (prev != NULL) && sameString(prev->chrom, range->chrom))
-        someMafs = dropMafsBefore(someMafs, prev->end);
+        someMafs = quickLiftDropMafsBefore(someMafs, prev->end);
     srcList = slCat(srcList, someMafs);
     }
 

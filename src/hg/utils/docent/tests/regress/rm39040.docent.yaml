@@ -1,0 +1,57 @@
+# #39040 -- the details page of a quickLifted multiple alignment took minutes on the RR.
+#
+# The page read 100 kb on each side of the window as well as the window, and asked hgcentral
+# for an organism name once for every row it had read. Fixed by "hgc: the details page of a
+# quickLifted multiple alignment reads only the bases under the window", refs #39040.
+#
+# A slow page is a poor thing to assert, so the first check is on something the padding did
+# to the page itself. hs1 chr17:39000001-39000100 lies beside large gaps in the hg38 to hs1
+# chain. Two padded ranges overlapped there, both returned the same alignment block, and the
+# page listed it twice: 18 blocks where there are 17. multiz100way and the chain are both
+# fixed data, so the count does not move with an update.
+#
+# The second check is a bigMaf, cactus447way at BRCA1. One 70 base click took 103 s on
+# genome-test before the fix and 0.2 s after, so docent's own 30 s limit on a page load is
+# what fails it. That is a time limit, but with a margin of more than a hundred.
+#
+# NEEDS A GATE in the server's hg.conf: browser.quickLiftAlignments, or neither track is lifted.
+#   grep -i quickLiftAlignments /usr/local/apache/cgi-bin/hg.conf
+# quickLiftMultiChain, quickLiftSplitRanges and browser.quickLiftMafSummary do not matter here:
+# the first page has 17 blocks with all three off as well as on.
+#
+# Not asserted: that the organism names are looked up once each. Nothing on the page shows it.
+proof:
+  - "server-flip 2026-12-22 -- failed on genome-test in the morning with 18 blocks, and passed there at 12:45 after the build of 12:27 brought the fix"
+  - "sandbox-ab 2026-12-22 -- passes on a sandbox built with the fix. On genome-test, without it, the first check finds `of 18 in window`, and the second, run alone, stops with a 30 s timeout loading the hgc page"
+  - "xfail 2026-12-22 -- fails on genome-test, which does not have the fix yet: 18 blocks where 17 are expected"
+  - "assertion-only 2026-12-22 -- written with the fix, before it reached genome-test"
+
+target: genome-test
+db: hg38
+position: chr17:43093495-43093564
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&position=chr17:43093495-43093564&hideTracks=1&cons100way=full&multiz100way=full&cons447way=full&cactus447way=full&pix=1100"
+  - expect:
+      rows: [multiz100way, cactus447way]
+
+  - convert: {to: hs1, quicklift: true, hideDefaults: true}
+  - open: lift
+  - expect:
+      rows: [multiz100way, cactus447way]
+      noText: "Warning/Error"
+
+  # 1. the block that was listed twice
+  - go: chr17:39000001-39000100
+  - click: {track: multiz100way}
+  - expect:
+      text: ["Alignment block 1 of 17 in window", "Alignment block 17 of 17 in window"]
+      noText: ["of 18 in window", "No multiple alignment in browser window"]
+
+  # 2. a bigMaf page that arrives
+  - goto: "/cgi-bin/hgTracks?position=chr17:43952078-43952147&pix=1100"
+  - click: {track: cactus447way}
+  - expect:
+      text: "Alignment block 1 of 1 in window, 43952078 - 43952147, 70 bps"
+      noText: "No multiple alignment in browser window"

@@ -172,8 +172,11 @@ def compositeStanza(track, shortLabel, longLabel, experiments, views, limits, pr
         f"longLabel {longLabel}",
     ] + subGroupLines(cells, views, classes) + [
         # a config wrench on every subtrack, so one cell line can be rescaled
-        # without touching the rest
-        "configurable on",
+        # without touching the rest.  Each view stanza sets this on for itself,
+        # and off here drops the composite's own graph configuration box, whose
+        # one scale suits neither view.  A composite with no views keeps the
+        # setting on: there its box is the only one.
+        "configurable off" if views else "configurable on",
     ] + ([] if views else [
         "autoScale group",
         "alwaysZero on",

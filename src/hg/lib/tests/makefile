@@ -30,7 +30,7 @@ ${BIN_DIR}/%: %.c ${MYLIBS}
 test: binTest quickLiftTest quickLiftJoinedTest sessionDataTest trashDirTest mallocTopPadTest \
 	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest genarkLiftOverTest trackDbLoopTest \
 	snapshotTypeTest sessionDirTest geoMirrorSelfTest asForDbTest vcfInfoFilterTest pgSnpManyAllelesTest \
-	trackHubSkipHubNameTest hubSpaceKeysTest asmAliasActiveDbTest cartHubDatabaseTest collectionHubCopyTest ctClearVisTest quickLiftContainerTest quickLiftMergeTest quickLiftMafSummaryTest refLinkNoRowTest multiRegionSegmentsTest ctLongFieldTest cartContentsValTest cartPcrVarTest botDelayTest spDbTest hdbTest genePredTest pslReaderTest customTrackTest hgvsTest cartParseTest
+	trackHubSkipHubNameTest hubSpaceKeysTest asmAliasActiveDbTest cartHubDatabaseTest collectionHubCopyTest ctClearVisTest quickLiftContainerTest quickLiftMergeTest quickLiftMafSummaryTest quickLiftDropMafsTest refLinkNoRowTest multiRegionSegmentsTest ctLongFieldTest cartContentsValTest cartPcrVarTest botDelayTest spDbTest hdbTest genePredTest pslReaderTest customTrackTest hgvsTest cartParseTest
 	rm -r output
 	echo tested all
 
@@ -199,6 +199,11 @@ quickLiftMafSummaryTest: mkdirs
 	echo "quickLiftSplitRanges=on" >> output/quickLiftMafSummary.conf
 	HGDB_CONF=output/quickLiftMafSummary.conf ${BIN_DIR}/quickLiftMafSummaryTester input/quickLift/lift.bb > output/quickLiftMafSummaryTest
 	diff expected/quickLiftMafSummaryTest output/quickLiftMafSummaryTest
+
+quickLiftDropMafsTest: mkdirs
+	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/quickLiftDropMafsTester quickLiftDropMafsTester.c ${MYLIBS} $L
+	${BIN_DIR}/quickLiftDropMafsTester > output/quickLiftDropMafsTest
+	diff expected/quickLiftDropMafsTest output/quickLiftDropMafsTest
 
 refLinkNoRowTest: mkdirs
 	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/refLinkNoRowTester refLinkNoRowTester.c ${MYLIBS} $L

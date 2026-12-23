@@ -29,6 +29,20 @@ extern boolean issueBotWarning;
  * go back to the server. */
 static char *autoSubmit = "document.gpForm.submit();";
 
+static char *cachedOrganism(char *db)
+/* The organism name for db, or NULL if there is none.  hOrganism is a query to hgcentral, and
+ * a page can print hundreds of thousands of rows from a few hundred assemblies, so ask only
+ * once for each.  Do not free the result. */
+{
+static struct hash *organismHash = NULL;
+if (organismHash == NULL)
+    organismHash = newHash(0);
+struct hashEl *hel = hashLookup(organismHash, db);
+if (hel == NULL)
+    hel = hashAdd(organismHash, db, hOrganism(db));
+return hel->val;
+}
+
 static char *splitMafSrc(char *src, char *dbOnly, int dbOnlySize, struct hash *labelHash)
 /* Split a maf component src ("db.chrom") into db (in dbOnly) and chrom
  * (return value).  If labelHash has an entry whose key is a prefix of src
@@ -138,7 +152,7 @@ for (mc = maf->components; mc != NULL; mc = mc->next)
 	memset(dbOnly, 0, sizeof(dbOnly));
 	splitMafSrc(mc->src, dbOnly, sizeof(dbOnly), labelHash);
 
-	if ((org = hOrganism(dbOnly)) == NULL)
+	if ((org = cachedOrganism(dbOnly)) == NULL)
 	    len = strlen(dbOnly);
 	else
 	    len = strlen(org);
@@ -196,7 +210,7 @@ for (lineStart = 0; lineStart < maf->textSize; lineStart = lineEnd)
 	chrom = splitMafSrc(mc->src, dbOnly, sizeof(dbOnly), labelHash);
         if ((labelHash == NULL) || ((org = hashFindVal(labelHash, dbOnly)) == NULL))
             {
-            if ((org = hOrganism(dbOnly)) == NULL)
+            if ((org = cachedOrganism(dbOnly)) == NULL)
                 org = dbOnly;
             }
 
@@ -210,7 +224,7 @@ for (lineStart = 0; lineStart < maf->textSize; lineStart = lineEnd)
 		{
 		if (hDbIsActive(dbOnly))
 		    {
-		    dyStringPrintf(dy, "%s Browser %s:%d-%d %c %*dbps",hOrganism(dbOnly),chrom, s+1, e, mc->strand,sizeChars, mc->size);
+		    dyStringPrintf(dy, "%s Browser %s:%d-%d %c %*dbps",cachedOrganism(dbOnly),chrom, s+1, e, mc->strand,sizeChars, mc->size);
 		    linkToOtherBrowserTitle(dbOnly, chrom, s, e, dy->string);
 		    dyStringClear(dy);
 		    fprintf(f, "B</A> ");
@@ -231,7 +245,7 @@ for (lineStart = 0; lineStart < maf->textSize; lineStart = lineEnd)
 
                 if (hDbExists(dbOnly))
                     {
-                    dyStringPrintf(dy, "Get %s DNA %s:%d-%d %c %*dbps",hOrganism(dbOnly),chrom, s+1, e, mc->strand,sizeChars, mc->size);
+                    dyStringPrintf(dy, "Get %s DNA %s:%d-%d %c %*dbps",cachedOrganism(dbOnly),chrom, s+1, e, mc->strand,sizeChars, mc->size);
                     printf("<A TITLE=\"%s\" TARGET=\"_blank\" HREF=\"%s?o=%d&g=getDna&i=%s&c=%s&l=%d&r=%d&db=%s%s\">D</A> ",  dy->string,hgcName(),
                        s, cgiEncode(chrom),
                        chrom, s, e, dbOnly, revComp);
@@ -271,7 +285,7 @@ for (lineStart = 0; lineStart < maf->textSize; lineStart = lineEnd)
 
 		    if ( hDbIsActive(dbOnly))
 			{
-			dyStringPrintf(dy, "%s Browser %s:%d-%d %c %d bps Unaligned",hOrganism(dbOnly),chrom, s+1, e, mc->strand, e-s);
+			dyStringPrintf(dy, "%s Browser %s:%d-%d %c %d bps Unaligned",cachedOrganism(dbOnly),chrom, s+1, e, mc->strand, e-s);
 			linkToOtherBrowserTitle(dbOnly, chrom, s, e, dy->string);
 
 			fprintf(f,"B</A> ");
@@ -293,7 +307,7 @@ for (lineStart = 0; lineStart < maf->textSize; lineStart = lineEnd)
 
                     if (hDbExists(dbOnly))
                         {
-                        dyStringPrintf(dy, "Get %s DNA %s:%d-%d %c %d bps Unaligned",hOrganism(dbOnly),chrom, s+1, e, mc->strand, e-s);
+                        dyStringPrintf(dy, "Get %s DNA %s:%d-%d %c %d bps Unaligned",cachedOrganism(dbOnly),chrom, s+1, e, mc->strand, e-s);
 
                         printf("<A TITLE=\"%s\" TARGET=\"_blank\" HREF=\"%s?o=%d&g=getDna&i=%s&c=%s&l=%d&r=%d&db=%s%s\">D</A>  ", dy->string,  hgcName(),
                            s, cgiEncode(chrom),
@@ -358,7 +372,7 @@ if (haveInserts)
 
         if ((labelHash == NULL) || ((org = hashFindVal(labelHash, dbOnly)) == NULL))
             {
-            if ((org = hOrganism(dbOnly)) == NULL)
+            if ((org = cachedOrganism(dbOnly)) == NULL)
                 org = dbOnly;
             }
 
@@ -561,11 +575,14 @@ char *quickLiftFile = trackDbSetting(tdb, "quickLiftUrl");
 boolean isBig = sameString(tdb->type, "bigMaf");
 
 struct hash *chainHash = newHash(8);
-struct quickLiftRange *range, *rangeList = quickLiftSourceRanges(quickLiftFile, seqName,
+// a range query returns every block that overlaps the range, so the ranges need no padding.
+// refs #39040
+struct quickLiftRange *range, *prev = NULL;
+struct quickLiftRange *rangeList = quickLiftSourceRangesMerged(quickLiftFile, seqName,
     winStart, winEnd, chainHash);
 struct mafAli *srcList = NULL;
 
-for (range = rangeList; range != NULL; range = range->next)
+for (range = rangeList; range != NULL; prev = range, range = range->next)
     {
     struct mafAli *someMafs = NULL;
     if (isBig)
@@ -584,6 +601,8 @@ for (range = rangeList; range != NULL; range = range->next)
         hFreeConn(&srcConn);
         hFreeConn(&srcConn2);
         }
+    if ((prev != NULL) && sameString(prev->chrom, range->chrom))
+        someMafs = quickLiftDropMafsBefore(someMafs, prev->end);
     srcList = slCat(srcList, someMafs);
     }
 
@@ -695,21 +714,17 @@ else
             for (mc = maf->components->next; mc != NULL; mc = nextMc)
 		{
 		char *buf = cloneString(mc->src);
-                char *organism;
 		mafSplitSrcGetChrom(buf, NULL);
-                organism = hOrganism(buf);
-                if (!organism)
-                    organism = buf;
 		nextMc = mc->next;
 		safef(option, sizeof(option), "%s.%s", tdb->track, buf);
 		if (!cartUsualBoolean(cart, option, TRUE))
 		    {
 		    if (speciesOffHash == NULL)
 			speciesOffHash = newHash(4);
-		    hashStoreName(speciesOffHash, organism);
-		    }
-		if (!cartUsualBoolean(cart, option, TRUE))
+		    char *organism = cachedOrganism(buf);
+		    hashStoreName(speciesOffHash, organism ? organism : buf);
 		    slRemoveEl(&maf->components, mc);
+		    }
 		else
 		    mcCount++;
                 freeMem(buf);

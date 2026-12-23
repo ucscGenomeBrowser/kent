@@ -110,7 +110,9 @@ else if (isMagic(magic, bigBedSig))
     }
 else
     {
-    struct lineFile *lf = netLineFileOpen(fileName);
+    /* Not netLineFileOpen() for a local name: it does not know the name "stdin". */
+    struct lineFile *lf = hasProtocol(fileName) ? netLineFileOpen(fileName) :
+                                                  lineFileOpen(fileName, TRUE);
     char *line, *row[2];
     while (lineFileNextReal(lf, &line))
         {
