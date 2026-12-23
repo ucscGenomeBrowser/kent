@@ -31,6 +31,7 @@
 #include "htmshell.h"
 #include "quickLift.h"
 #include "customTrack.h"
+#include "trashDir.h"
 #include "dupTrack.h"
 
 boolean isHubTrack(char *trackName)
@@ -463,6 +464,114 @@ char idBuf[16];
 safencpy(idBuf, sizeof idBuf, idStart, idLen);
 *retId = sqlUnsigned(idBuf);
 return TRUE;
+}
+
+static char *hubUrlForTrack(char *trackName)
+/* Return the URL of the hub that trackName belongs to, or NULL if there is none. */
+{
+unsigned hubId;
+if (!hubIdFromTrackNameNoAbort(trackName, &hubId))
+    return NULL;
+struct sqlConnection *conn = hConnectCentral();
+char *hubUrl = hubUrlForId(conn, hubId);
+hDisconnectCentral(&conn);
+return hubUrl;
+}
+
+boolean hubConnectTrackFileAllowed(char *trackName, char *url)
+/* Return TRUE if url, a file named in a setting of the track, may be read.  This is for
+ * settings that are not checked when the hub is loaded.  The answer depends on where the
+ * track comes from: a hub, a custom track or the assembly's own trackDb.  A copy of a track
+ * (see dupTrack.h) comes from where its source does. */
+{
+trackName = dupTrackSkipToSourceName(trackName);
+if (!isHubTrack(trackName) && !isCustomTrack(trackName))
+    return trackHubUrlAllowed(url);
+if (trackHubFileAllowed(NULL, url))
+    return TRUE;
+/* A hub in trash or session data does not count as a local one here. */
+char *hubUrl = hubUrlForTrack(trackName);
+boolean allowed = hubUrl != NULL && !isTrashOrSessionDataPath(hubUrl)
+                  && trackHubFileAllowed(hubUrl, url);
+freeMem(hubUrl);
+return allowed;
+}
+
+static boolean hasDotDot(char *path)
+/* Return TRUE if one of the components of path is "..". */
+{
+char *s;
+for (s = stringIn("..", path);  s != NULL;  s = stringIn("..", s + 1))
+    {
+    if ((s == path || s[-1] == '/') && (s[2] == '/' || s[2] == '\0'))
+        return TRUE;
+    }
+return FALSE;
+}
+
+static boolean detailsFilesMayBeCopied(char *value)
+/* Check the value of one of the settings that name files for the details page, a list of
+ * name=file or name|file.  Return FALSE if hgc would refuse one of the files in a hub that a
+ * CGI wrote. */
+{
+boolean ok = TRUE;
+char *copy = cloneString(value);
+char *s, *next;
+for (s = copy;  ok && s != NULL;  s = next)
+    {
+    next = strpbrk(s, "=|, \t");
+    if (next != NULL)
+        *next++ = 0;
+    if (s[0] == '/')
+        {
+        trackHubResolveLocalDots(s);
+        ok = trackHubFileAllowed(NULL, s);
+        }
+    }
+freeMem(copy);
+return ok;
+}
+
+boolean hubConnectMayCopySetting(struct trackDb *tdb, char *name, char *value)
+/* Return TRUE if a CGI that writes a hub (a track collection or a quickLift hub) may copy this
+ * setting of tdb into it.  A setting that names a file by its full path is copied only if tdb
+ * may use that file where it is now.  One that names a file with ".." is not copied, since it
+ * would name another file from the new hub.  The settings for the details page are copied only
+ * if hgc will read their files for a track of the new hub. */
+{
+if (value == NULL)
+    return TRUE;
+if (sameString(name, "detailsUrls") || sameString(name, "detailsTabUrls")
+    || sameString(name, "detailsStaticTable") || sameString(name, "extraDetailsTable"))
+    return detailsFilesMayBeCopied(value);
+boolean isHtml = sameString(name, "html");
+if (!isHtml && !trackSettingIsFile(name))
+    return TRUE;
+
+/* Look at the name as the reader of the new hub will. */
+char *path = trimSpaces(cloneString(value));
+if (isHtml)
+    {
+    char *skipped;
+    while ((skipped = trimSpaces(hubConnectSkipHubPrefix(path))) != path)
+        path = skipped;
+    }
+if (isRemoteUrl(path))
+    return TRUE;
+if (hasDotDot(path))
+    return FALSE;
+if (path[0] != '/')
+    return TRUE;
+trackHubResolveLocalDots(path);
+if (trackHubFileAllowed(NULL, path))
+    return TRUE;
+char *trackName = dupTrackSkipToSourceName(tdb->track);
+if (!isHubTrack(trackName) && !isCustomTrack(trackName))
+    return trackHubUrlAllowed(path);
+char *hubUrl = hubUrlForTrack(trackName);
+boolean allowed = trackHubFileAllowed(hubUrl, path);
+freeMem(hubUrl);
+return allowed;
 }
 
 char *hubConnectSkipHubPrefix(char *trackName)

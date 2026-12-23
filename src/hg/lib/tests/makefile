@@ -28,7 +28,7 @@ ${BIN_DIR}/%: %.c ${MYLIBS}
 
 #test: binTest spDbTest hdbTest genePredTest pslReaderTest annoGratorTest customTrackTest hgvsTest
 test: binTest quickLiftTest quickLiftJoinedTest sessionDataTest trashDirTest mallocTopPadTest \
-	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest genarkLiftOverTest trackDbLoopTest \
+	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest hubAnyLocalFileTest genarkLiftOverTest trackDbLoopTest \
 	snapshotTypeTest sessionDirTest geoMirrorSelfTest asForDbTest vcfInfoFilterTest pgSnpManyAllelesTest \
 	trackHubSkipHubNameTest hubSpaceKeysTest asmAliasActiveDbTest cartHubDatabaseTest collectionHubCopyTest ctClearVisTest quickLiftContainerTest quickLiftMergeTest quickLiftMafSummaryTest quickLiftDropMafsTest refLinkNoRowTest multiRegionSegmentsTest ctLongFieldTest cartContentsValTest cartPcrVarTest botDelayTest spDbTest hdbTest genePredTest pslReaderTest customTrackTest hgvsTest cartParseTest
 	rm -r output
@@ -223,6 +223,27 @@ hubLocalPathTest: mkdirs
 	echo "udc.localDir=${CURDIR}/input/hubLocalPath/data" >> output/hubLocalPath.conf
 	HGDB_CONF=output/hubLocalPath.conf ${BIN_DIR}/hubLocalPathTester ${CURDIR}/input/hubLocalPath > output/hubLocalPathTest
 	diff expected/hubLocalPathTest output/hubLocalPathTest
+
+# Which local files a hub may use with hubAnyLocalFile=on.  The files exist because the rule
+# resolves symlinks.  Writes hubStatus rows to hgcentralregress.  refs #39024
+HUB_ANY=${CURDIR}/output/hubAny
+hubAnyLocalFileTest: mkdirs ${BIN_DIR}/hgConfValue
+	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/hubAnyLocalFileTester hubAnyLocalFileTester.c ${MYLIBS} $L
+	rm -rf ${HUB_ANY}
+	${MKDIR} ${HUB_ANY}/cgi-bin ${HUB_ANY}/dev ${HUB_ANY}/other ${HUB_ANY}/tusd ${HUB_ANY}/sessions
+	${MKDIR} ${HUB_ANY}/trash/ct ${HUB_ANY}/trash/udcCache
+	ln -s trash ${HUB_ANY}/trashLink
+	cd ${HUB_ANY} && touch dev/hub.txt other/x.bb tusd/hub.txt sessions/hub.txt trash/ct/hub.txt trash/udcCache/hub.txt
+	HG_CONF_VALUE=${BIN_DIR}/hgConfValue ./makeHgCentralRegress.sh > /dev/null
+	echo "include ${HOME}/.hg.conf" > ${HUB_ANY}/hg.conf
+	echo "central.db=hgcentralregress" >> ${HUB_ANY}/hg.conf
+	echo "hubAnyLocalFile=on" >> ${HUB_ANY}/hg.conf
+	echo "udc.localDir=${HUB_ANY}/localDir" >> ${HUB_ANY}/hg.conf
+	echo "sessionDataDir=${HUB_ANY}/sessions" >> ${HUB_ANY}/hg.conf
+	echo "tusdDataDir=${HUB_ANY}/tusd" >> ${HUB_ANY}/hg.conf
+	chmod 600 ${HUB_ANY}/hg.conf
+	cd ${HUB_ANY}/cgi-bin && HGDB_CONF=${HUB_ANY}/hg.conf ${CURDIR}/${BIN_DIR}/hubAnyLocalFileTester ${HUB_ANY} > ${CURDIR}/output/hubAnyLocalFileTest
+	diff expected/hubAnyLocalFileTest output/hubAnyLocalFileTest
 
 # Writes dbDb, asmAlias and genark rows to hgcentralregress, like hubSpaceKeysTest.
 # genarkHubPrefix is set by name, since isGenArk() needs it and ~/.hg.conf need not have it.

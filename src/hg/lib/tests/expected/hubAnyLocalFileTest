@@ -1,0 +1,51 @@
+hub https://example.com/hub.txt: allowed
+hub /gbdb/hub.txt: allowed
+hub ROOT/dev/hub.txt: allowed
+hub ../trash/ct/hub.txt: allowed
+hub ../trash/udcCache/hub.txt: refused
+hub ROOT/trash/udcCache/hub.txt: refused
+hub ROOT/trashLink/udcCache/hub.txt: refused
+hub ROOT/trash/ct/hub.txt: refused
+hub ROOT/tusd/hub.txt: refused
+hub ROOT/sessions/hub.txt: allowed
+file x.bb in hub ROOT/dev/hub.txt: allowed
+file ROOT/other/x.bb in hub ROOT/dev/hub.txt: allowed
+file ROOT/tusd/hub.txt in hub ROOT/dev/hub.txt: refused
+file x.bb in hub ../trash/ct/hub.txt: allowed
+file /gbdb/x.bb in hub ../trash/ct/hub.txt: allowed
+file ROOT/other/x.bb in hub ../trash/ct/hub.txt: refused
+file ROOT/other/x.bb in hub ROOT/sessions/hub.txt: refused
+file ROOT/other/x.bb in hub ../trash/hgComposite/a/hub_1.txt: allowed
+file ROOT/other/x.bb in hub ROOT/sessions/ab/quickLift/a/hub_1.txt: allowed
+file ROOT/other/x.bb in hub ../trash/hgComposite/a/notes.txt: refused
+file /gbdb/x.bb in hub https://example.com/hub.txt: allowed
+track knownGene: read allowed, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track dup_0_knownGene: read allowed, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track ct_x_1: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track dup_0_ct_x_1: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_x of hub ROOT/dev/hub.txt: read allowed, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_dup_0_x of hub ROOT/dev/hub.txt: read allowed, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track dup_0_hub_%u_x of hub ROOT/dev/hub.txt: read allowed, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_x of hub https://example.com/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_dup_0_x of hub https://example.com/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track dup_0_hub_%u_x of hub https://example.com/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_x of hub ../trash/hgComposite/a/hub_1.txt: read refused, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_dup_0_x of hub ../trash/hgComposite/a/hub_1.txt: read refused, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track dup_0_hub_%u_x of hub ../trash/hgComposite/a/hub_1.txt: read refused, copy bigDataUrl allowed, copy html allowed, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_x of hub ../trash/ct/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track hub_%u_dup_0_x of hub ../trash/ct/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track dup_0_hub_%u_x of hub ../trash/ct/hub.txt: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+track hub_999999999_x: read refused, copy bigDataUrl refused, copy html refused, copy a /gbdb file allowed, copy a label allowed
+copy 'html ct_x_1' of ct_x_1: allowed
+copy 'html  ROOT/other/x' of ct_x_1: refused
+copy 'html hub_1_ROOT/other/x' of ct_x_1: refused
+copy 'html hub_1_hub_2_ROOT/other/x' of ct_x_1: refused
+copy 'html ../other/x' of ct_x_1: refused
+copy 'fooUrl  ROOT/other/x' of ct_x_1: refused
+copy 'fooUrl a/../../x' of ct_x_1: refused
+copy 'fooUrl a..b/x' of ct_x_1: allowed
+copy 'fooUrl https://example.com/a/../x' of ct_x_1: allowed
+copy 'detailsUrls a=https://example.com/x,b=/gbdb/x' of ct_x_1: allowed
+copy 'detailsUrls a=https://example.com/x,b=ROOT/other/x' of knownGene: refused
+copy 'extraDetailsTable Title|ROOT/other/x' of knownGene: refused
+copy 'extraDetailsTable Title|/gbdb/x' of knownGene: allowed
