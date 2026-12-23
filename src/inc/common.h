@@ -1031,8 +1031,9 @@ int chopByWhite(char *in, char *outArray[], int outSize);
 
 int chopByWhiteN(char *in, int size, char *outArray[], int outSize);
 /* Chop at white space, like chopByWhite, with the same result.  The string still ends at its
- * first NUL.  size is how many bytes at in may be read (the size lineFileNext returns), so the
- * splitter can test 16 bytes at a time without reading past the end. */
+ * first NUL, so there must be one.  size is the number of bytes at in that are known to be
+ * readable (the size lineFileNext returns).  While 16 of them are left, the splitter tests 16
+ * at a time.  After that it goes byte by byte up to the NUL, which may be past size. */
 
 int chopByWhiteRespectDoubleQuotes(char *in, char *outArray[], int outSize);
 /* Like chopString, but specialized for white space separators.
@@ -1055,9 +1056,7 @@ int chopByChar(char *in, char chopper, char *outArray[], int outSize);
 
 int chopByCharN(char *in, int size, char chopper, char *outArray[], int outSize);
 /* Chop based on a single character, like chopByChar, with the same result.  The string still
- * ends at its first NUL.  size is how many bytes at in may be read, for example the line size
- * that lineFileNext returns.  It lets the splitter test 16 bytes at a time without reading past
- * the end of the line. */
+ * ends at its first NUL, so there must be one.  See chopByWhiteN for size. */
 
 #define chopTabs(string, words) chopByChar(string, '\t', words, ArraySize(words))
 /* Chop string by tabs. */
