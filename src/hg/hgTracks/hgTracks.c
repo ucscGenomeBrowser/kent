@@ -7474,7 +7474,7 @@ for (bb = bbList; bb != NULL; bb = bb->next)
 struct lineFile *lf = udcWrapShortLineFile(subtrackIdFile, NULL, 0); 
 char *words[11];
 int ct = 0;
-while ((ct = lineFileChopNext(lf, words, sizeof words)) != 0)
+while ((ct = lineFileChopNext(lf, words, ArraySize(words))) != 0)
     {
     char *id = words[0];
     if (hashLookup(nonEmptySubtracksHash, id))

@@ -205,9 +205,11 @@ struct lineFile *lf = udcWrapShortLineFile(sampleFile, NULL, 0);
 struct hash *sampleHash = hashNew(0);
 char *words[2];
 int sampleCt = 0;
-while (lineFileChopNext(lf, words, sizeof words))
+int wordCount;
+while ((wordCount = lineFileChopNext(lf, words, ArraySize(words))) != 0)
     {
-    hashAdd(sampleHash, words[0], words[1]);
+    if (wordCount > 1)
+        hashAdd(sampleHash, words[0], words[1]);
     sampleCt++;
     }
 lineFileClose(&lf);
