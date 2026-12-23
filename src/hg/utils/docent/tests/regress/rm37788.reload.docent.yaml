@@ -22,10 +22,9 @@
 #     next page load without a position keeps a zoom to the middle;
 #   * from one alternate haplotype to another, with no position:  the window opens on the
 #     second alt, as when it is picked first.
-#
-# XFAIL until the fix is on genome-test.
 proof:
   - "xfail 2026-12-22 -- fails on genome-test at the first check (the window is multi:1-200,000 after the second page load);  passes on a build with the sourceSpanPosition() change.  The third-region and second-alt checks, added 2026-12-23, showed chr1:1,200,001-1,300,000 and chr1:2,094,367-3,145,714 on that build before a new list or alt counted as a new view"
+  - "server-flip 2026-12-23 -- passes on genome-test since f7d0dbdd40d was installed there (11:02), having failed there the same day as an xfail"
 
 target: genome-test
 db: hg38
