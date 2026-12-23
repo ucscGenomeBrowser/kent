@@ -371,7 +371,11 @@ void checkDbTableAllowed(char *db, char *table)
 /* errAbort unless the Table Browser may read table, which may start with "db.", in db. */
 {
 char buf[256];
+char *cartDb = db;
 dbOverrideFromTable(buf, &db, &table);
+/* Check both database names if there are two. */
+if (db != cartDb && dbNameExists(cartDb) && !dbIsAllowed(cartDb, NULL))
+    errAbort("Sorry, the database %s is not available in the Table Browser.", cartDb);
 if (!dbIsAllowed(db, table))
     errAbort("Sorry, the table %s.%s is not available in the Table Browser.", db, table);
 }
@@ -1823,16 +1827,19 @@ return wikiDb != NULL && sameString(db, wikiDb) && sameWord(table, WIKI_TRACK_TA
 
 static boolean dottedNameIsDenied(char *dbTable)
 /* Return TRUE if dbTable starts with "name." and name is a database the Table Browser may
- * not read, or if a second database name follows.  A dot followed by a digit is an
- * assembly accession version (chainLiftOverGCA_018466835.2), not a database.  A prefix
- * MySQL does not know is refused too, since a failed connection looks the same. */
+ * not read, if a second database name follows, or if the name before a dot is empty.  A dot
+ * followed by a digit is an assembly accession version (chainLiftOverGCA_018466835.2), not a
+ * database.  A prefix MySQL does not know is refused too, since a failed connection looks the
+ * same. */
 {
 char *name = dbTable;
 for (;;)
     {
     char *dot = strchr(name, '.');
-    if (dot == NULL || dot == name || isHubTrack(name) || isCustomTrack(name))
+    if (dot == NULL || isHubTrack(name) || isCustomTrack(name))
         return FALSE;
+    if (dot == name)
+        return TRUE;
     char *rest = dot + 1;
     char *prefix = cloneStringZ(name, dot - name);
     boolean denied = !dbIsAllowed(prefix, rest)
