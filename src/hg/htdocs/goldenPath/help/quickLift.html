@@ -23,10 +23,10 @@ time.
 <p>
 <span class="quicklift">QuickLift</span> is a tool that uses the same algorithm, but it maps
 (liftOver) annotations on demand, in real-time, for all visible tracks. Only the
-annotations in the currently visible region are lifted, so this is usually fast enough when
-browsing a genome. For example, <span class="quicklift">QuickLift</span> can map annotations from
+annotations in the currently visible region are lifted, so lifted tracks display with almost no
+additional delay. For example, <span class="quicklift">QuickLift</span> can map annotations from
 hg38 or hg19 to any of the hundreds of new human high-quality genomes in GenArk (HPRC), such as
-viewing GENCODE genes from hg38 on a T2T assembly like hs1, with almost no additional delay.
+viewing GENCODE genes from hg38 on a T2T assembly like hs1.
 </p>
 <p>
 <span class="quicklift">QuickLift</span> functionality depends on the availability of alignment files
@@ -49,7 +49,7 @@ To use <span class="quicklift">QuickLift</span>, follow these steps:
     <li>Open the Convert page by going to <b>View &gt; In Other Genomes (Convert)</b>
         from the top menu bar.
         <div class="text-center">
-        <img alt="The Convert page showing Source assembly (hg38), Destination with Search bar, Assembly dropdown, and QuickLift tracks checkbox" src="../../images/QuickLift/hgConvertV496.png" width="50%">
+        <img alt="The Convert page showing Source assembly (hg38), Destination with Search bar, Assembly dropdown, QuickLift tracks checkbox, and Hide all default tracks on the target checkbox" src="../../images/QuickLift/hgConvertV503.png" width="50%">
         </div>
     </li>
     <li>Under <b>Destination</b>, choose the target genome assembly. You can either:
@@ -68,12 +68,14 @@ To use <span class="quicklift">QuickLift</span>, follow these steps:
     <li>Check the <b>QuickLift tracks</b> checkbox to carry over your visible tracks,
         custom tracks, and track hubs to the target assembly. Without this checkbox, only the
         coordinate position is converted.
+        <ul>
+            <li>The <b>Hide all default tracks on the target</b> checkbox is checked by default
+                and hides the target assembly's default tracks. Uncheck it to keep the target
+                assembly's default tracks displayed in the Genome Browser.</li>
+        </ul>
         <p><b>Note:</b> When a single track from a container track (such as a superTrack or
         composite) is lifted, the entire container track is carried over to the target genome
         assembly.</p>
-        <div class="text-center">
-        <img alt="Browser view showing QuickLift converted tracks from a different assembly" src="../../images/QuickLift/quickLiftTracks.png" width="50%">
-        </div>
     </li>
     <li>Click <button>Submit</button>. The results page will show the corresponding position(s)
         in the target assembly with links to the Genome Browser. If any of your visible tracks
@@ -86,7 +88,10 @@ To use <span class="quicklift">QuickLift</span>, follow these steps:
         &quot;<span class="quicklift">QuickLift</span> from ...&quot; group in the target
         assembly. To remove <span class="quicklift">QuickLift</span> tracks, click the
         <button>Disconnect</button> button. This removes all
-        <span class="quicklift">QuickLift</span> tracks from the target assembly.</p></li>
+        <span class="quicklift">QuickLift</span> tracks from the target assembly.</p>
+        <div class="text-center">
+        <img alt="Green QuickLift from hg38 track group with the Disconnect button in the target assembly" src="../../images/QuickLift/quickLiftTracksV507.png" width="60%">
+        </div></li>
 </ol>
 
 <h3 id="visualIndicators">Visual Indicators</h3>
@@ -95,7 +100,7 @@ To use <span class="quicklift">QuickLift</span>, follow these steps:
 graphic (instead of the usual gray):
 </p>
 <div class="text-center">
-<img alt="Green left-side button bar indicating QuickLift tracks in the Genome Browser" src="../../images/QuickLift/quickLiftGreenbuttons.png" width="7%">
+<img alt="Genome Browser image with a green left-side button bar labeled QuickLift tracks and a gray button bar labeled Target assembly tracks" src="../../images/QuickLift/quickLiftGreenbuttonsV507.png" width="60%">
 </div>
 <p>
 An <b>Alignment Differences</b> track also becomes available after running
@@ -111,11 +116,12 @@ and lines:
     <li>Mismatches: <span style="color: #FF0000; font-weight: bold;">red</span></li>
 </ul>
 <p>
-Mousing over a triangle displays the size base-pair (bp) difference and the type of alignment
-difference.
+When there are more triangles in the view than can fit side by side, they are drawn in faded colors.
+Mousing over a triangle displays the type of alignment difference and its size, such as
+&quot;insertion 2bp (AA)&quot;.
 </p>
 <div class="text-center">
-<img alt="QuickLift Alignment Differences track showing colored triangle markers with mouseover tooltip displaying base-pair difference size and type" src="../../images/QuickLift/quickLiftTrianglesMouseOver.png" width="70%">
+<img alt="QuickLift Alignment Differences track showing colored triangle markers with mouseover tooltip displaying base-pair difference size and type" src="../../images/QuickLift/quickLiftTrianglesMouseOverV507.png" width="70%">
 </div>
 <p>
 Clicking a triangle opens a details page showing:
@@ -126,6 +132,25 @@ Clicking a triangle opens a details page showing:
     <li>Type and size of each alignment difference within the currently visible browser
         region</li>
 </ul>
+<p>
+A lifted item, such as a gene, can display as several separate pieces. This happens when parts of
+the item are in different alignments between the two assemblies. For example, the MRC1 gene displays
+as two pieces when lifted from hg19 to hg38:
+</p>
+<div class="text-center">
+<img alt="MRC1 gene lifted from hg19 to hg38, with brackets marking the first piece and the second piece" src="../../images/QuickLift/quickLiftPieces.png" width="60%">
+</div>
+
+<h3 id="tableBrowser">Table Browser and Data Integrator</h3>
+<p>
+<span class="quicklift">QuickLift</span> tracks cannot be downloaded from the
+<a href="/cgi-bin/hgTables" target="_blank">Table Browser</a> or the
+<a href="/cgi-bin/hgIntegrator" target="_blank">Data Integrator</a>.
+<span class="quicklift">QuickLift</span> maps tracks to the target assembly for display only,
+and the track data stays in the source assembly's coordinates. To download the data, switch
+back to the source assembly in the Genome Browser and use the Table Browser or the Data
+Integrator there.
+</p>
 
 <a id="unsupportedTypes"></a>
 <h2 id="supportedTypes">Supported Track Formats</h2>
@@ -133,12 +158,14 @@ Clicking a triangle opens a details page showing:
     <ul>
         <li><a href="/FAQ/FAQformat.html#format1" target="_blank">BED</a> and
             <a href="/goldenPath/help/bigBed.html" target="_blank">bigBed</a></li>
-        <li><a href="/goldenPath/help/bigWig.html" target="_blank">bigWig</a></li>
+        <li><a href="/goldenPath/help/wiggle.html" target="_blank">WIG</a> and
+            <a href="/goldenPath/help/bigWig.html" target="_blank">bigWig</a></li>
         <li><a href="/FAQ/FAQformat.html#format9" target="_blank">genePred</a> and
             <a href="/goldenPath/help/bigGenePred.html" target="_blank">bigGenePred</a></li>
         <li><a href="/FAQ/FAQformat.html#format12" target="_blank">narrowPeak</a> and
             <a href="/FAQ/FAQformat.html#format13" target="_blank">broadPeak</a></li>
         <li><a href="/goldenPath/help/bigLolly.html" target="_blank">bigLolly</a></li>
+        <li><a href="/goldenPath/help/barChart.html" target="_blank">bigBarChart</a></li>
         <li>bigDbSnp</li>
         <li>GVF</li>
         <li><a href="/FAQ/FAQformat.html#format2" target="_blank">PSL</a> and
@@ -147,19 +174,16 @@ Clicking a triangle opens a details page showing:
             <a href="/goldenPath/help/bigChain.html" target="_blank">bigChain</a></li>
         <li><a href="/goldenPath/help/bigMaf.html" target="_blank">bigMaf</a> and
             wigMaf</li>
+        <li><a href="/goldenPath/help/bigNet.html" target="_blank">bigNet</a></li>
+        <li>rmsk and
+            <a href="/goldenPath/help/bigRmsk.html" target="_blank">bigRmsk</a></li>
     </ul>
 <p>
 <span class="quicklift">QuickLift</span> does not lift any other format. BAM, CRAM, VCF, HIC,
-Interact and pgSnp are among the formats it does not lift, and so are the plain MAF and net
-formats. A track in one of these formats stays in the source assembly, and the Convert page
-names the track and its format under the message &quot;Some of your tracks failed to lift
-because the type is not supported by QuickLift.&quot;
-</p>
-<p>
-A WIG track can be converted to
-<a href="/goldenPath/help/bigWig.html" target="_blank">bigWig</a> with the
-<a href="https://hgdownload.soe.ucsc.edu/admin/exe/" target="_blank"><code>wigToBigWig</code></a>
-utility, which <span class="quicklift">QuickLift</span> does lift.
+Interact, bigInteract, pgSnp and bigNarrowPeak are among the formats it does not lift, and so are
+the plain MAF and netAlign formats. A track in one of these formats stays in the source assembly,
+and the Convert page names the track and its format under the message &quot;Some of your tracks
+failed to lift because the type is not supported by QuickLift.&quot;
 </p>
 
 <h2 id="resources">Resources &amp; Support</h2>

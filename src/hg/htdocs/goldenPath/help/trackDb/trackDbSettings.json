@@ -722,7 +722,7 @@
     "bam"
    ],
    "level": "full",
-   "fmt": "bamColorMode <strand/gray/tag/molAnnot/off>",
+   "fmt": "bamColorMode <strand/gray/tag/molAnnot/tagValue/off>",
    "ex": "",
    "desc": "There are numerous ways to color bam tracks to highlight certain aspects of the data."
   },
@@ -753,6 +753,34 @@
    "fmt": "bamColorTag <XX>",
    "ex": "",
    "desc": "You can also use RGB data associated with individual tags within the bam file itself."
+  },
+  {
+   "key": "bamMaTypes",
+   "category": "bam - Compressed Alignment Track Settings",
+   "roles": [
+    "leaf"
+   ],
+   "types": [
+    "bam"
+   ],
+   "level": "new",
+   "fmt": "bamMaTypes <type1 type2 ...>",
+   "ex": "",
+   "desc": "With bamColorMode molAnnot , the settings page has a checkbox for each molecular annotation type in the Ma tag: nuc , msp , fire and footprint ."
+  },
+  {
+   "key": "bamColorTagValue",
+   "category": "bam - Compressed Alignment Track Settings",
+   "roles": [
+    "leaf"
+   ],
+   "types": [
+    "bam"
+   ],
+   "level": "new",
+   "fmt": "bamColorTagValue <XX>",
+   "ex": "",
+   "desc": "bamColorTagValue names the tag whose value colors the reads when bamColorMode is tagValue ; the default is HP , the haplotype."
   },
   {
    "key": "noColorTag",

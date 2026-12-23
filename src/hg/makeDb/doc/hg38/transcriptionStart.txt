@@ -311,3 +311,22 @@ rm -rf /hive/data/outside/proCapNet/hg38/pred /hive/data/outside/proCapNet/encod
 # the same for the Predicted view, and -0.1 to 0.3 (range -0.25 to 1) for the
 # scores.  The released layout, transcriptionStartPublic.ra, is left as it was
 # released and still opens at 0 to 127.
+
+# 2026-12-22, #39037: the proCapNet composite on hg38 sets "configurable off", so
+# its configuration page draws one graph configuration box per view and none for
+# the composite.  That box was there because hgTrackUi draws one for any composite
+# whose type is a wiggle type, and its single scale fits neither view: predictions
+# run to a few hundred and contribution scores to a fraction of one.  No new
+# trackDb setting was needed.  "configurable" is read from the closest stanza up
+# the parent chain, so "off" on the composite would reach the views as well, and
+# each view stanza already sets "configurable on" for itself; the GENCODE
+# composites use the same pattern.  The setting is written by proCapNetTrackDb
+# only for a composite that has views: encode4ProCap and the hs1 proCapNet have
+# none, their box is the only one they have, and they keep "configurable on".
+# Checked on hgwdev with trackDb_markd: the hg38 proCapNet page draws two boxes,
+# proCapNetViewPred and proCapNetViewContrib, with no proCapNet.autoScale field
+# anywhere on the page, the six subtrack configuration wrenches are unchanged, and
+# the encode4ProCap page still draws its one box.  Regenerating hs1 changes
+# nothing.  The paragraph in proCapNet.html that described the three boxes was
+# there for the extra one and is dropped; the paragraph above it already states
+# that each view scales on its own.

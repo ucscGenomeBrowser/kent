@@ -7365,6 +7365,16 @@ and is particularly useful for tracks with large numbers of categories.
     views and not all of the children of that view to be configurable.
     While this setting might be rarely needed, it can help restrict
     the user from viewing your data in inappropriate ways.</P>
+    <P>The setting is read from the stanza it appears in, then from that stanza's parent,
+    and so on up to the composite. <code>configurable off</code> on a composite therefore
+    applies to its views and its subtracks as well, until one of them sets
+    <code>configurable on</code> again.</P>
+    <P>A composite and a view each draw a configuration box of their own, so a composite
+    with two views draws three boxes: one for the composite and one for each view. When the
+    views contain data on different scales, no setting in the composite box is right for all
+    of them. Putting <code>configurable off</code> in the composite stanza and
+    <code>configurable on</code> in each view stanza leaves one box per view and none for
+    the composite.</P>
 </DIV>
 
 <DIV class="view_example"><span class="types view"></span>
