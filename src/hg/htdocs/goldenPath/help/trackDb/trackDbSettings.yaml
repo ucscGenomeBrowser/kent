@@ -1227,8 +1227,11 @@
     patches (MSPs) and FIREs called on Fiber-seq reads, from the Ma / Aq tags of the molecular annotation
     spec or the older fibertools tags. See the BAM configuration help .
 
+    - tagValue : Each value of a tag gets its own color, e.g. of the haplotype tag HP : 1 blue, 2 red-orange,
+    reads without the tag gray. The tag is set with bamColorTagValue .
+
     - off : No additional coloring.'
-  format: bamColorMode <strand/gray/tag/molAnnot/off>
+  format: bamColorMode <strand/gray/tag/molAnnot/tagValue/off>
   examples: []
 - name: bamGrayMode
   types:
@@ -1269,6 +1272,41 @@
     to the SAM documentation to understand how the RGB values are included. When the bamColorMode is set
     to "tag", the standard "YC" tag is used as the default. The default may be overridden with this setting.
   format: bamColorTag <XX>
+  examples: []
+- name: bamMaTypes
+  types:
+  - bam
+  roles:
+  - leaf
+  category: bam - Compressed Alignment Track Settings
+  context: trackDb
+  level: new
+  required: false
+  summary: 'With bamColorMode molAnnot , the settings page has a checkbox for each molecular annotation
+    type in the Ma tag: nuc , msp , fire and footprint .'
+  description: 'With bamColorMode molAnnot , the settings page has a checkbox for each molecular annotation
+    type in the Ma tag: nuc , msp , fire and footprint . bamMaTypes adds more types, separated by spaces
+    or commas, e.g. bamMaTypes ctcf . Types that are not offered are not drawn. bamMaColors sets the color
+    of a type, e.g. bamMaColors ctcf=0,0,0 footprint=255,200,0 ; types without a color get one from a
+    fixed palette. See the BAM configuration help .'
+  format: bamMaTypes <type1 type2 ...>
+  examples: []
+- name: bamColorTagValue
+  types:
+  - bam
+  roles:
+  - leaf
+  category: bam - Compressed Alignment Track Settings
+  context: trackDb
+  level: new
+  required: false
+  summary: bamColorTagValue names the tag whose value colors the reads when bamColorMode is tagValue ;
+    the default is HP , the haplotype.
+  description: bamColorTagValue names the tag whose value colors the reads when bamColorMode is tagValue
+    ; the default is HP , the haplotype. bamGroupTag shows the reads with each value of a tag in a block
+    of their own, with a labeled line above each block, e.g. bamGroupTag HP to show the haplotypes one
+    below the other. See the BAM configuration help .
+  format: bamColorTagValue <XX>
   examples: []
 - name: noColorTag
   types:
@@ -5823,14 +5861,24 @@
   required: false
   summary: Tracks are configurable by default if their track type supports this, and views and composites
     are configurable if their children's track type supports this.
-  description: Tracks are configurable by default if their track type supports this, and views and composites
-    are configurable if their children's track type supports this. Finally individual subtracks are configurable
+  description: 'Tracks are configurable by default if their track type supports this, and views and composites
+    are configurable if their children''s track type supports this. Finally individual subtracks are configurable
     by default if their track type supports it. Sometimes it is desirable to turn off configuration. Configuration
     may be turned back on when it has been turned off at a higher level. For example, this might be useful
     in a situation with a multi-view composite where the composite level would normally be configurable,
     but you want only one of the views and not all of the children of that view to be configurable. While
     this setting might be rarely needed, it can help restrict the user from viewing your data in inappropriate
     ways.
+
+    The setting is read from the stanza it appears in, then from that stanza''s parent, and so on up to
+    the composite. configurable off on a composite therefore applies to its views and its subtracks as
+    well, until one of them sets configurable on again.
+
+    A composite and a view each draw a configuration box of their own, so a composite with two views draws
+    three boxes: one for the composite and one for each view. When the views contain data on different
+    scales, no setting in the composite box is right for all of them. Putting configurable off in the
+    composite stanza and configurable on in each view stanza leaves one box per view and none for the
+    composite.'
   format: configurable <off/on>
   examples: []
 - name: faceted
