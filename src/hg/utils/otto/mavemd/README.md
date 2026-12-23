@@ -44,6 +44,15 @@ A full refetch and rebuild is forced on the first run of January, April, July an
 October, or 90 days after the last one. That covers the one case the key cannot see,
 MaveDB remapping a score set without touching its record.
 
+A download that has lost more than half of MaveDB's mapped terms (any of the
+`mavedb.post_mapped_hgvs_g`, `_c` and `_p` columns) against the cached copy is refused
+like any failed download: the cached copy stays, the score set keeps its old fingerprint
+so the next run asks again, and more than 5% of the collection failing stops the run.
+After MaveDB's December 2026 release those columns came back empty on 30 score sets and
+were filled in again days later with no change to the records, and two weekly builds lost
+six heatmaps to it. If MaveDB has removed a score set's mappings on purpose, delete its
+CSV from `cache/variants/` and run again.
+
 Our own code is deliberately **not** in the key. Installing new code is a human act, so
 pass `--force` on the run after `make install` rather than having a comment edit churn
 the `/gbdb` links.

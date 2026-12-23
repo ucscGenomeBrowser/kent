@@ -111,13 +111,21 @@ def pickDisplayCall(calls, primaryTitle=None, primaryEmpty=False):
     one. That is MaveDB's editorial judgement and matching it keeps the track saying what
     their own variant page says.
 
-    `calls` is a list of dicts with keys: urn, title, primary, investigator, ruo, funcClass,
-    acmgOutcome, acmgCriterion, acmgStrength, odds, and holds only the calibrations that
-    classify this variant. `primaryTitle` is the title of the score set's MaveDB-designated
-    primary calibration, or None if it has none; `primaryEmpty` says that primary carries no
-    functional classifications at all, which is a curation gap rather than a judgement about
-    this one variant. Returns (chosen, source).
+    A calibration MaveDB has superseded never provides the call. Its replacement is in the
+    same score set (all 161 of them were on 2026-12-22), and the two disagree on a large
+    share of variants, so letting the old one compete on strength would show a verdict
+    MaveDB has withdrawn. MaveDB first said so only in the title ("ExCALIBR calibration
+    (superseded 2026-10-20)"), which is all the track showed, and then moved it out of the
+    title into supersedingCalibrationUrn, so nothing showed it at all.
+
+    `calls` is a list of dicts with keys: urn, title, primary, investigator, ruo,
+    superseded, funcClass, acmgOutcome, acmgCriterion, acmgStrength, odds, and holds only
+    the calibrations that classify this variant. `primaryTitle` is the title of the score
+    set's MaveDB-designated primary calibration, or None if it has none; `primaryEmpty` says
+    that primary carries no functional classifications at all, which is a curation gap
+    rather than a judgement about this one variant. Returns (chosen, source).
     """
+    calls = [c for c in calls if not c.get('superseded')]
     if not calls:
         return None, 'none'
 

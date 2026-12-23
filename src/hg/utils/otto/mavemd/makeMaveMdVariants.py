@@ -84,6 +84,7 @@ def loadScoreSets(downloadDir):
                 'primary': bool(cal.get('primary')),
                 'investigator': bool(cal.get('investigatorProvided')),
                 'ruo': bool(cal.get('researchUseOnly')),
+                'superseded': bool(cal.get('supersedingCalibrationUrn')),
                 'odds': oddsByClass,
             }
         # Assay metadata, from the experiment's controlled keywords. McEwen et al. argue
@@ -267,12 +268,14 @@ def main():
                 calMeta = meta.get('calibrations', {}).get(calUrn, {})
                 title = calMeta.get('title') or clean(row.get(cols.get('title', ''), ''))
                 ruoText = clean(row.get(cols.get('research_use_only', ''), ''))
+                supText = clean(row.get(cols.get('superseded', ''), ''))
                 calls.append({
                     'urn': calUrn,
                     'title': title,
                     'primary': calMeta.get('primary', False),
                     'investigator': calMeta.get('investigator', False),
                     'ruo': calMeta.get('ruo', ruoText.lower() == 'true'),
+                    'superseded': calMeta.get('superseded', supText.lower() == 'true'),
                     'funcClass': funcClass,
                     'acmgOutcome': outcome,
                     'acmgCriterion': clean(row.get(cols.get('acmg_criterion', ''), '')),
@@ -290,9 +293,10 @@ def main():
             name = '%s:%s' % (gene, shortChange) if gene else shortChange
 
             allCals = '; '.join(
-                '%s%s: %s' % (c['title'],
-                              ' (research use only)' if c['ruo'] else '',
-                              c['acmgOutcome'] or c['funcClass'] or 'no call')
+                '%s%s%s: %s' % (c['title'],
+                                ' (superseded)' if c['superseded'] else '',
+                                ' (research use only)' if c['ruo'] else '',
+                                c['acmgOutcome'] or c['funcClass'] or 'no call')
                 for c in calls) or 'none'
 
             variantUrn = clean(row.get('accession'))

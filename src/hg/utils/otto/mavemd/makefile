@@ -22,6 +22,7 @@ test:
 	/usr/bin/python3 tests/testMavemdOtto.py
 	/usr/bin/python3 tests/testMavemdFetch.py
 	/usr/bin/python3 tests/testMavemdBuild.py
+	/usr/bin/python3 tests/testMavemdLib.py
 
 # ottoCompareGitVsHiveFiles.py mails us when the two copies drift apart; this is the same
 # check by hand

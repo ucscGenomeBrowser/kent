@@ -364,5 +364,104 @@ class TestVariantPaging(unittest.TestCase):
         self.assertIn('start=0', api.requests[0])
 
 
+class FakeMappedApi(FakeWholeApi):
+    """FakeWholeApi whose variant rows carry MaveDB's mapped protein term, left NA for the
+    score sets in blank, and whose records carry modDate."""
+
+    def __init__(self, urns, blank=(), modDate='2026-01-01', rows=12):
+        FakeWholeApi.__init__(self, urns, rows=rows)
+        self.blank = set(blank)
+        self.modDate = modDate
+
+    def json(self, url, delay=None):
+        out = FakeWholeApi.json(self, url, delay)
+        if isinstance(out, dict) and 'numVariants' in out:
+            out['modificationDate'] = self.modDate
+        return out
+
+    def request(self, url, delay=None, timeout=None):
+        self.requests.append(url)
+        urn = urllib.parse.unquote(url.split('/score-sets/')[1].split('/')[0])
+        term = b'NA' if urn in self.blank else b'NP_000001.1:p.Met1Val'
+        body = [b'accession,hgvs_nt,mavedb.post_mapped_hgvs_p']
+        body += [b'%s#%d,c.1A>G,%s' % (urn.encode(), i, term) for i in range(self.rows)]
+        return b'\n'.join(body) + b'\n'
+
+
+class TestMappedTermsGuard(unittest.TestCase):
+    """A download that has lost MaveDB's mapped terms must not replace a cached copy that
+    had them (December 2026: 30 score sets came back blank for a while, #37800)."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.realApi = fetch.Api
+        self.urns = ['urn:mavedb:%08d-a-1' % i for i in range(1, 26)]
+
+    def tearDown(self):
+        fetch.Api = self.realApi
+        shutil.rmtree(self.dir)
+
+    def csvPath(self, urn):
+        return os.path.join(self.dir, 'variants', fetch.fileStem(urn) + '.csv')
+
+    def run_(self, api, refetch=False):
+        fetch.Api = lambda log=None: api
+        log = open(os.devnull, 'w')
+        try:
+            return fetch.fetch(self.dir, refetch=refetch, log=log)
+        finally:
+            log.close()
+
+    def testBlankDownloadKeepsTheCachedCopy(self):
+        urn = self.urns[0]
+        path = os.path.join(self.dir, 'v.csv')
+        fetch.fetchVariants(FakeMappedApi([urn]), urn, path, ['mavedb'], expected=12)
+        with open(path, 'rb') as fh:
+            good = fh.read()
+        with self.assertRaises(fetch.FetchError):
+            fetch.fetchVariants(FakeMappedApi([urn], blank=[urn]), urn, path, ['mavedb'],
+                                expected=12)
+        with open(path, 'rb') as fh:
+            self.assertEqual(fh.read(), good)
+
+    def testBlankDownloadWithNoCachedCopyIsWritten(self):
+        # Nothing to compare with: a new score set MaveDB has not mapped yet is still built.
+        urn = self.urns[0]
+        path = os.path.join(self.dir, 'v.csv')
+        fetch.fetchVariants(FakeMappedApi([urn], blank=[urn]), urn, path, ['mavedb'],
+                            expected=12)
+        self.assertTrue(os.path.exists(path))
+
+    def testAFewStrayTermsAreNotJudged(self):
+        # Under MIN_MAPPED_TERMS: losing a couple of stray terms must not block the set.
+        urn = self.urns[0]
+        path = os.path.join(self.dir, 'v.csv')
+        fetch.fetchVariants(FakeMappedApi([urn], rows=4), urn, path, ['mavedb'], expected=4)
+        fetch.fetchVariants(FakeMappedApi([urn], blank=[urn], rows=4), urn, path, ['mavedb'],
+                            expected=4)
+        with open(path, 'rb') as fh:
+            self.assertIn(b',NA', fh.read())
+
+    def testOneBlankScoreSetIsRetriedNextRun(self):
+        self.run_(FakeMappedApi(self.urns))
+        urn = self.urns[3]
+        with open(self.csvPath(urn), 'rb') as fh:
+            good = fh.read()
+        # The record changed, so it is downloaded; the CSV comes back blank.
+        summary = self.run_(FakeMappedApi(self.urns, blank=[urn], modDate='2026-12-03'))
+        self.assertIn(urn, summary['failed'])
+        with open(self.csvPath(urn), 'rb') as fh:
+            self.assertEqual(fh.read(), good)
+        # Next week MaveDB has filled the columns in, without touching the record: the
+        # score set must still be asked for again, since it never took the new fingerprint.
+        summary = self.run_(FakeMappedApi(self.urns, modDate='2026-12-03'))
+        self.assertEqual(summary['fetched'], [urn])
+
+    def testManyBlankScoreSetsStopTheRun(self):
+        self.run_(FakeMappedApi(self.urns))
+        with self.assertRaises(fetch.FetchError):
+            self.run_(FakeMappedApi(self.urns, blank=self.urns[:10]), refetch=True)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -212,6 +212,7 @@ def main():
                     'primary': calMeta.get('primary', False),
                     'investigator': calMeta.get('investigator', False),
                     'ruo': calMeta.get('ruo', False),
+                    'superseded': calMeta.get('superseded', False),
                     'funcClass': funcClass,
                     'acmgOutcome': outcome,
                     'acmgCriterion': clean(row.get(cols.get('acmg_criterion', ''), '')),
