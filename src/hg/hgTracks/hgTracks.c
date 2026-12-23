@@ -6714,6 +6714,13 @@ char *lastMode = cartOptionalString(cart, "lastVirtModeType");
 boolean newMode = (lastMode != NULL) && !sameString(lastMode, virtModeType);
 boolean newRegions = (lastChainName != NULL) &&
                      !sameString(lastChainName, multiRegionSpaceChainName(chainFile));
+/* A view that had too many regions for a space gets one when the limit is raised, or when
+ * its session is opened on a server with a higher limit.  virtModeExtraState, in the modes
+ * that have one, says that it is the same view, and then the numbers are still right,
+ * except inside a '-' region of My regions, which only a space draws reversed. */
+if (sameOk(lastChainName, MULTI_REGION_SPACE_CHAIN_NONE) && isNotEmpty(virtModeExtraState) &&
+    sameOk(virtModeExtraState, cartOptionalString(cart, "lastVirtModeExtraState")))
+    newRegions = FALSE;
 char *sourcePosition = cartOptionalString(cart, "nonVirtPosition");
 if (!(newMode || newRegions) || isEmpty(sourcePosition))
     return;
@@ -15897,7 +15904,7 @@ if (virtMode)
     {
     /* This view was drawn without a space, so the chain in the cart is not its chain, and
      * leaveMultiPositionOfOtherView() must not take it for that.  With spaces on, the view
-     * had too many regions for one, and any space is another view. */
+     * had too many regions for one, and a space is another view unless the limit changed. */
     if (multiRegionSpacesEnabled())
         cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, MULTI_REGION_SPACE_CHAIN_NONE);
     else
