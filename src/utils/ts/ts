@@ -88,9 +88,19 @@ regPort() {   # regPort NNNNN -> port, or empty
     awk -F'\t' -v r="$1" '$1==r{print $2}' "$REG"
 }
 
-portInUse() { # portInUse PORT -> 0 if listening
+portUsers() { # portUsers PORT -> the ss lines of the sockets that keep httpd off PORT
+    # A listener is not the only thing in the way.  Our ports are in the range the
+    # kernel hands out for outgoing connections (ip_local_port_range), and a program
+    # that connected from 127.0.0.1:PORT blocks a bind to it until it closes.  A
+    # connection in TIME-WAIT does not, since httpd sets SO_REUSEADDR.
     local ss; ss="$(command -v ss || echo /usr/sbin/ss)"
-    "$ss" -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"
+    "$ss" -tan 2>/dev/null | awk -v p="$1" '
+        $1 == "LISTEN"    { if ($4 ~ ("[:.]" p "$")) print; next }
+        $1 != "TIME-WAIT" { if ($4 == "127.0.0.1:" p) print }'
+}
+
+portInUse() { # portInUse PORT -> 0 if httpd could not listen on it
+    [[ -n "$(portUsers "$1")" ]]
 }
 
 sslPort() { echo $(( $1 + SSL_OFFSET )); }   # sslPort HTTPPORT -> the https port beside it
@@ -377,10 +387,23 @@ startHttpd() {
         echo "RM $tkt httpd already running (pid $(pidOf "$tkt"))."; return 0
     fi
     "$HTTPD" -f "$dir/httpd.conf" -t >/dev/null   # syntax check first
-    "$HTTPD" -f "$dir/httpd.conf"
+    "$HTTPD" -f "$dir/httpd.conf" || true         # checked by its pid below
     sleep 1
     local pid; pid="$(pidOf "$tkt")"
-    [[ -n "$pid" ]] || { tail -5 "$dir/logs/error_log" >&2; die "httpd failed to start for RM $tkt"; }
+    if [[ -z "$pid" ]]; then
+        local port p held=""; port="$(regPort "$tkt")"
+        for p in ${port:+$port $(sslPort "$port")}; do
+            if portInUse "$p"; then
+                held=1
+                echo "Port $p is held by another program:" >&2
+                portUsers "$p" >&2
+                echo "Run \"ts start $tkt\" again when that connection has closed." >&2
+            fi
+        done
+        # the log is appended to, so it can end with lines of an earlier run
+        [[ -n "$held" ]] || tail -5 "$dir/logs/error_log" >&2 || true
+        die "httpd failed to start for RM $tkt"
+    fi
     echo "RM $tkt httpd started (pid $pid)."
 }
 
