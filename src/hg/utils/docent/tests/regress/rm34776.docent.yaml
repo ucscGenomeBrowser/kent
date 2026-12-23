@@ -3,20 +3,23 @@
 # found why: the dialog's ajax page rewrote the page's `hgTracks` JavaScript object and
 # left virtModeType out, so the dialog code thought no multi-region mode was on.
 #
-# Galt's fix, 57fc6dd48cd and 61fe3764cf9 (v474), makes the dialog page put virtModeType
-# back into the hgTracks object (hg/hgTracks/config.c, the jsonObjectAdd at the end of the
-# multi-region config page).  The code that disabled the Exit radio button when no mode
-# was on was removed earlier by 0ca07ef7f6c (#29452).
+# Galt's fix was 57fc6dd48cd and 61fe3764cf9 (v474).  The new dialog (multiRegionDialog in
+# hg/js/hgTracks.js) makes no such request.  It reads the mode from hgTracks.mrState and
+# draws an "Exit multi-region view" button when a mode is on.
 #
-# The checks, after opening the dialog from an exon-only view:
-#   * text "The display is currently in": hgTracks.js writes that status line into
-#     #multiRegionConfigStatusMsg only when hgTracks.virtModeType is set after the ajax.
-#     On the buggy build the line reads "Select a multi-region viewing mode below."
-#     This is the check that watches the fix.
-#   * noText "Select a multi-region viewing mode below": the message the bug produced.
-#   * has the Exit radio, enabled: the user's own complaint.
+# This does what the user could not do:  from an exon-only view, open the dialog, press the
+# exit button, and get the normal view back at the same place.
+#   * in the exon view the Multi-region button is pressed;
+#   * after the exit it is not, the same tracks are drawn, and the position box has the
+#     position from before the exon view.
+# rm29452 checks when the button is there.
+#
+# NEEDS multiRegionNewUi=on in hg.conf.  Without it the page opens the old dialog, which has
+# no #mrDialog, and the wait fails.  That is the configuration, not a regression.
 proof:
   - "assertion-only 2026-10-06 -- written from the ticket"
+  - "assertion-only 2026-12-23 -- rewritten for the dialog of multiRegionNewUi, which genome-test has had since 2026-12-17"
+  - "sandbox-ab 2026-12-23 -- in a ticket sandbox with the bug put into hgTracks.js by hand:  fails when the dialog loses the mode (no exit button) and when the exit button is disabled (the click times out);  passes there with the js of genome-test"
 
 target: genome-test
 db: hg38
@@ -32,10 +35,16 @@ steps:
       rows: [ruler, knownGene]
       has: '#hgTracksConfigMultiRegionPage.pressed'
 
-  # Open the Multi-region dialog the way the user does.
+  # Open the Multi-region dialog and leave the view, the way the user does.
   - click: '#hgTracksConfigMultiRegionPage'
-  - wait: '#multiRegionConfigStatusMsg em'
+  - wait: '#mrExit'
+  - click: '#mrExit'
+
+  # The button posts a form, so the old page is still there for a moment.
+  - wait: {gone: '#mrDialog'}
+  - wait: '#imgTbl'
   - expect:
-      text: "The display is currently in"
-      noText: "Select a multi-region viewing mode below"
-      has: 'input#virtModeType[value="default"]:not(:disabled)'
+      rows: [ruler, knownGene]
+      exact: true
+      noHas: '#hgTracksConfigMultiRegionPage.pressed'
+      text: "chr17:43,044,295-43,125,483"
