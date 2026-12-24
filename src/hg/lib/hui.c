@@ -356,6 +356,38 @@ return TRUE;
 
 /* Multi-region UI */
 
+static char *readRegionBed(char *url)
+/* Return the text of the BED file at url, without any http header, or NULL if it cannot be
+ * read. */
+{
+struct dyString *ds = NULL;
+struct errCatch *errCatch = errCatchNew();
+if (errCatchStart(errCatch))
+    {
+    int sd = netUrlOpen(url);
+    if (sd >= 0)
+        {
+        char *newUrl = NULL;
+        int newSd = 0;
+        boolean gotBody = TRUE;
+        if (startsWith("http://", url) || startsWith("https://", url))
+            gotBody = netSkipHttpHeaderLinesHandlingRedirect(sd, url, &newSd, &newUrl);
+        if (gotBody)
+            {
+            if (newUrl != NULL)     // redirected, and sd is already closed
+                sd = newSd;
+            ds = netSlurpFile(sd);
+            close(sd);
+            }
+        }
+    }
+errCatchEnd(errCatch);
+if (errCatch->gotError)
+    warn("%s", errCatch->message->string);
+errCatchFree(&errCatch);
+return (ds == NULL) ? NULL : dyStringCannibalize(&ds);
+}
+
 boolean makeMultiRegionLink(char *db, struct trackDb *tdb, struct cart *cart)
 /* Make a link to launch browser in multi-region custom URL mode, based on
  * track setting. This includes creating a custom track displaying the regions.
@@ -376,55 +408,22 @@ struct dyString *dsCustomText = dyStringCreate(
             "visibility=dense bedPackDense=on labelOnFeature=on itemRgb=on noScoreFilter=on\n",
                 tdb->shortLabel, tdb->longLabel);
 
-#ifdef LATER
-// TODO: libify
-struct dyString *ds = NULL;
-struct errCatch *errCatch = errCatchNew();
-if (errCatchStart(errCatch))
-    {
-    int sd = netUrlOpen(regionUrl);
-    if (sd >= 0)
-        {
-        char *newUrl = NULL;
-        int newSd = 0;
-        if (netSkipHttpHeaderLinesHandlingRedirect(sd, regionUrl, &newSd, &newUrl))
-            {
-            if (newUrl) /* redirect can modify the url */
-                {
-                freeMem(newUrl);
-                sd = newSd;
-                }
-
-            ds = netSlurpFile(sd);
-            close(sd);
-            }
-        }
-    }
-errCatchEnd(errCatch);
-if (errCatch->gotError)
-    warn("%s", errCatch->message->string);
-
-// how come no warning if bad file ?
-errCatchFree(&errCatch);
-#endif
-
 // TODO: support $D, etc. in URL
-int sd = netUrlOpen(regionUrl);
-if (sd < 0)
+if (!isRemoteUrl(regionUrl) && !hubConnectTrackFileAllowed(tdb->track, regionUrl))
     return FALSE;
-struct dyString *dsRegionBed = netSlurpFile(sd);
-close(sd);
-if (!dsRegionBed)
+char *regionBedTxt = readRegionBed(regionUrl);
+if (regionBedTxt == NULL)
     return FALSE;
-char *regionBedTxt = dyStringCannibalize(&dsRegionBed);
 
 // count fields in BED. Accept up to BED9 (user-spec colors)
 char *bedTxt = cloneString(regionBedTxt);
 struct lineFile *lf = lineFileOnString(NULL, TRUE, bedTxt);
 char *words[9];
-int bedSize = lineFileChopNext(lf, words, sizeof words);
+int bedSize = lineFileChopNext(lf, words, ArraySize(words));
 lineFileClose(&lf);
 freeMem(bedTxt);
+if (bedSize < 3)
+    return FALSE;
 
 lf = lineFileOnString(NULL, TRUE, regionBedTxt);
 
@@ -436,8 +435,8 @@ char *color = colorLight;
 boolean doLightColor = TRUE;
 
 int id = 1;
-char name[100];
-char userColor[10];
+char nameBuf[256];
+char userColor[12];
 struct bed *region;
 
 struct tempName mrTn;
@@ -461,8 +460,11 @@ mustWrite(f, regionInfo, strlen(regionInfo));
 
 // write to trash file and custom track
 int regionCount = 0;
-while (lineFileChopNext(lf, words, bedSize))
+int wordCount;
+while ((wordCount = lineFileChopNext(lf, words, bedSize)) != 0)
     {
+    if (wordCount < bedSize)
+        continue;
     region = bedLoadN(words, bedSize);
     if (bedSize < 9)
         {
@@ -474,15 +476,14 @@ while (lineFileChopNext(lf, words, bedSize))
         {
         struct rgbColor rgb = bedColorToRgb(region->itemRgb);
         safef(userColor, sizeof userColor, "%d,%d,%d", rgb.r, rgb.g, rgb.b);
+        color = userColor;
         }
+    char *name = region->name;
     if (bedSize < 4)
         {
         // region label based on chrom and an item number
-        safef(name, sizeof name, "r%d/%s", id++, region->chrom);
-        }
-    else
-        {
-        strcpy(name, region->name);
+        safef(nameBuf, sizeof nameBuf, "r%d/%s", id++, region->chrom);
+        name = nameBuf;
         }
     // write to trash file
     safef(regionInfo, sizeof regionInfo, "%s\t%d\t%d\n",
@@ -682,6 +683,9 @@ if (genome != NULL)
 igvUrlAddParam(igvUrl, "name", tdb->shortLabel);
 
 char *position = cartOptionalString(cart, "position");
+if (position != NULL && (startsWith(MULTI_REGION_CHROM, position) ||
+                         startsWith(OLD_MULTI_REGION_CHROM, position)))
+    position = cartOptionalString(cart, "nonVirtPosition");  // IGV knows no multi-region view
 char *chrom = NULL;
 int start = 0, end = 0;
 // hgParseChromRange accepts an alias like chr1 on a GenArk assembly only if the alias table
@@ -10924,7 +10928,10 @@ if (trackHubDatabase(database))
 if (trackDbSetting(tdb, "syntheticTrack") != NULL)
     return;
 /* have not decided what to do for a composite container */
-if (tdbIsComposite(tdb) || tdbIsSuper(tdb))
+/* A view is a container too, and has no table and no bigDataUrl of its own.  Without
+ * this it reaches the big* branch below, where hTableForTrack() returns NULL and that
+ * NULL is passed to DESCRIBE. */
+if (tdbIsComposite(tdb) || tdbIsSuper(tdb) || tdbIsView(tdb, NULL))
     return;
 struct sqlConnection *conn = NULL;
 char *tableName = NULL;

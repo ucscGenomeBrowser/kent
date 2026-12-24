@@ -9,8 +9,12 @@ provides direct links to PubMed, DOIs, and primary genomic databases.
   <li><a href="hgTrackUi?g=varaicoRsid"><b>Varaico rsIDs</b></a>: dbSNP rsIDs cited in publications
     and mapped to genomic alleles.</li>
   <li><a href="hgTrackUi?g=varaicoDna"><b>Varaico DNA</b></a>: Short DNA and RNA sequences (PCR
-    primers, probes, CRISPR guide RNAs, and siRNAs) aligned to the genome and grouped by locus and
-    strand.</li>
+    primers, probes, CRISPR guide RNAs, and siRNAs) aligned directly to the human genome or curated
+    RefSeq transcripts and grouped by locus and strand.</li>
+  <li><a href="hgTrackUi?g=varaicoDnaLifted"><b>Varaico DNA (Lifted)</b></a> (hidden by default):
+    Model-organism DNA and RNA oligonucleotide sequences (mouse <code>mm39</code>, rat
+    <code>rn7</code>, zebrafish <code>danRer11</code>, fruit fly <code>dm6</code>, worm
+    <code>ce11</code>) projected onto human coordinates via UCSC <code>liftOver</code>.</li>
   <li><a href="hgTrackUi?g=varaicoMarkers"><b>Varaico Markers</b></a>: Pinpoint epigenetic,
     regulatory, microRNA, sequence-tagged site (STS), and short clinical variant identifiers cited
     in publications.</li>
@@ -102,8 +106,9 @@ and resolves them using public and institutional reference datasets, as summariz
         <a href="https://www.ncbi.nlm.nih.gov/dbvar/" target="_blank">dbVar</a>,
         <a href="https://www.ncbi.nlm.nih.gov/refseq/" target="_blank">RefSeq</a>, NCBI Gene,
         GenBank, and UniSTS</td>
-      <td><code>varaicoRsid</code>, <code>varaicoDna</code>, <code>varaicoMarkers</code>,
-        <code>varaicoMarkersGenes</code>, <code>varaicoMarkersRegions</code></td>
+      <td><code>varaicoRsid</code>, <code>varaicoDna</code>, <code>varaicoDnaLifted</code>,
+        <code>varaicoMarkers</code>, <code>varaicoMarkersGenes</code>,
+        <code>varaicoMarkersRegions</code></td>
       <td>Public domain / freely available NCBI resources.</td>
     </tr>
     <tr>
@@ -118,8 +123,8 @@ and resolves them using public and institutional reference datasets, as summariz
         <a href="https://www.lrg-sequence.org/" target="_blank">LRG</a>,
         <a href="https://omim.org/" target="_blank">OMIM</a> (public gene-to-Entrez index),
         Illumina 450K/EPIC manifests, and UCSC genome/annotation maps</td>
-      <td><code>varaicoDna</code>, <code>varaicoMarkers</code>, <code>varaicoMarkersGenes</code>,
-        <code>varaicoMarkersRegions</code></td>
+      <td><code>varaicoDna</code>, <code>varaicoDnaLifted</code>, <code>varaicoMarkers</code>,
+        <code>varaicoMarkersGenes</code>, <code>varaicoMarkersRegions</code></td>
       <td>Open / public research resources; see individual subtrack pages for source-specific
         attribution and terms.</td>
     </tr>

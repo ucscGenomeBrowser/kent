@@ -343,7 +343,7 @@ for (;;)
             if (releaseTag && subRelease && !sameString(subRelease, releaseTag))
                 errAbort("Include with release %s inside include with release %s line %d of %s", subRelease, releaseTag, lf->lineIx, lf->fileName);
             trackHubResolveLocalDots(incFile);
-            if (!trackHubUrlAllowed(incFile))
+            if (!trackHubFileAllowed(raFile, incFile))
                 errAbort("Include file '%s' is not allowed, line %d of %s", incFile,
                          lf->lineIx, lf->fileName);
             if (depth >= MAX_INCLUDE_DEPTH)

@@ -6323,6 +6323,7 @@ static void liftTrackListIntoSpace(struct track *trackList, char *chainFile);
  * safe to reuse, and a request whose conditions differ must not take this one. */
 #define MULTI_REGION_SPACE_CHAIN_VAR  "multiRegionSpaceChain"
 #define MULTI_REGION_SPACE_KEY_VAR    "multiRegionSpaceKey"
+#define MULTI_REGION_SPACE_CHAIN_NONE "none"	/* last view had too many regions for a space */
 
 /* The version of the conditions string, its first word.  It is the version of the
  * description, not of the code.  Change it whenever the same conditions would produce
@@ -6696,6 +6697,38 @@ static char *requestedVirtPosition = NULL;
 /* The multi: position this request arrived with, before exon and gene view replace it
  * with nonVirtPosition.  In a space it is a position on the space.  refs #37788 */
 
+void parseNonVirtPosition(char *position);	/* defined below */
+
+static void leaveMultiPositionOfOtherView(char *lastChainName, char *chainFile)
+/* A multi: position in the cart is a position in the view of the last request.  When this
+ * request changes the view and sends no position, which is what the multi-region dialog
+ * does, the same numbers are somewhere else in the new one.  Go by nonVirtPosition then,
+ * which is where the last view was on the source assembly.  A multi: position that the
+ * request itself sends is meant for the view that it asks for.  refs #37788 */
+{
+if (requestedVirtPosition == NULL || cgiOptionalString("position") != NULL)
+    return;
+/* A cart from before hgTracks drew it, such as a session file written by hand, says
+ * nothing about a last view. */
+char *lastMode = cartOptionalString(cart, "lastVirtModeType");
+boolean newMode = (lastMode != NULL) && !sameString(lastMode, virtModeType);
+boolean newRegions = (lastChainName != NULL) &&
+                     !sameString(lastChainName, multiRegionSpaceChainName(chainFile));
+/* A view that had too many regions for a space gets one when the limit is raised, or when
+ * its session is opened on a server with a higher limit.  virtModeExtraState, in the modes
+ * that have one, says that it is the same view, and then the numbers are still right,
+ * except inside a '-' region of My regions, which only a space draws reversed. */
+if (sameOk(lastChainName, MULTI_REGION_SPACE_CHAIN_NONE) && isNotEmpty(virtModeExtraState) &&
+    sameOk(virtModeExtraState, cartOptionalString(cart, "lastVirtModeExtraState")))
+    newRegions = FALSE;
+char *sourcePosition = cartOptionalString(cart, "nonVirtPosition");
+if (!(newMode || newRegions) || isEmpty(sourcePosition))
+    return;
+position = cloneString(sourcePosition);
+parseNonVirtPosition(position);
+requestedVirtPosition = NULL;
+}
+
 static void installMultiRegionSpace(char *chainFile, char *conditions)
 /* Draw in the synthetic coordinate space this chain describes.
  *
@@ -6718,18 +6751,17 @@ char *lastChainName = cloneString(cartOptionalString(cart, MULTI_REGION_SPACE_CH
 
 /* Remember the chain, so the next request for this same view needs neither the
  * region list nor hgcentral.  The bare name, not the path:  see
- * multiRegionSpaceChainForName().  Always with the conditions it was built for,
- * since a name on its own does not say which view it belongs to. */
+ * multiRegionSpaceChainForName().  It is used for that only with the conditions it was
+ * built for, since a name on its own does not say which view it belongs to.  A view
+ * without conditions keeps the name too:  it says which regions a multi: position in the
+ * cart belongs to. */
+cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, multiRegionSpaceChainName(chainFile));
 if (isNotEmpty(conditions))
-    {
-    cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, multiRegionSpaceChainName(chainFile));
     cartSetString(cart, MULTI_REGION_SPACE_KEY_VAR, conditions);
-    }
 else
-    {
-    cartRemove(cart, MULTI_REGION_SPACE_CHAIN_VAR);
     cartRemove(cart, MULTI_REGION_SPACE_KEY_VAR);
-    }
+
+leaveMultiPositionOfOtherView(lastChainName, chainFile);
 
 /* The window is still in source coordinates and has been resolved against the
  * source sizes, which is why the space goes in only now. */
@@ -6764,12 +6796,16 @@ spaceUserVirtModeType = cloneString(virtModeType);
  * makes before it uses its default window. */
 boolean enteringMode = !sameOk(lastVirtModeType, virtModeType);
 /* Picking another item from the menu while already in a single-item view is entering
- * a new view, not moving about in the old one:  open it on the whole item.  Only when
- * the chain name is kept in the cart, which is when there are conditions (see above);
- * without them lastChainName is always NULL and every request would look like a new
- * item, re-opening the whole view on each one. */
+ * a new view, not moving about in the old one:  open it on the whole item. */
 if (sameString(virtModeType, "singleTrans") && isNotEmpty(conditions) &&
     !sameOk(lastChainName, multiRegionSpaceChainName(chainFile)))
+    enteringMode = TRUE;
+/* So is another alt, or another list of My regions, in the same mode.  The virtual
+ * chromosome goes by virtModeExtraState, which names the alt or the file of the list.
+ * The chain has to differ too:  a saved session can hold the same list in another file,
+ * and it opens where it was saved. */
+if (lastChainName != NULL && !sameString(lastChainName, multiRegionSpaceChainName(chainFile)) &&
+    !sameString(virtModeExtraState, cartUsualString(cart, "lastVirtModeExtraState", "")))
     enteringMode = TRUE;
 freeMem(lastChainName);
 
@@ -7474,7 +7510,7 @@ for (bb = bbList; bb != NULL; bb = bb->next)
 struct lineFile *lf = udcWrapShortLineFile(subtrackIdFile, NULL, 0); 
 char *words[11];
 int ct = 0;
-while ((ct = lineFileChopNext(lf, words, sizeof words)) != 0)
+while ((ct = lineFileChopNext(lf, words, ArraySize(words))) != 0)
     {
     char *id = words[0];
     if (hashLookup(nonEmptySubtracksHash, id))
@@ -14202,7 +14238,7 @@ if (!hideControls)
         // position box
         char *pressedClass = "";
         char *showVirtRegions = "";
-        if (srcSpan != NULL)
+        if (coordRulerUrl != NULL)
             {
             pressedClass = "pressed";
             showVirtRegions = "show multi-region position ranges and ";
@@ -15864,6 +15900,17 @@ else if (spaceNonVirtPos != NULL)
     cartSetString(cart, "nonVirtPosition", spaceNonVirtPos);
 else
     cartRemove(cart, "nonVirtPosition");
+if (virtMode)
+    {
+    /* This view was drawn without a space, so the chain in the cart is not its chain, and
+     * leaveMultiPositionOfOtherView() must not take it for that.  With spaces on, the view
+     * had too many regions for one, and a space is another view unless the limit changed. */
+    if (multiRegionSpacesEnabled())
+        cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, MULTI_REGION_SPACE_CHAIN_NONE);
+    else
+        cartRemove(cart, MULTI_REGION_SPACE_CHAIN_VAR);
+    cartRemove(cart, MULTI_REGION_SPACE_KEY_VAR);
+    }
 
 // save a highlight position to use if user leaves virtMode.
 char *nvh = NULL;

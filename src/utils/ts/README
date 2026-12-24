@@ -12,8 +12,7 @@ running as you, serves the copy on a loopback high port.  It needs no root, no
 DNS, and no vhost.
 
 What ts does not share is the two caches.  Each ticket gets its own udc cache
-under the shared trash, trash/udcCache/ts/NNNNN, and its own trackDb cache
-inside the sandbox.  See Notes.
+and its own trackDb cache, both inside the sandbox.  See Notes.
 
 Two files:
 
@@ -68,12 +67,16 @@ udc caches remote bigData files by URL.  The live sandbox and every parked
 ticket would otherwise read and write the same trash/udcCache tree, so a cache
 entry written by one instance is read by all of them.  That breaks the freeze: a
 sparse or bad entry written by one build reappears under another.  ts gives each
-ticket its own trash/udcCache/ts/NNNNN instead.  It still lives in the shared
-trash, so the trash cleaner ages it out like any other udc cache, and it is
-still data: "ts sync" does not clear it.  "ts remove" does delete it.
+ticket its own cache instead, at NNNNN/udcCache inside the sandbox.  It is still
+data: "ts sync" does not clear it.  "ts remove" does delete it.  The trash
+cleaner does not reach it, so it grows until the ticket is removed.
 
 "ts conf" adds this setting to an instance frozen before ts had it, so you do
-not have to re-freeze to get a private cache.
+not have to re-freeze to get a private cache.  It also moves an instance whose
+cache is still at the old place, trash/udcCache/ts/NNNNN.  All developers shared
+that ts directory.  The trash cleaner deleted it when it was empty, and the next
+person to create a ticket then owned it, so every other instance failed with
+"Couldn't make directory" on remote files.
 
 The trackDb cache is private per ticket too, at NNNNN/trackDbCache inside the
 sandbox.  It holds a shared-memory image of the parsed trackDb, and its layout

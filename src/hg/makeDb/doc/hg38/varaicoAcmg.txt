@@ -179,3 +179,37 @@ EOF
 #   acmgErepo.bb                  889 K      13,363 items
 #   acmgFunc.bb                   509 K      13,290 items
 #   (*.as, acmgVersion.txt, acmg_tracks_metadata.json, build_acmg_genomewide_tracks.py: ~45 K)
+
+##############################################################################
+# Build 20261223 (hg38) - 2026-12-23 (DONE - jbirgmei)
+#
+# Review fixes applied (amelie2 #1285, commit 8800e8efe):
+#   1. Deduplicated multi-clause computational predictor observations and
+#      switched counts to distinct predictors in _canonical_rule_mark so
+#      two-sided range rules (e.g. TP53 GN009 v2.4 PP3_Sup Align-GVGD C25..C55
+#      and BP4_Sup BayesDel -0.008..0.16) display each predictor once with
+#      "(2 predictors met (minimum 2 required))" instead of repeating the
+#      predictor and reporting 3 predictors.
+#   2. Rebuilt all 13 production tracks across 246 shards (23,381,046 unique
+#      hg38 variants; 23,065,535 with >=1 met criterion) using standard UCSC
+#      Kent /cluster/bin/x86_64/bedToBigBed and bedGraphToBigWig, verified with
+#      bigBedInfo/bigWigInfo and bigBedToBed on TP53 (0 remaining "minimum 3
+#      required" rows across TP53).
+#   3. Fixed ClinVar VCF path (data/clinvar/) in build_acmg_genomewide_tracks.py
+#      and refreshed the archived copy in /hive/data/genomes/hg38/bed/varaicoAcmg/.
+#
+#   File                      Apparent  Items / Bases Covered
+#   ------------------------  --------  ---------------------------
+#   acmgPoints.bb                1004 M  23,065,535 items
+#   acmgAll.bb                   1001 M  23,065,535 items
+#   acmgComp.bb                   648 M  19,585,302 items
+#   acmgFreq.bb                   535 M  21,603,379 items
+#   acmgPointsPos.bw               75 M  13,939,292 basesCovered
+#   acmgNull.bb                    34 M     644,839 items
+#   acmgPointsNeg.bw               19 M   2,006,158 basesCovered
+#   acmgResidue.bb                2.6 M      44,502 items
+#   acmgNmdEscape.bb              1.9 M      36,463 items
+#   acmgRefResidues.bb            1.4 M      22,216 items
+#   acmgRepeatRegions.bb          1.1 M      13,472 items
+#   acmgErepo.bb                  889 K      13,363 items
+#   acmgFunc.bb                   509 K      13,290 items

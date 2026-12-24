@@ -11,10 +11,10 @@
 # of cgi-bin-$USER + htdocs-$USER plus a rewritten hg.conf.  Data is left
 # shared on purpose (freeze the code, share the data).  Two caches are the
 # exception, because a cache written by one instance is otherwise read by all of
-# them: the udc cache gets its own subtree under the shared trash (see
-# setUdcDir), and the trackDb cache gets its own directory inside the sandbox
-# (see setTrackDbCacheDir).  The rewritten hg.conf also drops the cookie domain,
-# or a parked instance could not hold a cart at all (see setCookieDomain).
+# them: the udc cache and the trackDb cache each get their own directory inside
+# the sandbox (see setUdcDir and setTrackDbCacheDir).
+# The rewritten hg.conf also drops the cookie domain, or a parked instance could
+# not hold a cart at all (see setCookieDomain).
 #
 # Each instance answers on two ports: plain http on its registered port, and
 # https on that port plus 1000, from a self-signed certificate shared by every
@@ -88,9 +88,19 @@ regPort() {   # regPort NNNNN -> port, or empty
     awk -F'\t' -v r="$1" '$1==r{print $2}' "$REG"
 }
 
-portInUse() { # portInUse PORT -> 0 if listening
+portUsers() { # portUsers PORT -> the ss lines of the sockets that keep httpd off PORT
+    # A listener is not the only thing in the way.  Our ports are in the range the
+    # kernel hands out for outgoing connections (ip_local_port_range), and a program
+    # that connected from 127.0.0.1:PORT blocks a bind to it until it closes.  A
+    # connection in TIME-WAIT does not, since httpd sets SO_REUSEADDR.
     local ss; ss="$(command -v ss || echo /usr/sbin/ss)"
-    "$ss" -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"
+    "$ss" -tan 2>/dev/null | awk -v p="$1" '
+        $1 == "LISTEN"    { if ($4 ~ ("[:.]" p "$")) print; next }
+        $1 != "TIME-WAIT" { if ($4 == "127.0.0.1:" p) print }'
+}
+
+portInUse() { # portInUse PORT -> 0 if httpd could not listen on it
+    [[ -n "$(portUsers "$1")" ]]
 }
 
 sslPort() { echo $(( $1 + SSL_OFFSET )); }   # sslPort HTTPPORT -> the https port beside it
@@ -211,17 +221,28 @@ EOF
 # sandbox and every parked ticket read and write the same tree, so a cache entry
 # written by one instance is read by all of them.  That breaks the freeze: a
 # sparse or bad entry from one build reappears under another.  Give each ticket
-# its own subtree.  It still lives in the shared trash, so the trash cleaner
-# ages it out like any other udc cache, and it is still data, not code: sync
-# does not clear it.  Appended to hg.conf, so it overrides the udc.cacheDir in
-# the included base config (the last assignment of a name wins).
-udcDir() { echo "$SHARED_TRASH/udcCache/ts/$1"; }
+# its own directory, inside the sandbox so remove takes it along with everything
+# else.  It is still data, not code: sync does not clear it.  The trash cleaner
+# does not reach it, so it grows until the ticket is removed.  Appended to
+# hg.conf, so it overrides the udc.cacheDir in the included base config (the last
+# assignment of a name wins).
+#
+# It used to be trash/udcCache/ts/NNNNN.  All developers shared that ts
+# directory, the trash cleaner deletes it once it is empty, and then the next
+# person to create a ticket owned it and nobody else could write there.  conf
+# moves an older park: it changes the path under the ts marker and leaves any
+# udc.cacheDir line that somebody added by hand.
+udcDir() { echo "$(tsDir "$1")/udcCache"; }
 
 setUdcDir() {
     local tkt="$1" dir="$2"
     mkdir -p "$(udcDir "$tkt")"
     # freeze() writes hg.conf fresh, but conf() calls this on an existing one
-    grep -q '^# ts: per-ticket udc cache' "$dir/cgi-bin/hg.conf" && return 0
+    if grep -q '^# ts: per-ticket udc cache' "$dir/cgi-bin/hg.conf"; then
+        sed -i '/^# ts: per-ticket udc cache/{n;s#^udc\.cacheDir=.*#udc.cacheDir='"$(udcDir "$tkt")"'#}' \
+            "$dir/cgi-bin/hg.conf"
+        return 0
+    fi
     printf '\n# ts: per-ticket udc cache (refs #37867)\nudc.cacheDir=%s\n' \
         "$(udcDir "$tkt")" >> "$dir/cgi-bin/hg.conf"
 }
@@ -366,10 +387,23 @@ startHttpd() {
         echo "RM $tkt httpd already running (pid $(pidOf "$tkt"))."; return 0
     fi
     "$HTTPD" -f "$dir/httpd.conf" -t >/dev/null   # syntax check first
-    "$HTTPD" -f "$dir/httpd.conf"
+    "$HTTPD" -f "$dir/httpd.conf" || true         # checked by its pid below
     sleep 1
     local pid; pid="$(pidOf "$tkt")"
-    [[ -n "$pid" ]] || { tail -5 "$dir/logs/error_log" >&2; die "httpd failed to start for RM $tkt"; }
+    if [[ -z "$pid" ]]; then
+        local port p held=""; port="$(regPort "$tkt")"
+        for p in ${port:+$port $(sslPort "$port")}; do
+            if portInUse "$p"; then
+                held=1
+                echo "Port $p is held by another program:" >&2
+                portUsers "$p" >&2
+                echo "Run \"ts start $tkt\" again when that connection has closed." >&2
+            fi
+        done
+        # the log is appended to, so it can end with lines of an earlier run
+        [[ -n "$held" ]] || tail -5 "$dir/logs/error_log" >&2 || true
+        die "httpd failed to start for RM $tkt"
+    fi
     echo "RM $tkt httpd started (pid $pid)."
 }
 
@@ -502,9 +536,8 @@ cmd_remove() {
     local port; port="$(regPort "$tkt")"
     [[ -n "$port" ]] || die "RM $tkt not found in registry"
     stopHttpd "$tkt" || true
-    rm -rf "$(tsDir "$tkt")"     # takes the ticket's trackDb cache with it;
+    rm -rf "$(tsDir "$tkt")"     # takes the ticket's udc and trackDb caches with it;
                                  # trash is a symlink: removed, not followed
-    rm -rf "$(udcDir "$tkt")"    # the ticket's udc cache lives inside the shared trash
     # drop the registry row
     local tmp; tmp="$(mktemp)"
     awk -F'\t' -v r="$tkt" '$1!=r' "$REG" > "$tmp" && mv "$tmp" "$REG"

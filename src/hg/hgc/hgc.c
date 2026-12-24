@@ -1780,7 +1780,8 @@ while (lineFileNext(lf, &line, NULL))
 printf("</table>\n"); // closes bedExtraTbl
 }
 
-static struct slName *findFieldsInExtraFile(char *detailsTableUrl, struct asColumn *col, struct dyString *ds)
+static struct slName *findFieldsInExtraFile(struct trackDb *tdb, char *detailsTableUrl,
+                                            struct asColumn *col, struct dyString *ds)
 // return a list of the ${}-enclosed fields from an extra file
 {
 struct slName *foundFields = NULL;
@@ -1789,7 +1790,7 @@ char *resolvedUrl = hReplaceGbdb(detailsTableUrl);
 // (like detailsUrls above) their value is never seen by trackSettingIsFile() at hub load
 // time, so check it here instead of letting udcFileReadAllIfExists() open anything.
 trackHubResolveLocalDots(resolvedUrl);
-if (!trackHubUrlAllowed(resolvedUrl))
+if (!hubConnectTrackFileAllowed(tdb->track, resolvedUrl))
     errAbort("detailsStaticTable/extraDetailsTable setting '%s' is not allowed: it must be "
              "an http, https or ftp URL, or a file under a directory this Genome Browser "
              "allows (udc.localDir in hg.conf)", resolvedUrl);
@@ -1961,7 +1962,7 @@ if (extraDetails && strchr(extraDetails,'|'))
 struct dyString *extraTblStr = dyStringNew(0);
 struct slName *detailsTableFields = NULL;
 if (extraDetails)
-    detailsTableFields = findFieldsInExtraFile(extraDetails, col, extraTblStr);
+    detailsTableFields = findFieldsInExtraFile(tdb, extraDetails, col, extraTblStr);
 char *extraDetails2TableName = NULL, *extraDetails2 = cloneString(trackDbSetting(tdb, TDB_STATICTABLE_SETTING_2));
 if (extraDetails2 && strchr(extraDetails2,'|'))
     {
@@ -1972,7 +1973,7 @@ if (extraDetails2 && strchr(extraDetails2,'|'))
 struct dyString *extraTbl2Str = dyStringNew(0);
 struct slName *detailsTable2Fields = NULL;
 if (extraDetails2)
-    detailsTable2Fields = findFieldsInExtraFile(extraDetails2, col, extraTbl2Str);
+    detailsTable2Fields = findFieldsInExtraFile(tdb, extraDetails2, col, extraTbl2Str);
 
 struct hash *embeddedTblHash = hashNew(0);
 struct slName *embeddedTblFields = NULL;

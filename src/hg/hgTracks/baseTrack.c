@@ -550,12 +550,42 @@ else
 return TRUE;
 }
 
-static char *sourceSpan(char *chainFile, char *chrom, int start, int end, boolean firstSeqOnly,
+char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end)
+/* The source-coordinate span of this window, "chrom:start+1-end", or NULL when no
+ * source position stands for it.
+ *
+ * This is the synthetic-assembly counterpart of windowsSpanPosition()
+ * (hgTracks.c:2976), which is what multi-region view puts in the position box: the
+ * span from the first window's start to the last window's end, in source
+ * coordinates.  The base count printed beside it stays the number of bases actually
+ * drawn, exactly as multi-region view prints virtWinEnd - virtWinStart.
+ *
+ * The next request maps this position back into the space, so it has to come back as
+ * the same window.  It does not when the window maps back to more than one source
+ * sequence, and it need not when a region list is out of order, overlaps itself or
+ * mixes strands:  the smallest span that covers two such regions also covers bases
+ * outside the window, and the view would grow on every page load.  The caller then
+ * uses the multi: position.  refs #37788 */
+{
+char *srcChrom, *synChrom;
+int srcStart, srcEnd, synStart, synEnd;
+if (!syntheticToSourceRange(chainFile, chrom, start, end, &srcChrom, &srcStart, &srcEnd) ||
+    !sourceToSyntheticRange(chainFile, srcChrom, srcStart, srcEnd,
+                            &synChrom, &synStart, &synEnd) ||
+    synStart != start || synEnd != end)
+    return NULL;
+char buf[HDB_MAX_CHROM_STRING + 32];   /* a hub's sequence names can be this long */
+safef(buf, sizeof buf, "%s:%d-%d", srcChrom, srcStart + 1, srcEnd);
+return cloneString(buf);
+}
+
+char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
 	char *retStrand)
-/* The source-coordinate span of this window, "chrom:start+1-end".  A window that maps
- * back to more than one source sequence gives NULL, or with firstSeqOnly the span on
- * the first of them.  NULL when it maps back to none.  If retStrand is not NULL it is
- * set to '-' when every piece of the span is laid down reversed, else '+'. */
+/* The source-coordinate span of this window on the first source sequence it shows,
+ * or NULL when it shows none.  The synthetic-assembly counterpart of
+ * nonVirtPositionFromWindows(), which is where the virtual-chromosome path goes back
+ * to when the user leaves multi-region view.  If retStrand is not NULL it is set to
+ * '-' when that span is drawn reverse-complemented, else '+'. */
 {
 boolean allReversed = TRUE;
 struct baseRange *range, *ranges = loadBaseRangesFromChain(chainFile, chrom, start, end);
@@ -567,11 +597,7 @@ unsigned qStart = 0, qEnd = 0;
 for (range = ranges; range != NULL; range = range->next)
     {
     if (!sameOk(name, range->chrom))
-        {
-        if (firstSeqOnly)
-            continue;
-        return NULL;
-        }
+        continue;
     /* Clip to the window.  chainLoadIdRangeHub() returns whole blocks that
      * OVERLAP [start,end), so using them as they come would report the whole
      * region the window sits inside rather than the window itself. */
@@ -604,30 +630,6 @@ if (retStrand != NULL)
 char buf[HDB_MAX_CHROM_STRING + 32];   /* a hub's sequence names can be this long */
 safef(buf, sizeof buf, "%s:%u-%u", name, qStart + 1, qEnd);
 return cloneString(buf);
-}
-
-char *sourceSpanPosition(char *chainFile, char *chrom, int start, int end)
-/* The source-coordinate span of this window, "chrom:start+1-end", or NULL when the
- * window maps back to more than one source sequence or to none.
- *
- * This is the synthetic-assembly counterpart of windowsSpanPosition()
- * (hgTracks.c:2976), which is what multi-region view puts in the position box: the
- * span from the first window's start to the last window's end, in source
- * coordinates.  The base count printed beside it stays the number of bases actually
- * drawn, exactly as multi-region view prints virtWinEnd - virtWinStart. */
-{
-return sourceSpan(chainFile, chrom, start, end, FALSE, NULL);
-}
-
-char *sourceFirstSeqPosition(char *chainFile, char *chrom, int start, int end,
-	char *retStrand)
-/* The source-coordinate span of this window on the first source sequence it shows,
- * or NULL when it shows none.  The synthetic-assembly counterpart of
- * nonVirtPositionFromWindows(), which is where the virtual-chromosome path goes back
- * to when the user leaves multi-region view.  If retStrand is not NULL it is set to
- * '-' when that span is drawn reverse-complemented, else '+'. */
-{
-return sourceSpan(chainFile, chrom, start, end, TRUE, retStrand);
 }
 
 void drawSourceCoordRuler(struct hvGfx *hvg, struct baseRange *rangeList,

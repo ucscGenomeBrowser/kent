@@ -110,12 +110,18 @@ char *trackHubRequiredSetting(struct trackHub *hub, char *name);
 /* Return named setting.  Abort with error message if not found. */
 
 boolean trackHubUrlAllowed(char *url);
-/* Return TRUE if a hub, or a file named in a hub, may be read from url.  Network URLs are
- * always allowed.  When run as a CGI a local file must be under /gbdb (or gbdbLoc1), the
- * trash or session-data directories (but not the udc cache inside trash), or udc.localDir.
- * A ".." below an allowed directory is refused, so resolve it first with
- * trackHubResolveLocalDots().  With hubAnyLocalFile=on in hg.conf (development servers)
- * any absolute path is allowed.  Command-line tools may read any file. */
+/* Return TRUE if a hub may be read from url.  Network URLs are always allowed.  When run as a
+ * CGI a local file must be under /gbdb (or gbdbLoc1), the trash or session-data directories
+ * (but not the udc cache inside trash), or udc.localDir.  A ".." below an allowed directory is
+ * refused, so resolve it first with trackHubResolveLocalDots().  With hubAnyLocalFile=on in
+ * hg.conf (development servers) any other absolute path is allowed too, except in the
+ * directories that hold users' files.  Command-line tools may read any file.
+ * For a file that a hub names, use trackHubFileAllowed(). */
+
+boolean trackHubFileAllowed(char *hubUrl, char *url);
+/* Return TRUE if url, named in the hub file hubUrl, may be read.  Like trackHubUrlAllowed(),
+ * but hubAnyLocalFile counts only when the hub file is itself a local one that no user of the
+ * web site can write, or a hub that a CGI made.  hubUrl is NULL for a custom track. */
 
 void trackHubResolveLocalDots(char *path);
 /* When run as a CGI, remove "." and ".." components and doubled slashes from a local file
@@ -130,7 +136,7 @@ char *trackHubRelativeUrl(char *hubUrl, char *path);
 /* Return full path (in URL form if it's a remote hub) given
  * path possibly relative to hubUrl. Do a freeMem of result
  * when done.  In a CGI a local result has its "." and ".." components resolved.  Aborts if
- * trackHubUrlAllowed() refuses the result. */
+ * trackHubFileAllowed() refuses the result. */
 
 void trackHubGenomeFree(struct trackHubGenome **pGenome);
 /* Free up genome info. */
