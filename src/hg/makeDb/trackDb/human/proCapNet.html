@@ -10,7 +10,7 @@ lines with ENCODE PRO-cap data.
 </p>
 
 <p>
-This track holds two kinds of output from those models:
+This track contains two kinds of output from those models:
 </p>
 
 <ul>
@@ -19,7 +19,7 @@ on both strands of the primary chromosomes. The DNA sequence patterns that drive
 initiation are largely shared between cell types (Cochran <em>et al.</em>, 2026).</li>
 <li><b>Sequence contribution scores</b>: how much each individual base pushed
 the model's prediction up or down. Bases inside a functional element such as a
-TATA box or an initiator carry high scores, and the pattern of high-scoring
+TATA box or an initiator have high scores, and the pattern of high-scoring
 bases often spells out the recognition sequence of a promoter-associated
 transcription factor. These are computed only around MANE Select transcription
 start sites, so they cover about 1% of the genome and the track is empty
@@ -63,6 +63,14 @@ is the predicted number of PRO-cap reads at that base.
 </p>
 
 <p>
+View these overlay tracks in <b>full</b> mode. In <b>dense</b> mode the two strands are
+drawn into one row, each painting over the other, so one strand is left on screen and
+which one that is depends on where the track is in the track hierarchy rather than on
+the data. A dense predicted track is therefore not a picture of the predictions. The
+contribution score tracks are single wiggles and are not affected.
+</p>
+
+<p>
 Contribution scores are drawn as a sequence logo when zoomed in far enough to
 show individual bases: the letter of the reference base is scaled by its score,
 so a run of tall letters is a motif the model relied on. At lower zoom the same
@@ -90,7 +98,7 @@ the model was trained on:
 
 <p>
 One model was trained per cell line. Each links to its ENCODE annotation,
-which holds the trained model itself.
+which contains the trained model itself.
 </p>
 
 <table class="stdTbl">
@@ -177,7 +185,7 @@ features within a given range, e.g.
 The ProCapNet models are on the
 <a href="https://www.encodeproject.org" target="_blank">ENCODE portal</a> as
 BPNet-model annotations, one per cell line, linked from the <b>ENCODE model</b>
-column of the table above. Each annotation also holds the trained model, sequence
+column of the table above. Each annotation also contains the trained model, sequence
 contribution scores and predicted signal over a selected set of regions. The
 genome-wide predictions shown here are not part of that ENCODE release.
 </p>
