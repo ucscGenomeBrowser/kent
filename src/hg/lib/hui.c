@@ -10928,7 +10928,10 @@ if (trackHubDatabase(database))
 if (trackDbSetting(tdb, "syntheticTrack") != NULL)
     return;
 /* have not decided what to do for a composite container */
-if (tdbIsComposite(tdb) || tdbIsSuper(tdb))
+/* A view is a container too, and has no table and no bigDataUrl of its own.  Without
+ * this it reaches the big* branch below, where hTableForTrack() returns NULL and that
+ * NULL is passed to DESCRIBE. */
+if (tdbIsComposite(tdb) || tdbIsSuper(tdb) || tdbIsView(tdb, NULL))
     return;
 struct sqlConnection *conn = NULL;
 char *tableName = NULL;
