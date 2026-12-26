@@ -1,8 +1,8 @@
 # Transcription start sites: ENCODE 4 PRO-cap and ProCapNet, #35528, Claude
 Thu Sep 17 2026 (Claude/markd)
 
-# Layout: a transcriptionStart superTrack holding one traditional composite per
-# data source, each composite holding one multiWig overlay per cell line and the
+# Layout: a transcriptionStart superTrack containing one traditional composite per
+# data source, each composite containing one multiWig overlay per cell line and the
 # two strands as the overlay's leaves, all in transcriptionStart.ra.
 #
 # A composite used to list the strand bigWigs rather than the multiWig overlays
@@ -18,9 +18,9 @@ Thu Sep 17 2026 (Claude/markd)
 # transcriptionStart.  It was reverted.
 #
 # The composite set is alpha until QA passes it, #38476.  Beta and public keep
-# the shape that is already released: encode4ProCap and proCapNet as top-level
-# superTracks holding the overlays, with no transcriptionStart container.  The
-# script writes one file per shape and the include lines in trackDb.ra choose
+# the layout that is already released: encode4ProCap and proCapNet as top-level
+# superTracks containing the overlays, with no transcriptionStart container.  The
+# script writes one file per layout and the include lines in trackDb.ra select
 # between them, so there are no per-stanza release tags to keep in step.
 
 # Scripts are in ~/kent/src/hg/makeDb/outside/proCapNet.  The cell lines, their
@@ -43,7 +43,7 @@ cd /hive/data/genomes/hg38/bed/proCapNet
 
 # Re-encode the predictions from one bedGraph interval per base into fixedStep
 # sections, which cuts the size by about a third without changing a value, and
-# drop the bases holding a literal NaN.  Those NaNs are all in unresolved (N)
+# drop the bases containing a literal NaN.  Those NaNs are all in unresolved (N)
 # reference sequence and make the track's autoScale and summary statistics NaN.
 ~/kent/src/hg/makeDb/outside/proCapNet/proCapNetPredBuild \
     /hive/data/genomes/hg38/chrom.sizes /hive/data/outside/proCapNet/hg38/pred pred 6
@@ -76,7 +76,7 @@ import numpy as np, pyBigWig, random
 src = pyBigWig.open("/hive/data/outside/proCapNet/hg38/pred/K562.pos.bigWig")
 out = pyBigWig.open("pred/K562.proCapNet.pos.bw")
 random.seed(7)
-bad = 0
+mismatched = 0
 for chrom in ("chr1", "chr7", "chr14", "chr21", "chrX"):
     for _ in range(3):
         s = random.randrange(0, src.chroms()[chrom] - 200000)
@@ -84,8 +84,8 @@ for chrom in ("chr1", "chr7", "chr14", "chr21", "chrX"):
         b = out.values(chrom, s, s + 200000, numpy=True)
         na, nb = np.isnan(a), np.isnan(b)
         if not (na == nb).all() or not (a[~na] == b[~nb]).all():
-            bad += 1
-print("mismatched windows:", bad)
+            mismatched += 1
+print("mismatched windows:", mismatched)
 PYEOF
 # mismatched windows: 0
 
@@ -112,7 +112,7 @@ PYEOF
 # mirrored, sampled values exactly negated.  The originals were then moved to
 # previousPred/ and the negated files put in their place, so /gbdb needs no new
 # symlinks.  previousPred/ has since been deleted, 367 GB over the two
-# assemblies.  Nothing is lost by that: negation is its own inverse, so the
+# assemblies.  That deletion is reversible: negation is its own inverse, so the
 # originals can be recovered from the files in pred/ by running the same command
 # again.  A rebuild from the downloads does not need any of this either:
 # proCapNetPredBuild negates the minus strand itself.
@@ -161,7 +161,7 @@ cd /hive/data/genomes/hg38/bed/encode4ProCap
 #                3194212 bases covered
 # every input interval is accounted for; total signal is conserved exactly
 
-# sanity check: the summed signal equals the sum of the inputs
+# check: the summed signal equals the sum of the inputs
 python3 - <<'PYEOF'
 import pyBigWig
 def total(f):
@@ -196,10 +196,10 @@ cd ~/kent/src/hg/makeDb/outside/proCapNet
 ./proCapNetTrackDb hg38 proCapNetExperiments.tsv \
     ~/kent/src/hg/makeDb/trackDb/human/hg38
 
-# That writes two files, one per shape: transcriptionStart.ra is the container
+# That writes two files, one per layout: transcriptionStart.ra is the container
 # with both composites inside it, transcriptionStartPublic.ra is the released
-# shape.  The include lines in human/hg38/trackDb.ra are added by hand and are
-# what picks one shape per release:
+# layout.  The include lines in human/hg38/trackDb.ra are edited manually and
+# are what selects one layout per release:
 #   include transcriptionStart.ra alpha
 #   include transcriptionStartPublic.ra beta,public
 
@@ -241,16 +241,35 @@ rm -rf /hive/data/outside/proCapNet/hg38/pred /hive/data/outside/proCapNet/encod
 # above, so that group auto-scale no longer puts both kinds of data on one scale.
 # Three questions from the same round, with what the files show:
 #
-#   Dense mode draws the ProCapNet predictions flat gray here while the released
-#   layout on the RR draws a dark mark at the start site.  Both read the same
-#   file, and in full mode the two are identical, limits and all.  In dense each
-#   bigWig of an overlay paints every pixel column of the one row, so the strand
-#   drawn last is the one on screen.  The two layouts order the strands
-#   differently: with the plus strand last its peak draws black, with the minus
-#   strand last the row maps to the gray of a value near zero.  Rendering either
-#   strand alone draws the mark in both layouts, and in a test hub the order
-#   followed the subtrack shortLabel: the same files with labels "pos" and "neg"
-#   drew the mark, and with "+" and "-" drew flat.
+#   Dense mode draws the ProCapNet predictions differently here from the released
+#   layout on the RR, and neither drawing shows both strands.  In dense an overlay
+#   is one row and each bigWig paints every pixel column of it, so one strand is
+#   left on screen.  At chr12:6,534,000-6,536,000 the RR leaves the plus strand,
+#   whose peak is 190.04 at chr12:6,534,516, the GAPDH start site, and this layout
+#   leaves the minus strand, whose lowest value is -56.12 at chr12:6,535,322.  The
+#   pixel columns of the two marks match those two positions.
+#
+#   What determines this is where the multiWig is in the track hierarchy, not any
+#   wiggle setting.  Moving one predicted container out of the composite and its
+#   view, to be a direct child of the transcriptionStart superTrack as it is on
+#   the RR, returns the RR's mark at the same pixel column, and putting it back
+#   removes it again.  Each of these was rendered and measured and changed
+#   nothing: autoScale group against autoScale on, on the view stanza and on the
+#   container itself; viewLimits removed; the type line range removed; the two
+#   strand subtracks' priorities swapped; the composite set dense against the
+#   container set dense.  The files are the same on both machines, to six digits
+#   at both of those positions, and a hub built with the RR's stanza layout draws
+#   the same on hgwdev and on the RR, so neither the data nor the CGI version
+#   accounts for it.
+#
+#   An earlier note here stated that the two layouts order the strands differently
+#   and that the order followed the subtrack shortLabel.  Neither is correct: the
+#   plus strand sorts before the minus strand in both, priorities 1 and 2 on the
+#   RR and 14 and 15 here, and swapping those priorities changes nothing.
+#
+#   onlyVisibility full on these containers limits the display menu on each
+#   track's own settings page.  It does not stop the composite's dense from
+#   reaching them: hui.c reads it for the children of a faceted composite only.
 #
 #   bigWigInfo reports max 0.000000 for the six merged PRO-cap minus strand
 #   files, and for the ENCODE files they come from it reports max -1.  The values

@@ -31,6 +31,7 @@ import argparse
 import concurrent.futures
 import csv
 import http.client
+import io
 import json
 import os
 import sys
@@ -65,6 +66,19 @@ FIXED_NAMESPACES = ['scores', 'mavedb', 'clingen', 'gnomad', 'vep', 'score_set']
 
 FINGERPRINT_FIELDS = ('urn', 'modificationDate', 'numVariants',
                       'experimentModificationDate', 'namespaces')
+
+# MaveDB's own mapping of each variant to the reference. Right after their December 2026
+# release these came back empty on 30 of the 92 score sets for a while and were filled in
+# again later without any change to the fingerprint, so one download froze the gaps into
+# the cache and two weekly builds lost six heatmaps. A download that keeps less than
+# MIN_MAPPED_KEPT of any of these, against the cached copy, is treated as a failed one.
+# Columns with fewer than MIN_MAPPED_TERMS values are not judged: score sets MaveDB cannot
+# map often have one or two stray terms, and losing those must not block the score set.
+# Same rule as mavedbFetch.py.
+MAPPED_COLUMNS = ('mavedb.post_mapped_hgvs_g', 'mavedb.post_mapped_hgvs_c',
+                  'mavedb.post_mapped_hgvs_p')
+MIN_MAPPED_KEPT = 0.5
+MIN_MAPPED_TERMS = 10
 
 
 class FetchError(Exception):
@@ -191,12 +205,43 @@ def writeAtomic(path, data):
     os.rename(tmp, path)
 
 
+def mappedCounts(text):
+    """{column: rows with a value} for each of MAPPED_COLUMNS in CSV text."""
+    counts = dict.fromkeys(MAPPED_COLUMNS, 0)
+    for row in csv.DictReader(io.StringIO(text)):
+        for col in MAPPED_COLUMNS:
+            if row.get(col) not in (None, '', 'NA'):
+                counts[col] += 1
+    return counts
+
+
+def mappedTermsLost(oldPath, data):
+    """What the downloaded CSV data has lost of MaveDB's mapped terms against the cached
+    copy at oldPath, as text, or None if nothing much (or there is no cached copy).
+
+    Only a large loss counts. A remapping that moves a few rows is MaveDB's business; a
+    column going from thousands of values to none, as happened in December 2026, is
+    something to wait out rather than build a release from.
+    """
+    if not os.path.exists(oldPath):
+        return None
+    with open(oldPath, encoding='utf-8', errors='replace', newline='') as fh:
+        old = mappedCounts(fh.read())
+    new = mappedCounts(data.decode('utf-8', errors='replace'))
+    lost = ['%s %d -> %d' % (col.split('.')[-1], old[col], new[col])
+            for col in MAPPED_COLUMNS
+            if old[col] >= MIN_MAPPED_TERMS and new[col] < MIN_MAPPED_KEPT * old[col]]
+    return ', '.join(lost) or None
+
+
 def fetchVariants(api, urn, path, wanted, expected=None):
     """All variant rows of a score set, paged, as one CSV.
 
     The file is only written when it starts with the CSV header and, given expected (the
     record's numVariants), has that many rows: a short page would otherwise end the paging
-    early and leave a truncated file that every build reads until the next refetch.
+    early and leave a truncated file that every build reads until the next refetch. Nor is
+    it written over a cached copy that held far more of MaveDB's mapped terms
+    (mappedTermsLost()); the failure keeps the cached copy and the next run tries again.
     """
     query = '&'.join('namespaces=' + urllib.parse.quote(n, safe='') for n in wanted)
     chunks, offset, got = [], 0, 0
@@ -222,6 +267,11 @@ def fetchVariants(api, urn, path, wanted, expected=None):
     rows = sum(1 for l in data.split(b'\n')[1:] if l.strip())
     if expected is not None and rows != expected:
         raise FetchError('%s variants: %d rows, the record says %d' % (urn, rows, expected))
+    lost = mappedTermsLost(path, data)
+    if lost:
+        raise FetchError('%s variants: MaveDB mapped terms missing (%s), keeping the cached '
+                         'copy; if MaveDB removed them on purpose, delete %s and run again'
+                         % (urn, lost, path))
     writeAtomic(path, data)
 
 
