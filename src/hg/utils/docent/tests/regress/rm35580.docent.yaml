@@ -29,7 +29,7 @@ db: hg38
 reset: true
 fast: true
 steps:
-  - loadSession: "https://raw.githubusercontent.com/ucscGenomeBrowser/kent/master/src/hg/utils/docent/tests/regress/sessionFiles/RM_35326_bug.txt"
+  - loadSession: "https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/sessionFiles/RM_35326_bug.txt"
 
   # A missing session is not an error -- hgTracks answers 200 with an early-error page and
   # every noText check on it passes -- so both halves are needed here.

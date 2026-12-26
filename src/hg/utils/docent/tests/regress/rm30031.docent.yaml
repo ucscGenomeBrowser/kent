@@ -61,7 +61,7 @@ steps:
         - "There are no copies yet in this web browser."
 
   # Load settings from a URL.  The note offers the copy of the chr7 view.
-  - loadSession: "https://raw.githubusercontent.com/ucscGenomeBrowser/kent/master/src/hg/utils/docent/tests/regress/sessionFiles/RM_35326_bug.txt"
+  - loadSession: "https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/sessionFiles/RM_35326_bug.txt"
   - wait: '.notifBoxOnce'
   - expect:
       text:

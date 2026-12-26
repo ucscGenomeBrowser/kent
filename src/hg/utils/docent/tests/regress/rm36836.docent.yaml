@@ -16,10 +16,11 @@
 # which is exactly the gesture the ticket reported, so both are driven with goto: rather
 # than with the hub: verb.
 #
-# The daph hub is a public UCSC example hub on GitHub, not a colleague's public_html, so it
-# is about as durable as an outside fixture gets. preflight reads the hubUrl out of the
-# goto below, so if GitHub ever moves it the nightly says a fixture is missing rather than
-# reporting a browser regression.
+# The daph hub is a copy, in docentFixtures on hgwdev, of the UCSC example hub on GitHub
+# (ucsc-browser/assemblyHubEx, Daphnia/hubExamples/hubAssembly/daph). The script loaded it
+# from GitHub until 2026-12-26, when 503 errors from raw.githubusercontent.com had failed it
+# two nights in a row. preflight reads the hubUrl out of the goto below, so if the copy is
+# ever gone the nightly says a fixture is missing.
 #
 # Both assertions name a real data row, not just the ruler. A crash left no track image at
 # all, so the ruler alone would already fail on it -- but a page that draws the ruler and
@@ -39,5 +40,5 @@ steps:
   - expect: {rows: [ruler, simpleRepeat], noText: "Warning/Error"}
 
   # The assembly hub, by genome= plus hubUrl=, at the position the ticket gave.
-  - goto: "/cgi-bin/hgTracks?genome=daph&hubUrl=https://raw.githubusercontent.com/ucsc-browser/assemblyHubEx/master/Daphnia/hubExamples/hubAssembly/daph/hub.txt&position=scaffold_1%3A35591-35626&pix=1100"
+  - goto: "/cgi-bin/hgTracks?genome=daph&hubUrl=https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/daph/hub.txt&position=scaffold_1%3A35591-35626&pix=1100"
   - expect: {rows: [ruler, myTrack], noText: "Warning/Error"}

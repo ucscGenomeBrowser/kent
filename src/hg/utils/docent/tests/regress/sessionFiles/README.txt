@@ -5,14 +5,15 @@ A named session lives in one machine's hgcentral, so a script that loads one wit
 "Could not find session".  A text file loaded by URL runs anywhere, and a QA reader can
 load the same state with one link:
 
-    hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=<raw GitHub URL of the file>
+    hgTracks?hgS_doLoadUrl=submit&hgS_loadUrlName=<URL of the file>
 
-Scripts load these by their raw GitHub URL,
+Scripts load a copy of these from hgwdev,
 
-    https://raw.githubusercontent.com/ucscGenomeBrowser/kent/master/src/hg/utils/docent/tests/regress/sessionFiles/<name>.txt
+    https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/sessionFiles/<name>.txt
 
-so a new or changed file works once it is pushed, which is also when the nightly run
-sees the script.
+because raw.githubusercontent.com returned 503 errors that failed the nightly run.  The
+files here are the source.  After a file is added or changed here, copy it to
+~braney/public_html/docentFixtures/sessionFiles/ by hand.  Nothing does that automatically.
 
 To make one: load the saved session on genome-test in a fresh cart, then use hgSession's
 own "save to file" (hgS_doSaveLocal, compression none), and drop the hgS_ lines, which
@@ -22,7 +23,7 @@ Two kinds of session cannot become a file this way:
 
   * A session holding a custom track stores it as a file and a customTrash table on the
     server that made it.  Put the track's source in its own file here, and replace the
-    session's ctfile_<db> line with  hgt.customText <raw URL of that file>.  Never commit a
+    session's ctfile_<db> line with  hgt.customText <docentFixtures URL of that file>.  Never commit a
     track line that carries a password in a URL, even a commented-out one.
   * A lifted (quickLift) session names its quickLift hub by a path on the server that made
     it, and re-pointing it at a copy of the hub does not work (#38046).  Build the lifted

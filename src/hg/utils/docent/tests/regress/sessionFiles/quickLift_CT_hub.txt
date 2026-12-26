@@ -12,7 +12,7 @@ cartVersion 10
 cjCmd {"getHubSpaceUIState":{}}
 clade mammal
 crPred hide
-hgt.customText https://raw.githubusercontent.com/ucscGenomeBrowser/kent/master/src/hg/utils/docent/tests/regress/sessionFiles/quickLift_CT_hub.ct.txt
+hgt.customText https://hgwdev.gi.ucsc.edu/~braney/docentFixtures/sessionFiles/quickLift_CT_hub.ct.txt
 cytoBandIdeo dense
 db hg38
 deepvariant hide
