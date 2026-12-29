@@ -16715,8 +16715,8 @@ char *recentViewsLink = "<a href='#' id='recentViewsLink'>My Data &gt; Restore P
 // hgTracks.js opens the newest copy, the one made just before this load, when the button is clicked
 char *button = NULL;
 if (!copyKept)
-    dyStringPrintf(dy, "Your tracks and settings were already those of this session, so nothing "
-            "was replaced. Earlier sessions are under %s.", recentViewsLink);
+    dyStringPrintf(dy, "Your tracks and settings were already those of this session. "
+            "To restore other sessions, go to %s.", recentViewsLink);
 else if (recentViewCount > 0)
     {
     dyStringPrintf(dy, "Your previous tracks and settings were replaced%s. "
