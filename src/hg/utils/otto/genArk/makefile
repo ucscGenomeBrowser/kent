@@ -11,6 +11,7 @@ SCRIPTS = /cluster/bin/scripts
 include ../../../../inc/common.mk
 
 SCRIPT_FILES = \
+	genArkMd5sum.sh \
 	pushAccessions.sh \
 	pushContrib.sh
 

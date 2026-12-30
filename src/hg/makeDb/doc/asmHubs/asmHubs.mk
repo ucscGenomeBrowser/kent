@@ -93,6 +93,8 @@ done
 	@for json in assemblyList ; do \
 [ -L ${hubsDownload}/$${json}.json ] && true || ln -s ${asmHubSrc}/$${json}.json ${hubsDownload} ; \
 done
+	@grep -v '^#' ${orderList} | cut -f1 | grep '^GC' | while read asmId ; do \
+/cluster/bin/scripts/genArkMd5sum.sh $${asmId} || true ; done
 
 hubIndex::
 	rm -f ${destDir}/${testIndexName}.html ${destDir}/${indexName}.html ${destDir}/download.${indexName}.html
