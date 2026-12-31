@@ -28,7 +28,7 @@ ${BIN_DIR}/%: %.c ${MYLIBS}
 
 #test: binTest spDbTest hdbTest genePredTest pslReaderTest annoGratorTest customTrackTest hgvsTest
 test: binTest quickLiftTest quickLiftJoinedTest sessionDataTest trashDirTest mallocTopPadTest \
-	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest hubAnyLocalFileTest genarkLiftOverTest trackDbLoopTest \
+	hVarSubstHtmlTest dataVersionPathTest hubLocalPathTest hubAnyLocalFileTest hubCopyNameTest genarkLiftOverTest trackDbLoopTest \
 	snapshotTypeTest sessionDirTest geoMirrorSelfTest asForDbTest vcfInfoFilterTest pgSnpManyAllelesTest \
 	trackHubSkipHubNameTest hubSpaceKeysTest asmAliasActiveDbTest cartHubDatabaseTest collectionHubCopyTest ctClearVisTest quickLiftContainerTest quickLiftMergeTest quickLiftMafSummaryTest quickLiftDropMafsTest refLinkNoRowTest multiRegionSegmentsTest ctLongFieldTest cartContentsValTest cartPcrVarTest botDelayTest spDbTest hdbTest genePredTest pslReaderTest customTrackTest hgvsTest cartParseTest
 	rm -r output
@@ -244,6 +244,31 @@ hubAnyLocalFileTest: mkdirs ${BIN_DIR}/hgConfValue
 	chmod 600 ${HUB_ANY}/hg.conf
 	cd ${HUB_ANY}/cgi-bin && HGDB_CONF=${HUB_ANY}/hg.conf ${CURDIR}/${BIN_DIR}/hubAnyLocalFileTester ${HUB_ANY} > ${CURDIR}/output/hubAnyLocalFileTest
 	diff expected/hubAnyLocalFileTest output/hubAnyLocalFileTest
+
+# Which local files a copy of a track collection's hub file may name, with hubAnyLocalFile=on.
+# Run twice: with the collectionHubCopyOnWrite gate off a session load makes the copy, with it on
+# a session save does.  Writes hubStatus rows to hgcentralregress.  refs #39024
+HUB_COPY=${CURDIR}/output/hubCopy
+hubCopyNameTest: mkdirs ${BIN_DIR}/hgConfValue
+	${CC} ${CC_PROG_OPTS} -o ${BIN_DIR}/hubCopyNameTester hubCopyNameTester.c ${MYLIBS} $L
+	HG_CONF_VALUE=${BIN_DIR}/hgConfValue ./makeHgCentralRegress.sh > /dev/null
+	rm -f output/hubCopyNameTest
+	for gate in off on; do \
+	    rm -rf ${HUB_COPY}; \
+	    mkdir -p ${HUB_COPY}/cgi-bin ${HUB_COPY}/other ${HUB_COPY}/sessions ${HUB_COPY}/trash; \
+	    touch ${HUB_COPY}/other/x.bb; \
+	    echo "include ${HOME}/.hg.conf" > ${HUB_COPY}/hg.conf; \
+	    echo "central.db=hgcentralregress" >> ${HUB_COPY}/hg.conf; \
+	    echo "hubAnyLocalFile=on" >> ${HUB_COPY}/hg.conf; \
+	    echo "collectionHubCopyOnWrite=$$gate" >> ${HUB_COPY}/hg.conf; \
+	    echo "sessionDataDir=${HUB_COPY}/sessions" >> ${HUB_COPY}/hg.conf; \
+	    chmod 600 ${HUB_COPY}/hg.conf; \
+	    (cd ${HUB_COPY}/cgi-bin && HGDB_CONF=${HUB_COPY}/hg.conf \
+	        ${CURDIR}/${BIN_DIR}/hubCopyNameTester ${HUB_COPY}) \
+	        >> output/hubCopyNameTest 2> output/hubCopyNameTest.err \
+	        || { cat output/hubCopyNameTest.err; exit 1; }; \
+	done
+	diff expected/hubCopyNameTest output/hubCopyNameTest
 
 # Writes dbDb, asmAlias and genark rows to hgcentralregress, like hubSpaceKeysTest.
 # genarkHubPrefix is set by name, since isGenArk() needs it and ~/.hg.conf need not have it.

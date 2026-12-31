@@ -149,15 +149,24 @@ return isUdcCachePath(path)
     || isResolvedUnderDir(cfgOption("tusdMountPoint"), path);
 }
 
-static boolean isServerMadeHub(char *path)
+boolean trackHubIsServerMade(char *path)
 /* Return TRUE if path is a track collection or quickLift hub that a CGI wrote, in trash or in
- * the session-data directories: <dir>/.../hgComposite/.../hub*.txt or .../quickLift/... */
+ * the session-data directories: <dir>/.../hgComposite/.../hub*.txt or .../quickLift/...
+ * Name a copy of a hub file with trackHubCopyBase(), so that this stays true. */
 {
 if (!isTrashOrSessionDataPath(path) || isUdcCachePath(path))
     return FALSE;
 char *name = strrchr(path, '/') + 1;
 return startsWith("hub", name) && endsWith(name, ".txt")
     && (stringIn("/hgComposite/", path) != NULL || stringIn("/quickLift/", path) != NULL);
+}
+
+char *trackHubCopyBase(char *source)
+/* Return the base name for a new copy of the local hub file source: "hub" if a CGI made the
+ * source, else "copy", so that trackHubIsServerMade() gives the same answer for the copy.
+ * Older saved sessions keep a track collection in a .ctfile, and their copies are "copy". */
+{
+return trackHubIsServerMade(source) ? "hub" : "copy";
 }
 
 void trackHubResolveLocalDots(char *path)
@@ -218,7 +227,7 @@ if (isAllowedEverywhere(url))
     return TRUE;
 if (isEmpty(hubUrl) || hasProtocol(hubUrl))
     return FALSE;
-return isAnyLocalFileOk(url) && (!isUserDataPath(hubUrl) || isServerMadeHub(hubUrl));
+return isAnyLocalFileOk(url) && (!isUserDataPath(hubUrl) || trackHubIsServerMade(hubUrl));
 }
 
 static void refuseUrl(char *url)

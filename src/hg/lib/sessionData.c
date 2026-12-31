@@ -15,6 +15,7 @@
 #include "trashDir.h"
 #include "sessionData.h"
 #include "quickLift.h"
+#include "trackHub.h"
 
 static char *sessionDataPathFromTrash(char *trashPath, char *sessionDir)
 /* Make a new path from a trash path -- replace "../trash" with safe location. */
@@ -376,17 +377,18 @@ trashDirFile(&tn, "ct", CT_PREFIX, ".ctfile");
 return cloneString(tn.forCgi);
 }
 
-static char *localHubSessionDataPath(char *varName, char *sessionDir)
-/* Alloc and return a fresh path under sessionDir for a track collection or quickLift hub file.
+static char *localHubSessionDataPath(char *varName, char *oldFile, char *sessionDir)
+/* Alloc and return a fresh path under sessionDir for a copy of oldFile, a track collection or
+ * quickLift hub file.
  * Used when the hub being saved belongs to some other session, so its own name cannot be
  * reused.  Mint a new trash name and map it into sessionDir the way a trash file's own name
  * would be mapped, so the result has the same shape as every other saved hub path. */
 {
 struct tempName tn;
 if (startsWith(quickLiftCartName "-", varName))
-    trashDirDateFile(&tn, "quickLift", "hub", ".txt");
+    trashDirDateFile(&tn, "quickLift", trackHubCopyBase(oldFile), ".txt");
 else
-    trashDirDateFile(&tn, "hgComposite", "hub", ".txt");
+    trashDirDateFile(&tn, "hgComposite", trackHubCopyBase(oldFile), ".txt");
 return sessionDataPathFromTrash(tn.forCgi, sessionDir);
 }
 
@@ -411,7 +413,7 @@ if (fileExists(oldFile))
         {
         struct lineFile *lf = lineFileOpen(oldFile, TRUE);
         if (fromOtherSession)
-            newFile = localHubSessionDataPath(varName, sessionDir);
+            newFile = localHubSessionDataPath(varName, oldFile, sessionDir);
         else if (isNotEmpty(sessionDir))
             newFile = sessionDataPathFromTrash(oldFile, sessionDir);
         else

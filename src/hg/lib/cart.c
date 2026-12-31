@@ -745,7 +745,7 @@ close(fd);
 if (cartCollectionHubCopyOnWrite() && hubFileIsOurScratchCopy(oldHubFileName))
     return;
 
-trashDirDateFile(&hubTn, "hgComposite", "hub", ".txt");
+trashDirDateFile(&hubTn, "hgComposite", trackHubCopyBase(oldHubFileName), ".txt");
 char *newHubFileName = cloneString(hubTn.forCgi);
 copyFile(oldHubFileName, newHubFileName);
 cartReplaceHubVars(cart, hubFileVar, oldHubFileName, newHubFileName);
