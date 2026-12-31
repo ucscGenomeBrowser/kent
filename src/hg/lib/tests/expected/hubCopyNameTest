@@ -1,0 +1,10 @@
+collectionHubCopyOnWrite off
+customComposite-hg38 ROOT/sessions/aa/other/1/hgComposite/001/hub_1.txt: copied, source allowed, copy allowed
+customComposite-hg38 ROOT/sessions/aa/other/1/ct/ct_1.ctfile: copied, source refused, copy refused
+customComposite-hg38 ../trash/hgComposite/001/hub_1.txt: copied, source allowed, copy allowed
+customComposite-hg38 ../trash/ct/ct_1.ctfile: copied, source refused, copy refused
+collectionHubCopyOnWrite on
+customComposite-hg38 ROOT/sessions/aa/other/1/hgComposite/001/hub_1.txt: copied, source allowed, copy allowed
+customComposite-hg38 ROOT/sessions/aa/other/1/ct/ct_1.ctfile: copied, source refused, copy refused
+hubQuickLift-hg38 ROOT/sessions/aa/other/1/quickLift/001/hub_1.txt: copied, source allowed, copy allowed
+hubQuickLift-hg38 ROOT/sessions/aa/other/1/ct/ct_2.ctfile: copied, source refused, copy refused

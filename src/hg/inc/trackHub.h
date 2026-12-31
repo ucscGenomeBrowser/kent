@@ -123,6 +123,16 @@ boolean trackHubFileAllowed(char *hubUrl, char *url);
  * but hubAnyLocalFile counts only when the hub file is itself a local one that no user of the
  * web site can write, or a hub that a CGI made.  hubUrl is NULL for a custom track. */
 
+boolean trackHubIsServerMade(char *path);
+/* Return TRUE if path is a track collection or quickLift hub that a CGI wrote, in trash or in
+ * the session-data directories: <dir>/.../hgComposite/.../hub*.txt or .../quickLift/...
+ * Name a copy of a hub file with trackHubCopyBase(), so that this stays true. */
+
+char *trackHubCopyBase(char *source);
+/* Return the base name for a new copy of the local hub file source: "hub" if a CGI made the
+ * source, else "copy", so that trackHubIsServerMade() gives the same answer for the copy.
+ * Older saved sessions keep a track collection in a .ctfile, and their copies are "copy". */
+
 void trackHubResolveLocalDots(char *path);
 /* When run as a CGI, remove "." and ".." components and doubled slashes from a local file
  * name in place, so "hub/hg38/../trackDb.txt" becomes "hub/trackDb.txt".  Check and open the

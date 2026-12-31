@@ -450,8 +450,10 @@ char *regionFile = cloneString(mrTn.forCgi);
 // TODO: trackDb setting ?
 #define MULTI_REGION_BED_DEFAULT_PADDING        1000
 int padding = MULTI_REGION_BED_DEFAULT_PADDING;
+struct dyString *dsRegions = dyStringNew(0);    // all of the trash file, for the SHA1
 safef(regionInfo, sizeof regionInfo, "#padding %d\n", padding);
 mustWrite(f, regionInfo, strlen(regionInfo));
+dyStringAppend(dsRegions, regionInfo);
 
 #ifdef LATER
 safef(regionInfo, sizeof regionInfo, "#shortDesc %s\n", name);
@@ -489,9 +491,10 @@ while ((wordCount = lineFileChopNext(lf, words, bedSize)) != 0)
     safef(regionInfo, sizeof regionInfo, "%s\t%d\t%d\n",
                     region->chrom, region->chromStart, region->chromEnd);
     mustWrite(f, regionInfo, strlen(regionInfo));
+    dyStringAppend(dsRegions, regionInfo);
 
     // write to custom track
-    int start = max(region->chromStart - padding, 0);
+    int start = max((int)region->chromStart - padding, 0);
     int end = min(region->chromEnd + padding, hChromSize(db, region->chrom));
     dyStringPrintf(dsCustomText, "%s\t%d\t%d\t%s\t"
                         "0\t.\t%d\t%d\t%s\n",
@@ -504,7 +507,8 @@ fclose(f);
 
 // create SHA1 file; used to see if file has changed
 unsigned char hash[SHA_DIGEST_LENGTH];
-SHA1((const unsigned char *)regionInfo, strlen(regionInfo), hash);
+SHA1((const unsigned char *)dsRegions->string, dsRegions->stringSize, hash);
+dyStringFree(&dsRegions);
 char newSha1[(SHA_DIGEST_LENGTH + 1) * 2];
 hexBinaryString(hash, SHA_DIGEST_LENGTH, newSha1, (SHA_DIGEST_LENGTH + 1) * 2);
 char sha1File[1024];

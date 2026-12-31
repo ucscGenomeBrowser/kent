@@ -12355,7 +12355,7 @@ char *cgiTrackVisString(char *cgiVarString)
 #define MAX_CGI_VARS 1000
 // NOTE: Ana featured sessions have: 473, 308, 288
 char *cgiVars[MAX_CGI_VARS];
-int ct = chopByChar(cgiVarString, '&', cgiVars, sizeof cgiVars);
+int ct = chopByChar(cgiVarString, '&', cgiVars, ArraySize(cgiVars));
 
 char *cgiVar = NULL;
 char *val = NULL;
@@ -15904,7 +15904,8 @@ if (virtMode)
     {
     /* This view was drawn without a space, so the chain in the cart is not its chain, and
      * leaveMultiPositionOfOtherView() must not take it for that.  With spaces on, the view
-     * had too many regions for one, and a space is another view unless the limit changed. */
+     * had too many regions for one, and a space is another view unless it shows the same
+     * regions and only the limit changed. */
     if (multiRegionSpacesEnabled())
         cartSetString(cart, MULTI_REGION_SPACE_CHAIN_VAR, MULTI_REGION_SPACE_CHAIN_NONE);
     else
