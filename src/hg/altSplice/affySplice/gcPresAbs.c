@@ -225,7 +225,7 @@ while(lineFileNextReal(lf, &line))
 if(!found)
     errAbort("Couldn't find \"X\tY\t\" in 1lq file: %s", name);
 
-while(lineFileChopNextTab(lf, words, sizeof(words))) 
+while(lineFileChopNextTab(lf, words, ArraySize(words))) 
     {
     AllocVar(row);
     row->psName = cloneString(words[5]);
@@ -304,7 +304,7 @@ count =0;
 lineFileNextReal(lf, &line); /* NumberCells... */
 lineFileNextReal(lf, &line); /* CellHeader...*/
 /* Read in the data. */
-while(lineFileChopNext(lf, words, sizeof(words)))
+while(lineFileChopNext(lf, words, ArraySize(words)))
     {
     if(*(words[0]) == '[')
 	break;

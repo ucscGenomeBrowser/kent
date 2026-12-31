@@ -204,7 +204,7 @@ if(toDiffFileName != NULL)
 
 /* Loop through either adding experiments to beds or if new
    probeset create bed from psl and start over. */
-while(lineFileChopNextTab(lf, row, sizeof(row)))
+while(lineFileChopNextTab(lf, row, ArraySize(row)))
     {
     /* Do we have to make a new bed? */
     if(probeSet == NULL || differentWord(probeSet, row[0]))
