@@ -199,8 +199,8 @@ HGDB_CONF=/cluster/home/otto/.hg.conf.beta
 
 MAILTO=cells@ucsc.edu
 # Cell Browser news sec update by Matt/Brittney Sept 2022
-# updateNewsSec, tabulate_facets.pl, cbPingHidden, cbCheckInstalled and cbIgvGenes
-# run from an installed copy (RM #38523). To change what runs: commit + push in
+# updateNewsSec, tabulate_facets.pl, cbPingHidden, cbCheckInstalled, cbIgvGenes
+# and cbConfCheck run from an installed copy (RM #38523). To change what runs: commit + push in
 # cellBrowser, then run "make install" in your cellBrowser checkout's ucsc/
 # directory. Never edit the copies in /hive/data/inside/cells/scripts.
 0 0 * * 1-5 umask 002; /hive/data/inside/cells/scripts/env/bin/python3 /hive/data/inside/cells/scripts/updateNewsSec -r
@@ -217,6 +217,13 @@ MAILTO=cells@ucsc.edu
 # report to cells@. Nothing reaches an author until a person reviews the queue
 # and runs "cbPingHidden send". Silent when nothing is due.
 0 8 1 * * umask 002; /hive/data/inside/cells/scripts/env/bin/python3 /hive/data/inside/cells/scripts/cbPingHidden scan -q --mail-report cells@ucsc.edu
+
+# cellbrowser-confs repo (/hive/data/inside/cells/datasets). Once a month, list the
+# cellbrowser.conf/desc.conf files of visible cells-beta datasets that changed or
+# were never committed, and mail the git commands that commit them; it never
+# commits itself. Lists go to /hive/data/inside/cells/confCheck/YYYY-MM-DD/.
+# Silent when there is nothing to commit.
+0 7 1 * * umask 002; /hive/data/inside/cells/scripts/env/bin/python3 /hive/data/inside/cells/scripts/cbConfCheck -o /hive/data/inside/cells/confCheck
 
 # Gene tracks for the Cell Browser's genome tracks panel (igv.js). Quarterly,
 # rebuild the one-transcript-per-gene bigBeds in htdocs-cells/genes/igv from the
