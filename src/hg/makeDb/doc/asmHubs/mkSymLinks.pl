@@ -151,6 +151,7 @@ foreach my $asmId (@orderList) {
   `rm -f "${destDir}/download.genomes.txt"`;
   `rm -f "${destDir}/archive/ncbiGene"`;
   `rm -f "${destDir}/hub.txt"`;
+  `rm -f "${destDir}/md5sum.txt"`;
   `rm -f "${gbdbDir}/hub.txt"`;
   foreach my $hubTxt (@stageHub) {
     `rm -f "${destDir}/$hubTxt.hub.txt"`;
@@ -274,6 +275,9 @@ foreach my $asmId (@orderList) {
     `ln -s "${buildDir}/${asmId}.download.hub.txt" "${destDir}/download.hub.txt"` if (-s "${buildDir}/${asmId}.download.hub.txt");
    } else {
     `ln -s "${buildDir}/${asmId}.hub.txt" "${destDir}/hub.txt"` if (-s "${buildDir}/${asmId}.hub.txt");
+   }
+   if (-s "${buildDir}/md5sum.txt") {
+      `ln -s "${buildDir}/md5sum.txt" "${destDir}/md5sum.txt"`;
    }
    if (-s "${buildDir}/${asmId}.groups.txt") {
       `ln -s "${buildDir}/${asmId}.groups.txt" "${destDir}/groups.txt"`;
