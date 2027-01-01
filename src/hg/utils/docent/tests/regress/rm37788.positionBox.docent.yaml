@@ -17,6 +17,7 @@
 proof:
   - "xfail 2026-12-31 -- fails on genome-test at the first click:  no pop-up, and the size is not 100,000"
   - "sandbox-ab 2026-12-31 -- fails on genome-test, passes in ticket sandbox 37788 built with the fix"
+  - "server-flip 2026-12-31 -- passes on genome-test since b17e364b0be was installed there (17:36), having failed there the same day as an xfail"
 
 target: genome-test
 db: hg38
