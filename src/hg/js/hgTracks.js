@@ -586,8 +586,17 @@ var genomePos = {
             $("body").append("<div id='positionDialog'><span id='positionDisplayPosition'></span>");
             positionDialog = $("#positionDialog")[0];
         }
-        if (hgTracks.windows) {
+        // A multi-region space has one window, so the server lists its regions apart from
+        // hgTracks.windows.  refs #37788
+        var windows = hgTracks.windows || hgTracks.spaceRegions;
+        if (windows) {
             var i, len, end;
+            var windowCount = hgTracks.windows ? windows.length : hgTracks.spaceRegionCount;
+            if (!hgTracks.windows && (hgTracks.virtModeType === "customUrl" ||
+                                      hgTracks.virtModeType === "singleAltHaplo")) {
+                // These two name the virtual chromosome, and the position can be a source one.
+                position = "multi:" + (hgTracks.winStart + 1) + "-" + hgTracks.winEnd;
+            }
             var matches = /^multi:[0-9]+-([0-9]+)/.exec(position);
             var modeType = (hgTracks.virtModeType === "customUrl" ? "Custom regions on virtual chromosome" :
                             (hgTracks.virtModeType === "exonMostly" ? "Exon view of" :
@@ -604,24 +613,28 @@ var genomePos = {
                     str += ". Full virtual region is multi:1-" + hgTracks.chromEnd + ". Zoom out to view.";
                 }
             }
-            if (!(hgTracks.virtualSingleChrom && (hgTracks.windows.length === 1))) {
+            if (!(hgTracks.virtualSingleChrom && (windows.length === 1))) {
                 var w;
-                if (hgTracks.windows.length <= 10) {
+                if (windows.length <= 10) {
                     str += "<p><table>\n";
-                    for (i=0,len=hgTracks.windows.length; i < len; ++i) {
-                        w = hgTracks.windows[i];
+                    for (i=0,len=windows.length; i < len; ++i) {
+                        w = windows[i];
                         str += "<tr><td>" + w.chromName + ":" + (w.winStart+1) + "-" + w.winEnd + "</td><td>" + 
                                     (w.winEnd - w.winStart) + " bp" + "</td></tr>\n";
                     }
                     str += "</table></p>\n";
                 } else {
                     str += "<br><ul style='list-style-type:none; max-height:200px; padding:0; width:80%; overflow:hidden; overflow-y:scroll;'>\n";
-                    for (i=0,len=hgTracks.windows.length; i < len; ++i) {
-                        w = hgTracks.windows[i];
+                    for (i=0,len=windows.length; i < len; ++i) {
+                        w = windows[i];
                         str += "<li>" + w.chromName + ":" + (w.winStart+1) + "-" + w.winEnd +
                                     "&nbsp;&nbsp;&nbsp;" + (w.winEnd - w.winStart) + " bp" + "</li>\n";
                     }
                     str += "</ul>\n";
+                    if (windowCount > windows.length) {
+                        str += "The first " + commify(windows.length) + " of " +
+                                    commify(windowCount) + " regions are listed.";
+                    }
                 }
             }
             $("#positionDisplayPosition").html(str);
@@ -8917,7 +8930,11 @@ var imageV2 = {
                                 }
                             },
                             function (position) {
-                                genomePos.set(position, getSizeFromCoordinates(position));
+                                // In a multi-region space the range in the position box can
+                                // cover more bases, or fewer, than are on screen.  The click
+                                // does not move the view, so leave the size.  refs #37788
+                                genomePos.set(position, hgTracks.inMultiRegionSpace ? null :
+                                                            getSizeFromCoordinates(position));
                             }
                 );
             }

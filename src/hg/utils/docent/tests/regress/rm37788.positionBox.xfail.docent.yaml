@@ -1,0 +1,49 @@
+# #37788 -- a click on the position box lists the regions on screen in a multi-region view.
+#
+# The box's tooltip says "click to show multi-region position ranges", but in a view drawn as
+# one sequence (multiRegionSpaces=on) no pop-up opened.  The click also replaced the size next
+# to the box with the length of the source range, which is not the number of bases on screen:
+# 100,000 bp became 50,000 bp for two regions that overlap, and the 2,978 bp of SOD1's exons
+# became 9,266 bp, the whole gene.
+#
+# What each check asserts:
+#   * My regions, two regions that overlap:  the pop-up lists both, 50,000 bp each, and the
+#     size is still 100,000 bp;
+#   * the exon view of SOD1:  the pop-up lists more than one region, and the size next to the
+#     box is not the length of the range in the box, 9,266 bp;
+#   * a normal view:  a click opens no pop-up.
+#
+# It needs multiRegionSpaces=on, which genome-test has.
+proof:
+  - "xfail 2026-12-31 -- fails on genome-test at the first click:  no pop-up, and the size is not 100,000"
+  - "sandbox-ab 2026-12-31 -- fails on genome-test, passes in ticket sandbox 37788 built with the fix"
+
+target: genome-test
+db: hg38
+reset: true
+fast: true
+steps:
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&knownGene=pack&virtModeType=customUrl&virtWinFull=0&multiRegionsBedInput=chr1%091000000%091100000%0Achr1%091050000%091150000&position=multi%3A50001-150000"
+  - expect:
+      text: "100,000 bp"
+  - click: '#positionDisplay'
+  - expect:
+      has:
+        - '#positionDialog:visible'
+        - '#positionDialog tr:nth-child(1):has-text("chr1:1050001-1100000"):has-text("50000 bp")'
+        - '#positionDialog tr:nth-child(2):has-text("chr1:1050001-1100000"):has-text("50000 bp")'
+        - '#size:text-is("100,000")'
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&hideTracks=1&knownGene=pack&virtModeType=exonMostly&emGeneTable=knownGene&position=chr21%3A31659666-31668931"
+  - click: '#positionDisplay'
+  - expect:
+      has:
+        - '#positionDialog:visible'
+        - '#positionDialog tr:nth-child(2):has-text("chr21:")'
+      noHas: '#size:text-is("9,266")'
+
+  - goto: "/cgi-bin/hgTracks?db=hg38&pix=1100&virtModeType=default&position=chr21%3A31659666-31668931"
+  - click: '#positionDisplay'
+  - expect:
+      has: '#size:text-is("9,266")'
+      noHas: '#positionDialog:visible'

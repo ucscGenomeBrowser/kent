@@ -30,7 +30,7 @@ steps:
   - expect:
       rows: [ruler, knownGene]
       exact: true
-      text: "The position multi:1-1000 has a meaning only in the multi-region view that it came from."
+      text: ["The position multi:1-1000 ", "in the multi-region view that it came from."]
 
   - goto: "/cgi-bin/cartReset"
   - sleep: 3000
@@ -38,7 +38,7 @@ steps:
   - expect:
       rows: [ruler, knownGene]
       exact: true
-      text: "The position multi:1-10000 has a meaning only in the multi-region view that it came from."
+      text: ["The position multi:1-10000 ", "in the multi-region view that it came from."]
 
   - goto: "/cgi-bin/cartReset"
   - sleep: 3000
@@ -47,4 +47,4 @@ steps:
       rows: [ruler, knownGene]
       exact: true
       text: "chr7:155,799,529-155,812,871"
-      noText: "has a meaning only in the multi-region view"
+      noText: "in the multi-region view that it came from"

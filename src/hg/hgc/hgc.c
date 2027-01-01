@@ -5962,8 +5962,10 @@ static void printSpaceDnaRanges(struct multiRegionSpan *rangeList)
 /* List the regions a multi-region space View DNA will return.  refs #37788 */
 {
 int count = slCount(rangeList), shown = 0, maxShown = 20;
-printf("%d region%s, each in the strand it is drawn in:<BR>\n", count,
-       (count == 1) ? "" : "s");
+if (count == 1)
+    printf("1 region, in the strand it is drawn in:<BR>\n");
+else
+    printf("%d regions, each in the strand it is drawn in:<BR>\n", count);
 struct multiRegionSpan *range;
 for (range = rangeList; (range != NULL) && (shown < maxShown); range = range->next, ++shown)
     {

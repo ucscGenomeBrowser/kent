@@ -13460,6 +13460,33 @@ dyStringFree(&recent);
 hashElFreeList(&elList);
 }
 
+#define MAX_SPACE_REGIONS_JSON 500	/* most regions the position box pop-up lists */
+
+static void spaceRegionsToJson()
+/* Give the client the source regions on screen in a multi-region space, for the pop-up that
+ * a click on the position box opens.  A space has one window, so there is no
+ * hgTracks.windows to list.  A view can have very many regions, so the list stops at
+ * MAX_SPACE_REGIONS_JSON and the count says how many there are.  refs #37788 */
+{
+struct multiRegionSpan *range, *rangeList = multiRegionSpaceSourceRanges(coordRulerUrl,
+                                                chromName, winStart, winEnd, NULL);
+struct jsonElement *regions = newJsonList(NULL);
+int count = 0;
+for (range = rangeList; range != NULL; range = range->next, ++count)
+    {
+    if (count >= MAX_SPACE_REGIONS_JSON)
+        continue;
+    struct jsonElement *region = newJsonObject(newHash(4));
+    jsonObjectAdd(region, "chromName", newJsonString(range->chrom));
+    jsonObjectAdd(region, "winStart", newJsonNumber(range->start));
+    jsonObjectAdd(region, "winEnd", newJsonNumber(range->end));
+    jsonListAdd(regions, region);
+    }
+slReverse(&regions->val.jeList);
+jsonObjectAdd(jsonForClient, "spaceRegions", regions);
+jsonObjectAdd(jsonForClient, "spaceRegionCount", newJsonNumber(count));
+}
+
 void doTrackForm(char *psOutput, struct tempName *ideoTn)
 /* Make the tracks display form with the zoom/scroll buttons and the active
  * image.  If the ideoTn parameter is not NULL, it is filled in if the
@@ -13994,6 +14021,7 @@ else if (spaceUserVirtModeType != NULL)
         /* The synthetic sequence's own name.  hgTracks.chromName can be "multi" when
          * it is not:  a space over one source sequence is named after it. */
         jsonObjectAdd(jsonForClient, "multiRegionSpaceSeq", newJsonString(chromName));
+        spaceRegionsToJson();
         }
     }
 
@@ -15410,8 +15438,10 @@ if (positionIsVirt && chromName == NULL &&
     if (isEmpty(position))
         {
         position = cloneString(hDefaultPos(database));
-        warn("The position %s has a meaning only in the multi-region view that it came from. "
-             "Showing %s instead.", requestedVirtPosition, position);
+        /* No coordinates here:  an exon or gene view goes on to show only the exons or genes
+         * in this range, so the position box can have other numbers. */
+        warn("The position %s can only be used in the multi-region view that it came from. "
+             "Showing the default position instead.", requestedVirtPosition);
         }
     if (!resolvePosition(&position))
         return;

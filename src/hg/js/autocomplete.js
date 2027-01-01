@@ -268,7 +268,7 @@ var suggestBox = {
             clickCallback($(this).text());
             $('#positionInput').val($(this).text());
             suggestBox.clearFindMatches();
-            if (hgTracks.windows)
+            if (hgTracks.windows || hgTracks.spaceRegions)
                 {
                 genomePos.positionDisplayDialog();
                 }
